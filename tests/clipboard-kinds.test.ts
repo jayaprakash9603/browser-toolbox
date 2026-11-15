@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { classifyClip, dateGroup, matchesFilter, relativeTime } from '@/tools/clipboard/clipKinds'
+import { classifyClip, classifyEntry, dateGroup, matchesFilter, relativeTime } from '@/tools/clipboard/clipKinds'
 
 const entry = (overrides: { pinned?: boolean } = {}) => ({
   id: 'id',
@@ -39,6 +39,48 @@ describe('matchesFilter', () => {
     expect(matchesFilter(entry(), 'link', 'text')).toBe(false)
     expect(matchesFilter(entry({ pinned: true }), 'text', 'pinned')).toBe(true)
     expect(matchesFilter(entry(), 'text', 'pinned')).toBe(false)
+    expect(
+      matchesFilter(
+        {
+          ...entry(),
+          kind: 'image',
+          image: {
+            mime: 'image/png',
+            width: 1,
+            height: 1,
+            byteSize: 80,
+            fingerprint: '1:80',
+            thumbDataUrl: 'data:image/png;base64,aa',
+          },
+        },
+        'image',
+        'image',
+      ),
+    ).toBe(true)
+  })
+})
+
+describe('classifyEntry', () => {
+  it('treats image payloads as images even with a short caption', () => {
+    expect(
+      classifyEntry({
+        id: 'img',
+        text: 'screenshot.png',
+        createdAt: 0,
+        pinned: false,
+        charCount: 14,
+        wordCount: 1,
+        kind: 'image',
+        image: {
+          mime: 'image/png',
+          width: 800,
+          height: 600,
+          byteSize: 1200,
+          fingerprint: '1:1200',
+          thumbDataUrl: 'data:image/png;base64,aa',
+        },
+      }),
+    ).toBe('image')
   })
 })
 

@@ -7,6 +7,7 @@ import {
   ClipboardPasteIcon,
   CodeXmlIcon,
   HashIcon,
+  ImageIcon,
   LinkIcon,
   PinIcon,
   PinOffIcon,
@@ -17,19 +18,29 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import {
-  clearHistory,
   addClipboardEntry,
+  clearHistory,
+  clipboardEntryHasImages,
   deleteEntry,
+  isImageClipboardEntry,
   pasteClipboardEntry,
   pinEntry,
+  getClipboardImageDataUrl,
+  writeClipboardImage,
   writeClipboardText,
   type ClipboardEntry,
 } from '@/core/clipboard'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/shared/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip'
 import { cn } from '@/shared/utils/cn'
-import { classifyClip, relativeTime, type ClipKind } from './clipKinds'
+import { classifyEntry, relativeTime, type ClipKind } from './clipKinds'
 
 type Notice = 'copied' | 'pasted' | 'ready'
 
@@ -40,6 +51,13 @@ const KIND_STYLE: Record<ClipKind, { icon: LucideIcon; tone: string }> = {
   code: { icon: CodeXmlIcon, tone: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' },
   number: { icon: HashIcon, tone: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400' },
   text: { icon: TypeIcon, tone: 'bg-primary/10 text-primary' },
+  image: { icon: ImageIcon, tone: 'bg-pink-500/12 text-pink-600 dark:text-pink-400' },
+}
+
+function formatBytes(size: number): string {
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
 function isLong(text: string): boolean {
@@ -121,11 +139,16 @@ export const HistoryItem = memo(function HistoryItem({
   const reduceMotion = useReducedMotion()
   const [expanded, setExpanded] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [viewerSrc, setViewerSrc] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  const kind = useMemo(() => classifyClip(entry.text), [entry.text])
+  const kind = useMemo(() => classifyEntry(entry), [entry])
+  const imageEntry = isImageClipboardEntry(entry)
+  const hasImages = clipboardEntryHasImages(entry)
   const long = isLong(entry.text)
   const mono = kind === 'link' || kind === 'email' || kind === 'code' || kind === 'color'
   const textId = `clip-text-${entry.id}`
+  const gallery = entry.imageUrls ?? []
+  const shownUrls = expanded ? gallery : gallery.slice(0, 4)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -137,9 +160,13 @@ export const HistoryItem = memo(function HistoryItem({
 
   const copy = async () => {
     try {
-      await writeClipboardText(entry.text)
-      await addClipboardEntry(entry.text)
-      onChanged()
+      if (imageEntry) {
+        await writeClipboardImage(entry.id)
+      } else {
+        await writeClipboardText(entry.text)
+        await addClipboardEntry(entry.text)
+        onChanged()
+      }
       flash('copied')
     } catch {
       flash('ready')
@@ -147,8 +174,31 @@ export const HistoryItem = memo(function HistoryItem({
   }
 
   const paste = async () => {
+    if (imageEntry) {
+      try {
+        await writeClipboardImage(entry.id)
+        flash('ready')
+      } catch {
+        flash('ready')
+      }
+      return
+    }
     const where = await pasteClipboardEntry(entry.text)
     flash(where === 'page' ? 'pasted' : 'ready')
+  }
+
+  const openFull = (src?: string) => {
+    if (src) {
+      setViewerSrc(src)
+      return
+    }
+    if (imageEntry) {
+      void getClipboardImageDataUrl(entry.id).then((full) => {
+        setViewerSrc(full || entry.image?.thumbDataUrl || gallery[0] || null)
+      })
+      return
+    }
+    if (gallery[0]) setViewerSrc(gallery[0])
   }
 
   const remove = () => {
@@ -178,23 +228,53 @@ export const HistoryItem = memo(function HistoryItem({
       <button
         type="button"
         data-clip-copy
-        aria-label={t('common.copy')}
+        aria-label={imageEntry ? t('clipboard.viewFull') : t('common.copy')}
         aria-describedby={textId}
-        onClick={() => void copy()}
+        onClick={() => (imageEntry ? openFull() : void copy())}
         className="flex w-full cursor-pointer items-start gap-3 px-3 pt-3 pb-1.5 text-left outline-none transition-colors focus-visible:bg-accent/50"
       >
         <KindBadge kind={kind} text={entry.text} label={t(`clipboard.kind.${kind}`)} />
-        <span
-          id={textId}
-          className={cn(
-            'min-w-0 flex-1 break-words whitespace-pre-wrap text-[13px] leading-5 text-foreground',
-            mono && 'font-mono text-xs leading-5',
-            expanded ? 'scrollbar-styled block max-h-72 overflow-auto' : 'line-clamp-4',
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          {entry.image?.thumbDataUrl ? (
+            <img
+              src={entry.image.thumbDataUrl}
+              alt=""
+              className="max-h-36 max-w-full rounded-lg bg-muted/60 object-contain"
+            />
+          ) : null}
+          {entry.text.trim() ? (
+            <span
+              id={textId}
+              className={cn(
+                'min-w-0 break-words whitespace-pre-wrap text-[13px] leading-5 text-foreground',
+                mono && 'font-mono text-xs leading-5',
+                expanded ? 'scrollbar-styled block max-h-72 overflow-auto' : 'line-clamp-4',
+              )}
+            >
+              {entry.text}
+            </span>
+          ) : (
+            <span id={textId} className="sr-only">
+              {t('clipboard.kind.image')}
+            </span>
           )}
-        >
-          {entry.text}
         </span>
       </button>
+      {shownUrls.length > 0 && !entry.image ? (
+        <div className="flex flex-wrap gap-1.5 pr-3 pb-1 pl-14">
+          {shownUrls.map((url) => (
+            <button
+              key={url}
+              type="button"
+              aria-label={t('clipboard.viewFull')}
+              onClick={() => openFull(url)}
+              className="size-14 overflow-hidden rounded-lg border bg-muted/50 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <img src={url} alt="" className="size-full object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="flex items-center gap-2 pr-2 pb-2 pl-14">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
@@ -204,23 +284,50 @@ export const HistoryItem = memo(function HistoryItem({
           >
             {relativeTime(entry.createdAt, now, i18n.language)}
           </time>
-          <span aria-hidden>·</span>
-          <span>{t('common.chars', { count: entry.charCount })}</span>
-          {entry.wordCount > 1 && (
+          {entry.image && entry.image.width > 0 && entry.image.height > 0 ? (
             <>
               <span aria-hidden>·</span>
-              <span>{t('common.words', { count: entry.wordCount })}</span>
+              <span>
+                {entry.image.width} × {entry.image.height}
+              </span>
+              {entry.image.mime ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>{entry.image.mime.replace(/^image\//, '').toUpperCase()}</span>
+                </>
+              ) : null}
+              {entry.image.byteSize > 0 ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>{formatBytes(entry.image.byteSize)}</span>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span aria-hidden>·</span>
+              <span>{t('common.chars', { count: entry.charCount })}</span>
+              {entry.wordCount > 1 && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>{t('common.words', { count: entry.wordCount })}</span>
+                </>
+              )}
             </>
           )}
-          {long && (
+          {(long || hasImages) && (
             <button
               type="button"
-              onClick={() => setExpanded((open) => !open)}
-              aria-expanded={expanded}
-              aria-controls={textId}
+              onClick={() => (imageEntry ? openFull() : setExpanded((open) => !open))}
+              aria-expanded={imageEntry ? undefined : expanded}
+              aria-controls={imageEntry ? undefined : textId}
               className="ml-1 cursor-pointer rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {expanded ? t('clipboard.showLess') : t('clipboard.showAll')}
+              {imageEntry
+                ? t('clipboard.viewFull')
+                : expanded
+                  ? t('clipboard.showLess')
+                  : t('clipboard.showAll')}
             </button>
           )}
         </div>
@@ -275,6 +382,19 @@ export const HistoryItem = memo(function HistoryItem({
           </motion.div>
         )}
       </AnimatePresence>
+      <Dialog open={Boolean(viewerSrc)} onOpenChange={(open) => !open && setViewerSrc(null)}>
+        <DialogContent className="max-w-[min(96vw,1100px)] border-none bg-zinc-950 p-3 text-zinc-50 sm:max-w-[min(96vw,1100px)]">
+          <DialogTitle className="pr-8 text-sm">{t('clipboard.viewFull')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('clipboard.kind.image')}</DialogDescription>
+          {viewerSrc ? (
+            <img
+              src={viewerSrc}
+              alt={t('clipboard.kind.image')}
+              className="max-h-[min(82vh,860px)] w-full rounded-md object-contain"
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </article>
   )
 })

@@ -23,6 +23,8 @@ const panelText = {
   filterLinks: 'Links',
   filterCode: 'Code',
   filterText: 'Text',
+  filterImages: 'Images',
+  viewFull: 'View full image',
   filterLabel: 'Filter clipboard items',
   today: 'Today',
   yesterday: 'Yesterday',
@@ -92,5 +94,47 @@ describe('clipboard overlay inject', () => {
     expect(host!.shadowRoot?.querySelector('.chrome')).toBeTruthy()
     expect(host!.shadowRoot?.querySelector('.scroller')).toBeTruthy()
     expect(host!.shadowRoot?.querySelector('.scroll-rail')).toBeTruthy()
+  })
+
+  it('shows copied images in the list and opens a full-size view', async () => {
+    expect(source).toMatch(/filterImages/)
+    expect(source).toMatch(/className = 'lightbox'/)
+    expect(source).toMatch(/CLIPBOARD_IMAGE_GET/)
+    vi.stubGlobal('chrome', {
+      runtime: { sendMessage: vi.fn(() => Promise.resolve({ ok: true, data: { dataUrl: 'data:image/png;base64,aa' } })) },
+      storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
+    })
+    ;(window as Window & { __TBX_CLIPBOARD_PANEL__?: unknown }).__TBX_CLIPBOARD_PANEL__ = {
+      text: panelText,
+      storageKey: 'clipboardHistory',
+      entries: [
+        {
+          id: 'img-1',
+          text: '',
+          createdAt: Date.now(),
+          pinned: false,
+          charCount: 0,
+          wordCount: 0,
+          kind: 'image',
+          image: {
+            mime: 'image/png',
+            width: 320,
+            height: 200,
+            byteSize: 1200,
+            fingerprint: '1:1200',
+            thumbDataUrl:
+              'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          },
+        },
+      ],
+    }
+    window.eval(source)
+    const host = document.getElementById('tbx-clipboard-panel-host')
+    const root = host!.shadowRoot!
+    expect(root.querySelector('.thumb')).toBeTruthy()
+    expect(root.querySelector('.kind.image')).toBeTruthy()
+    ;(root.querySelector('[data-clip-copy]') as HTMLButtonElement).click()
+    await Promise.resolve()
+    expect(root.querySelector('.lightbox img')).toBeTruthy()
   })
 })

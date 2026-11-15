@@ -10,6 +10,7 @@
   var filter = 'all'
   var entries = Array.isArray(opts.entries) ? opts.entries.slice() : []
   var host
+  var sh
   var cardEl
   var listEl
   var toastEl
@@ -23,6 +24,7 @@
   var railEl
   var thumbEl
   var drag = null
+  var lightboxEl = null
   var reduceMotion = false
   try {
     reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -55,6 +57,94 @@
       })
     }
     return Promise.resolve(copyTextSync(value))
+  }
+
+  function copyImageDataUrl(dataUrl, mime) {
+    if (!dataUrl || !navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+      return Promise.resolve(false)
+    }
+    return fetch(dataUrl)
+      .then(function (res) {
+        return res.blob()
+      })
+      .then(function (blob) {
+        var type = mime || blob.type || 'image/png'
+        return navigator.clipboard.write([new ClipboardItem({ [type]: blob })])
+      })
+      .then(function () {
+        return true
+      })
+      .catch(function () {
+        return false
+      })
+  }
+
+  function copyEntry(entry) {
+    if (entry.image || entry.kind === 'image') {
+      return new Promise(function (resolve) {
+        chrome.runtime.sendMessage({ type: 'CLIPBOARD_IMAGE_GET', id: entry.id }).then(function (res) {
+          var dataUrl = res && res.ok && res.data && res.data.dataUrl
+          if (!dataUrl && entry.image) dataUrl = entry.image.thumbDataUrl
+          copyImageDataUrl(dataUrl, entry.image && entry.image.mime).then(resolve)
+        }).catch(function () {
+          copyImageDataUrl(entry.image && entry.image.thumbDataUrl, entry.image && entry.image.mime).then(resolve)
+        })
+      })
+    }
+    return copyText(entry.text || '')
+  }
+
+  function closeLightbox() {
+    if (!lightboxEl) return
+    lightboxEl.remove()
+    lightboxEl = null
+  }
+
+  function openLightbox(src, label) {
+    if (!src || !sh) return
+    closeLightbox()
+    var box = document.createElement('div')
+    box.className = 'lightbox'
+    box.setAttribute('role', 'dialog')
+    box.setAttribute('aria-modal', 'true')
+    box.setAttribute('aria-label', label || text.viewFull || text.showAll)
+    var img = document.createElement('img')
+    img.src = src
+    img.alt = label || ''
+    box.appendChild(img)
+    var hint = document.createElement('p')
+    hint.className = 'lightbox-hint'
+    hint.textContent = text.close
+    box.appendChild(hint)
+    box.addEventListener('click', function () {
+      closeLightbox()
+    })
+    sh.appendChild(box)
+    lightboxEl = box
+  }
+
+  function viewEntryImage(entry) {
+    if (entry.image) {
+      chrome.runtime.sendMessage({ type: 'CLIPBOARD_IMAGE_GET', id: entry.id }).then(function (res) {
+        var dataUrl = res && res.ok && res.data && res.data.dataUrl
+        openLightbox(dataUrl || entry.image.thumbDataUrl, text.viewFull || text.showAll)
+      }).catch(function () {
+        openLightbox(entry.image.thumbDataUrl, text.viewFull || text.showAll)
+      })
+      return
+    }
+    if (entry.imageUrls && entry.imageUrls[0]) openLightbox(entry.imageUrls[0], text.viewFull || text.showAll)
+  }
+
+  function formatBytes(size) {
+    if (!size || size < 0) return ''
+    if (size < 1024) return size + ' B'
+    if (size < 1024 * 1024) return Math.round(size / 1024) + ' KB'
+    return (size / (1024 * 1024)).toFixed(1) + ' MB'
+  }
+
+  function hasImages(entry) {
+    return entry.kind === 'image' || Boolean(entry.image) || (entry.imageUrls && entry.imageUrls.length)
   }
 
   function copiedFlashEl() {
@@ -120,9 +210,15 @@
     return 'text'
   }
 
+  function entryKind(entry) {
+    if (entry.kind === 'image' || (entry.image && String(entry.text || '').trim().length < 80)) return 'image'
+    return classify(entry.text)
+  }
+
   function matchesFilter(entry, kind, next) {
     if (next === 'all') return true
     if (next === 'pinned') return !!entry.pinned
+    if (next === 'image') return hasImages(entry)
     if (next === 'link') return kind === 'link' || kind === 'email'
     if (next === 'code') return kind === 'code' || kind === 'color'
     return kind === 'text' || kind === 'number'
@@ -130,7 +226,13 @@
 
   function matchesQuery(entry) {
     if (!query.trim()) return true
-    return String(entry.text || '').toLowerCase().indexOf(query.trim().toLowerCase()) !== -1
+    var q = query.trim().toLowerCase()
+    if (String(entry.text || '').toLowerCase().indexOf(q) !== -1) return true
+    if (hasImages(entry) && ('image'.indexOf(q) !== -1 || q === 'png' || q === 'jpg' || q === 'jpeg' || q === 'webp' || q === 'gif')) {
+      return true
+    }
+    if (entry.image && String(entry.image.mime || '').toLowerCase().indexOf(q) !== -1) return true
+    return false
   }
 
   function relativeTime(ms) {
@@ -182,11 +284,12 @@
   }
 
   function filterCounts() {
-    var counts = { all: 0, pinned: 0, link: 0, code: 0, text: 0 }
+    var counts = { all: 0, pinned: 0, image: 0, link: 0, code: 0, text: 0 }
     entries.forEach(function (entry) {
-      var kind = classify(entry.text)
+      var kind = entryKind(entry)
       counts.all += 1
       if (matchesFilter(entry, kind, 'pinned')) counts.pinned += 1
+      if (matchesFilter(entry, kind, 'image')) counts.image += 1
       if (matchesFilter(entry, kind, 'link')) counts.link += 1
       if (matchesFilter(entry, kind, 'code')) counts.code += 1
       if (matchesFilter(entry, kind, 'text')) counts.text += 1
@@ -197,7 +300,7 @@
   function visibleEntries() {
     return entries
       .filter(function (entry) {
-        return matchesFilter(entry, classify(entry.text), filter) && matchesQuery(entry)
+        return matchesFilter(entry, entryKind(entry), filter) && matchesQuery(entry)
       })
       .sort(function (a, b) {
         if (a.pinned !== b.pinned && filter !== 'pinned') return a.pinned ? -1 : 1
@@ -211,6 +314,7 @@
     var tabs = [
       { id: 'all', label: text.filterAll, count: counts.all },
       { id: 'pinned', label: text.filterPinned, count: counts.pinned },
+      { id: 'image', label: text.filterImages || 'Images', count: counts.image },
       { id: 'link', label: text.filterLinks, count: counts.link },
       { id: 'code', label: text.filterCode, count: counts.code },
       { id: 'text', label: text.filterText, count: counts.text },
@@ -346,28 +450,79 @@
     if (kind === 'code') {
       return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>'
     }
+    if (kind === 'image') {
+      return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>'
+    }
     return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h16"/></svg>'
   }
 
+  function appendGallery(parent, urls, expanded) {
+    if (!urls || !urls.length) return null
+    var gallery = document.createElement('div')
+    gallery.className = 'gallery'
+    var shown = expanded ? urls : urls.slice(0, 4)
+    shown.forEach(function (url) {
+      var btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'gallery-item'
+      btn.setAttribute('aria-label', text.viewFull || text.showAll)
+      var img = document.createElement('img')
+      img.src = url
+      img.alt = ''
+      img.loading = 'lazy'
+      btn.appendChild(img)
+      btn.addEventListener('click', function (event) {
+        event.stopPropagation()
+        openLightbox(url, text.viewFull || text.showAll)
+      })
+      gallery.appendChild(btn)
+    })
+    parent.appendChild(gallery)
+    return gallery
+  }
+
   function row(entry) {
-    var kind = classify(entry.text)
+    var kind = entryKind(entry)
+    var imageEntry = Boolean(entry.image) || entry.kind === 'image'
     var wrap = document.createElement('article')
-    wrap.className = 'item' + (entry.pinned ? ' pinned' : '')
+    wrap.className = 'item' + (entry.pinned ? ' pinned' : '') + (imageEntry ? ' has-image' : '')
     var body = document.createElement('button')
     body.type = 'button'
     body.className = 'body'
     body.setAttribute('data-clip-copy', '')
-    body.setAttribute('aria-label', text.copy)
+    body.setAttribute('aria-label', imageEntry ? (text.viewFull || text.showAll) : text.copy)
     body.appendChild(kindMark(kind, entry.text))
     var preview = document.createElement('span')
     preview.className = 'preview' + (kind === 'link' || kind === 'email' || kind === 'code' ? ' mono' : '')
-    preview.textContent = entry.text
+    if (imageEntry && entry.image && entry.image.thumbDataUrl) {
+      preview.classList.add('visual')
+      var thumb = document.createElement('img')
+      thumb.className = 'thumb'
+      thumb.src = entry.image.thumbDataUrl
+      thumb.alt = ''
+      preview.appendChild(thumb)
+      if (entry.text && entry.text.trim()) {
+        var caption = document.createElement('span')
+        caption.className = 'caption'
+        caption.textContent = entry.text
+        preview.appendChild(caption)
+      }
+    } else {
+      preview.textContent = entry.text
+    }
     body.appendChild(preview)
     body.addEventListener('click', function () {
-      copyText(entry.text).then(function (ok) {
+      if (imageEntry) {
+        viewEntryImage(entry)
+        return
+      }
+      copyEntry(entry).then(function (ok) {
         showCopied(wrap, ok)
       })
     })
+
+    var galleryUrls = entry.imageUrls && entry.imageUrls.length && !imageEntry ? entry.imageUrls : null
+    var gallery = null
 
     var foot = document.createElement('div')
     foot.className = 'foot'
@@ -375,13 +530,25 @@
     meta.className = 'meta'
     var chars = charCount(entry)
     var words = wordCount(entry)
-    var bits = [relativeTime(entry.createdAt), chars + ' ' + (chars === 1 ? text.character : text.characters)]
-    if (words > 1) bits.push(words + ' ' + text.words)
+    var bits = [relativeTime(entry.createdAt)]
+    if (entry.image && entry.image.width && entry.image.height) {
+      bits.push(entry.image.width + ' × ' + entry.image.height)
+      var mime = String(entry.image.mime || '').replace(/^image\//, '').toUpperCase()
+      if (mime) bits.push(mime)
+      var size = formatBytes(entry.image.byteSize)
+      if (size) bits.push(size)
+    } else if (entry.imageUrls && entry.imageUrls.length) {
+      bits.push(entry.imageUrls.length + ' ' + (text.filterImages || 'images').toLowerCase())
+      if (chars) bits.push(chars + ' ' + (chars === 1 ? text.character : text.characters))
+    } else {
+      bits.push(chars + ' ' + (chars === 1 ? text.character : text.characters))
+      if (words > 1) bits.push(words + ' ' + text.words)
+    }
     meta.textContent = bits.join(' · ')
     var actions = document.createElement('div')
     actions.className = 'actions'
     actions.appendChild(iconBtn(text.copy, 'copy', function () {
-      copyText(entry.text).then(function (ok) {
+      copyEntry(entry).then(function (ok) {
         showCopied(wrap, ok)
       })
     }))
@@ -402,17 +569,27 @@
     }))
     foot.appendChild(meta)
     var long = chars > 180 || String(entry.text || '').split(/\r?\n/).length > 3
-    if (long) {
+    var canView = imageEntry || (entry.imageUrls && entry.imageUrls.length)
+    if (canView || long) {
       var more = document.createElement('button')
       more.type = 'button'
       more.className = 'more'
-      more.textContent = text.showAll
+      more.textContent = canView ? (text.viewFull || text.showAll) : text.showAll
       more.setAttribute('aria-expanded', 'false')
       more.addEventListener('click', function (event) {
         event.stopPropagation()
+        if (imageEntry) {
+          viewEntryImage(entry)
+          return
+        }
         var open = preview.classList.toggle('open')
-        more.textContent = open ? text.showLess : text.showAll
+        more.textContent = open ? text.showLess : (canView ? (text.viewFull || text.showAll) : text.showAll)
         more.setAttribute('aria-expanded', open ? 'true' : 'false')
+        if (galleryUrls) {
+          if (gallery) gallery.remove()
+          gallery = appendGallery(wrap, galleryUrls, open)
+          wrap.insertBefore(gallery, foot)
+        }
         wrap.scrollIntoView({ block: 'nearest' })
         syncOverflow()
       })
@@ -420,6 +597,7 @@
     }
     foot.appendChild(actions)
     wrap.appendChild(body)
+    if (galleryUrls) gallery = appendGallery(wrap, galleryUrls, false)
     wrap.appendChild(foot)
     wrap.appendChild(copiedFlashEl())
     return wrap
@@ -450,6 +628,7 @@
   }
 
   function close() {
+    closeLightbox()
     if (host) host.remove()
     host = null
     window.clearTimeout(toastTimer)
@@ -473,6 +652,10 @@
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
+      if (lightboxEl) {
+        closeLightbox()
+        return
+      }
       if (query && document.activeElement === searchEl) {
         query = ''
         searchEl.value = ''
@@ -533,7 +716,7 @@
   host.id = HOST_ID
   host.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;justify-content:flex-end;align-items:flex-start;padding:12px;pointer-events:none;'
 
-  var sh = host.attachShadow({ mode: 'open' })
+  sh = host.attachShadow({ mode: 'open' })
   sh.innerHTML =
     '<style>' +
     ':host{all:initial}' +
@@ -592,10 +775,21 @@
     '.kind{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;flex-shrink:0;margin-top:1px;background:#eef2ff;color:#4f46e5}' +
     '.kind.link,.kind.email{background:#e0f2fe;color:#0284c7}' +
     '.kind.code{background:#fef3c7;color:#d97706}' +
+    '.kind.image{background:#fce7f3;color:#db2777}' +
     '.kind.swatch{border:1px solid rgba(24,24,27,.12)}' +
     '.preview{min-width:0;flex:1;font-size:12px;line-height:1.4;word-break:break-word;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
     '.preview.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}' +
     '.preview.open{display:block;-webkit-line-clamp:unset;max-height:12em;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}' +
+    '.preview.visual{display:flex;flex-direction:column;gap:6px;-webkit-line-clamp:unset;overflow:visible}' +
+    '.thumb{display:block;max-width:100%;max-height:132px;width:auto;height:auto;border-radius:8px;object-fit:contain;background:rgba(24,24,27,.04)}' +
+    '.caption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;color:#52525b}' +
+    '.preview.open .caption{display:block;-webkit-line-clamp:unset}' +
+    '.gallery{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 6px 38px}' +
+    '.gallery-item{width:52px;height:52px;padding:0;border:1px solid rgba(24,24,27,.1);border-radius:8px;overflow:hidden;background:#f4f4f5;cursor:pointer}' +
+    '.gallery-item img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.lightbox{pointer-events:auto;position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:rgba(9,9,11,.72);cursor:pointer}' +
+    '.lightbox img{max-width:min(92vw,1100px);max-height:min(86vh,860px);width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 16px 48px rgba(0,0,0,.4);background:#fff}' +
+    '.lightbox-hint{margin:0;font:600 11px/1.3 system-ui,sans-serif;color:#e4e4e7}' +
     '.more{border:0;background:transparent;color:#4f46e5;cursor:pointer;font:600 10px/1.2 system-ui,sans-serif;padding:0 4px;flex:none;white-space:nowrap}' +
     '.more:hover{text-decoration:underline}' +
     '.foot{display:flex;align-items:center;gap:2px;min-width:0;padding:0 6px 5px 38px}' +
@@ -656,6 +850,12 @@
     '.kind{background:rgba(99,102,241,.18);color:#c7d2fe}' +
     '.kind.link,.kind.email{background:rgba(14,165,233,.18);color:#7dd3fc}' +
     '.kind.code{background:rgba(245,158,11,.18);color:#fcd34d}' +
+    '.kind.image{background:rgba(236,72,153,.2);color:#f9a8d4}' +
+    '.thumb{background:rgba(255,255,255,.04)}' +
+    '.caption{color:#a1a1aa}' +
+    '.gallery-item{border-color:rgba(255,255,255,.1);background:#3f3f46}' +
+    '.lightbox{background:rgba(0,0,0,.78)}' +
+    '.lightbox img{background:#18181b}' +
     '.icon{color:#a1a1aa}.icon:hover{background:rgba(255,255,255,.08);color:#fafafa}' +
     '}' +
     '</style>' +

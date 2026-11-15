@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { addClipboardEntry, readClipboardText } from '@/core/clipboard'
+import { addClipboardCapture, readClipboardText } from '@/core/clipboard'
 import { readCopySelection } from '@/core/clipboard/readCopySelection'
 import { useClipboardWatcher } from '@/shared/hooks/useClipboardWatcher'
 
@@ -9,6 +9,7 @@ vi.mock('@/core/clipboard', async () => {
   const actual = await vi.importActual<typeof import('@/core/clipboard')>('@/core/clipboard')
   return {
     ...actual,
+    addClipboardCapture: vi.fn(async () => undefined),
     addClipboardEntry: vi.fn(async () => undefined),
     readClipboardText: vi.fn(async () => 'stale clipboard'),
   }
@@ -53,7 +54,9 @@ describe('useClipboardWatcher', () => {
 
     document.dispatchEvent(new Event('copy'))
 
-    expect(addClipboardEntry).toHaveBeenCalledWith('lands immediately')
+    expect(addClipboardCapture).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'lands immediately' }),
+    )
     expect(readClipboardText).not.toHaveBeenCalled()
   })
 })

@@ -1,4 +1,4 @@
-import { addClipboardEntry } from '@/core/clipboard'
+import { addClipboardCapture, getClipboardImageDataUrl } from '@/core/clipboard'
 import { MAX_CLIPBOARD_CAPTURE_CHARS } from '@/core/clipboard/readCopySelection'
 import { STORAGE_KEYS } from '@/core/constants'
 import { createLogger } from '@/core/logging'
@@ -62,10 +62,22 @@ export function registerClipboardCapture(): void {
 
   registerMessageHandler('CLIPBOARD_CAPTURED', async (message) => {
     if (message.type !== 'CLIPBOARD_CAPTURED') return
-    // Recorded whenever clipboard history is enabled, even if the panel/tab is closed.
-    const text = message.text.slice(0, MAX_CLIPBOARD_CAPTURE_CHARS)
-    saveQueue = saveQueue.then(() => addClipboardEntry(text)).catch(() => undefined)
+    const text = typeof message.text === 'string' ? message.text.slice(0, MAX_CLIPBOARD_CAPTURE_CHARS) : ''
+    const image =
+      message.image && typeof message.image.dataUrl === 'string'
+        ? { mime: message.image.mime, dataUrl: message.image.dataUrl }
+        : undefined
+    const imageUrls = Array.isArray(message.imageUrls) ? message.imageUrls : undefined
+    saveQueue = saveQueue
+      .then(() => addClipboardCapture({ text, image, imageUrls }))
+      .catch(() => undefined)
     await saveQueue
+  })
+
+  registerMessageHandler('CLIPBOARD_IMAGE_GET', async (message) => {
+    if (message.type !== 'CLIPBOARD_IMAGE_GET') return
+    const dataUrl = await getClipboardImageDataUrl(message.id)
+    return { dataUrl }
   })
 
   void getSettings().then((settings) => syncCaptureScript(isPageClipboardCaptureOn(settings)))

@@ -3,7 +3,12 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ClipboardListIcon, RotateCcwIcon, SearchXIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { deleteEntry, restoreEntry, type ClipboardEntry } from '@/core/clipboard'
+import {
+  clipboardEntryHasImages,
+  deleteEntry,
+  restoreEntry,
+  type ClipboardEntry,
+} from '@/core/clipboard'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { SearchInput } from '@/shared/components/SearchInput'
 import { ToolPage } from '@/shared/components/ToolPage'
@@ -13,7 +18,7 @@ import { useClipboardWatcher } from '@/shared/hooks/useClipboardWatcher'
 import { useTransformTool } from '@/tools/text/_shared'
 import { ClearHistoryButton, HistoryItem } from '../_HistoryItem'
 import {
-  classifyClip,
+  classifyEntry,
   dateGroup,
   matchesFilter,
   type ClipFilter,
@@ -28,6 +33,7 @@ const EASE = [0.2, 0.8, 0.2, 1] as const
 const FILTER_LABELS: Record<ClipFilter, string> = {
   all: 'clipboard.all',
   pinned: 'clipboard.pinned',
+  image: 'clipboard.filterImages',
   link: 'clipboard.filterLinks',
   code: 'clipboard.filterCode',
   text: 'clipboard.text',
@@ -128,7 +134,7 @@ export default function ClipboardManagerTool() {
   }
 
   const classified = useMemo(
-    () => entries.map((entry) => ({ entry, kind: classifyClip(entry.text) })),
+    () => entries.map((entry) => ({ entry, kind: classifyEntry(entry) })),
     [entries],
   )
 
@@ -147,7 +153,11 @@ export default function ClipboardManagerTool() {
     const matches = classified
       .filter(
         ({ entry, kind }) =>
-          matchesFilter(entry, kind, filter) && (!q || entry.text.toLowerCase().includes(q)),
+          matchesFilter(entry, kind, filter) &&
+          (!q ||
+            entry.text.toLowerCase().includes(q) ||
+            (clipboardEntryHasImages(entry) &&
+              (`image ${entry.image?.mime ?? ''}`.toLowerCase().includes(q)))),
       )
       .map(({ entry }) => entry)
       .sort((a, b) => b.createdAt - a.createdAt)

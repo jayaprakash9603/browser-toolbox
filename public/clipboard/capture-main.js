@@ -4,10 +4,18 @@
 
   var EVENT = '__tbx_clipboard_write'
 
-  function emit(text) {
+  function emit(detail) {
     try {
-      if (typeof text !== 'string' || !text.trim()) return
-      document.dispatchEvent(new CustomEvent(EVENT, { detail: text }))
+      if (typeof detail === 'string') {
+        if (!detail.trim()) return
+        document.dispatchEvent(new CustomEvent(EVENT, { detail: detail }))
+        return
+      }
+      if (!detail || typeof detail !== 'object') return
+      var text = typeof detail.text === 'string' ? detail.text : ''
+      var image = detail.image
+      if (!text.trim() && !(image && image.dataUrl)) return
+      document.dispatchEvent(new CustomEvent(EVENT, { detail: detail }))
     } catch (error) {
       /* ignore */
     }
@@ -24,7 +32,21 @@
     return sel ? sel.toString() : ''
   }
 
-  // Copy buttons ("Copy code", "Copy link") use the async Clipboard API, which fires no copy event.
+  function blobToDataUrl(blob, done) {
+    try {
+      var reader = new FileReader()
+      reader.onload = function () {
+        done(typeof reader.result === 'string' ? reader.result : '')
+      }
+      reader.onerror = function () {
+        done('')
+      }
+      reader.readAsDataURL(blob)
+    } catch (error) {
+      done('')
+    }
+  }
+
   try {
     var clip = navigator.clipboard
     if (clip && typeof clip.writeText === 'function') {
@@ -43,8 +65,23 @@
         Promise.resolve(result).then(function () {
           try {
             Array.prototype.forEach.call(items || [], function (item) {
-              if (item && item.types && item.types.indexOf('text/plain') !== -1) {
+              if (!item || !item.types) return
+              if (item.types.indexOf('text/plain') !== -1) {
                 item.getType('text/plain').then(function (blob) { return blob.text() }).then(emit)
+              }
+              var imageType = null
+              for (var i = 0; i < item.types.length; i++) {
+                if (String(item.types[i]).indexOf('image/') === 0) {
+                  imageType = item.types[i]
+                  break
+                }
+              }
+              if (imageType) {
+                item.getType(imageType).then(function (blob) {
+                  blobToDataUrl(blob, function (dataUrl) {
+                    if (dataUrl) emit({ image: { mime: blob.type || imageType, dataUrl: dataUrl } })
+                  })
+                })
               }
             })
           } catch (error) {
@@ -58,7 +95,6 @@
     /* clipboard not patchable */
   }
 
-  // Legacy copy buttons: a hidden textarea + document.execCommand('copy').
   try {
     var exec = document.execCommand
     document.execCommand = function (command) {

@@ -1,7 +1,7 @@
-import type { ClipboardEntry } from '@/core/clipboard'
+import { clipboardEntryHasImages, isImageClipboardEntry, type ClipboardEntry } from '@/core/clipboard'
 
-export type ClipKind = 'link' | 'email' | 'color' | 'code' | 'number' | 'text'
-export type ClipFilter = 'all' | 'pinned' | 'link' | 'code' | 'text'
+export type ClipKind = 'link' | 'email' | 'color' | 'code' | 'number' | 'text' | 'image'
+export type ClipFilter = 'all' | 'pinned' | 'image' | 'link' | 'code' | 'text'
 export type DateGroup = 'today' | 'yesterday' | 'earlier'
 
 const COLOR =
@@ -11,6 +11,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i
 const NUMBER = /^[\d\s.,:+\-()%/]+$/
 const CODE_SIGNAL =
   /[{};]\s*$|=>|^\s*(?:const|let|var|function|import|export|return|def|class|if|for|SELECT|<\/?[a-z][\w-]*[\s>])/im
+
+export function classifyEntry(entry: ClipboardEntry): ClipKind {
+  if (entry.kind === 'image' || (isImageClipboardEntry(entry) && entry.text.trim().length < 80)) {
+    return 'image'
+  }
+  return classifyClip(entry.text)
+}
 
 export function classifyClip(text: string): ClipKind {
   const value = text.trim()
@@ -39,6 +46,8 @@ export function matchesFilter(entry: ClipboardEntry, kind: ClipKind, filter: Cli
       return true
     case 'pinned':
       return entry.pinned
+    case 'image':
+      return clipboardEntryHasImages(entry)
     case 'link':
       return kind === 'link' || kind === 'email'
     case 'code':

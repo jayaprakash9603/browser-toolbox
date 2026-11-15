@@ -261,7 +261,7 @@
     "message": "Search clipboard…"
   },
   "clipboardPanelEmpty": {
-    "message": "Nothing copied yet. Copy text on any page to see it here."
+    "message": "Nothing copied yet. Copy text or an image on any page to see it here."
   },
   "clipboardPanelNoMatches": {
     "message": "Nothing in this view yet"
@@ -277,6 +277,12 @@
   },
   "clipboardPanelFilterText": {
     "message": "Text"
+  },
+  "clipboardPanelFilterImages": {
+    "message": "Images"
+  },
+  "clipboardPanelViewFull": {
+    "message": "View full image"
   },
   "clipboardPanelFilterLabel": {
     "message": "Filter clipboard items"

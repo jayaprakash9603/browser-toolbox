@@ -9,7 +9,13 @@ export type ExtensionMessage =
   | { type: 'OPEN_COMMAND_PALETTE' }
   | { type: 'CLIPBOARD_CAPTURE_REQUEST' }
   | { type: 'CLIPBOARD_WATCH'; active: boolean }
-  | { type: 'CLIPBOARD_CAPTURED'; text: string }
+  | {
+      type: 'CLIPBOARD_CAPTURED'
+      text?: string
+      image?: { mime?: string; dataUrl: string }
+      imageUrls?: string[]
+    }
+  | { type: 'CLIPBOARD_IMAGE_GET'; id: string }
   | { type: 'CLIPBOARD_PANEL_MUTATE'; op: 'delete' | 'pin'; id: string; pinned?: boolean }
   | { type: 'CONTEXT_MENU_ACTION'; actionId: string; selectionText?: string }
   | { type: 'PICK_ELEMENT_START' }
@@ -458,6 +464,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'CLIPBOARD_CAPTURE_REQUEST',
   'CLIPBOARD_WATCH',
   'CLIPBOARD_CAPTURED',
+  'CLIPBOARD_IMAGE_GET',
   'CLIPBOARD_PANEL_MUTATE',
   'CONTEXT_MENU_ACTION',
   'PICK_ELEMENT_START',

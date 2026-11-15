@@ -94,4 +94,37 @@ describe('Clipboard Manager', () => {
     ]
     expect(stored).toHaveLength(4)
   })
+
+  it('shows a copied image and opens the full-size view', async () => {
+    const png =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.clipboardHistory]: [
+        {
+          id: 'img-1',
+          text: '',
+          createdAt: Date.now(),
+          pinned: false,
+          charCount: 0,
+          wordCount: 0,
+          kind: 'image',
+          image: {
+            mime: 'image/png',
+            width: 320,
+            height: 200,
+            byteSize: 80,
+            fingerprint: '1:80',
+            thumbDataUrl: png,
+          },
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    renderTool()
+    expect(await screen.findByRole('button', { name: /Images/ })).toHaveTextContent('1')
+    await user.click(screen.getAllByRole('button', { name: 'View full image' })[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toBeVisible()
+    expect(within(dialog).getByRole('img', { name: 'Image' })).toBeInTheDocument()
+  })
 })

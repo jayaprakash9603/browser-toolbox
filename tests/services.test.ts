@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { clearAll, get, set } from '@/core/storage'
 import { STORAGE_KEYS } from '@/core/constants'
 import {
+  addClipboardCapture,
   addClipboardEntry,
   clearHistory,
   deleteEntry,
@@ -126,5 +127,21 @@ describe('clipboardService', () => {
     await addClipboardEntry('x')
     await clearAll()
     expect(await get(STORAGE_KEYS.clipboardHistory)).toBeUndefined()
+  })
+
+  it('stores copied images and extracts images from HTML copies', async () => {
+    const png =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    const image = await addClipboardCapture({
+      image: { mime: 'image/png', dataUrl: png },
+    })
+    expect(image?.kind).toBe('image')
+    expect(image?.image?.thumbDataUrl.startsWith('data:image/')).toBe(true)
+
+    const html = await addClipboardCapture({
+      text: '<!DOCTYPE html><html><body><img src="https://quickcalci.com/hero.png" alt="hero"></body></html>',
+    })
+    expect(html?.imageUrls).toContain('https://quickcalci.com/hero.png')
+    expect(await getHistory()).toHaveLength(2)
   })
 })

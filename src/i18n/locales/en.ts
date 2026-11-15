@@ -656,6 +656,8 @@ const en = {
   'dialogs.close': 'Close',
   'clipboard.showAll': 'Show full text',
   'clipboard.showLess': 'Show less',
+  'clipboard.viewFull': 'View full image',
+  'clipboard.filterImages': 'Images',
   'clipboard.paste': 'Paste',
   'clipboard.copied': 'Copied',
   'clipboard.pasted': 'Pasted into the page',
@@ -669,10 +671,10 @@ const en = {
   'clipboard.pinned': 'Pinned',
   'clipboard.empty': 'Clipboard is empty',
   'clipboard.emptyDescription':
-    'Copied text appears here while the panel is open. Data never leaves this device.',
+    'Copied text and images appear here. Data never leaves this device.',
   'clipboard.noEntries': 'No clipboard entries yet',
   'clipboard.noEntriesDescription':
-    'Copy text or use the button above. Everything stays on this device.',
+    'Copy text or an image, or use the button above. Everything stays on this device.',
   'clipboard.addCurrent': 'Add current clipboard',
   'clipboard.noPinned': 'No pinned items',
   'clipboard.noPinnedDescription':
@@ -704,6 +706,7 @@ const en = {
   'clipboard.kind.code': 'Code',
   'clipboard.kind.number': 'Number',
   'clipboard.kind.text': 'Text',
+  'clipboard.kind.image': 'Image',
   'text.pasteOrType': 'Paste or type text…',
   'text.pasteMessyWhitespace': 'Paste text with messy whitespace…',
   'text.pasteToCountLines': 'Paste text to count lines…',
