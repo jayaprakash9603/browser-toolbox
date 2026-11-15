@@ -722,6 +722,18 @@ describe('mobile simulator studio helpers', () => {
     })
   })
 
+  it('does not use the browser fullscreen API for simulator full view', () => {
+    const studio = readFileSync(resolve('src/tools/design/responsive-viewer/Studio.tsx'), 'utf8')
+    const mount = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayMount.ts'), 'utf8')
+    const service = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayService.ts'), 'utf8')
+    expect(studio).not.toMatch(/requestFullscreen/)
+    expect(studio).toMatch(/hideChrome: true/)
+    expect(mount).toMatch(/document\.exitFullscreen/)
+    expect(mount).toMatch(/document\.fullscreenElement/)
+    expect(service).toMatch(/dismissExclusiveFullscreen/)
+    expect(service).toMatch(/exitFullscreen/)
+  })
+
   it('offers device-frame recording from the overlay record menu', () => {
     const mount = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayMount.ts'), 'utf8')
     const service = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayService.ts'), 'utf8')

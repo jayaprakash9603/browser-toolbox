@@ -99,6 +99,9 @@ export function mountSimulatorOverlay(config: SimulatorOverlayConfig): boolean {
   const shadow = host.attachShadow({ mode: 'open' })
   const previousOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
+  if (document.fullscreenElement) {
+    void document.exitFullscreen().catch(() => undefined)
+  }
 
   const state = {
     rotated: false,
@@ -2260,7 +2263,12 @@ export function mountSimulatorOverlay(config: SimulatorOverlayConfig): boolean {
       return
     }
     if (event.key !== 'Escape') return
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined)
+      return
+    }
     event.preventDefault()
+    event.stopPropagation()
     if (state.panel) {
       setPanel('')
       return

@@ -259,6 +259,22 @@ async function readSimulatorCaptureRect(tabId: number): Promise<CaptureRect | nu
   return (injection?.result as CaptureRect | null | undefined) ?? null
 }
 
+/** Chrome paints “To exit full screen, press Esc” over the tab; wait until it is gone. */
+async function dismissExclusiveFullscreen(tabId: number): Promise<void> {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: async () => {
+      if (!document.fullscreenElement) return
+      try {
+        await document.exitFullscreen()
+      } catch {
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 480))
+    },
+  }).catch(() => undefined)
+}
+
 async function setSimulatorRailVisible(tabId: number, visible: boolean): Promise<void> {
   await chrome.scripting.executeScript({
     target: { tabId },
@@ -312,6 +328,7 @@ async function captureViewportScreenshot(tab?: chrome.tabs.Tab) {
 
 async function captureSimulatorScreenshot(tab?: chrome.tabs.Tab) {
   if (tab?.windowId == null || tab.id == null) return { ok: false as const, error: 'no-tab' }
+  await dismissExclusiveFullscreen(tab.id)
   const rect = await readSimulatorCaptureRect(tab.id)
   if (!rect || rect.width < 2 || rect.height < 2) return { ok: false as const, error: 'no-frame' }
   await setSimulatorRailVisible(tab.id, false)
@@ -333,6 +350,7 @@ async function startOverlayRecording(tab?: chrome.tabs.Tab, mode: 'simulator' | 
   const settings = await loadRecorderSettings()
   const recorderSettings = { ...settings, mic: false, countdown: settings.countdown !== false }
   try {
+    if (tab?.id != null) await dismissExclusiveFullscreen(tab.id)
     if (mode !== 'simulator') {
       await startRecorder('tab', recorderSettings, tab)
       return { ok: true as const }

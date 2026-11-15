@@ -395,7 +395,10 @@ export default function SimulatorStudio() {
             <RecordButton session={session} elapsed={elapsed} mime={mime.ext} />
             <IconAction
               label={t('rv.full.open')}
-              onClick={() => void document.documentElement.requestFullscreen?.()}
+              onClick={() => {
+                if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+                update({ presentation: { ...settings.presentation, hideChrome: true } })
+              }}
             >
               <FullscreenIcon />
             </IconAction>
