@@ -8,41 +8,112 @@
     <script src="/theme-boot.js"></script>
     <title>One Panel</title>
     <style>
-      #boot-shell {
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: var(--background, #f7f9fc);
+        color: var(--foreground, #111827);
+        font-family: Inter, ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+      }
+      html.dark body {
+        background: var(--background, #0a0a0a);
+        color: var(--foreground, #f8fafc);
+      }
+      #boot-shell,
+      #boot-shell * {
         box-sizing: border-box;
+      }
+      #boot-shell {
+        container-type: inline-size;
         display: flex;
-        height: 100vh;
+        height: 100%;
         flex-direction: column;
         overflow: hidden;
-        font-family: Inter, ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-        background: #fafafa;
-        color: #0a0a0a;
+        background: var(--background, #f7f9fc);
+        color: var(--foreground, #111827);
+        pointer-events: none;
+        user-select: none;
       }
       html.dark #boot-shell {
-        background: #0a0a0a;
-        color: #fafafa;
+        background: var(--background, #0a0a0a);
+        color: var(--foreground, #f8fafc);
       }
       #boot-shell header {
         display: flex;
-        height: 52px;
+        height: 48px;
         flex-shrink: 0;
         align-items: center;
         gap: 8px;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        border-bottom: 1px solid var(--border, #e2e8f0);
+        background: color-mix(in srgb, var(--background, #f7f9fc) 85%, transparent);
         padding: 0 12px;
       }
       html.dark #boot-shell header {
-        border-bottom-color: rgba(255, 255, 255, 0.1);
+        border-bottom-color: var(--border, #2a3133);
+      }
+      #boot-shell .boot-logo {
+        display: block;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+      }
+      #boot-shell .boot-spacer {
+        flex: 1;
+      }
+      #boot-shell .boot-search {
+        display: flex;
+        height: var(--density-control-h, 2.25rem);
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--input, #cbd5e1);
+        border-radius: 6px;
+        background: var(--background, #f7f9fc);
+        padding: 0 8px;
+        color: var(--muted-foreground, #64748b);
+      }
+      html.dark #boot-shell .boot-search {
+        background: var(--background, #0a0a0a);
+      }
+      #boot-shell .boot-kbd {
+        min-width: 36px;
+        height: 20px;
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 4px;
+        background: var(--muted, #eef2f7);
+      }
+      html.dark #boot-shell .boot-kbd {
+        background: var(--muted, #1c2022);
+      }
+      #boot-shell .boot-ico {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        color: var(--muted-foreground, #64748b);
+      }
+      #boot-shell .boot-ico-sm {
+        width: 32px;
+        height: 32px;
+      }
+      #boot-shell .boot-ico svg {
+        width: 18px;
+        height: 18px;
       }
       #boot-shell .shimmer {
-        border-radius: 8px;
-        background: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.06) 100%);
+        border-radius: 6px;
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--foreground, #111827) 6%, transparent) 0%,
+          color-mix(in srgb, var(--foreground, #111827) 12%, transparent) 50%,
+          color-mix(in srgb, var(--foreground, #111827) 6%, transparent) 100%
+        );
         background-size: 200% 100%;
         animation: boot-shimmer 1.2s ease-in-out infinite;
-      }
-      html.dark #boot-shell .shimmer {
-        background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.06) 100%);
-        background-size: 200% 100%;
       }
       @keyframes boot-shimmer {
         0% {
@@ -54,10 +125,265 @@
       }
       #boot-shell main {
         flex: 1;
-        padding: 12px;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px 12px 24px;
+      }
+      #boot-shell .boot-page {
+        max-width: 48rem;
+        margin: 0 auto;
+        padding-top: 12px;
+      }
+      #boot-shell .boot-welcome {
+        position: relative;
+        overflow: hidden;
+        margin-bottom: var(--density-section-gap, 1.5rem);
+        padding: 10px 12px 8px;
+        border: 1px solid color-mix(in srgb, var(--hero-from, #4f46e5) 18%, transparent);
+        border-radius: 16px;
+        background: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--hero-from, #4f46e5) 16%, var(--card, #fff)) 0%,
+          color-mix(in srgb, var(--hero-to, #8b5cf6) 8%, var(--card, #fff)) 55%,
+          var(--card, #fff) 100%
+        );
+        box-shadow: var(--shadow-card, 0 1px 2px rgb(17 24 39 / 6%));
+      }
+      #boot-shell .boot-welcome-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+      }
+      #boot-shell .boot-emblem {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        color: #fff;
+        background: linear-gradient(135deg, var(--hero-from, #4f46e5), var(--hero-to, #8b5cf6));
+        box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+      }
+      #boot-shell .boot-emblem svg {
+        width: 16px;
+        height: 16px;
+      }
+      #boot-shell .boot-greet {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      #boot-shell .boot-clock {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px 4px 4px;
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--background, #f7f9fc) 50%, transparent);
+      }
+      #boot-shell .boot-face {
+        display: none;
+        position: relative;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        border: 2px solid color-mix(in srgb, var(--hero-from, #4f46e5) 35%, transparent);
+        background: color-mix(in srgb, var(--card, #fff) 80%, transparent);
+      }
+      #boot-shell .boot-hand {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        transform-origin: 50% 100%;
+        border-radius: 1px;
+        background: var(--hero-from, #4f46e5);
+      }
+      #boot-shell .boot-hand-hour {
+        width: 2px;
+        height: 10px;
+        margin-left: -1px;
+      }
+      #boot-shell .boot-hand-min {
+        width: 1.5px;
+        height: 14px;
+        margin-left: -0.75px;
+        opacity: 0.75;
+      }
+      #boot-shell .boot-clock-meta {
         display: flex;
         flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+      }
+      #boot-shell .boot-time {
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      #boot-shell .boot-date {
+        font-size: 10px;
+        line-height: 1;
+        color: var(--muted-foreground, #64748b);
+      }
+      #boot-shell .boot-section {
+        margin-bottom: var(--density-section-gap, 1.5rem);
+      }
+      #boot-shell .boot-heading {
+        display: flex;
+        min-height: 28px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        color: var(--muted-foreground, #64748b);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      #boot-shell .boot-heading-label {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 6px;
+      }
+      #boot-shell .boot-heading svg {
+        width: 14px;
+        height: 14px;
+        color: var(--primary, #4f46e5);
+      }
+      #boot-shell .boot-quick {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      #boot-shell .boot-quick-tile {
+        display: flex;
+        min-width: 0;
+        min-height: 48px;
+        align-items: center;
+        gap: 9px;
+        padding: 9px;
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 14px 14px 14px 4px;
+        background: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--boot-accent) 9%, var(--card, #fff)),
+          var(--card, #fff) 70%
+        );
+      }
+      #boot-shell .boot-quick-icon {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        color: #fff;
+        background: linear-gradient(
+          145deg,
+          var(--boot-accent),
+          color-mix(in srgb, var(--boot-accent) 70%, black)
+        );
+        box-shadow: 0 3px 8px color-mix(in srgb, var(--boot-accent) 18%, transparent);
+      }
+      #boot-shell .boot-quick-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+      #boot-shell .boot-quick-name {
+        min-width: 0;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+      #boot-shell .boot-quick-tile:nth-child(1) {
+        --boot-accent: var(--tile-1, #4f46e5);
+      }
+      #boot-shell .boot-quick-tile:nth-child(2) {
+        --boot-accent: var(--tile-2, #6366f1);
+      }
+      #boot-shell .boot-quick-tile:nth-child(3) {
+        --boot-accent: var(--tile-3, #8b5cf6);
+      }
+      #boot-shell .boot-quick-tile:nth-child(4) {
+        --boot-accent: var(--tile-4, #0ea5e9);
+      }
+      #boot-shell .boot-recent {
+        display: grid;
+        gap: 6px;
+      }
+      #boot-shell .boot-recent-row {
+        display: flex;
+        min-height: 48px;
+        align-items: center;
+        gap: 9px;
+        padding: 9px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--card, #fff) 75%, var(--background, #f7f9fc));
+      }
+      #boot-shell .boot-recent-icon {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--primary, #4f46e5) 10%, transparent);
+      }
+      #boot-shell .boot-recent-copy {
+        flex: 1;
+        min-width: 0;
+      }
+      #boot-shell .boot-empty {
+        display: flex;
+        align-items: center;
         gap: 10px;
+        padding: 10px 12px;
+        border: 1px dashed var(--border, #e2e8f0);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--muted, #eef2f7) 30%, transparent);
+        color: var(--muted-foreground, #64748b);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      #boot-shell .boot-empty svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: #f59e0b;
+      }
+      @container (min-width: 360px) {
+        #boot-shell header,
+        #boot-shell main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        #boot-shell .boot-face {
+          display: block;
+        }
+      }
+      @container (min-width: 380px) {
+        #boot-shell .boot-quick {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        #boot-shell .boot-quick-tile {
+          flex-direction: column;
+          justify-content: center;
+          gap: 7px;
+          padding: 10px 5px;
+          text-align: center;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-shell .shimmer {
+          animation: none;
+        }
       }
     </style>
   </head>
@@ -65,16 +391,241 @@
     <div id="root">
       <div id="boot-shell" aria-hidden="true">
         <header>
-          <div class="shimmer" style="width: 30px; height: 30px; border-radius: 6px"></div>
-          <div class="shimmer" style="width: 120px; height: 14px"></div>
+          <img
+            id="boot-logo"
+            class="boot-logo"
+            src="/icons/themes/indigo/icon32.png"
+            width="26"
+            height="26"
+            alt=""
+          />
+          <div class="boot-spacer"></div>
+          <div class="boot-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span class="boot-kbd"></span>
+          </div>
+          <span class="boot-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h.01" />
+              <path d="M2 8.82a15 15 0 0 1 20 0" />
+              <path d="M5 12.859a10 10 0 0 1 14 0" />
+              <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+            </svg>
+          </span>
+          <span class="boot-ico boot-ico-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+            </svg>
+          </span>
+          <span class="boot-ico boot-ico-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+            </svg>
+          </span>
+          <span class="boot-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+              <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+              <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+            </svg>
+          </span>
+          <span class="boot-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          </span>
         </header>
         <main>
-          <div class="shimmer" style="height: 72px"></div>
-          <div class="shimmer" style="height: 120px"></div>
-          <div class="shimmer" style="flex: 1; min-height: 80px"></div>
+          <div class="boot-page">
+            <section class="boot-welcome" data-boot="welcome">
+              <div class="boot-welcome-row">
+                <span class="boot-emblem">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                    <path d="M2 12h20" />
+                  </svg>
+                </span>
+                <p id="boot-greet" class="boot-greet">Good afternoon</p>
+                <div class="boot-clock">
+                  <span class="boot-face">
+                    <span id="boot-hour" class="boot-hand boot-hand-hour"></span>
+                    <span id="boot-min" class="boot-hand boot-hand-min"></span>
+                  </span>
+                  <span class="boot-clock-meta">
+                    <span id="boot-time" class="boot-time"> </span>
+                    <span id="boot-date" class="boot-date"> </span>
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section class="boot-section" data-boot="quick">
+              <div class="boot-heading">
+                <span class="boot-heading-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+                  </svg>
+                  Quick actions
+                </span>
+              </div>
+              <div class="boot-quick">
+                <div class="boot-quick-tile" data-boot-quick-tile>
+                  <span class="boot-quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="8" height="4" x="8" y="2" rx="1" />
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                      <path d="m12 11 4 4-4 4" />
+                      <path d="M8 15h8" />
+                    </svg>
+                  </span>
+                  <span class="boot-quick-name">Clipboard Manager</span>
+                </div>
+                <div class="boot-quick-tile" data-boot-quick-tile>
+                  <span class="boot-quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="5" width="6" height="6" rx="1" />
+                      <path d="m3 17 2 2 4-4" />
+                      <path d="M13 6h8" />
+                      <path d="M13 12h8" />
+                      <path d="M13 18h8" />
+                    </svg>
+                  </span>
+                  <span class="boot-quick-name">To Do</span>
+                </div>
+                <div class="boot-quick-tile" data-boot-quick-tile>
+                  <span class="boot-quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" />
+                      <path d="M2 6h4" />
+                      <path d="M2 10h4" />
+                      <path d="M2 14h4" />
+                      <path d="M2 18h4" />
+                      <path d="m21.378 5.626-9.192 9.192a1 1 0 0 0-.282.509l-.447 2.011a.5.5 0 0 0 .598.598l2.01-.447a1 1 0 0 0 .51-.282l9.192-9.192a1.5 1.5 0 0 0-2.122-2.122z" />
+                    </svg>
+                  </span>
+                  <span class="boot-quick-name">Notes</span>
+                </div>
+                <div class="boot-quick-tile" data-boot-quick-tile>
+                  <span class="boot-quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="7" height="7" x="3" y="3" rx="1" />
+                      <rect width="7" height="7" x="14" y="3" rx="1" />
+                      <rect width="7" height="7" x="14" y="14" rx="1" />
+                      <rect width="7" height="7" x="3" y="14" rx="1" />
+                    </svg>
+                  </span>
+                  <span class="boot-quick-name">Tab Manager</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="boot-section" data-boot="recent">
+              <div class="boot-heading">
+                <span class="boot-heading-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  Recently used
+                </span>
+                <span class="shimmer" style="width: 52px; height: 12px"></span>
+              </div>
+              <div class="boot-recent">
+                <div class="boot-recent-row" data-boot-recent-row>
+                  <span class="boot-recent-icon"></span>
+                  <span class="boot-recent-copy">
+                    <span class="shimmer" style="display: block; width: 42%; height: 12px; margin-bottom: 6px"></span>
+                    <span class="shimmer" style="display: block; width: 28%; height: 8px"></span>
+                  </span>
+                  <span class="shimmer" style="width: 40px; height: 8px"></span>
+                </div>
+                <div class="boot-recent-row" data-boot-recent-row>
+                  <span class="boot-recent-icon"></span>
+                  <span class="boot-recent-copy">
+                    <span class="shimmer" style="display: block; width: 38%; height: 12px; margin-bottom: 6px"></span>
+                    <span class="shimmer" style="display: block; width: 24%; height: 8px"></span>
+                  </span>
+                  <span class="shimmer" style="width: 36px; height: 8px"></span>
+                </div>
+                <div class="boot-recent-row" data-boot-recent-row>
+                  <span class="boot-recent-icon"></span>
+                  <span class="boot-recent-copy">
+                    <span class="shimmer" style="display: block; width: 46%; height: 12px; margin-bottom: 6px"></span>
+                    <span class="shimmer" style="display: block; width: 30%; height: 8px"></span>
+                  </span>
+                  <span class="shimmer" style="width: 44px; height: 8px"></span>
+                </div>
+                <div class="boot-recent-row" data-boot-recent-row>
+                  <span class="boot-recent-icon"></span>
+                  <span class="boot-recent-copy">
+                    <span class="shimmer" style="display: block; width: 34%; height: 12px; margin-bottom: 6px"></span>
+                    <span class="shimmer" style="display: block; width: 22%; height: 8px"></span>
+                  </span>
+                  <span class="shimmer" style="width: 38px; height: 8px"></span>
+                </div>
+              </div>
+            </section>
+
+            <section class="boot-section" data-boot="favorites">
+              <div class="boot-heading">
+                <span class="boot-heading-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                  Favorites
+                </span>
+              </div>
+              <div class="boot-empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                Star a tool to pin it here.
+              </div>
+            </section>
+          </div>
         </main>
       </div>
     </div>
+    <script>
+      (function () {
+        var root = document.documentElement
+        var palette = root.dataset.palette || 'indigo'
+        if (!/^[a-z]+$/.test(palette)) palette = 'indigo'
+        var dark = root.classList.contains('dark')
+        var logo = document.getElementById('boot-logo')
+        if (logo) logo.src = '/icons/themes/' + palette + (dark ? '/dark' : '') + '/icon32.png'
+
+        var now = new Date()
+        var hour = now.getHours()
+        var greet = document.getElementById('boot-greet')
+        if (greet) {
+          greet.textContent =
+            hour >= 5 && hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+        }
+        var minutes = now.getMinutes()
+        var hourHand = document.getElementById('boot-hour')
+        var minHand = document.getElementById('boot-min')
+        if (hourHand) hourHand.style.transform = 'rotate(' + ((hour % 12) * 30 + minutes * 0.5) + 'deg)'
+        if (minHand) minHand.style.transform = 'rotate(' + minutes * 6 + 'deg)'
+        var timeEl = document.getElementById('boot-time')
+        if (timeEl) {
+          timeEl.textContent = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+        }
+        var dateEl = document.getElementById('boot-date')
+        if (dateEl) {
+          dateEl.textContent = now.toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          })
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

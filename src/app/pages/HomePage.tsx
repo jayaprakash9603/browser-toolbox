@@ -15,7 +15,11 @@ import { SupportCard } from '@/features/support/SupportCard'
 import { BackButton } from '@/shared/components/BackButton'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ToolCardGrid } from '@/shared/components/ToolCardGrid'
-import { AppLoadingSkeleton } from '@/shared/components/AppLoadingSkeleton'
+import {
+  AppLoadingSkeleton,
+  HomeFavoritesSkeleton,
+  HomeRecentSkeleton,
+} from '@/shared/components/AppLoadingSkeleton'
 import { useFavorites } from '@/shared/hooks/useFavorites'
 import { useRecentTools } from '@/shared/hooks/useRecentTools'
 interface HomePageProps {
@@ -29,14 +33,10 @@ export default function HomePage({ section }: HomePageProps) {
   const scrollRef = useScrollMemory<HTMLDivElement>()
 
   const loading =
-    section === 'favorites'
-      ? favoritesLoading
-      : section === 'recent'
-        ? recentLoading
-        : favoritesLoading || recentLoading
+    section === 'favorites' ? favoritesLoading : section === 'recent' ? recentLoading : false
 
-  if (loading) {
-    return <AppLoadingSkeleton variant={section ? 'collection' : 'home'} label={t('nav.loading')} />
+  if (section && loading) {
+    return <AppLoadingSkeleton variant="collection" label={t('nav.loading')} />
   }
 
   if (section === 'favorites' || section === 'recent') {
@@ -82,8 +82,8 @@ export default function HomePage({ section }: HomePageProps) {
           <BundleJobBanner />
           <WelcomeStrip />
           <QuickActions />
-          <RecentSection />
-          <FavoritesSection />
+          {recentLoading ? <HomeRecentSkeleton /> : <RecentSection />}
+          {favoritesLoading ? <HomeFavoritesSkeleton /> : <FavoritesSection />}
           <PopularTools />
           <HomeToolSections />
           <SupportCard />

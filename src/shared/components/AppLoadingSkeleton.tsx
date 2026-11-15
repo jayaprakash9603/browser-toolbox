@@ -1,4 +1,8 @@
+import type { CSSProperties } from 'react'
+
 import { cn } from '@/shared/utils/cn'
+
+import '@/app/pages/home/home-shortcuts.css'
 
 export type AppLoadingSkeletonVariant = 'home' | 'collection' | 'category' | 'settings' | 'tool'
 
@@ -7,13 +11,20 @@ interface AppLoadingSkeletonProps {
   label: string
 }
 
+const QUICK_TILE_COLORS = ['var(--tile-1)', 'var(--tile-2)', 'var(--tile-3)', 'var(--tile-4)'] as const
+
 export function AppLoadingSkeleton({ variant, label }: AppLoadingSkeletonProps) {
   return (
     <div
       role="status"
       aria-label={label}
       aria-busy="true"
-      className="h-full overflow-y-auto p-4"
+      className={cn(
+        'h-full overflow-y-auto',
+        variant === 'home'
+          ? 'scrollbar-styled overflow-x-clip px-3 pb-6 @[360px]:px-4'
+          : 'p-4',
+      )}
     >
       <span className="sr-only">{label}</span>
       <div aria-hidden="true">
@@ -21,6 +32,8 @@ export function AppLoadingSkeleton({ variant, label }: AppLoadingSkeletonProps) 
           <SettingsSkeleton />
         ) : variant === 'tool' ? (
           <ToolSkeleton />
+        ) : variant === 'home' ? (
+          <HomeSkeleton />
         ) : (
           <LibrarySkeleton variant={variant} />
         )}
@@ -29,46 +42,114 @@ export function AppLoadingSkeleton({ variant, label }: AppLoadingSkeletonProps) 
   )
 }
 
-function LibrarySkeleton({ variant }: { variant: 'home' | 'collection' | 'category' }) {
-  const isHome = variant === 'home'
-  const isCategory = variant === 'category'
-
+export function HomeRecentSkeleton() {
   return (
-    <div>
-      {isHome ? (
-        <div className="mb-4 space-y-2">
-          <SkeletonBlock className="h-4 w-36" />
-          <SkeletonBlock className="h-3 w-56 max-w-full" />
-        </div>
-      ) : (
-        <div className="mb-4 flex items-center gap-2.5">
-          <SkeletonBlock className="h-7 w-14" />
-          {isCategory && <SkeletonBlock className="size-8 rounded-md" />}
-          <div className="space-y-2">
-            <SkeletonBlock className="h-3.5 w-32" />
-            {isCategory && <SkeletonBlock className="h-3 w-48 max-w-full" />}
+    <section className="mb-[var(--density-section-gap)]" data-home-skeleton-recent>
+      <SectionLabelSkeleton action />
+      <div className="home-recent-grid">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="home-recent-link pointer-events-none">
+            <span className="home-recent-icon" />
+            <span className="min-w-0 flex-1 space-y-1">
+              <SkeletonBlock className="h-3 w-28 max-w-full" />
+              <SkeletonBlock className="h-2.5 w-20 max-w-[70%]" />
+            </span>
+            <SkeletonBlock className="h-2.5 w-10" />
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function HomeFavoritesSkeleton() {
+  return (
+    <section className="mb-[var(--density-section-gap)]" data-home-skeleton-favorites>
+      <SectionLabelSkeleton />
+      <div className="flex items-center gap-2.5 rounded-2xl border border-dashed bg-muted/30 px-3 py-2.5">
+        <SkeletonBlock className="size-4 rounded-full" />
+        <SkeletonBlock className="h-2.5 w-48 max-w-[70%]" />
+      </div>
+    </section>
+  )
+}
+
+function HomeSkeleton() {
+  return (
+    <div data-home-skeleton className="mx-auto max-w-3xl pt-3">
+      <section
+        className="relative mb-[var(--density-section-gap)] overflow-hidden rounded-2xl border px-3 pt-2.5 pb-2 shadow-[var(--shadow-card)]"
+        style={{
+          background:
+            'linear-gradient(135deg, color-mix(in srgb, var(--hero-from) 16%, var(--card)) 0%, color-mix(in srgb, var(--hero-to) 8%, var(--card)) 55%, var(--card) 100%)',
+        }}
+      >
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5">
+          <span
+            className="flex size-9 shrink-0 rounded-xl"
+            style={{ background: 'linear-gradient(135deg, var(--hero-from), var(--hero-to))' }}
+          />
+          <SkeletonBlock className="h-4 w-36 max-w-full" />
+          <div className="flex items-center gap-2 rounded-2xl border bg-background/50 py-1 ps-2 pe-2 shadow-sm">
+            <SkeletonBlock className="hidden size-10 rounded-full @[360px]:block" />
+            <span className="flex flex-col items-end gap-1">
+              <SkeletonBlock className="h-3.5 w-16" />
+              <SkeletonBlock className="h-2 w-20" />
+            </span>
           </div>
         </div>
-      )}
-      {(isHome || isCategory) && <SearchSkeleton />}
-      {isHome ? (
-        <ToolSectionSkeleton />
-      ) : (
-        <ToolGridSkeleton count={4} />
-      )}
+      </section>
+
+      <section className="mb-[var(--density-section-gap)]">
+        <SectionLabelSkeleton />
+        <div data-home-skeleton-quick className="home-quick-grid">
+          {QUICK_TILE_COLORS.map((color) => (
+            <div
+              key={color}
+              className="home-quick-link pointer-events-none"
+              style={{ '--shortcut-accent': color } as CSSProperties}
+            >
+              <span className="home-quick-icon" />
+              <SkeletonBlock className="h-2.5 w-16" />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <HomeRecentSkeleton />
+      <HomeFavoritesSkeleton />
     </div>
   )
 }
 
-function ToolSectionSkeleton() {
+function SectionLabelSkeleton({ action = false }: { action?: boolean }) {
   return (
-    <section className="mb-5">
-      <div className="mb-2 flex items-center gap-2">
-        <SkeletonBlock className="size-4 rounded-sm" />
-        <SkeletonBlock className="h-3 w-28" />
+    <div className="mb-2 flex min-h-7 items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <SkeletonBlock className="size-3.5 rounded-sm" />
+        <SkeletonBlock className="h-2.5 w-24" />
       </div>
-      <ToolGridSkeleton count={3} />
-    </section>
+      {action ? <SkeletonBlock className="h-2.5 w-12" /> : null}
+    </div>
+  )
+}
+
+function LibrarySkeleton({ variant }: { variant: 'collection' | 'category' }) {
+  const isCategory = variant === 'category'
+
+  return (
+    <div>
+      <div className="mb-4 flex items-center gap-2.5">
+        <SkeletonBlock className="h-7 w-14" />
+        {isCategory && <SkeletonBlock className="size-8 rounded-md" />}
+        <div className="space-y-2">
+          <SkeletonBlock className="h-3.5 w-32" />
+          {isCategory && <SkeletonBlock className="h-3 w-48 max-w-full" />}
+        </div>
+      </div>
+      {isCategory && <SearchSkeleton />}
+      <ToolGridSkeleton count={4} />
+    </div>
   )
 }
 
