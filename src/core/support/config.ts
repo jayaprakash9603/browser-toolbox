@@ -1,4 +1,5 @@
 import { isEdgeRuntime, isFirefoxRuntime } from '@/platform/browser'
+import { formatFileSize } from '@/core/support/diagnostics'
 
 export const SUPPORT_EMAIL = 'contact@quickcalci.com'
 
@@ -27,19 +28,34 @@ export const FEEDBACK_SUBJECT = 'One Panel — Feedback'
 
 const MAX_ISSUE_URL_BODY = 6000
 
+export interface IssueAttachment {
+  name: string
+  size: number
+}
+
 export interface IssueReport {
   title: string
   toolName: string
+  kind?: string
   description: string
   steps: string
   diagnostics: string
+  attachments?: readonly IssueAttachment[]
 }
 
 export function buildReportBody(report: IssueReport): string {
+  const attachments = report.attachments ?? []
+  const attachmentLines = attachments
+    .map((file) => `- ${file.name} (${formatFileSize(file.size)})`)
+    .join('\n')
   const sections = [
     `**Tool:** ${report.toolName}`,
+    report.kind?.trim() ? `**Type:** ${report.kind.trim()}` : '',
     `**Description**\n${report.description.trim()}`,
     report.steps.trim() ? `**Steps to reproduce**\n${report.steps.trim()}` : '',
+    attachmentLines
+      ? `**Attachments (not uploaded from the panel — add them on GitHub or email):**\n${attachmentLines}`
+      : '',
     report.diagnostics.trim() ? `**Diagnostics**\n${report.diagnostics.trim()}` : '',
   ]
   return sections.filter(Boolean).join('\n\n')

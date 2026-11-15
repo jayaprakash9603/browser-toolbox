@@ -64,10 +64,10 @@ export const workspaceStrings: Record<string, string> = {
   'support.report.title': 'Report an issue',
   'support.report.hint':
     'Nothing is sent from the extension. You review the report, then choose where to send it.',
-  'support.report.issueTitle': 'Title',
+  'support.report.issueTitle': 'Issue Title',
   'support.report.tool': 'Tool',
   'support.report.general': 'General / not tool-specific',
-  'support.report.description': 'What went wrong?',
+  'support.report.description': 'Detailed Description',
   'support.report.steps': 'Steps to reproduce (optional)',
   'support.report.includeDiagnostics': 'Include basic diagnostics',
   'support.report.noPageData':

@@ -12,6 +12,7 @@ const initialClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  sessionStorage.clear()
   if (initialClipboard) {
     Object.defineProperty(navigator, 'clipboard', initialClipboard)
   } else {
@@ -38,10 +39,10 @@ function mockClipboard(writeText: (text: string) => Promise<void>) {
 }
 
 function describeIssue() {
-  fireEvent.change(screen.getByLabelText('Title', { exact: false }), {
+  fireEvent.change(screen.getByLabelText('Issue Title'), {
     target: { value: 'Cannot convert data' },
   })
-  fireEvent.change(screen.getByLabelText('What went wrong?', { exact: false }), {
+  fireEvent.change(screen.getByLabelText('Detailed Description'), {
     target: { value: 'Expected JSON, got an empty result.' },
   })
 }
@@ -91,7 +92,7 @@ describe('full-page issue reporting', () => {
 
   it('filters and selects a tool in the reusable autocomplete', () => {
     renderReport()
-    const toolPicker = screen.getByRole('combobox', { name: 'Tool' })
+    const toolPicker = screen.getByRole('combobox', { name: 'Affected Tool' })
     fireEvent.focus(toolPicker)
     fireEvent.change(toolPicker, { target: { value: 'diff' } })
     fireEvent.click(screen.getByRole('option', { name: 'Diff' }))
@@ -136,6 +137,14 @@ describe('full-page issue reporting', () => {
       'href',
       expect.stringContaining('mailto:'),
     )
+  })
+
+  it('opens the diagnostics inspector from the snapshot row', () => {
+    renderReport()
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect diagnostics' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Payload inspector')
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('keeps the preview and share actions in the full-page content region', () => {

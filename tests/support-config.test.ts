@@ -32,7 +32,19 @@ describe('support config', () => {
     const body = buildReportBody(report)
     expect(body).toContain('**Tool:** Text Studio')
     expect(body).not.toContain('Steps to reproduce')
+    expect(body).not.toContain('**Type:**')
     expect(body).toContain('Extension version: 1.2.0')
+  })
+
+  it('includes the issue type and local attachment names without uploading them', () => {
+    const body = buildReportBody({
+      ...report,
+      kind: 'Bug / not working',
+      attachments: [{ name: 'freeze.png', size: 2048 }],
+    })
+    expect(body).toContain('**Type:** Bug / not working')
+    expect(body).toContain('freeze.png (2 KB)')
+    expect(body).toContain('not uploaded from the panel')
   })
 
   it('uses the matching store listing for Chrome, Edge, and Firefox', () => {
