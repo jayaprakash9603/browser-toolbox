@@ -48,3 +48,13 @@ export function useSettings(): Settings | null {
   initStore()
   return useSyncExternalStore(subscribe, getSnapshot, () => null)
 }
+
+/** Stable boolean so tools do not re-render when settings first hydrate with the default. */
+export function useShowToolAppHeader(): boolean {
+  initStore()
+  return useSyncExternalStore(
+    subscribe,
+    () => cached?.showToolAppHeader === true,
+    () => false,
+  )
+}

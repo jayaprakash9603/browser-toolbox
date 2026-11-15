@@ -7,6 +7,7 @@ import {
   Link2Icon,
   MoreHorizontalIcon,
   PlayIcon,
+  SearchIcon,
   SettingsIcon,
   Trash2Icon,
   type LucideIcon,
@@ -17,6 +18,7 @@ import type { ToolDefinition } from '@/core/registry'
 import { getUserCategoryIdForTool } from '@/core/registry/userCategories'
 import { Link, useRouter } from '@/app/router'
 import { removeRecentTool } from '@/features/recent-tools/recentToolsService'
+import { openInPanelCommandPalette } from '@/core/panel/navigationSession'
 import { useWorkspaceHeaderSlot, useWorkspaceId } from '@/features/workspace/WorkspaceContext'
 import { BackButton } from '@/shared/components/BackButton'
 import { FavoriteButton } from '@/shared/components/FavoriteButton'
@@ -31,6 +33,7 @@ import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover'
 import { Separator } from '@/shared/components/ui/separator'
+import { useShowToolAppHeader } from '@/shared/hooks/useSettings'
 import { useToolLabels } from '@/shared/hooks/useToolLabels'
 import { cn } from '@/shared/utils/cn'
 
@@ -81,6 +84,8 @@ export function ToolPage({
   const embedInWorkspaceHeader = inWorkspace && !isWorkspaceHostView && headerSlot !== null
   const { path, search } = useRouter()
   const deepLink = path === tool.route ? `${tool.route}${search}` : tool.route
+  const showToolAppHeader = useShowToolAppHeader()
+  const toolSearch = showToolAppHeader ? null : <ToolSearchButton />
 
   const copyLink = async () => {
     const url = `${window.location.origin}${window.location.pathname}#${deepLink}`
@@ -221,6 +226,7 @@ export function ToolPage({
         {headerSlot &&
           createPortal(
             <div className="flex shrink-0 items-center gap-1">
+              {toolSearch}
               {info}
               {toolbar}
             </div>,
@@ -236,6 +242,7 @@ export function ToolPage({
       <div className="flex h-full flex-col">
         {createPortal(
           <div className="flex shrink-0 items-center gap-1">
+            {toolSearch}
             {info}
             {toolbar}
           </div>,
@@ -261,6 +268,7 @@ export function ToolPage({
           ) : (
             <h1 className="truncate text-[15px] font-semibold tracking-tight">{name}</h1>
           )}
+          {toolSearch}
           {info}
         </div>
         <div className="flex shrink-0 items-center gap-1">{toolbar}</div>
@@ -268,6 +276,23 @@ export function ToolPage({
       <Separator />
       {body}
     </div>
+  )
+}
+
+function ToolSearchButton() {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      className="shrink-0 text-muted-foreground hover:text-foreground"
+      aria-label={t('nav.openCommandPalette')}
+      aria-keyshortcuts="Control+K Meta+K"
+      title={t('nav.commandPalette')}
+      onClick={() => openInPanelCommandPalette()}
+    >
+      <SearchIcon />
+    </Button>
   )
 }
 

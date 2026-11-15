@@ -157,6 +157,18 @@ export default function SettingsPage() {
           </SettingsRow>
 
           <SettingsRow
+            searchId="showToolAppHeader"
+            label={t('settings.showToolAppHeader')}
+            description={t('settings.showToolAppHeaderDescription')}
+          >
+            <Switch
+              checked={settings.showToolAppHeader}
+              onCheckedChange={(checked) => void update({ showToolAppHeader: checked })}
+              aria-label={t('settings.showToolAppHeader')}
+            />
+          </SettingsRow>
+
+          <SettingsRow
             searchId="palette"
             stacked
             label={t('settings.palette')}

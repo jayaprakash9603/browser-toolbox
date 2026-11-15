@@ -3,6 +3,8 @@
 export const PANEL_ROUTE_INTENT_KEY = 'toolbox.routeIntent'
 export const PANEL_OPEN_HOME_KEY = 'toolbox.openHomeOnPanel'
 export const PANEL_OPEN_COMMAND_PALETTE_KEY = 'toolbox.openCommandPalette'
+/** Same-document signal so tools can open search when the app header is hidden. */
+export const OPEN_COMMAND_PALETTE_EVENT = 'browser-toolbox:open-command-palette'
 
 let sidePanelCheck: Promise<boolean> | null = null
 
@@ -48,6 +50,12 @@ export async function consumeOpenHomeOnPanel(): Promise<boolean> {
 export async function requestOpenCommandPalette(): Promise<void> {
   if (!chrome.storage?.session) return
   await chrome.storage.session.set({ [PANEL_OPEN_COMMAND_PALETTE_KEY]: true })
+}
+
+/** Open the in-panel command palette without going through session storage. */
+export function openInPanelCommandPalette(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE_EVENT))
 }
 
 export async function consumeOpenCommandPalette(): Promise<boolean> {

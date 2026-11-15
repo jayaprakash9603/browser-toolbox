@@ -21,6 +21,11 @@ export interface Settings {
   clipboardHistoryLimit: number
   clipboardRetentionDays: number
   contextMenu: ContextMenuVisibility
+  /**
+   * When true, the global app header (search, protection, settings) stays on every tool.
+   * Off by default so tools keep the extra vertical space and expose search next to About.
+   */
+  showToolAppHeader: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -32,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clipboardHistoryLimit: 100,
   clipboardRetentionDays: 0,
   contextMenu: DEFAULT_CONTEXT_MENU_VISIBILITY,
+  showToolAppHeader: false,
 }
 
 export function isPageClipboardCaptureOn(settings: Partial<Settings> | undefined): boolean {
@@ -51,6 +57,7 @@ export async function getSettings(): Promise<Settings> {
     merged.clipboardCaptureFromPages = true
   }
   merged.contextMenu = resolveContextMenuVisibility(merged)
+  merged.showToolAppHeader = merged.showToolAppHeader === true
   return merged
 }
 

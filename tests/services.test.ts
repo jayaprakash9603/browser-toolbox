@@ -29,9 +29,17 @@ describe('storageService', () => {
 describe('settingsService', () => {
   it('returns defaults and merges updates', async () => {
     expect(await getSettings()).toEqual(DEFAULT_SETTINGS)
+    expect((await getSettings()).showToolAppHeader).toBe(false)
     const next = await updateSettings({ theme: 'dark' })
     expect(next.theme).toBe('dark')
     expect(next.clipboardHistoryEnabled).toBe(true)
+    expect(next.showToolAppHeader).toBe(false)
+  })
+
+  it('turns the app header on tool pages only when enabled', async () => {
+    const next = await updateSettings({ showToolAppHeader: true })
+    expect(next.showToolAppHeader).toBe(true)
+    expect((await getSettings()).showToolAppHeader).toBe(true)
   })
 
   it('keeps Downloads and History off the page right-click menu', async () => {

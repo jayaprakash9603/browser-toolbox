@@ -80,6 +80,13 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['compact', 'comfortable', 'spacing'],
   },
   {
+    id: 'showToolAppHeader',
+    labelKey: 'settings.showToolAppHeader',
+    fallbackLabel: 'Show app header in tools',
+    keywords: ['header', 'search', 'toolbar', 'chrome', 'tool header', 'ctrl+k'],
+    aliases: ['hide header', 'tool search'],
+  },
+  {
     id: 'palette',
     labelKey: 'settings.palette',
     fallbackLabel: 'Color palette',

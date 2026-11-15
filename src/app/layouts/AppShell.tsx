@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { useTranslation } from 'react-i18next'
 import { SearchIcon, SettingsIcon } from 'lucide-react'
 
+import { shouldShowAppShellHeader } from '@/app/layouts/appChrome'
 import { LEGACY_TOOL_ROUTES } from '@/app/legacyToolRoutes'
 import { Link, useRouter } from '@/app/router'
 import { isCaptureViewerSearch } from '@/core/screenshot/viewerUrl'
@@ -24,10 +25,12 @@ import { Button } from '@/shared/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip'
 import {
   consumeOpenCommandPalette,
+  OPEN_COMMAND_PALETTE_EVENT,
   PANEL_OPEN_COMMAND_PALETTE_KEY,
 } from '@/core/panel/navigationSession'
 import { usePanelShortcuts } from '@/features/shortcuts/usePanelShortcuts'
 import { useShortcutDisplay } from '@/features/shortcuts/useShortcutDisplay'
+import { useShowToolAppHeader } from '@/shared/hooks/useSettings'
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary'
 
 const HomePage = lazy(() => import('@/app/pages/HomePage'))
@@ -69,6 +72,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const reduceMotion = useReducedMotion()
   const { resolvePanelCommand, resolveGlobalCommand, forwardGlobalShortcut } = usePanelShortcuts()
   const searchShortcutLabel = useShortcutDisplay('panel-search')
+  const showToolAppHeader = useShowToolAppHeader()
 
   useEffect(() => {
     scheduleIdle(() => {
@@ -118,11 +122,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
       }
       if (event.key === 'Escape') setPaletteOpen(false)
     }
+    const onOpenPaletteEvent = () => openPalette()
     window.addEventListener('keydown', onKey)
+    window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenPaletteEvent)
     return () => {
       active = false
       chrome.storage?.onChanged.removeListener(onSessionPalette)
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenPaletteEvent)
     }
   }, [resolvePanelCommand, resolveGlobalCommand, forwardGlobalShortcut])
 
@@ -147,12 +154,16 @@ export function AppShell({ children }: { children?: ReactNode }) {
     path === '/devtools/selector-studio-sidebar' ||
     captureFullPage ||
     simulatorStudio
+  const showAppHeader = shouldShowAppShellHeader(path, {
+    chromeless,
+    showToolAppHeader,
+  })
 
   return (
     // `relative` + `overflow-clip`: absolutely positioned descendants (e.g. `sr-only` status text) would otherwise
     // resolve against <body> and grow the document, adding a second scrollbar and blank space under the panel.
     <div className="relative flex h-full flex-col overflow-clip bg-background">
-      {!chromeless && (
+      {showAppHeader && (
         <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md @[360px]:px-4">
           <Link
             to="/"

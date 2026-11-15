@@ -285,6 +285,9 @@ const en = {
   'settings.system': 'System',
   'settings.density': 'Density',
   'settings.densityDescription': 'Control spacing in the panel.',
+  'settings.showToolAppHeader': 'Show app header in tools',
+  'settings.showToolAppHeaderDescription':
+    'Keep search, protection, and settings on every tool page. When off, a search icon sits next to About instead.',
   'settings.compact': 'Compact',
   'settings.comfortable': 'Comfortable',
   'settings.palette': 'Color palette',

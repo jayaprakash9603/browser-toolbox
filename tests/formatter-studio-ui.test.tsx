@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import i18n from '@/i18n'
 import { registerModules } from '@/modules'
@@ -39,7 +39,7 @@ function SlotHost({ children }: { children: ReactNode }) {
 }
 
 describe('workspace host view header', () => {
-  it('shows one workspace header with tabs and no star or more-options menu', () => {
+  it('shows one workspace header with tabs and a search icon before About', async () => {
     const workspace = getWorkspaceForTool(HOST_ID)!
     const host = toolRegistry.get(HOST_ID)!
     render(
@@ -55,8 +55,9 @@ describe('workspace host view header', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText('Host body')).toBeInTheDocument()
     expect(screen.getAllByRole('tab')).toHaveLength(workspace.views.length)
-    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /favorites/i })).not.toBeInTheDocument()
+    const search = await screen.findByRole('button', { name: 'Open command palette' })
+    const about = screen.getByRole('button', { name: /^About / })
+    expect(search.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keeps section tabs tight against the tool body', () => {
@@ -111,13 +112,36 @@ describe('workspace child tool header', () => {
     )
 
     const slot = screen.getByTestId('workspace-slot')
+    const search = within(slot).getByRole('button', { name: 'Open command palette' })
+    const about = within(slot).getByRole('button', { name: /^About / })
+    expect(search.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(slot).getByRole('button', { name: 'More options' })).toBeInTheDocument()
-    expect(within(slot).getByRole('button', { name: /^About / })).toBeInTheDocument()
     expect(screen.getByText('Child body')).toBeInTheDocument()
   })
 })
 
 describe('formatter Detect page', () => {
+  beforeAll(() => {
+    Range.prototype.getClientRects = function getClientRects() {
+      return [] as unknown as DOMRectList
+    }
+    Range.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return {
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        toJSON() {
+          return this
+        },
+      }
+    }
+  })
+
   it('detects pasted JSON and lets the user choose another format', async () => {
     const user = userEvent.setup()
     render(
@@ -126,7 +150,7 @@ describe('formatter Detect page', () => {
       </Providers>,
     )
 
-    const editor = screen.getByRole('textbox', { name: 'Paste or type content' })
+    const editor = await screen.findByRole('textbox', { name: 'Paste or type content' })
     await user.click(editor)
     await user.paste('{"name":"One Panel"}')
 
