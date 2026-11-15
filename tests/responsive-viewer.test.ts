@@ -722,6 +722,17 @@ describe('mobile simulator studio helpers', () => {
     })
   })
 
+  it('offers device-frame recording from the overlay record menu', () => {
+    const mount = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayMount.ts'), 'utf8')
+    const service = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayService.ts'), 'utf8')
+    expect(mount).toContain('data-record="device"')
+    expect(mount).toContain('Record this device')
+    expect(mount).toContain("captureMode: kind === 'device' ? 'simulator' : 'viewport'")
+    expect(service).toContain("message.captureMode === 'simulator' ? 'simulator' : 'viewport'")
+    expect(service).toContain('cropFromViewportRect')
+    expect(service).toContain('exact: true')
+  })
+
   it('keeps the device catalog out of the service worker static overlay registrar', () => {
     const menus = readFileSync(resolve('src/chrome/background/responsiveViewer/menus.ts'), 'utf8')
     const messages = readFileSync(resolve('src/chrome/background/responsiveViewer/messages.ts'), 'utf8')

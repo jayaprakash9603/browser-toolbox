@@ -1,3 +1,4 @@
+import { cropFromViewportRect } from '@/core/recorder/crop'
 import { loadRecorderSettings } from '@/core/recorder/settings'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { CHASSIS } from '@/tools/design/responsive-viewer/chassis'
@@ -224,7 +225,15 @@ async function listOverlayDevices() {
   }
 }
 
-type CaptureRect = { x: number; y: number; width: number; height: number; dpr: number }
+type CaptureRect = {
+  x: number
+  y: number
+  width: number
+  height: number
+  dpr: number
+  viewportWidth: number
+  viewportHeight: number
+}
 
 async function readSimulatorCaptureRect(tabId: number): Promise<CaptureRect | null> {
   const [injection] = await chrome.scripting.executeScript({
@@ -242,6 +251,8 @@ async function readSimulatorCaptureRect(tabId: number): Promise<CaptureRect | nu
         width: rect.width,
         height: rect.height,
         dpr: window.devicePixelRatio || 1,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
       }
     },
   })
@@ -318,10 +329,29 @@ async function captureSimulatorScreenshot(tab?: chrome.tabs.Tab) {
   return { ok: true as const, dataUrl: cropped, filename, kind: 'simulator' as const }
 }
 
-async function startOverlayRecording(tab?: chrome.tabs.Tab) {
+async function startOverlayRecording(tab?: chrome.tabs.Tab, mode: 'simulator' | 'viewport' = 'viewport') {
   const settings = await loadRecorderSettings()
-  await startRecorder('tab', { ...settings, mic: false, countdown: settings.countdown !== false }, tab)
-  return { ok: true as const }
+  const recorderSettings = { ...settings, mic: false, countdown: settings.countdown !== false }
+  try {
+    if (mode !== 'simulator') {
+      await startRecorder('tab', recorderSettings, tab)
+      return { ok: true as const }
+    }
+    if (tab?.id == null) return { ok: false as const, error: 'no-tab' }
+    const rect = await readSimulatorCaptureRect(tab.id)
+    if (!rect || rect.width < 2 || rect.height < 2) return { ok: false as const, error: 'no-frame' }
+    const crop = cropFromViewportRect(rect, rect.viewportWidth, rect.viewportHeight, {
+      devicePixelRatio: rect.dpr,
+      exact: true,
+    })
+    await startRecorder('region', recorderSettings, tab, { crop })
+    return { ok: true as const }
+  } catch (error) {
+    return {
+      ok: false as const,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
 }
 
 export async function handleOverlayAction(
@@ -371,7 +401,7 @@ export async function handleOverlayAction(
     case 'screenshot':
       return message.captureMode === 'viewport' ? captureViewportScreenshot(tab) : captureSimulatorScreenshot(tab)
     case 'record':
-      return startOverlayRecording(tab)
+      return startOverlayRecording(tab, message.captureMode === 'simulator' ? 'simulator' : 'viewport')
     case 'recordStop':
       await stopRecorder()
       return { ok: true as const }

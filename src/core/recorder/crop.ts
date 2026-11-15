@@ -19,7 +19,28 @@ export function normalizeCrop(crop: CropRect): CropRect {
     viewportWidth: crop.viewportWidth,
     viewportHeight: crop.viewportHeight,
     devicePixelRatio: crop.devicePixelRatio,
+    exact: crop.exact,
   }
+}
+
+/** Build a crop from a CSS-pixel box in the current tab viewport. */
+export function cropFromViewportRect(
+  rect: { x: number; y: number; width: number; height: number },
+  viewportWidth: number,
+  viewportHeight: number,
+  extra: Pick<CropRect, 'devicePixelRatio' | 'exact'> = {},
+): CropRect {
+  const vw = Math.max(1, viewportWidth)
+  const vh = Math.max(1, viewportHeight)
+  return normalizeCrop({
+    x: rect.x / vw,
+    y: rect.y / vh,
+    width: rect.width / vw,
+    height: rect.height / vh,
+    viewportWidth: vw,
+    viewportHeight: vh,
+    ...extra,
+  })
 }
 
 /**
@@ -79,7 +100,7 @@ export function cropSourceRect(
   const vw = Math.max(1, Math.round(videoWidth))
   const vh = Math.max(1, Math.round(videoHeight))
   const place = cropVideoPlacement(crop, vw, vh)
-  const next = inset ? insetCrop(crop, place.cssW, place.cssH) : normalizeCrop(crop)
+  const next = inset && !crop.exact ? insetCrop(crop, place.cssW, place.cssH) : normalizeCrop(crop)
   const unitX = place.cssW * place.dpr * place.scale
   const unitY = place.cssH * place.dpr * place.scale
   const sx = Math.min(vw - 1, Math.max(0, Math.round(place.offsetX + next.x * unitX)))

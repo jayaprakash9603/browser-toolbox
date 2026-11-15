@@ -63,6 +63,8 @@ export function mountSimulatorOverlay(config: SimulatorOverlayConfig): boolean {
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>'
   const iconShotTab =
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 22h8M12 18v4"/></svg>'
+  const iconRecordDevice =
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>'
   const iconRecordTab =
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>'
   const iconRecordStop =
@@ -1383,8 +1385,15 @@ export function mountSimulatorOverlay(config: SimulatorOverlayConfig): boolean {
         <h2>Record a screen video</h2>
       </div>
       <div data-record-idle>
-        <p class="capture-hint">Record the simulator and page together in this tab.</p>
+        <p class="capture-hint">Record just the device frame, or the whole browser tab.</p>
         <div class="menu-options">
+          <button type="button" class="menu-option" data-record="device">
+            <span class="menu-option-icon">${iconRecordDevice}</span>
+            <span class="menu-option-copy">
+              <span class="menu-option-title">Record this device</span>
+              <span class="menu-option-desc">Only the phone frame, sized to the current device</span>
+            </span>
+          </button>
           <button type="button" class="menu-option" data-record="tab">
             <span class="menu-option-icon">${iconRecordTab}</span>
             <span class="menu-option-copy">
@@ -2423,8 +2432,13 @@ export function mountSimulatorOverlay(config: SimulatorOverlayConfig): boolean {
   })
   shadow.querySelector('[data-panel="record-menu"]')?.addEventListener('click', (event) => {
     const kind = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-record]')?.dataset.record
-    if (kind === 'tab') {
-      void ask({ type: 'SIMULATOR_OVERLAY_ACTION', action: 'record', url: state.live.url }).then(() => syncRecordUi())
+    if (kind === 'device' || kind === 'tab') {
+      void ask({
+        type: 'SIMULATOR_OVERLAY_ACTION',
+        action: 'record',
+        captureMode: kind === 'device' ? 'simulator' : 'viewport',
+        url: state.live.url,
+      }).then(() => syncRecordUi())
       return
     }
     if (kind === 'stop') {

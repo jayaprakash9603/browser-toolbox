@@ -173,12 +173,12 @@ function restoreRecorderIndication(
   void stampRecorderBadgeOnTab(tabId, session)
   if (!active) return
   if (usesRoamingPill(session)) void syncRoamingPill(session, tabId)
-  if (session.crop && session.tabId === tabId && remountOverlay) {
+  if (session.crop && !session.crop.exact && session.tabId === tabId && remountOverlay) {
     void injectRecorderRegionLive(tabId, session.crop).catch(() => undefined)
   }
   if (!remountOverlay) return
   const left = countdownSecondsLeft(session, Date.now())
-  if (left <= 0) return
+  if (left <= 0 || session.crop?.exact) return
   const caption = chrome.i18n.getMessage('recorderCountdownCaption') || 'Recording starts…'
   void injectRecorderCountdown(tabId, left, caption).catch(() => undefined)
 }
@@ -210,9 +210,11 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
     throw new Error('Open the website tab you want to record, then start again.')
   }
   await chrome.tabs.update(targetTabId, { active: true }).catch(() => undefined)
-  await injectRecorderCountdown(targetTabId, RECORDER_COUNTDOWN_SECONDS, caption)
+  if (!next.crop?.exact) {
+    await injectRecorderCountdown(targetTabId, RECORDER_COUNTDOWN_SECONDS, caption)
+  }
   await injectRecorderPill(targetTabId, next).catch((error) => logger.warn('toolbar inject failed', error))
-  if (next.crop) {
+  if (next.crop && !next.crop.exact) {
     await injectRecorderRegionLive(targetTabId, next.crop).catch((error) => logger.warn('region overlay failed', error))
   }
   scheduleCountdownUnmount(until)
@@ -283,10 +285,10 @@ async function startTabCapture(
   try {
     if (settings.countdown) {
       await beginCountdown(current!, tabId)
-    } else if (crop) {
+    } else if (crop && !crop.exact) {
       await injectRecorderRegionLive(tabId, crop).catch((error) => logger.warn('region overlay failed', error))
     }
-    if (crop) await waitForCaptureTargets(CAPTURE_TARGET_WAIT_MS)
+    if (crop && !crop.exact) await waitForCaptureTargets(CAPTURE_TARGET_WAIT_MS)
     await acquireOffscreen(OFFSCREEN_OWNER)
     const targets = takeCaptureTargets()
     let startCrop = current?.crop ?? crop
@@ -365,6 +367,7 @@ export async function startRecorder(
   source: RecordingSource,
   settings: RecorderSettings,
   tab?: chrome.tabs.Tab,
+  options?: { crop?: CropRect },
 ): Promise<RecorderSession> {
   if (!settings.enabled) {
     throw new Error('Screen recording is turned off. Turn it on in Settings or the Screen Recorder tool.')
@@ -378,8 +381,8 @@ export async function startRecorder(
     if (isRestrictedCaptureUrl(target.url)) {
       throw new Error('Chrome does not allow recording this page. Switch to a normal website tab.')
     }
-    let crop: CropRect | undefined
-    if (source === 'region') {
+    let crop: CropRect | undefined = options?.crop
+    if (source === 'region' && !crop) {
       crop = (await pickRegionOnTab(target.id)) ?? undefined
       if (!crop) throw new Error('Region selection was cancelled.')
     }

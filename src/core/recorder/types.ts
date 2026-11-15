@@ -33,6 +33,8 @@ export interface CropRect {
   viewportWidth?: number
   viewportHeight?: number
   devicePixelRatio?: number
+  /** Record this box exactly — skip the dashed-guide inset and on-page region chrome. */
+  exact?: boolean
 }
 
 export interface RecorderToolbarSettings {

@@ -108,6 +108,7 @@ export async function injectRecorderCountdown(tabId: number, seconds: number, ca
 }
 
 export async function injectRecorderPill(tabId: number, session: RecorderSession): Promise<void> {
+  if (session.crop?.exact) return
   const settings = await loadRecorderSettings()
   if (!settings.floatingToolbar) return
   const prefs: RecorderOverlayPrefs = overlayPrefsFromSettings(settings, session.source)

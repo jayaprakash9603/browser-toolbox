@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cropSourceRect, insetCrop, normalizeCrop } from '@/core/recorder/crop'
+import { cropFromViewportRect, cropSourceRect, insetCrop, normalizeCrop } from '@/core/recorder/crop'
 
 describe('recorder region crop', () => {
   it('keeps a dragged box inside the viewport', () => {
@@ -42,6 +42,21 @@ describe('recorder region crop', () => {
     expect(inner.sy).toBeGreaterThan(outer.sy)
     expect(inner.sx + inner.sw).toBeLessThan(outer.sx + outer.sw)
     expect(inner.sy + inner.sh).toBeLessThan(outer.sy + outer.sh)
+  })
+
+  it('builds an exact crop from a CSS-pixel device frame', () => {
+    const crop = cropFromViewportRect({ x: 240, y: 40, width: 402, height: 874 }, 1280, 960, {
+      devicePixelRatio: 1.5,
+      exact: true,
+    })
+    expect(crop.exact).toBe(true)
+    expect(crop.viewportWidth).toBe(1280)
+    expect(crop.viewportHeight).toBe(960)
+    expect(crop.width).toBeCloseTo(402 / 1280)
+    expect(crop.height).toBeCloseTo(874 / 960)
+    const inner = cropSourceRect(crop, 1920, 1440, true)
+    const outer = cropSourceRect(crop, 1920, 1440, false)
+    expect(inner).toEqual(outer)
   })
 
   it('maps CSS viewport crops through devicePixelRatio instead of stretching to the video frame', () => {
