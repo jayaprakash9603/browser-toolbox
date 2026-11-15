@@ -23,6 +23,7 @@ import {
   RouteIcon,
   ScanSearchIcon,
   ShapesIcon,
+  ShieldIcon,
   SquareCodeIcon,
   SwatchBookIcon,
   TagsIcon,
@@ -102,6 +103,7 @@ export const WORKSPACES: WorkspaceDefinition[] = [
     id: 'security.toolkit',
     views: [
       { key: 'overview', toolId: 'security.toolkit', label: 'Overview', icon: LayoutGridIcon },
+      { key: 'center', toolId: 'security.cyber-center', label: 'Cyber Center', icon: ShieldIcon },
       { key: 'encode', toolId: 'security.encoder-decoder', label: 'Encode / Decode', icon: BinaryIcon },
       { key: 'hash', toolId: 'security.hash-toolkit', label: 'Hashing', icon: HashIcon },
       { key: 'jwt', toolId: 'security.jwt-toolkit', label: 'JWT', icon: FingerprintIcon },

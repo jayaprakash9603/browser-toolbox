@@ -72,7 +72,6 @@ export const SECTIONS: SectionDefinition[] = [
       'web.copy-markdown',
       'privacy.ad-blocker',
       'privacy.web-protection',
-      'security.cyber-center',
     ],
   },
   {
@@ -111,6 +110,7 @@ export const SECTIONS: SectionDefinition[] = [
       'image.save-as-type',
       'data.universal-converter',
       'security.toolkit',
+      'security.cyber-center',
       'screenshots.capture',
       'screenshots.recorder',
       'files.file-toolkit',

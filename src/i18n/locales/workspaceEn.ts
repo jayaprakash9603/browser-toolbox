@@ -13,7 +13,7 @@ export const workspaceStrings: Record<string, string> = {
     'Generate CSS, check contrast and convert colors in one workspace.',
   'tools.security.toolkit.name': 'Security Toolkit',
   'tools.security.toolkit.description':
-    'Encode and decode, hash, inspect JWTs, and generate passwords and random values, all locally.',
+    'Cyber security, encoding, hashing, JWTs, passwords and random values in one workspace.',
 
   'workspace.navigation': '{{name}} sections',
   'workspace.browser.toolkit.tabs': 'Tabs',
@@ -25,10 +25,11 @@ export const workspaceStrings: Record<string, string> = {
   'workspace.browser.toolkit.storage': 'Storage',
   'workspace.browser.toolkit.accessibility': 'Accessibility',
   'workspace.browser.toolkit.page-info': 'Page Information',
+  'workspace.security.toolkit.center': 'Cyber Center',
   'workspace.web.note':
     'Link checks run only when you start them and are limited in number. Pages that block cross-origin requests are reported as unverified, not as working.',
   'workspace.security.note':
-    'Everything runs locally and nothing is sent anywhere. Decoding a JWT shows its contents but does not verify its signature.',
+    'Crypto tools run locally and nothing is sent anywhere. Decoding a JWT shows its contents but does not verify its signature. Cyber Center inspects the current tab in your browser.',
 
   'formatterStudio.input': 'Paste or type content',
   'formatterStudio.placeholder': 'JSON, XML, YAML, SQL, a /regex/ or a UUID',
