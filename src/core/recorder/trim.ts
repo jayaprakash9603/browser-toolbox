@@ -11,7 +11,7 @@ export interface TrimOptions {
   onProgress?: (ratio: number) => void
 }
 
-function wait(video: HTMLVideoElement, event: string): Promise<void> {
+export function wait(video: HTMLVideoElement, event: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const ok = () => {
       video.removeEventListener(event, ok)

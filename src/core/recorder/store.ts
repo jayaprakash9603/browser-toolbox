@@ -1,10 +1,24 @@
+import type { EditorAsset, EditorProject } from './editor/types'
 import type { CaptionCue, RecordingFolder, RecordingMeta } from './types'
 
 const DB_NAME = 'toolbox-recordings'
-const DB_VERSION = 2
+const DB_VERSION = 3
 const META = 'meta'
 const CHUNKS = 'chunks'
 const FOLDERS = 'folders'
+const PROJECTS = 'projects'
+const EDITOR_ASSETS = 'editorAssets'
+
+interface EditorProjectRow {
+  recordingId: string
+  project: EditorProject
+  updatedAt: number
+}
+
+export interface EditorAssetRecord extends EditorAsset {
+  recordingId: string
+  blob: Blob
+}
 
 interface ChunkRow {
   recordingId: string
@@ -31,6 +45,12 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(FOLDERS)) {
         db.createObjectStore(FOLDERS, { keyPath: 'id' }).createIndex('createdAt', 'createdAt')
+      }
+      if (!db.objectStoreNames.contains(PROJECTS)) {
+        db.createObjectStore(PROJECTS, { keyPath: 'recordingId' })
+      }
+      if (!db.objectStoreNames.contains(EDITOR_ASSETS)) {
+        db.createObjectStore(EDITOR_ASSETS, { keyPath: 'id' }).createIndex('recordingId', 'recordingId')
       }
     }
     req.onsuccess = () => resolve(req.result)
@@ -174,6 +194,7 @@ export async function duplicateRecording(id: string): Promise<RecordingMeta | un
 }
 
 export async function deleteRecording(id: string): Promise<void> {
+  await deleteEditorData(id)
   const db = await openDb()
   const tx = db.transaction([META, CHUNKS], 'readwrite')
   tx.objectStore(META).delete(id)
@@ -183,15 +204,7 @@ export async function deleteRecording(id: string): Promise<void> {
 
 export async function deleteRecordings(ids: readonly string[]): Promise<void> {
   if (!ids.length) return
-  const db = await openDb()
-  const tx = db.transaction([META, CHUNKS], 'readwrite')
-  const meta = tx.objectStore(META)
-  const chunks = tx.objectStore(CHUNKS)
-  for (const id of ids) {
-    meta.delete(id)
-    chunks.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]))
-  }
-  await done(tx)
+  for (const id of ids) await deleteRecording(id)
 }
 
 export async function listFolders(): Promise<RecordingFolder[]> {
@@ -281,4 +294,73 @@ export function notifyRecordingsChanged(): void {
   const channel = new BroadcastChannel(DB_NAME)
   channel.postMessage('changed')
   channel.close()
+}
+
+export async function saveEditorProject(project: EditorProject): Promise<void> {
+  const db = await openDb()
+  const tx = db.transaction(PROJECTS, 'readwrite')
+  tx.objectStore(PROJECTS).put({
+    recordingId: project.recordingId,
+    project,
+    updatedAt: Date.now(),
+  } satisfies EditorProjectRow)
+  await done(tx)
+}
+
+export async function getEditorProject(recordingId: string): Promise<EditorProject | undefined> {
+  if (!hasIndexedDb()) return undefined
+  const db = await openDb()
+  if (!db.objectStoreNames.contains(PROJECTS)) return undefined
+  const row = await request(
+    db.transaction(PROJECTS).objectStore(PROJECTS).get(recordingId) as IDBRequest<EditorProjectRow | undefined>,
+  )
+  return row?.project
+}
+
+export async function saveEditorAsset(recordingId: string, asset: EditorAsset, blob: Blob): Promise<void> {
+  const db = await openDb()
+  const tx = db.transaction(EDITOR_ASSETS, 'readwrite')
+  tx.objectStore(EDITOR_ASSETS).put({
+    ...asset,
+    recordingId,
+    blob,
+  } satisfies EditorAssetRecord)
+  await done(tx)
+}
+
+export async function listEditorAssets(recordingId: string): Promise<EditorAssetRecord[]> {
+  if (!hasIndexedDb()) return []
+  const db = await openDb()
+  if (!db.objectStoreNames.contains(EDITOR_ASSETS)) return []
+  const index = db.transaction(EDITOR_ASSETS).objectStore(EDITOR_ASSETS).index('recordingId')
+  return request(index.getAll(IDBKeyRange.only(recordingId)) as IDBRequest<EditorAssetRecord[]>)
+}
+
+export async function getEditorAsset(id: string): Promise<EditorAssetRecord | undefined> {
+  if (!hasIndexedDb()) return undefined
+  const db = await openDb()
+  if (!db.objectStoreNames.contains(EDITOR_ASSETS)) return undefined
+  return request(db.transaction(EDITOR_ASSETS).objectStore(EDITOR_ASSETS).get(id) as IDBRequest<EditorAssetRecord | undefined>)
+}
+
+export async function deleteEditorAsset(id: string): Promise<void> {
+  const db = await openDb()
+  const tx = db.transaction(EDITOR_ASSETS, 'readwrite')
+  tx.objectStore(EDITOR_ASSETS).delete(id)
+  await done(tx)
+}
+
+export async function deleteEditorData(recordingId: string): Promise<void> {
+  if (!hasIndexedDb()) return
+  const db = await openDb()
+  const names = [PROJECTS, EDITOR_ASSETS].filter((name) => db.objectStoreNames.contains(name))
+  if (!names.length) return
+  const assets = names.includes(EDITOR_ASSETS) ? await listEditorAssets(recordingId) : []
+  const tx = db.transaction(names, 'readwrite')
+  if (names.includes(PROJECTS)) tx.objectStore(PROJECTS).delete(recordingId)
+  if (names.includes(EDITOR_ASSETS)) {
+    const store = tx.objectStore(EDITOR_ASSETS)
+    for (const asset of assets) store.delete(asset.id)
+  }
+  await done(tx)
 }

@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { badgeTime, formatBytes, formatClock, formatDuration, safeFileName } from '@/core/recorder/format'
+import { badgeTime, formatBytes, formatClock, formatDuration, formatEditorClock, safeFileName } from '@/core/recorder/format'
 
 describe('recorder formatting', () => {
   it('formats durations', () => {
     expect(formatDuration(0)).toBe('0:00')
     expect(formatDuration(65_400)).toBe('1:05')
     expect(formatDuration(3_725_000)).toBe('1:02:05')
+  })
+
+  it('formats a compact editor clock', () => {
+    expect(formatEditorClock(0)).toBe('00:00')
+    expect(formatEditorClock(65_400)).toBe('01:05')
+    expect(formatEditorClock(3_725_000)).toBe('62:05')
   })
 
   it('formats a zero-padded toolbar clock', () => {
