@@ -9,10 +9,15 @@ export {
   relativeSelector,
   segmentSelector,
   stableClasses,
+  validateCssSelector,
 } from './selector'
 export * from './pagination'
 export * from './dedupe'
 export * from './jobRunner'
+export * from './transforms'
+export * from './quality'
+export * from './filter'
+export * from './pick'
 export * from './export/csv'
 export * from './export/tsv'
 export * from './export/json'

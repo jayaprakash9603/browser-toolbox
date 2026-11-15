@@ -1,21 +1,20 @@
-import {
-  SCRAPER_PICK_KEY,
-  cssPathFromRoot,
-  generalizeRowSelector,
-  relativeSelector,
-  type ScraperPickMode,
-  type ScraperPickResult,
-} from '@/core/scraper'
+import { SCRAPER_PICK_KEY, buildPickResult, type ScraperPickMode, type ScraperPickResult } from '@/core/scraper'
+
+import { clearHighlights, highlightRows } from './session'
 
 const OVERLAY_ID = 'toolbox-scraper-picker-overlay'
 const LABEL_ID = 'toolbox-scraper-picker-label'
+const CONFIRM_ID = 'toolbox-scraper-picker-confirm'
 
 let active = false
+let confirming = false
 let mode: ScraperPickMode = 'row'
 let rowSelectorContext: string | undefined
 let overlay: HTMLDivElement | null = null
 let label: HTMLDivElement | null = null
+let confirmBar: HTMLDivElement | null = null
 let hovered: Element | null = null
+let pending: ScraperPickResult | null = null
 
 function ensureOverlay(): void {
   if (overlay) return
@@ -46,9 +45,15 @@ function ensureOverlay(): void {
   document.documentElement.append(overlay, label)
 }
 
-function teardown(): void {
-  if (!active) return
+function removeConfirmBar(): void {
+  confirmBar?.remove()
+  confirmBar = null
+}
+
+function teardown(clearPageHighlights = true): void {
   active = false
+  confirming = false
+  pending = null
   document.removeEventListener('mousemove', onMouseMove, true)
   document.removeEventListener('click', onClick, true)
   document.removeEventListener('keydown', onKeyDown, true)
@@ -58,6 +63,8 @@ function teardown(): void {
   overlay = null
   label = null
   hovered = null
+  removeConfirmBar()
+  if (clearPageHighlights) clearHighlights()
 }
 
 function highlight(element: Element): void {
@@ -80,17 +87,18 @@ function highlight(element: Element): void {
 }
 
 function onMouseMove(event: MouseEvent): void {
+  if (confirming) return
   const target = event.target
   if (!(target instanceof Element)) return
-  if (target.id === OVERLAY_ID || target.id === LABEL_ID) return
+  if (target.id === OVERLAY_ID || target.id === LABEL_ID || target.closest(`#${CONFIRM_ID}`)) return
   highlight(target)
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    event.stopPropagation()
-    teardown()
-  }
+  if (event.key !== 'Escape') return
+  event.stopPropagation()
+  event.preventDefault()
+  teardown(true)
 }
 
 async function persist(result: ScraperPickResult): Promise<void> {
@@ -102,51 +110,110 @@ async function persist(result: ScraperPickResult): Promise<void> {
   }
 }
 
+function acceptPending(): void {
+  const result = pending
+  if (!result) {
+    teardown(true)
+    return
+  }
+  teardown(false)
+  void persist(result)
+}
+
+function showConfirm(result: ScraperPickResult): void {
+  confirming = true
+  pending = result
+  document.removeEventListener('mousemove', onMouseMove, true)
+  document.removeEventListener('click', onClick, true)
+  document.body.style.cursor = ''
+  if (overlay) overlay.style.display = 'none'
+  if (label) label.style.display = 'none'
+
+  if (result.mode === 'row' && result.rowSelector) highlightRows(result.rowSelector)
+  else if (result.mode === 'column' && result.rowSelector) highlightRows(result.rowSelector)
+  else if (result.mode === 'next') highlightRows(result.selector)
+
+  removeConfirmBar()
+  confirmBar = document.createElement('div')
+  confirmBar.id = CONFIRM_ID
+  Object.assign(confirmBar.style, {
+    position: 'fixed',
+    top: '12px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    zIndex: '2147483647',
+    display: 'flex',
+    gap: '8px',
+    alignItems: 'center',
+    background: '#111827',
+    color: '#fff',
+    font: '12px/1.4 system-ui, sans-serif',
+    padding: '8px 12px',
+    borderRadius: '10px',
+    boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+    pointerEvents: 'auto',
+  })
+  const count = result.matchCount ?? 1
+  const noun = result.mode === 'row' ? 'row' : result.mode === 'column' ? 'column match' : 'next control'
+  confirmBar.innerHTML = `<span>${count} ${noun}${count === 1 ? '' : 's'} selected</span>`
+  const confirmBtn = document.createElement('button')
+  confirmBtn.type = 'button'
+  confirmBtn.textContent = 'Confirm'
+  Object.assign(confirmBtn.style, {
+    background: '#ea580c',
+    color: '#fff',
+    border: '0',
+    borderRadius: '6px',
+    padding: '4px 10px',
+    cursor: 'pointer',
+    fontWeight: '600',
+  })
+  confirmBtn.addEventListener('click', (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    acceptPending()
+  })
+  const cancelBtn = document.createElement('button')
+  cancelBtn.type = 'button'
+  cancelBtn.textContent = 'Cancel'
+  Object.assign(cancelBtn.style, {
+    background: '#374151',
+    color: '#fff',
+    border: '0',
+    borderRadius: '6px',
+    padding: '4px 10px',
+    cursor: 'pointer',
+  })
+  cancelBtn.addEventListener('click', (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    teardown(true)
+  })
+  confirmBar.append(confirmBtn, cancelBtn)
+  document.documentElement.append(confirmBar)
+}
+
 function onClick(event: MouseEvent): void {
+  if (confirming) return
+  const targetEl = event.target
+  if (targetEl instanceof Element && targetEl.closest(`#${CONFIRM_ID}`)) return
   event.preventDefault()
   event.stopPropagation()
   const target = hovered
   if (!target) {
-    teardown()
+    teardown(true)
     return
   }
-  let result: ScraperPickResult
-  if (mode === 'row') {
-    const { rowSelector, count } = generalizeRowSelector(target)
-    result = {
-      mode,
-      selector: rowSelector,
-      rowSelector,
-      matchCount: count,
-      at: Date.now(),
-    }
-  } else if (mode === 'column') {
-    const row = rowSelectorContext
-      ? document.querySelector(rowSelectorContext)
-      : target.parentElement
-    const rel = row instanceof Element ? relativeSelector(row, target) : cssPathFromRoot(target)
-    result = {
-      mode,
-      selector: rel,
-      rowSelector: rowSelectorContext,
-      at: Date.now(),
-    }
-  } else {
-    result = {
-      mode: 'next',
-      selector: cssPathFromRoot(target),
-      at: Date.now(),
-    }
-  }
-  teardown()
-  void persist(result)
+  const result = buildPickResult(mode, target, rowSelectorContext)
+  showConfirm(result)
 }
 
 export function startScraperPick(pickMode: ScraperPickMode, contextRowSelector?: string): void {
-  teardown()
+  teardown(true)
   mode = pickMode
   rowSelectorContext = contextRowSelector
   active = true
+  confirming = false
   ensureOverlay()
   document.addEventListener('mousemove', onMouseMove, true)
   document.addEventListener('click', onClick, true)
@@ -155,9 +222,13 @@ export function startScraperPick(pickMode: ScraperPickMode, contextRowSelector?:
 }
 
 export function cancelScraperPick(): void {
-  teardown()
+  teardown(true)
 }
 
 export function isScraperPickActive(): boolean {
-  return active
+  return active || confirming
+}
+
+export function confirmScraperPick(): void {
+  acceptPending()
 }

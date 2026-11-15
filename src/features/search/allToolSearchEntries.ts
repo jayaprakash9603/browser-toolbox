@@ -306,6 +306,18 @@ export const TOOL_SEARCH_ENTRIES: Record<string, ToolSearchEntry[]> = {
     },
     { id: 'pick', labelKey: 'dataScraper.pickRows', fallbackLabel: 'Pick rows', params: {} },
     {
+      id: 'templates',
+      labelKey: 'dataScraper.tabTemplates',
+      fallbackLabel: 'Templates',
+      params: {},
+    },
+    {
+      id: 'history',
+      labelKey: 'dataScraper.tabHistory',
+      fallbackLabel: 'History',
+      params: {},
+    },
+    {
       id: 'export',
       labelKey: 'dataScraper.title',
       fallbackLabel: 'Export CSV / Excel',

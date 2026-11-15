@@ -7,11 +7,19 @@ function guardFormula(value: string): string {
   return value
 }
 
+export interface ScrapeExportOptions {
+  includeHidden?: boolean
+  includeHeaders?: boolean
+}
+
 export function rowsToDisplayRecords(
   rows: ScrapeRow[],
   columns: ScrapeColumn[],
+  options: ScrapeExportOptions = {},
 ): Record<string, string>[] {
-  const visible = columns.filter((c) => !c.hidden).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  const visible = (options.includeHidden ? columns : columns.filter((c) => !c.hidden)).sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0),
+  )
   const keys = visible.length ? visible.map((c) => c.key) : undefined
   const labelMap = new Map(visible.map((c) => [c.key, c.label || c.key]))
   return rows.map((row) => {
@@ -25,8 +33,18 @@ export function rowsToDisplayRecords(
   })
 }
 
-export function exportScrapeCsv(rows: ScrapeRow[], columns: ScrapeColumn[]): string {
-  const records = rowsToDisplayRecords(rows, columns)
+export function exportScrapeCsv(
+  rows: ScrapeRow[],
+  columns: ScrapeColumn[],
+  options: ScrapeExportOptions = {},
+): string {
+  const records = rowsToDisplayRecords(rows, columns, options)
+  if (!records.length) return '\uFEFF'
   const body = recordsToCsv(records)
-  return `\uFEFF${body.replace(/\n/g, '\r\n')}`
+  const normalized = body.replace(/\n/g, '\r\n')
+  if (options.includeHeaders === false) {
+    const lines = normalized.split('\r\n').filter((line, index, all) => !(index === all.length - 1 && line === ''))
+    return `\uFEFF${lines.slice(1).join('\r\n')}`
+  }
+  return `\uFEFF${normalized}`
 }

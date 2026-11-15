@@ -281,13 +281,25 @@ export type ExtensionMessage =
   | { type: 'SCRAPER_WAIT_DATA'; rowSelector: string; maxWaitMs: number }
   | { type: 'SCRAPER_NEXT'; selector: string; rowSelector: string; maxWaitMs: number }
   | { type: 'SCRAPER_SCROLL'; rowSelector: string; maxWaitMs: number }
+  | { type: 'SCRAPER_LOAD_MORE'; selector: string; rowSelector: string; maxWaitMs: number }
+  | { type: 'SCRAPER_NUMBERED'; page: number; rowSelector: string; maxWaitMs: number }
+  | {
+      type: 'SCRAPER_TEST_SELECTOR'
+      selector: string
+      rowSelector?: string
+      column?: import('@/core/scraper').ScrapeColumn
+    }
   | {
       type: 'SCRAPER_JOB_START'
       tabId: number
       config: import('@/core/scraper').ScrapeConfig
       rows?: import('@/core/scraper').ScrapeRow[]
+      startPages?: number
     }
   | { type: 'SCRAPER_JOB_STOP'; tabId: number }
+  | { type: 'SCRAPER_JOB_PAUSE'; tabId: number }
+  | { type: 'SCRAPER_JOB_RESUME'; tabId: number }
+  | { type: 'SCRAPER_JOB_CANCEL'; tabId: number }
   | { type: 'SCRAPER_JOB_GET'; tabId: number }
   | {
       type: 'SCREENSHOT_START'
@@ -598,8 +610,14 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'SCRAPER_WAIT_DATA',
   'SCRAPER_NEXT',
   'SCRAPER_SCROLL',
+  'SCRAPER_LOAD_MORE',
+  'SCRAPER_NUMBERED',
+  'SCRAPER_TEST_SELECTOR',
   'SCRAPER_JOB_START',
   'SCRAPER_JOB_STOP',
+  'SCRAPER_JOB_PAUSE',
+  'SCRAPER_JOB_RESUME',
+  'SCRAPER_JOB_CANCEL',
   'SCRAPER_JOB_GET',
   'SCREENSHOT_START',
   'SCREENSHOT_GET_SESSION',

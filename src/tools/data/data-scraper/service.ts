@@ -6,10 +6,12 @@ import {
 } from '@/chrome/contentScriptClient'
 import type {
   DetectCandidate,
+  ScrapeColumn,
   ScrapeConfig,
   ScrapeJobState,
   ScrapeRow,
   ScraperPickMode,
+  SelectorValidation,
 } from '@/core/scraper'
 import { sendMessage } from '@/core/messaging'
 import { requestSiteAccess } from '@/core/permissions/siteAccess'
@@ -46,7 +48,7 @@ async function tabMessage<T>(tabId: number, message: object): Promise<T> {
     if (!res?.ok) throw new Error(res?.error ?? 'Page script did not respond. Reload the tab and try again.')
     return res.data as T
   } catch (error) {
-    throw new Error(friendlyTabError(error))
+    throw new Error(friendlyTabError(error), { cause: error })
   }
 }
 
@@ -65,17 +67,18 @@ export async function resolveScraperTab(): Promise<{ tabId: number; url: string 
 export async function detectGrid(tabId: number, candidateIndex = 0) {
   return tabMessage<{
     candidate: DetectCandidate
+    candidates: DetectCandidate[]
     candidateIndex: number
     candidateCount: number
   }>(tabId, { type: 'SCRAPER_DETECT', candidateIndex })
 }
 
 export async function extractRows(tabId: number, config: ScrapeConfig) {
-  return tabMessage<{ rows: ScrapeRow[] }>(tabId, { type: 'SCRAPER_EXTRACT', config })
+  return tabMessage<{ rows: ScrapeRow[]; rawRows?: ScrapeRow[] }>(tabId, { type: 'SCRAPER_EXTRACT', config })
 }
 
 export async function suggestNext(tabId: number) {
-  return tabMessage<{ selector?: string }>(tabId, { type: 'SCRAPER_SUGGEST_NEXT' })
+  return tabMessage<{ selector?: string; loadMoreSelector?: string }>(tabId, { type: 'SCRAPER_SUGGEST_NEXT' })
 }
 
 export async function startPick(tabId: number, mode: ScraperPickMode, rowSelector?: string) {
@@ -94,15 +97,48 @@ export async function clearHighlights(tabId: number) {
   return tabMessage(tabId, { type: 'SCRAPER_CLEAR' })
 }
 
-export async function startJob(tabId: number, config: ScrapeConfig, rows: ScrapeRow[]) {
-  // activeTab can end when pagination navigates the tab, so keep access to the site for the whole run.
+export async function highlightSelector(tabId: number, rowSelector: string, containerSelector?: string) {
+  return tabMessage<{ count: number }>(tabId, {
+    type: 'SCRAPER_HIGHLIGHT',
+    rowSelector,
+    containerSelector,
+  })
+}
+
+export async function testSelector(
+  tabId: number,
+  selector: string,
+  rowSelector?: string,
+  column?: ScrapeColumn,
+): Promise<SelectorValidation> {
+  return tabMessage<SelectorValidation>(tabId, {
+    type: 'SCRAPER_TEST_SELECTOR',
+    selector,
+    rowSelector,
+    column,
+  })
+}
+
+export async function startJob(tabId: number, config: ScrapeConfig, rows: ScrapeRow[], startPages?: number) {
   const tab = await chrome.tabs.get(tabId).catch(() => undefined)
   await requestSiteAccess(tab?.url)
-  return sendMessage({ type: 'SCRAPER_JOB_START', tabId, config, rows })
+  return sendMessage({ type: 'SCRAPER_JOB_START', tabId, config, rows, startPages })
 }
 
 export async function stopJob(tabId: number) {
   return sendMessage({ type: 'SCRAPER_JOB_STOP', tabId })
+}
+
+export async function pauseJob(tabId: number) {
+  return sendMessage({ type: 'SCRAPER_JOB_PAUSE', tabId })
+}
+
+export async function resumeJob(tabId: number) {
+  return sendMessage({ type: 'SCRAPER_JOB_RESUME', tabId })
+}
+
+export async function cancelJob(tabId: number) {
+  return sendMessage({ type: 'SCRAPER_JOB_CANCEL', tabId })
 }
 
 export async function getJob(tabId: number): Promise<ScrapeJobState | { phase: 'idle' }> {

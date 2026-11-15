@@ -2,15 +2,19 @@ import type { ExtensionMessage } from '@/core/messaging/types'
 import {
   detectAtIndex,
   detectCandidates,
-  extractAllRows,
+  extractAllRowsDetailed,
+  sampleColumnValue,
   bestNextSelector,
+  bestLoadMoreSelector,
+  validateCssSelector,
+  type ScrapeColumn,
   type ScrapeConfig,
 } from '@/core/scraper'
 
 import { cancelScraperPick, startScraperPick } from './picker'
-import { clickNextButton, scrollForMore } from './paginate'
+import { clickLoadMore, clickNextButton, clickNumberedPage, scrollForMore } from './paginate'
 import { clearHighlights, highlightRows } from './session'
-import { waitForDataQuiet } from './waitForData'
+import { waitForDataQuiet, waitForLazyImages } from './waitForData'
 
 type SendResponse = (response: { ok: true; data: unknown } | { ok: false; error: string }) => void
 
@@ -22,7 +26,8 @@ export function handleScraperMessage(
     case 'SCRAPER_DETECT': {
       try {
         const index = (raw as { candidateIndex?: number }).candidateIndex ?? 0
-        const candidate = detectAtIndex(index)
+        const candidates = detectCandidates()
+        const candidate = candidates[index] ?? detectAtIndex(index)
         if (!candidate) {
           sendResponse({
             ok: false,
@@ -31,11 +36,15 @@ export function handleScraperMessage(
           })
           return false
         }
-        const total = detectCandidates().length
         highlightRows(candidate.rowSelector, candidate.containerSelector)
         sendResponse({
           ok: true,
-          data: { candidate, candidateIndex: index, candidateCount: total },
+          data: {
+            candidate,
+            candidates,
+            candidateIndex: index,
+            candidateCount: candidates.length,
+          },
         })
       } catch (e) {
         sendResponse({
@@ -47,16 +56,24 @@ export function handleScraperMessage(
     }
     case 'SCRAPER_EXTRACT': {
       const config = (raw as { config: ScrapeConfig }).config
-      try {
-        const rows = extractAllRows(config.rowSelector, config.columns)
-        sendResponse({ ok: true, data: { rows } })
-      } catch (e) {
-        sendResponse({
-          ok: false,
-          error: e instanceof Error ? e.message : 'Extract failed.',
-        })
-      }
-      return false
+      void (async () => {
+        try {
+          if (config.scrollBeforeExtract) {
+            window.scrollTo?.({ top: document.documentElement.scrollHeight / 3, behavior: 'instant' })
+          }
+          if (config.waitForImages) {
+            await waitForLazyImages(config.rowSelector, config.maxWaitMs)
+          }
+          const detailed = extractAllRowsDetailed(config.rowSelector, config.columns)
+          sendResponse({ ok: true, data: { rows: detailed.rows, rawRows: detailed.rawRows } })
+        } catch (e) {
+          sendResponse({
+            ok: false,
+            error: e instanceof Error ? e.message : 'Extract failed.',
+          })
+        }
+      })()
+      return true
     }
     case 'SCRAPER_HIGHLIGHT': {
       const { rowSelector, containerSelector } = raw as {
@@ -85,17 +102,70 @@ export function handleScraperMessage(
       sendResponse({ ok: true, data: { active: false } })
       return false
     case 'SCRAPER_SUGGEST_NEXT':
-      sendResponse({ ok: true, data: { selector: bestNextSelector() } })
+      sendResponse({
+        ok: true,
+        data: { selector: bestNextSelector(), loadMoreSelector: bestLoadMoreSelector() },
+      })
       return false
     case 'SCRAPER_ROW_COUNT': {
       const { rowSelector } = raw as { rowSelector: string }
-      let count = 0
-      try {
-        count = document.querySelectorAll(rowSelector).length
-      } catch {
-        count = 0
+      const result = validateCssSelector(rowSelector)
+      sendResponse({ ok: true, data: result })
+      return false
+    }
+    case 'SCRAPER_TEST_SELECTOR': {
+      const { selector, rowSelector, column } = raw as {
+        selector: string
+        rowSelector?: string
+        column?: ScrapeColumn
       }
-      sendResponse({ ok: true, data: { count } })
+      try {
+        if (column && rowSelector) {
+          const sample = sampleColumnValue(rowSelector, { ...column, relativeSelector: selector || column.relativeSelector })
+          sendResponse({
+            ok: true,
+            data: { ok: true, count: sample.count, samples: sample.sample ? [sample.sample] : [] },
+          })
+          return false
+        }
+        if (rowSelector && selector) {
+          const rows = [...document.querySelectorAll(rowSelector)]
+          let matched = 0
+          const samples: string[] = []
+          for (const row of rows) {
+            const el = selector === '*' ? row : row.querySelector(selector)
+            if (el) {
+              matched += 1
+              if (samples.length < 3) {
+                const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+                if (text) samples.push(text.slice(0, 160))
+              }
+            }
+          }
+          sendResponse({ ok: true, data: { ok: true, count: matched, samples } })
+          return false
+        }
+        const result = validateCssSelector(selector)
+        const samples: string[] = []
+        if (result.ok && result.count) {
+          document.querySelectorAll(selector).forEach((el, i) => {
+            if (i >= 3) return
+            const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+            if (text) samples.push(text.slice(0, 160))
+          })
+        }
+        sendResponse({ ok: true, data: { ...result, samples } })
+      } catch (e) {
+        sendResponse({
+          ok: true,
+          data: {
+            ok: false,
+            count: 0,
+            samples: [],
+            error: e instanceof Error ? e.message : 'Invalid selector',
+          },
+        })
+      }
       return false
     }
     case 'SCRAPER_WAIT_DATA': {
@@ -119,6 +189,28 @@ export function handleScraperMessage(
     case 'SCRAPER_SCROLL': {
       const { rowSelector, maxWaitMs } = raw as { rowSelector: string; maxWaitMs: number }
       void scrollForMore(rowSelector, maxWaitMs).then((result) =>
+        sendResponse({ ok: true, data: result }),
+      )
+      return true
+    }
+    case 'SCRAPER_LOAD_MORE': {
+      const { selector, rowSelector, maxWaitMs } = raw as {
+        selector: string
+        rowSelector: string
+        maxWaitMs: number
+      }
+      void clickLoadMore(selector, rowSelector, maxWaitMs).then((result) =>
+        sendResponse({ ok: true, data: result }),
+      )
+      return true
+    }
+    case 'SCRAPER_NUMBERED': {
+      const { page, rowSelector, maxWaitMs } = raw as {
+        page: number
+        rowSelector: string
+        maxWaitMs: number
+      }
+      void clickNumberedPage(page, rowSelector, maxWaitMs).then((result) =>
         sendResponse({ ok: true, data: result }),
       )
       return true

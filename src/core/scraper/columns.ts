@@ -1,5 +1,14 @@
 import { relativeSelector, segmentSelector } from './selector'
-import type { ScrapeColumn, ScrapeRow } from './types'
+import { applyTransforms } from './transforms'
+import type { ScrapeColumn, ScrapeColumnAttr, ScrapeRow, ScrapeTransform } from './types'
+
+function transformsFor(col: ScrapeColumn): ScrapeTransform[] | undefined {
+  const transforms = col.transforms ?? []
+  if (col.dataType === 'email' && !transforms.some((t) => t.id === 'extractEmail')) {
+    return [...transforms, { id: 'extractEmail' }]
+  }
+  return col.transforms
+}
 
 function leafText(el: Element): string {
   const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -65,6 +74,20 @@ function collectFieldsInRow(row: Element): FieldHit[] {
             element: node,
           })
         }
+        const alt = node.getAttribute('alt')?.trim()
+        if (alt) {
+          const altKey = rel ? `${rel}@alt` : '@alt'
+          if (!seen.has(altKey)) {
+            seen.add(altKey)
+            hits.push({
+              key: altKey,
+              relativeSelector: rel || 'img',
+              attr: 'alt',
+              sample: alt,
+              element: node,
+            })
+          }
+        }
       }
       const text = leafText(node)
       const isLeaf =
@@ -116,42 +139,83 @@ export function inferColumnsFromRows(rowElements: Element[], _rowSelector?: stri
   return columns.slice(0, 24)
 }
 
-export function extractRow(row: Element, columns: ScrapeColumn[], baseUrl?: string): ScrapeRow {
-  const out: ScrapeRow = {}
-  const base = baseUrl ?? (typeof location !== 'undefined' ? location.href : '')
-  for (const col of columns) {
-    if (col.hidden) continue
-    let el: Element | null = row
-    if (col.relativeSelector && col.relativeSelector !== '*') {
+function readAttribute(el: Element, attr: ScrapeColumnAttr, attributeName?: string, base = ''): string {
+  if (attr === 'href') {
+    const a = el instanceof HTMLAnchorElement ? el : (el.closest('a[href]') as HTMLAnchorElement | null)
+    let href = a?.href ?? el.getAttribute('href') ?? ''
+    if (href.startsWith('/') && base) {
       try {
-        el = row.querySelector(col.relativeSelector)
-      } catch {
-        el = null
-      }
-    }
-    if (!el) {
-      out[col.key] = ''
-      continue
-    }
-    if (col.attr === 'href' && el instanceof HTMLAnchorElement) {
-      out[col.key] = el.href
-    } else if (col.attr === 'src' && el instanceof HTMLImageElement) {
-      out[col.key] = pickImageSrc(el)
-    } else if (col.attr === 'href') {
-      const a = el.closest('a[href]') as HTMLAnchorElement | null
-      out[col.key] = a?.href ?? ''
-    } else {
-      out[col.key] = leafText(el)
-    }
-    if (col.attr === 'href' && out[col.key].startsWith('/') && base) {
-      try {
-        out[col.key] = new URL(out[col.key], base).href
+        href = new URL(href, base).href
       } catch {
         /* */
       }
     }
+    return href
+  }
+  if (attr === 'src') {
+    if (el instanceof HTMLImageElement) return pickImageSrc(el)
+    const img = el.querySelector('img')
+    if (img instanceof HTMLImageElement) return pickImageSrc(img)
+    return el.getAttribute('src') ?? el.getAttribute('data-src') ?? ''
+  }
+  if (attr === 'alt') return el.getAttribute('alt') ?? el.querySelector('img')?.getAttribute('alt') ?? ''
+  if (attr === 'title') return el.getAttribute('title') ?? ''
+  if (attr === 'attr') {
+    const name = attributeName?.trim()
+    if (!name) return ''
+    const raw = el.getAttribute(name) ?? ''
+    if ((name === 'href' || name === 'src') && raw.startsWith('/') && base) {
+      try {
+        return new URL(raw, base).href
+      } catch {
+        return raw
+      }
+    }
+    return raw
+  }
+  return leafText(el)
+}
+
+export function extractRawValue(
+  row: Element,
+  col: ScrapeColumn,
+  baseUrl?: string,
+): string {
+  const base = baseUrl ?? (typeof location !== 'undefined' ? location.href : '')
+  let el: Element | null = row
+  if (col.relativeSelector && col.relativeSelector !== '*') {
+    try {
+      el = row.querySelector(col.relativeSelector)
+    } catch {
+      el = null
+    }
+  }
+  if (!el) return ''
+  return readAttribute(el, col.attr, col.attributeName, base)
+}
+
+export function extractRow(row: Element, columns: ScrapeColumn[], baseUrl?: string): ScrapeRow {
+  const out: ScrapeRow = {}
+  for (const col of columns) {
+    const raw = extractRawValue(row, col, baseUrl)
+    out[col.key] = applyTransforms(raw, transformsFor(col))
   }
   return out
+}
+
+export function extractRowDetailed(
+  row: Element,
+  columns: ScrapeColumn[],
+  baseUrl?: string,
+): { values: ScrapeRow; raw: ScrapeRow } {
+  const values: ScrapeRow = {}
+  const raw: ScrapeRow = {}
+  for (const col of columns) {
+    const rawValue = extractRawValue(row, col, baseUrl)
+    raw[col.key] = rawValue
+    values[col.key] = applyTransforms(rawValue, transformsFor(col))
+  }
+  return { values, raw }
 }
 
 export function extractAllRows(
@@ -159,16 +223,47 @@ export function extractAllRows(
   columns: ScrapeColumn[],
   root: ParentNode = document,
 ): ScrapeRow[] {
+  return extractAllRowsDetailed(rowSelector, columns, root).rows
+}
+
+export function extractAllRowsDetailed(
+  rowSelector: string,
+  columns: ScrapeColumn[],
+  root: ParentNode = document,
+): { rows: ScrapeRow[]; rawRows: ScrapeRow[] } {
   const rows: ScrapeRow[] = []
-  let nodes: Element[] = []
+  const rawRows: ScrapeRow[] = []
+  let nodes: Element[]
   try {
     nodes = [...root.querySelectorAll(rowSelector)]
   } catch {
-    return rows
+    return { rows, rawRows }
   }
   const base = typeof location !== 'undefined' ? location.href : undefined
   for (const row of nodes) {
-    rows.push(extractRow(row, columns, base))
+    const detailed = extractRowDetailed(row, columns, base)
+    rows.push(detailed.values)
+    rawRows.push(detailed.raw)
   }
-  return rows
+  return { rows, rawRows }
+}
+
+export function sampleColumnValue(
+  rowSelector: string,
+  column: ScrapeColumn,
+  root: ParentNode = document,
+): { count: number; sample: string } {
+  let nodes: Element[]
+  try {
+    nodes = [...root.querySelectorAll(rowSelector)]
+  } catch {
+    return { count: 0, sample: '' }
+  }
+  const base = typeof location !== 'undefined' ? location.href : undefined
+  let sample = ''
+  for (const row of nodes) {
+    const value = extractRawValue(row, column, base)
+    if (value && !sample) sample = applyTransforms(value, transformsFor(column))
+  }
+  return { count: nodes.length, sample: sample || (nodes[0] ? extractRawValue(nodes[0], column, base) : '') }
 }

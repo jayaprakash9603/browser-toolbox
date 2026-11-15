@@ -15,7 +15,7 @@ export function waitForDataQuiet(
     }
 
     const check = () => {
-      let count = 0
+      let count: number
       try {
         count = document.querySelectorAll(rowSelector).length
       } catch {
@@ -34,4 +34,28 @@ export function waitForDataQuiet(
 
     const timeoutTimer = setTimeout(finish, maxWaitMs)
   })
+}
+
+export async function waitForLazyImages(rowSelector: string, maxWaitMs: number): Promise<void> {
+  let images: HTMLImageElement[]
+  try {
+    images = [...document.querySelectorAll(`${rowSelector} img`)].filter(
+      (node): node is HTMLImageElement => node instanceof HTMLImageElement,
+    )
+  } catch {
+    return
+  }
+  for (const img of images) {
+    const lazy = img.getAttribute('data-src') || img.getAttribute('data-lazy-src')
+    if (lazy && !img.getAttribute('src')) img.src = lazy
+  }
+  const decodes = images.map((img) =>
+    typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve(),
+  )
+  await Promise.race([
+    Promise.all(decodes),
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, Math.min(Math.max(0, maxWaitMs), 4000))
+    }),
+  ])
 }

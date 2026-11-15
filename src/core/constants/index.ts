@@ -54,6 +54,9 @@ export const STORAGE_KEYS = {
   securityCenterEvents: 'securityCenterEvents',
   securityCenterProviders: 'securityCenterProviders',
   securityCenterDnsHistory: 'securityCenterDnsHistory',
+  dataScraperTemplates: 'dataScraperTemplates',
+  dataScraperHistory: 'dataScraperHistory',
+  dataScraperPrefs: 'dataScraperPrefs',
 } as const
 
 import { getExtensionName } from '@/core/i18n/chromeMessages'

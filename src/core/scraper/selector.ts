@@ -87,6 +87,20 @@ export function generalizeRowSelector(el: Element): { rowSelector: string; count
   return { rowSelector: cssPathFromRoot(el), count: 1 }
 }
 
+export function validateCssSelector(
+  selector: string,
+  root: ParentNode = document,
+): { ok: boolean; count: number; error?: string } {
+  const trimmed = selector.trim()
+  if (!trimmed) return { ok: false, count: 0, error: 'Selector is empty' }
+  try {
+    const count = root.querySelectorAll(trimmed).length
+    return { ok: true, count }
+  } catch {
+    return { ok: false, count: 0, error: 'Invalid CSS selector' }
+  }
+}
+
 export function relativeSelector(row: Element, target: Element): string {
   if (row === target) return ''
   const parts: string[] = []

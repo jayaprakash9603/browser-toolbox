@@ -69,3 +69,68 @@ function uniqueSelectorFor(el: Element): string {
 export function bestNextSelector(root: ParentNode = document): string | undefined {
   return findPaginationCandidates(root)[0]?.selector
 }
+
+const LOAD_MORE = /load\s*more|show\s*more|see\s*more|view\s*more/i
+
+export function findLoadMoreCandidates(root: ParentNode = document): PaginationCandidate[] {
+  const out: PaginationCandidate[] = []
+  const links = root.querySelectorAll('a[href], button, [role="button"]')
+  links.forEach((el) => {
+    if (isDisabled(el)) return
+    const text = `${el.getAttribute('aria-label') ?? ''} ${el.textContent ?? ''}`.trim()
+    if (!LOAD_MORE.test(text)) return
+    try {
+      out.push({ selector: uniqueSelectorFor(el), score: 50, element: el })
+    } catch {
+      /* */
+    }
+  })
+  return out.sort((a, b) => b.score - a.score)
+}
+
+export function bestLoadMoreSelector(root: ParentNode = document): string | undefined {
+  return findLoadMoreCandidates(root)[0]?.selector
+}
+
+export function currentPageFromUrl(href: string): number | undefined {
+  try {
+    const url = new URL(href, 'https://example.invalid')
+    for (const key of ['page', 'p', 'pg', 'pagenumber', 'start']) {
+      const raw = url.searchParams.get(key)
+      if (!raw) continue
+      const n = Number(raw)
+      if (Number.isFinite(n) && n >= 1) return key === 'start' ? Math.floor(n / Math.max(1, 10)) + 1 : n
+    }
+    const pathMatch = url.pathname.match(/\/(?:page|p)\/(\d+)/i)
+    if (pathMatch) return Number(pathMatch[1])
+  } catch {
+    /* */
+  }
+  return undefined
+}
+
+export function applyUrlPattern(pattern: string, page: number): string {
+  return pattern.replaceAll('{page}', String(page)).replaceAll('{offset}', String(Math.max(0, (page - 1) * 10)))
+}
+
+export function findNumberedPageLink(page: number, root: ParentNode = document): Element | null {
+  const links = [...root.querySelectorAll('a[href], button, [role="button"]')]
+  for (const el of links) {
+    if (isDisabled(el)) continue
+    const text = (el.textContent ?? '').trim()
+    if (text === String(page)) return el
+    const aria = el.getAttribute('aria-label') ?? ''
+    if (new RegExp(`\\bpage\\s*${page}\\b`, 'i').test(aria)) return el
+  }
+  return null
+}
+
+export function numberedPageSelector(page: number, root: ParentNode = document): string | undefined {
+  const el = findNumberedPageLink(page, root)
+  if (!el) return undefined
+  try {
+    return uniqueSelectorFor(el)
+  } catch {
+    return undefined
+  }
+}

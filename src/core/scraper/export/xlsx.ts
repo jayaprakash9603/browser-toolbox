@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 
-import { rowsToDisplayRecords } from './csv'
+import { rowsToDisplayRecords, type ScrapeExportOptions } from './csv'
 import type { ScrapeColumn, ScrapeRow } from '../types'
 
 function escapeXml(text: string): string {
@@ -31,10 +31,14 @@ function sheetXml(rows: string[][]): string {
 </worksheet>`
 }
 
-export function exportScrapeXlsx(rows: ScrapeRow[], columns: ScrapeColumn[]): Uint8Array {
-  const records = rowsToDisplayRecords(rows, columns)
+export function exportScrapeXlsx(
+  rows: ScrapeRow[],
+  columns: ScrapeColumn[],
+  options: ScrapeExportOptions = {},
+): Uint8Array {
+  const records = rowsToDisplayRecords(rows, columns, options)
   const headers = records.length ? Object.keys(records[0]) : columns.map((c) => c.label)
-  const data: string[][] = [headers]
+  const data: string[][] = options.includeHeaders === false ? [] : [headers]
   for (const r of records) {
     data.push(headers.map((h) => r[h] ?? ''))
   }
