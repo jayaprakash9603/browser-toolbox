@@ -100,6 +100,17 @@ const CHROME_UI_FALLBACKS: Record<string, string> = {
   contextMenuSimulatorCapture: 'Capture current page screenshot',
   contextMenuSimulatorPanel: 'Open Responsive Viewer',
   commandOpenMobileSimulator: 'Cover the current page with a Mobile Simulator overlay',
+  contextMenuRecord: 'Record screen',
+  contextMenuRecordTab: 'This tab',
+  contextMenuRecordWindow: 'This window',
+  contextMenuRecordScreen: 'Entire screen',
+  contextMenuRecordRegion: 'Selected region',
+  contextMenuRecordStop: 'Stop recording',
+  recorderCountdownCaption: 'Recording starts…',
+  recorderRegionPickerHint: 'Drag to select a region. Esc cancels.',
+  recorderRegionRecord: 'Record region',
+  recorderRegionCancel: 'Cancel',
+  recorderRegionLiveLabel: 'Recording this region · drag to move',
 }
 
 export function getChromeMessage(messageName: string): string {

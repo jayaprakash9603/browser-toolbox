@@ -297,7 +297,8 @@ const en = {
   'settings.contextMenu.screenshot': 'Capture',
   'settings.contextMenu.screenshotDescription': 'Screenshots of the page, selection, or tabs.',
   'settings.contextMenu.screenRecorder': 'Record screen',
-  'settings.contextMenu.screenRecorderDescription': 'Start tab, window, or screen recordings.',
+  'settings.contextMenu.screenRecorderDescription':
+    'Start tab, window, region, or screen recordings.',
   'settings.contextMenu.tasks': 'Add to To Do',
   'settings.contextMenu.tasksDescription': 'Save the page, link, or selection to tasks.',
   'settings.contextMenu.readingList': 'Reading list',

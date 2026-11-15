@@ -1,10 +1,21 @@
 /**
- * Live dashed frame for a cropped tab recording. Interior stays click-through so
- * the page still works; the outline sits outside the crop so it is not recorded.
- * Session crop is stamped with executeScript `func` args.
+ * Live dashed frame for a cropped tab recording. Guide chrome lives on
+ * documentElement (outside body) so Element Capture can drop it. A transparent
+ * hole in body is the CropTarget — only that interior is recorded, and Chrome
+ * tracks it as the user drags. Session crop is stamped with executeScript args.
  */
 ;(function () {
+  const msg = function (key, fallback) {
+    try {
+      var value = chrome.i18n.getMessage(key)
+      return value || fallback
+    } catch (e) {
+      return fallback
+    }
+  }
   const HOST_ID = 'toolbox-recorder-region-live'
+  const HOLE_ID = 'toolbox-recorder-region-hole'
+  const INSET = 16
   const g = globalThis
   const w = window
   const initial = g.__tbxRecorderRegionCrop
@@ -13,7 +24,7 @@
   } catch (e) {}
 
   if (w.__tbxRecorderRegionLive) {
-    w.__tbxRecorderRegionLive(initial || null)
+    if (initial) w.__tbxRecorderRegionLive(initial)
     return
   }
   if (!initial) return
@@ -43,10 +54,21 @@
       height: box.height / vh(),
     }
   }
-  const send = function (crop) {
+  const send = function (type, payload) {
     try {
-      void chrome.runtime.sendMessage({ type: 'RECORDER_CROP_UPDATE', crop: crop }).catch(function () {})
+      void chrome.runtime.sendMessage(Object.assign({ type: type }, payload)).catch(function () {})
     } catch (e) {}
+  }
+  const withViewport = function (next) {
+    return {
+      x: next.x,
+      y: next.y,
+      width: next.width,
+      height: next.height,
+      viewportWidth: vw(),
+      viewportHeight: vh(),
+      devicePixelRatio: window.devicePixelRatio || 1,
+    }
   }
 
   const host = document.createElement('div')
@@ -85,7 +107,7 @@
   frame.className = 'frame'
   const label = document.createElement('div')
   label.className = 'label'
-  label.textContent = 'Recording this region · drag to move'
+  label.textContent = msg('recorderRegionLiveLabel', 'Recording this region · drag to move')
   const hits = ['move-bar', 'n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].map(function (name) {
     const el = document.createElement('div')
     el.className = 'hit ' + (name === 'move-bar' ? 'move-bar move' : name)
@@ -100,6 +122,8 @@
   let box = toBox(crop)
   let drag = null
   let lastSent = 0
+  let cropTargetSent = false
+  let restrictionSent = false
 
   const place = function (el, left, top, width, height) {
     el.style.left = left + 'px'
@@ -107,6 +131,65 @@
     el.style.width = width + 'px'
     el.style.height = height + 'px'
   }
+
+  const ensureHole = function () {
+    let hole = document.getElementById(HOLE_ID)
+    if (hole) return hole
+    if (!document.body) return null
+    cropTargetSent = false
+    hole = document.createElement('div')
+    hole.id = HOLE_ID
+    hole.setAttribute('aria-hidden', 'true')
+    hole.style.cssText =
+      'position:fixed;margin:0;border:0;padding:0;background:transparent;opacity:1;pointer-events:none;z-index:0;overflow:hidden;'
+    document.body.appendChild(hole)
+    return hole
+  }
+
+  const placeHole = function () {
+    const hole = ensureHole()
+    if (!hole) return
+    const width = Math.max(2, box.width - INSET * 2)
+    const height = Math.max(2, box.height - INSET * 2)
+    hole.style.left = box.left + INSET + 'px'
+    hole.style.top = box.top + INSET + 'px'
+    hole.style.width = width + 'px'
+    hole.style.height = height + 'px'
+    publishCropTarget(hole)
+  }
+
+  const publishRestriction = function () {
+    if (restrictionSent || !document.body) return
+    const RestrictionTargetCtor = w.RestrictionTarget
+    if (!RestrictionTargetCtor || typeof RestrictionTargetCtor.fromElement !== 'function') {
+      return
+    }
+    restrictionSent = true
+    Promise.resolve(RestrictionTargetCtor.fromElement(document.body))
+      .then(function (restrictionTarget) {
+        if (restrictionTarget) send('RECORDER_RESTRICTION_TARGET', { restrictionTarget: restrictionTarget })
+      })
+      .catch(function () {
+        restrictionSent = false
+      })
+  }
+
+  const publishCropTarget = function (hole) {
+    if (cropTargetSent || !hole) return
+    const CropTargetCtor = w.CropTarget
+    if (!CropTargetCtor || typeof CropTargetCtor.fromElement !== 'function') {
+      return
+    }
+    cropTargetSent = true
+    Promise.resolve(CropTargetCtor.fromElement(hole))
+      .then(function (cropTarget) {
+        if (cropTarget) send('RECORDER_CROP_TARGET', { cropTarget: cropTarget })
+      })
+      .catch(function () {
+        cropTargetSent = false
+      })
+  }
+
   const layout = function () {
     const right = box.left + box.width
     const bottom = box.top + box.height
@@ -117,6 +200,7 @@
     place(frame, box.left, box.top, box.width, box.height)
     label.style.left = box.left + box.width / 2 + 'px'
     label.style.top = Math.max(8, box.top - 28) + 'px'
+    placeHole()
   }
 
   const commit = function () {
@@ -129,7 +213,7 @@
     crop = next
     box = toBox(crop)
     layout()
-    send(crop)
+    send('RECORDER_CROP_UPDATE', { crop: withViewport(crop) })
   }
 
   const applyHandle = function (handle, dx, dy, start) {
@@ -186,7 +270,7 @@
       layout()
       if (Date.now() - lastSent > 80) {
         lastSent = Date.now()
-        send(toCrop(box))
+        send('RECORDER_CROP_UPDATE', { crop: withViewport(toCrop(box)) })
       }
     })
     el.addEventListener('pointerup', function () {
@@ -205,11 +289,16 @@
     layout()
   })
 
-  layout()
+  const removeHole = function () {
+    const hole = document.getElementById(HOLE_ID)
+    if (hole) hole.remove()
+    cropTargetSent = false
+  }
 
   w.__tbxRecorderRegionLive = function (next) {
     if (!next) {
       host.remove()
+      removeHole()
       delete w.__tbxRecorderRegionLive
       return
     }
@@ -217,4 +306,8 @@
     box = toBox(crop)
     layout()
   }
+
+  layout()
+  publishRestriction()
+  send('RECORDER_CROP_UPDATE', { crop: withViewport(crop) })
 })()

@@ -8,7 +8,43 @@ const HEARTBEAT_MS = 1000
 
 type StartMessage = Extract<ExtensionMessage, { type: 'OFFSCREEN_RECORDER_START' }>
 
-let active: { id: string; recording: ActiveRecording; heartbeat: ReturnType<typeof setInterval> } | null = null
+type RegionCaptureTrack = MediaStreamTrack & {
+  cropTo?: (target: unknown) => Promise<void>
+  restrictTo?: (target: unknown) => Promise<void>
+}
+
+let active: {
+  id: string
+  recording: ActiveRecording
+  heartbeat: ReturnType<typeof setInterval>
+  track: RegionCaptureTrack | null
+  usedNativeCrop: boolean
+} | null = null
+
+async function applyRegionIsolation(
+  track: RegionCaptureTrack,
+  restrictionTarget?: unknown,
+  cropTarget?: unknown,
+): Promise<boolean> {
+  const hasRestrictTo = typeof track.restrictTo === 'function'
+  const hasCropTo = typeof track.cropTo === 'function'
+  let cropped = false
+  if (restrictionTarget && hasRestrictTo) {
+    try {
+      await track.restrictTo!(restrictionTarget)
+    } catch {}
+  }
+  if (cropTarget && hasCropTo) {
+    try {
+      await track.cropTo!(cropTarget)
+      cropped = true
+    } catch {}
+  }
+  // #region agent log
+  fetch('http://127.0.0.1:7372/ingest/221d4602-0413-4652-acd5-4baac8a17e55',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'9a4680'},body:JSON.stringify({sessionId:'9a4680',runId:'post-fix',hypothesisId:'C',location:'offscreen/recorder.ts:applyRegionIsolation',message:'native isolation',data:{hasRestrictTo,hasCropTo,hasRestriction:!!restrictionTarget,hasCropTarget:!!cropTarget,cropped,settings:track.getSettings()},timestamp:Date.now()})}).catch(()=>undefined)
+  // #endregion
+  return cropped
+}
 
 function send(message: Record<string, unknown>): void {
   void chrome.runtime.sendMessage(message).catch(() => undefined)
@@ -63,8 +99,12 @@ async function finish(id: string, error?: string, save = true): Promise<void> {
 
 async function start(message: StartMessage): Promise<void> {
   if (active) throw new Error('A recording is already running.')
-  const { id, streamId, settings, delayMs = 0, crop } = message
+  const { id, streamId, settings, delayMs = 0, crop, restrictionTarget, cropTarget } = message
   const video = await captureTab(streamId, settings, crop)
+  const track = (video.getVideoTracks()[0] as RegionCaptureTrack | undefined) ?? null
+  const usedNativeCrop = track
+    ? await applyRegionIsolation(track, restrictionTarget, cropTarget)
+    : false
   const mic = settings.mic ? await captureMic(settings.micDeviceId) : null
   if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs))
   const recording = await startRecording({
@@ -73,7 +113,7 @@ async function start(message: StartMessage): Promise<void> {
     video,
     extraAudio: mic ? [mic] : [],
     monitorAudio: settings.tabAudio,
-    crop,
+    crop: usedNativeCrop ? undefined : crop,
     fps: settings.fps,
     format: settings.format,
     name: defaultRecordingName(Date.now(), settings.filenameTemplate),
@@ -82,7 +122,7 @@ async function start(message: StartMessage): Promise<void> {
     onEnded: () => void finish(id),
   })
   const heartbeat = setInterval(() => send({ type: 'RECORDER_HEARTBEAT', id }), HEARTBEAT_MS)
-  active = { id, recording, heartbeat }
+  active = { id, recording, heartbeat, track, usedNativeCrop }
   send({ type: 'RECORDER_STARTED', id })
 }
 
@@ -97,7 +137,23 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
     return true
   }
   if (raw.type === 'OFFSCREEN_RECORDER_CROP' && active?.id === raw.id) {
-    active.recording.setCrop(raw.crop)
+    if (!active.usedNativeCrop) active.recording.setCrop(raw.crop)
+    sendResponse({ ok: true })
+    return false
+  }
+  if (raw.type === 'OFFSCREEN_RECORDER_RESTRICT' && active?.id === raw.id) {
+    const track = active.track
+    if (active.usedNativeCrop && track && typeof track.restrictTo === 'function') {
+      void track.restrictTo(raw.restrictionTarget).catch(() => undefined)
+    }
+    sendResponse({ ok: true })
+    return false
+  }
+  if (raw.type === 'OFFSCREEN_RECORDER_CROP_TARGET' && active?.id === raw.id) {
+    const track = active.track
+    if (active.usedNativeCrop && track && typeof track.cropTo === 'function') {
+      void track.cropTo(raw.cropTarget).catch(() => undefined)
+    }
     sendResponse({ ok: true })
     return false
   }

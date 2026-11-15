@@ -3,6 +3,14 @@
  * Plain JS — loaded via chrome.scripting.executeScript `files`.
  */
 ;(function () {
+  const msg = function (key, fallback) {
+    try {
+      var value = chrome.i18n.getMessage(key)
+      return value || fallback
+    } catch (e) {
+      return fallback
+    }
+  }
   const HOST_ID = 'toolbox-recorder-region'
   if (document.getElementById(HOST_ID)) return
 
@@ -24,7 +32,7 @@
   mask.className = 'mask'
   const hint = document.createElement('div')
   hint.className = 'hint'
-  hint.textContent = 'Drag to select a region. Esc cancels.'
+  hint.textContent = msg('recorderRegionPickerHint', 'Drag to select a region. Esc cancels.')
   const box = document.createElement('div')
   box.className = 'box'
   box.style.display = 'none'
@@ -32,10 +40,10 @@
   actions.className = 'actions'
   actions.style.display = 'none'
   const cancelBtn = document.createElement('button')
-  cancelBtn.textContent = 'Cancel'
+  cancelBtn.textContent = msg('recorderRegionCancel', 'Cancel')
   const okBtn = document.createElement('button')
   okBtn.className = 'ok'
-  okBtn.textContent = 'Record region'
+  okBtn.textContent = msg('recorderRegionRecord', 'Record region')
   actions.append(cancelBtn, okBtn)
   mask.append(hint, box, actions)
   root.append(style, mask)

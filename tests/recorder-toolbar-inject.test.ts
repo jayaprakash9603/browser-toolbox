@@ -51,15 +51,30 @@ describe('recorder floating toolbar inject', () => {
 
   it('lets the user confirm a cropped tab region', () => {
     expect(region).toContain('RECORDER_REGION_RESULT')
-    expect(region).toContain('Record region')
+    expect(region).toContain('recorderRegionRecord')
+    expect(region).toContain('recorderRegionPickerHint')
+    expect(region).toContain('recorderRegionCancel')
   })
 
   it('shows a movable dashed frame while a region is recording', () => {
     expect(regionLive).toContain('toolbox-recorder-region-live')
     expect(regionLive).toContain('RECORDER_CROP_UPDATE')
-    expect(regionLive).toContain('Recording this region')
+    expect(regionLive).toContain('recorderRegionLiveLabel')
     expect(regionLive).toContain('outline:2px dashed')
     expect(unmount).toContain('toolbox-recorder-region-live')
+  })
+
+  it('excludes the dashed guide from the captured region', () => {
+    expect(regionLive).toContain('toolbox-recorder-region-hole')
+    expect(regionLive).toContain('CropTarget')
+    expect(regionLive).toContain('RestrictionTarget')
+    expect(regionLive).toContain('RECORDER_CROP_TARGET')
+    expect(regionLive).toContain('RECORDER_RESTRICTION_TARGET')
+    expect(regionLive).toContain('document.documentElement.appendChild(host)')
+    expect(regionLive).toContain('viewportWidth')
+    expect(regionLive).toContain('if (initial) w.__tbxRecorderRegionLive(initial)')
+    expect(regionLive).not.toContain('initial || null')
+    expect(unmount).toContain('toolbox-recorder-region-hole')
   })
 
   it('mounts from a stamped session without waiting on chrome.storage.session', () => {

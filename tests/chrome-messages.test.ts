@@ -6,5 +6,7 @@ describe('chrome extension messages', () => {
   it('reads extName from chrome.i18n when available', () => {
     expect(getExtensionName()).toBe('One Panel')
     expect(getChromeMessage('contextMenuOpen')).toBe('Open One Panel')
+    expect(getChromeMessage('recorderRegionLiveLabel')).toBe('Recording this region · drag to move')
+    expect(getChromeMessage('contextMenuRecordRegion')).toBe('Selected region')
   })
 })

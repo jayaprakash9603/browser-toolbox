@@ -8,6 +8,7 @@
   const live = window
   if (typeof live.__tbxRecorderRegionLive === 'function') live.__tbxRecorderRegionLive(null)
   else document.getElementById('toolbox-recorder-region-live')?.remove()
+  document.getElementById('toolbox-recorder-region-hole')?.remove()
   delete live.__tbxRecorderRegionLive
   document.getElementById('toolbox-recorder-overlay')?.remove()
   document.getElementById('toolbox-recorder-webcam')?.remove()

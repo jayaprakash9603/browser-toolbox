@@ -129,31 +129,45 @@ async function cropVideoStream(
   let current = normalizeCrop(crop)
   const settings = track.getSettings()
   const canvas = document.createElement('canvas')
-  const first = cropSourceRect(current, video.videoWidth || settings.width || 2, video.videoHeight || settings.height || 2)
+  const first = cropSourceRect(
+    current,
+    video.videoWidth || settings.width || 2,
+    video.videoHeight || settings.height || 2,
+    true,
+  )
+  // #region agent log
+  fetch('http://127.0.0.1:7372/ingest/221d4602-0413-4652-acd5-4baac8a17e55',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'9a4680'},body:JSON.stringify({sessionId:'9a4680',runId:'post-fix',hypothesisId:'F',location:'engine.ts:cropVideoStream',message:'canvas source rect',data:{first,crop:current,video:{w:video.videoWidth,h:video.videoHeight,settingsW:settings.width,settingsH:settings.height}},timestamp:Date.now()})}).catch(()=>undefined)
+  // #endregion
   canvas.width = Math.max(2, first.sw)
   canvas.height = Math.max(2, first.sh)
-  const ctx = canvas.getContext('2d', { alpha: false })
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })
   const draw = () => {
-    if (!ctx || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
+    if (!ctx || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      return false
+    }
     const vw = video.videoWidth || settings.width || canvas.width
     const vh = video.videoHeight || settings.height || canvas.height
-    const rect = cropSourceRect(current, vw, vh)
-    ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, canvas.width, canvas.height)
-  }
-  draw()
-  let raf = 0
-  const videoWithFrame = video as HTMLVideoElement & {
-    requestVideoFrameCallback?: (callback: () => void) => number
-    cancelVideoFrameCallback?: (handle: number) => void
-  }
-  if (typeof videoWithFrame.requestVideoFrameCallback === 'function') {
-    const onFrame = () => {
-      draw()
-      raf = videoWithFrame.requestVideoFrameCallback!(onFrame)
+    if (vw < 2 || vh < 2) return false
+    const rect = cropSourceRect(current, vw, vh, true)
+    try {
+      ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, canvas.width, canvas.height)
+      return true
+    } catch {
+      return false
     }
-    raf = videoWithFrame.requestVideoFrameCallback(onFrame)
   }
-  // Offscreen documents often skip rAF; interval keeps the cropped canvas fed.
+  await new Promise<void>((resolve) => {
+    const started = Date.now()
+    const tryDraw = () => {
+      if (draw() || Date.now() - started > 1500) {
+        resolve()
+        return
+      }
+      window.setTimeout(tryDraw, 16)
+    }
+    tryDraw()
+  })
+  // Offscreen documents often skip rAF; a timer keeps the cropped canvas fed.
   const timer = window.setInterval(draw, Math.max(16, Math.round(1000 / Math.max(1, frameRate))))
   const out = canvas.captureStream(frameRate)
   for (const audio of stream.getAudioTracks()) out.addTrack(audio)
@@ -164,9 +178,6 @@ async function cropVideoStream(
       draw()
     },
     stop: () => {
-      if (typeof videoWithFrame.cancelVideoFrameCallback === 'function' && raf) {
-        videoWithFrame.cancelVideoFrameCallback(raf)
-      }
       window.clearInterval(timer)
       video.srcObject = null
       out.getVideoTracks().forEach((item) => item.stop())

@@ -29,6 +29,10 @@ export interface CropRect {
   y: number
   width: number
   height: number
+  /** CSS viewport used when the crop was measured (tab capture is often a different pixel size). */
+  viewportWidth?: number
+  viewportHeight?: number
+  devicePixelRatio?: number
 }
 
 export interface RecorderToolbarSettings {

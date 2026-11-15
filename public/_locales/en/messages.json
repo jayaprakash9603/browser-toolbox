@@ -385,5 +385,17 @@
   },
   "recorderCountdownCaption": {
     "message": "Recording starts…"
+  },
+  "recorderRegionPickerHint": {
+    "message": "Drag to select a region. Esc cancels."
+  },
+  "recorderRegionRecord": {
+    "message": "Record region"
+  },
+  "recorderRegionCancel": {
+    "message": "Cancel"
+  },
+  "recorderRegionLiveLabel": {
+    "message": "Recording this region · drag to move"
   }
 }

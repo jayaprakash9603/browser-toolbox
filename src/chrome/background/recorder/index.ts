@@ -154,8 +154,10 @@ async function setSession(next: RecorderSession | null): Promise<void> {
   current = next
   if (next) await chrome.storage.session.set({ [RECORDER_SESSION_KEY]: next })
   else await chrome.storage.session.remove(RECORDER_SESSION_KEY)
-  if (!next && prev) clearInPageRecorderUi(prev)
-  else if (next) void syncRecorderPill(next)
+  if (!next && prev) {
+    clearCaptureTargets()
+    clearInPageRecorderUi(prev)
+  } else if (next) void syncRecorderPill(next)
   await updateBadge(next)
   syncBadgeTicker(next)
   syncRecorderContextMenu(next)
@@ -170,7 +172,7 @@ function restoreRecorderIndication(
   void stampRecorderBadgeOnTab(tabId, session)
   if (!active) return
   if (usesRoamingPill(session)) void syncRoamingPill(session, tabId)
-  if (session.crop && session.tabId === tabId) {
+  if (session.crop && session.tabId === tabId && remountOverlay) {
     void injectRecorderRegionLive(tabId, session.crop).catch(() => undefined)
   }
   if (!remountOverlay) return
@@ -215,6 +217,57 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
   scheduleCountdownUnmount(until)
 }
 
+const CAPTURE_TARGET_WAIT_MS = 400
+
+let pendingRestrictionTarget: unknown | null = null
+let pendingCropTarget: unknown | null = null
+let captureTargetsWaiter: (() => void) | null = null
+
+function noteCaptureTarget(kind: 'restriction' | 'crop', value: unknown): void {
+  if (kind === 'restriction') pendingRestrictionTarget = value
+  else pendingCropTarget = value
+  if (pendingCropTarget) {
+    captureTargetsWaiter?.()
+    captureTargetsWaiter = null
+  }
+}
+
+function clearCaptureTargets(): void {
+  pendingRestrictionTarget = null
+  pendingCropTarget = null
+  captureTargetsWaiter = null
+}
+
+function takeCaptureTargets(): { restrictionTarget?: unknown; cropTarget?: unknown } {
+  const restrictionTarget = pendingRestrictionTarget ?? undefined
+  const cropTarget = pendingCropTarget ?? undefined
+  pendingRestrictionTarget = null
+  pendingCropTarget = null
+  return { restrictionTarget, cropTarget }
+}
+
+async function waitForCaptureTargets(ms: number): Promise<void> {
+  if (pendingCropTarget) return
+  await Promise.race([
+    new Promise<void>((resolve) => {
+      captureTargetsWaiter = resolve
+    }),
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  ])
+  captureTargetsWaiter = null
+}
+
+function forwardCaptureTarget(
+  type: 'OFFSCREEN_RECORDER_RESTRICT' | 'OFFSCREEN_RECORDER_CROP_TARGET',
+  payload: { restrictionTarget?: unknown; cropTarget?: unknown },
+): void {
+  const session = current
+  if (!session) return
+  void chrome.runtime
+    .sendMessage({ type, id: session.id, ...payload })
+    .catch(() => undefined)
+}
+
 async function startTabCapture(
   id: string,
   settings: RecorderSettings,
@@ -224,12 +277,17 @@ async function startTabCapture(
   crop?: CropRect,
 ) {
   const tabId = tab.id!
+  clearCaptureTargets()
   await setSession(createSession(id, source, 'offscreen', Date.now(), { tabId, windowId: tab.windowId, crop }))
   try {
     if (settings.countdown) {
       await beginCountdown(current!, tabId)
+    } else if (crop) {
+      await injectRecorderRegionLive(tabId, crop).catch((error) => logger.warn('region overlay failed', error))
     }
+    if (crop) await waitForCaptureTargets(CAPTURE_TARGET_WAIT_MS)
     await acquireOffscreen(OFFSCREEN_OWNER)
+    const targets = takeCaptureTargets()
     const response = (await chrome.runtime.sendMessage({
       type: 'OFFSCREEN_RECORDER_START',
       id,
@@ -237,6 +295,7 @@ async function startTabCapture(
       settings,
       delayMs: recorderPreRollDelayMs(current?.countdownUntil, Date.now()),
       crop: current?.crop ?? crop,
+      ...targets,
     })) as { ok: boolean; error?: string } | undefined
     if (!response?.ok) throw new Error(response?.error ?? 'Could not start tab recording.')
   } catch (error) {
@@ -587,6 +646,20 @@ export function registerRecorder(): void {
     current = { ...session, crop }
     await chrome.storage.session.set({ [RECORDER_SESSION_KEY]: current })
     void chrome.runtime.sendMessage({ type: 'OFFSCREEN_RECORDER_CROP', id: session.id, crop }).catch(() => undefined)
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_RESTRICTION_TARGET', (message) => {
+    if (message.type !== 'RECORDER_RESTRICTION_TARGET') return null
+    noteCaptureTarget('restriction', message.restrictionTarget)
+    forwardCaptureTarget('OFFSCREEN_RECORDER_RESTRICT', { restrictionTarget: message.restrictionTarget })
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_CROP_TARGET', (message) => {
+    if (message.type !== 'RECORDER_CROP_TARGET') return null
+    noteCaptureTarget('crop', message.cropTarget)
+    forwardCaptureTarget('OFFSCREEN_RECORDER_CROP_TARGET', { cropTarget: message.cropTarget })
     return { ok: true }
   })
 
