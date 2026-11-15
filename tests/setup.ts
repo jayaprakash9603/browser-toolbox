@@ -56,7 +56,9 @@ vi.mock('postman-lite', () => ({
   createDefaultI18n: () => ({}),
   createExtensionAdapters: () => ({}),
   registerExtensionHistoryListener: vi.fn(),
+  registerPendingHistoryListener: vi.fn(() => () => undefined),
   consumePendingOpenRequest: vi.fn(async () => undefined),
+  consumePendingHistoryEntry: vi.fn(async () => undefined),
   PENDING_OPEN_REQUEST_KEY: 'postman-lite:pending-open',
   shadcnKit: {},
 }))

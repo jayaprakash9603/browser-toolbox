@@ -11,6 +11,10 @@ import {
   ApiClientHostLifecycle,
   useToolboxApiClientAppearanceSync,
 } from '@/features/api-client/ApiClientHostLifecycle'
+import {
+  API_CLIENT_STORAGE_KEY,
+  createToolboxApiClientStorage,
+} from '@/features/api-client/apiClientStorage'
 import { buildApiClientTheme } from '@/features/api-client/build-api-client-theme'
 import { usePostmanLiteStylesheet } from '@/features/api-client/usePostmanLiteStylesheet'
 import type { ThemeMode } from '@/features/settings/settingsService'
@@ -35,6 +39,7 @@ export function ToolboxApiClient() {
     return () => chrome.storage.onChanged.removeListener(onChanged)
   }, [])
   const toast = useToast()
+  const notify = toast.show
   const settings = useSettings()
   const themeMode: ThemeMode = settings?.theme ?? 'system'
   const palette = settings?.palette ?? DEFAULT_PALETTE
@@ -44,15 +49,16 @@ export function ToolboxApiClient() {
       ...createExtensionAdapters(createDefaultI18n(), {
         folderStorage: 'none',
       }),
+      storage: createToolboxApiClientStorage(),
       userNotify: {
         show: (message: string, options?: { variant?: 'error' | 'info' | 'success' }) => {
-          toast.show(message, {
+          notify(message, {
             variant: options?.variant === 'error' ? 'error' : options?.variant ?? 'info',
           })
         },
       },
     }),
-    [toast],
+    [notify],
   )
 
   const theme = useMemo(() => buildApiClientTheme(themeMode, palette), [themeMode, palette])
@@ -70,7 +76,7 @@ export function ToolboxApiClient() {
       appearanceSync={appearanceSync}
       hostEffects={hostEffects}
       locale="en"
-      storageNamespace="browser_toolbox_apiclient"
+      storageNamespace={API_CLIENT_STORAGE_KEY}
       persistSidebarState={false}
       defaultSidebarOpen={false}
       settingsExtras={settingsExtras}
