@@ -1,0 +1,14 @@
+---
+description: Treat mobile-simulator as a vendored package; One Panel changes live in the overlay.
+alwaysApply: true
+---
+
+# Vendored mobile-simulator
+
+`vendor/mobile-simulator` is a pristine git-archive of upstream. Do not hand-edit it or rewrite its `@/` imports.
+
+- Update with `npm run msim:sync -- --branch <ref>` (optional `--repo`). That replaces `vendor/mobile-simulator/src` and `public/frames` only.
+- New One Panel behavior goes in `src/simulator-host` (overrides, in-page trigger) or `src/chrome/background/responsiveViewer`.
+- Import simulator modules as `@msim/...`. Overlay wrappers that wrap upstream import `@msim-upstream/...` so they cannot recurse.
+- Do not fork `App.tsx` for in-page fill; host CSS in `src/simulator-host/overrides/inline/styles.ts` covers `.h-screen`.
+- Overlay/vendor typecheck is `tsconfig.msim.json`. Toolbox `src/chrome` sees `@msim` through `src/msim-modules.d.ts` so app `@/` stays `src/`.

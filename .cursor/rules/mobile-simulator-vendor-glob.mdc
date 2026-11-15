@@ -1,0 +1,11 @@
+---
+description: Refuse edits under vendor/mobile-simulator; add an overlay file instead.
+globs: vendor/mobile-simulator/**
+alwaysApply: false
+---
+
+# Do not edit vendored mobile-simulator
+
+Never change files in `vendor/mobile-simulator`. Refresh them with `npm run msim:sync`.
+
+If a vendor module must behave differently, add `src/simulator-host/overrides/<same-path>` and import `@msim-upstream/<same-path>` (or `@msim/...` for other overlay/vendor modules). Vite and TypeScript resolve `@msim` to the overlay when that file exists.
