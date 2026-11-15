@@ -9,6 +9,7 @@ const SOURCES: { id: string; source: RecordingSource; messageKey: string; fallba
   { id: 'tab', source: 'tab', messageKey: 'contextMenuRecordTab', fallback: 'This tab' },
   { id: 'window', source: 'window', messageKey: 'contextMenuRecordWindow', fallback: 'This window' },
   { id: 'screen', source: 'screen', messageKey: 'contextMenuRecordScreen', fallback: 'Entire screen' },
+  { id: 'region', source: 'region', messageKey: 'contextMenuRecordRegion', fallback: 'Selected region' },
 ]
 
 export function buildRecorderMenus(

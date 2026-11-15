@@ -140,6 +140,12 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['record', 'screen', 'video', 'capture'],
   },
   {
+    id: 'recorderFloatingToolbar',
+    labelKey: 'recorder.options.floatingToolbar',
+    fallbackLabel: 'Enable floating toolbar',
+    keywords: ['toolbar', 'record', 'overlay', 'annotate'],
+  },
+  {
     id: 'clipboardHistory',
     labelKey: 'settings.clipboardHistory',
     fallbackLabel: 'Clipboard history',

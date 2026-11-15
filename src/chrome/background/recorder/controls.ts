@@ -8,6 +8,7 @@ const SOURCE_LABEL: Record<RecorderSession['source'], string> = {
   tab: 'Tab',
   window: 'Window',
   screen: 'Screen',
+  region: 'Region',
 }
 
 /**

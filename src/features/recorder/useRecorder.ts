@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { RECORDER_SESSION_KEY, countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
-import { listRecordings, subscribeRecordings } from '@/core/recorder/store'
-import type { RecorderSession, RecordingMeta } from '@/core/recorder/types'
+import { estimateRecordingUsage, listFolders, listRecordings, subscribeRecordings } from '@/core/recorder/store'
+import type { RecorderSession, RecordingFolder, RecordingMeta } from '@/core/recorder/types'
 
 export function useRecordings() {
   const [recordings, setRecordings] = useState<RecordingMeta[]>([])
@@ -16,6 +16,34 @@ export function useRecordings() {
   }, [refresh])
 
   return { recordings, refresh }
+}
+
+export function useRecordingFolders() {
+  const [folders, setFolders] = useState<RecordingFolder[]>([])
+  const refresh = useCallback(() => {
+    void listFolders().then(setFolders)
+  }, [])
+
+  useEffect(() => {
+    refresh()
+    return subscribeRecordings(refresh)
+  }, [refresh])
+
+  return { folders, refresh }
+}
+
+export function useRecordingUsage() {
+  const [usage, setUsage] = useState({ used: 0, quota: 0 })
+  const refresh = useCallback(() => {
+    void estimateRecordingUsage().then(setUsage)
+  }, [])
+
+  useEffect(() => {
+    refresh()
+    return subscribeRecordings(refresh)
+  }, [refresh])
+
+  return usage
 }
 
 /** Live recorder session mirrored from chrome.storage.session by the background. */

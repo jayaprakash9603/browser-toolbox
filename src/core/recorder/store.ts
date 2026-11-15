@@ -1,9 +1,10 @@
-import type { RecordingMeta } from './types'
+import type { CaptionCue, RecordingFolder, RecordingMeta } from './types'
 
 const DB_NAME = 'toolbox-recordings'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const META = 'meta'
 const CHUNKS = 'chunks'
+const FOLDERS = 'folders'
 
 interface ChunkRow {
   recordingId: string
@@ -27,6 +28,9 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(CHUNKS)) {
         db.createObjectStore(CHUNKS, { keyPath: ['recordingId', 'seq'] }).createIndex('recordingId', 'recordingId')
+      }
+      if (!db.objectStoreNames.contains(FOLDERS)) {
+        db.createObjectStore(FOLDERS, { keyPath: 'id' }).createIndex('createdAt', 'createdAt')
       }
     }
     req.onsuccess = () => resolve(req.result)
@@ -101,6 +105,74 @@ export async function renameRecording(id: string, name: string): Promise<void> {
   if (meta) await saveMeta({ ...meta, name })
 }
 
+export async function patchRecording(id: string, patch: Partial<RecordingMeta>): Promise<RecordingMeta | undefined> {
+  const meta = await getMeta(id)
+  if (!meta) return undefined
+  const next = { ...meta, ...patch, id: meta.id }
+  await saveMeta(next)
+  return next
+}
+
+export async function dropChunks(recordingId: string): Promise<void> {
+  const db = await openDb()
+  const tx = db.transaction(CHUNKS, 'readwrite')
+  tx.objectStore(CHUNKS).delete(IDBKeyRange.bound([recordingId, 0], [recordingId, Number.MAX_SAFE_INTEGER]))
+  await done(tx)
+}
+
+const MEDIA_CHUNK = 1024 * 1024
+
+export async function writeRecordingBlob(id: string, blob: Blob): Promise<void> {
+  await dropChunks(id)
+  let seq = 0
+  for (let offset = 0; offset < blob.size; offset += MEDIA_CHUNK) {
+    await appendChunk(id, seq, blob.slice(offset, offset + MEDIA_CHUNK))
+    seq += 1
+  }
+}
+
+export async function replaceRecordingMedia(
+  id: string,
+  blob: Blob,
+  patch: Partial<RecordingMeta>,
+): Promise<RecordingMeta | undefined> {
+  const meta = await getMeta(id)
+  if (!meta) return undefined
+  await writeRecordingBlob(id, blob)
+  const next: RecordingMeta = {
+    ...meta,
+    ...patch,
+    id,
+    size: blob.size,
+    mimeType: patch.mimeType ?? blob.type ?? meta.mimeType,
+  }
+  await saveMeta(next)
+  notifyRecordingsChanged()
+  return next
+}
+
+export async function duplicateRecording(id: string): Promise<RecordingMeta | undefined> {
+  const meta = await getMeta(id)
+  if (!meta) return undefined
+  const newId = crypto.randomUUID()
+  const rows = await chunkRows(id)
+  const db = await openDb()
+  const tx = db.transaction([META, CHUNKS], 'readwrite')
+  for (const row of rows) {
+    tx.objectStore(CHUNKS).put({ recordingId: newId, seq: row.seq, blob: row.blob } satisfies ChunkRow)
+  }
+  const copy: RecordingMeta = {
+    ...meta,
+    id: newId,
+    name: `${meta.name} copy`,
+    createdAt: Date.now(),
+  }
+  tx.objectStore(META).put(copy)
+  await done(tx)
+  notifyRecordingsChanged()
+  return copy
+}
+
 export async function deleteRecording(id: string): Promise<void> {
   const db = await openDb()
   const tx = db.transaction([META, CHUNKS], 'readwrite')
@@ -120,6 +192,81 @@ export async function deleteRecordings(ids: readonly string[]): Promise<void> {
     chunks.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]))
   }
   await done(tx)
+}
+
+export async function listFolders(): Promise<RecordingFolder[]> {
+  if (!hasIndexedDb()) return []
+  try {
+    const db = await openDb()
+    const all = await request(db.transaction(FOLDERS).objectStore(FOLDERS).getAll() as IDBRequest<RecordingFolder[]>)
+    return all.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+  } catch {
+    return []
+  }
+}
+
+export async function saveFolder(folder: RecordingFolder): Promise<void> {
+  const db = await openDb()
+  const tx = db.transaction(FOLDERS, 'readwrite')
+  tx.objectStore(FOLDERS).put(folder)
+  await done(tx)
+}
+
+export async function createFolder(name: string): Promise<RecordingFolder> {
+  const folder: RecordingFolder = {
+    id: crypto.randomUUID(),
+    name: name.trim() || 'Untitled folder',
+    createdAt: Date.now(),
+  }
+  await saveFolder(folder)
+  notifyRecordingsChanged()
+  return folder
+}
+
+export async function renameFolder(id: string, name: string): Promise<void> {
+  const folders = await listFolders()
+  const folder = folders.find((item) => item.id === id)
+  if (!folder) return
+  await saveFolder({ ...folder, name: name.trim() || folder.name })
+  notifyRecordingsChanged()
+}
+
+export async function deleteFolder(id: string, moveTo: string | null = null): Promise<void> {
+  const recordings = await listRecordings()
+  const db = await openDb()
+  const tx = db.transaction([META, FOLDERS], 'readwrite')
+  tx.objectStore(FOLDERS).delete(id)
+  for (const item of recordings) {
+    if (item.folderId !== id) continue
+    tx.objectStore(META).put({ ...item, folderId: moveTo })
+  }
+  await done(tx)
+  notifyRecordingsChanged()
+}
+
+export async function moveRecording(id: string, folderId: string | null): Promise<void> {
+  await patchRecording(id, { folderId })
+  notifyRecordingsChanged()
+}
+
+export async function moveRecordings(ids: readonly string[], folderId: string | null): Promise<void> {
+  for (const id of ids) await patchRecording(id, { folderId })
+  notifyRecordingsChanged()
+}
+
+export async function saveCaptions(id: string, captions: CaptionCue[]): Promise<void> {
+  await patchRecording(id, { captions })
+  notifyRecordingsChanged()
+}
+
+export async function estimateRecordingUsage(): Promise<{ used: number; quota: number }> {
+  const recordings = await listRecordings()
+  const used = recordings.reduce((sum, item) => sum + (item.size || 0), 0)
+  if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+    const estimate = await navigator.storage.estimate()
+    return { used: estimate.usage ?? used, quota: estimate.quota ?? 0 }
+  }
+  return { used, quota: 0 }
 }
 
 export function subscribeRecordings(onChange: () => void): () => void {

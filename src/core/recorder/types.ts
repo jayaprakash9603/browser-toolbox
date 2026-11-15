@@ -1,6 +1,53 @@
-export type RecordingSource = 'tab' | 'window' | 'screen'
+export type RecordingSource = 'tab' | 'window' | 'screen' | 'region'
 
-export type RecorderQuality = '720p' | '1080p'
+export type RecorderQuality = '480p' | '720p' | '1080p' | '1440p' | 'source'
+
+export type RecorderFps = 15 | 24 | 30 | 60
+
+export type RecorderFormat = 'webm' | 'mp4'
+
+export type RecorderToolbarSize = 'sm' | 'md' | 'lg'
+
+export type RecorderBrushSize = 'thin' | 'medium' | 'thick'
+
+export type LibraryView = 'grid' | 'list'
+
+export type LibrarySort =
+  | 'newest'
+  | 'oldest'
+  | 'name-asc'
+  | 'name-desc'
+  | 'longest'
+  | 'shortest'
+  | 'largest'
+  | 'smallest'
+
+export type LibraryFilter = 'all' | 'mine' | 'watchLater'
+
+export interface CropRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface RecorderToolbarSettings {
+  compact: boolean
+  autoHide: boolean
+  opacity: number
+  size: RecorderToolbarSize
+  rememberPosition: boolean
+  position: { left: number; top: number } | null
+  showAnnotations: boolean
+  showCursorTools: boolean
+  showAudioControls: boolean
+  showWebcam: boolean
+}
+
+export interface RecorderAnnotationSettings {
+  color: string
+  size: RecorderBrushSize
+}
 
 export interface RecorderSettings {
   enabled: boolean
@@ -8,6 +55,23 @@ export interface RecorderSettings {
   tabAudio: boolean
   countdown: boolean
   quality: RecorderQuality
+  fps: RecorderFps
+  format: RecorderFormat
+  floatingToolbar: boolean
+  showTimer: boolean
+  showIndicator: boolean
+  autoSave: boolean
+  askFilename: boolean
+  completionNotification: boolean
+  micDeviceId: string
+  defaultSource: RecordingSource
+  confirmDelete: boolean
+  defaultFolderId: string | null
+  filenameTemplate: string
+  libraryView: LibraryView
+  librarySort: LibrarySort
+  toolbar: RecorderToolbarSettings
+  annotation: RecorderAnnotationSettings
 }
 
 /** Tab capture runs in the offscreen document; window/screen capture in a pinned recorder tab. */
@@ -35,6 +99,26 @@ export interface RecorderSession {
   returnTabId?: number
   /** Wall-clock time when the pre-roll countdown ends and capture begins. */
   countdownUntil?: number
+  crop?: CropRect
+  micMuted?: boolean
+}
+
+export interface CaptionCue {
+  id: string
+  startMs: number
+  endMs: number
+  text: string
+}
+
+export interface RecordingFolder {
+  id: string
+  name: string
+  createdAt: number
+}
+
+export interface RecordingAudioInfo {
+  mic: boolean
+  tabAudio: boolean
 }
 
 export interface RecordingMeta {
@@ -48,4 +132,30 @@ export interface RecordingMeta {
   thumbnail?: string
   width?: number
   height?: number
+  fps?: number
+  folderId?: string | null
+  tags?: string[]
+  description?: string
+  watchLater?: boolean
+  captions?: CaptionCue[]
+  audio?: RecordingAudioInfo
+}
+
+export interface RecorderOverlayPrefs {
+  compact: boolean
+  autoHide: boolean
+  opacity: number
+  size: RecorderToolbarSize
+  showTimer: boolean
+  showIndicator: boolean
+  showAnnotations: boolean
+  showCursorTools: boolean
+  showAudioControls: boolean
+  showWebcam: boolean
+  rememberPosition: boolean
+  position: { left: number; top: number } | null
+  color: string
+  brush: RecorderBrushSize
+  mic: boolean
+  source: RecordingSource
 }

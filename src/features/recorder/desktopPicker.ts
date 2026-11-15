@@ -11,6 +11,7 @@ const SOURCES: Record<RecordingSource, `${chrome.desktopCapture.DesktopCaptureSo
   tab: ['tab', 'audio'],
   window: ['window', 'audio'],
   screen: ['screen', 'audio'],
+  region: ['tab', 'audio'],
 }
 
 /**

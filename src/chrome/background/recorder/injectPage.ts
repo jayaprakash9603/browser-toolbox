@@ -1,4 +1,5 @@
-import type { RecorderSession } from '@/core/recorder/types'
+import { loadRecorderSettings, overlayPrefsFromSettings } from '@/core/recorder/settings'
+import type { RecorderOverlayPrefs, RecorderSession } from '@/core/recorder/types'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { originPatternForUrl } from '@/core/permissions/siteAccess'
 
@@ -7,7 +8,10 @@ export const RECORDER_PILL_JS = 'inject/recorder-pill.js'
 export const RECORDER_UNMOUNT_JS = 'inject/recorder-unmount.js'
 export const RECORDER_COUNTDOWN_UNMOUNT_JS = 'inject/recorder-countdown-unmount.js'
 export const RECORDER_PROBE_JS = 'inject/recorder-probe.js'
+export const RECORDER_REGION_JS = 'inject/recorder-region.js'
+export const RECORDER_REGION_UNMOUNT_JS = 'inject/recorder-region-unmount.js'
 export const RECORDER_PILL_SESSION_KEY = 'tbxRecorderPillSession'
+export const RECORDER_TOOLBAR_PREFS_KEY = 'tbxRecorderToolbarPrefs'
 export const COUNTDOWN_SEC_KEY = 'tbxCountdownSeconds'
 export const COUNTDOWN_CAPTION_KEY = 'tbxCountdownCaption'
 
@@ -58,10 +62,30 @@ export async function injectRecorderCountdown(tabId: number, seconds: number, ca
 }
 
 export async function injectRecorderPill(tabId: number, session: RecorderSession): Promise<void> {
-  await chrome.storage.session.set({ [RECORDER_PILL_SESSION_KEY]: session })
+  const settings = await loadRecorderSettings()
+  if (!settings.floatingToolbar) return
+  const prefs: RecorderOverlayPrefs = overlayPrefsFromSettings(settings, session.source)
+  await chrome.storage.session.set({
+    [RECORDER_PILL_SESSION_KEY]: session,
+    [RECORDER_TOOLBAR_PREFS_KEY]: prefs,
+  })
   await chrome.scripting.executeScript({
     target: { tabId },
     files: [RECORDER_PILL_JS],
+  })
+}
+
+export async function injectRecorderRegion(tabId: number): Promise<void> {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: [RECORDER_REGION_JS],
+  })
+}
+
+export async function unmountRecorderRegion(tabId: number): Promise<void> {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: [RECORDER_REGION_UNMOUNT_JS],
   })
 }
 

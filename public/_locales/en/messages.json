@@ -47,6 +47,9 @@
   "contextMenuRecordScreen": {
     "message": "Entire screen"
   },
+  "contextMenuRecordRegion": {
+    "message": "Selected region"
+  },
   "contextMenuRecordStop": {
     "message": "Stop recording"
   },

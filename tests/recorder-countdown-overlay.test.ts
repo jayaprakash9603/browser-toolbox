@@ -36,6 +36,7 @@ describe('recorder countdown overlay', () => {
     expect(countdownSource).not.toMatch(/await chrome\.storage/)
     expect(unmountSource).toContain('toolbox-recorder-countdown')
     expect(unmountSource).toContain('toolbox-recorder-pill')
+    expect(unmountSource).toContain('toolbox-recorder-toolbar')
     expect(countdownUnmountSource).toContain('toolbox-recorder-countdown')
     expect(countdownUnmountSource).not.toContain('toolbox-recorder-pill')
     expect(countdownSource).not.toContain("captionEl.textContent = 'Recording'")

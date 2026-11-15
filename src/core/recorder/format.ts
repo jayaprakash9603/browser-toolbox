@@ -8,6 +8,15 @@ export function formatDuration(ms: number): string {
   return `${m}:${ss}`
 }
 
+/** Toolbar clock: always hours:minutes:seconds. */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB']
@@ -28,10 +37,17 @@ export function badgeTime(ms: number): string {
   return `${m}:${String(total % 60).padStart(2, '0')}`
 }
 
-export function defaultRecordingName(createdAt: number): string {
+export function defaultRecordingName(createdAt: number, template = 'Recording {date} {time}'): string {
   const d = new Date(createdAt)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `Recording ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
+  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const time = `${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
+  const filled = template
+    .replaceAll('{date}', date)
+    .replaceAll('{time}', time)
+    .replaceAll('{datetime}', `${date} ${time}`)
+    .trim()
+  return filled || `Recording ${date} ${time}`
 }
 
 export function safeFileName(name: string): string {

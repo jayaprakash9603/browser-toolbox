@@ -1,3 +1,4 @@
+import { defaultRecordingName } from '@/core/recorder/format'
 import { videoConstraints } from '@/core/recorder/settings'
 import type { RecorderSettings } from '@/core/recorder/types'
 import { isExtensionMessage, type ExtensionMessage } from '@/core/messaging/types'
@@ -16,46 +17,68 @@ function send(message: Record<string, unknown>): void {
 async function captureTab(streamId: string, settings: RecorderSettings): Promise<MediaStream> {
   const { width, height } = videoConstraints(settings.quality)
   const mandatory = { chromeMediaSource: 'tab', chromeMediaSourceId: streamId }
+  const video: Record<string, number | string> = {
+    ...mandatory,
+    maxFrameRate: settings.fps,
+  }
+  if (width) video.maxWidth = width
+  if (height) video.maxHeight = height
   return navigator.mediaDevices.getUserMedia({
     audio: settings.tabAudio ? ({ mandatory } as MediaTrackConstraints) : false,
-    video: { mandatory: { ...mandatory, maxWidth: width, maxHeight: height, maxFrameRate: 30 } } as MediaTrackConstraints,
+    video: { mandatory: video } as MediaTrackConstraints,
   })
 }
 
-async function captureMic(): Promise<MediaStream | null> {
+async function captureMic(deviceId?: string): Promise<MediaStream | null> {
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+    const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true }
+    if (deviceId) audio.deviceId = { exact: deviceId }
+    return await navigator.mediaDevices.getUserMedia({ audio })
   } catch {
+    if (deviceId) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+        })
+      } catch {
+        return null
+      }
+    }
     return null
   }
 }
 
-async function finish(id: string, error?: string): Promise<void> {
+async function finish(id: string, error?: string, save = true): Promise<void> {
   if (!active || active.id !== id) return
   const { recording, heartbeat } = active
   clearInterval(heartbeat)
   active = null
   try {
-    await recording.stop()
-    send({ type: 'RECORDER_FINISHED', id, error })
+    await recording.stop({ save })
+    send({ type: 'RECORDER_FINISHED', id, error, saved: save })
   } catch (e) {
-    send({ type: 'RECORDER_FINISHED', id, error: e instanceof Error ? e.message : String(e) })
+    send({ type: 'RECORDER_FINISHED', id, error: e instanceof Error ? e.message : String(e), saved: false })
   }
 }
 
 async function start(message: StartMessage): Promise<void> {
   if (active) throw new Error('A recording is already running.')
-  const { id, streamId, settings, delayMs = 0 } = message
+  const { id, streamId, settings, delayMs = 0, crop } = message
   const video = await captureTab(streamId, settings)
-  const mic = settings.mic ? await captureMic() : null
+  const mic = settings.mic ? await captureMic(settings.micDeviceId) : null
   if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs))
   const recording = startRecording({
     id,
-    source: 'tab',
+    source: crop ? 'region' : 'tab',
     video,
     extraAudio: mic ? [mic] : [],
-    // Tab capture mutes the tab for the user unless its audio is played back.
     monitorAudio: settings.tabAudio,
+    crop,
+    fps: settings.fps,
+    format: settings.format,
+    name: defaultRecordingName(Date.now(), settings.filenameTemplate),
+    folderId: settings.defaultFolderId,
+    audio: { mic: Boolean(mic), tabAudio: settings.tabAudio },
     onEnded: () => void finish(id),
   })
   const heartbeat = setInterval(() => send({ type: 'RECORDER_HEARTBEAT', id }), HEARTBEAT_MS)
@@ -76,6 +99,9 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
   if (raw.type === 'RECORDER_CONTROL' && active?.id === raw.id) {
     if (raw.action === 'pause') active.recording.pause()
     else if (raw.action === 'resume') active.recording.resume()
+    else if (raw.action === 'mute') active.recording.setMicMuted(true)
+    else if (raw.action === 'unmute') active.recording.setMicMuted(false)
+    else if (raw.action === 'discard') void finish(raw.id, undefined, false)
     else void finish(raw.id)
     return false
   }

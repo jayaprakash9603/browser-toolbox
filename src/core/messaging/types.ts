@@ -309,14 +309,23 @@ export type ExtensionMessage =
   | { type: 'RECORDER_PAUSE' }
   | { type: 'RECORDER_RESUME' }
   | { type: 'RECORDER_STOP' }
+  | { type: 'RECORDER_DISCARD' }
+  | { type: 'RECORDER_RESTART' }
+  | { type: 'RECORDER_SET_MIC_MUTED'; muted: boolean }
+  | { type: 'RECORDER_TOOLBAR_MOVED'; left: number; top: number }
+  | { type: 'RECORDER_REGION_RESULT'; crop: import('@/core/recorder/types').CropRect | null }
   | { type: 'RECORDER_STATUS' }
   | { type: 'RECORDER_ENSURE_ACCESS' }
   | { type: 'RECORDER_COUNTDOWN_BEGIN'; id: string; tabId?: number }
   | { type: 'RECORDER_COUNTDOWN_WAIT'; id: string }
   | { type: 'RECORDER_STARTED'; id: string }
   | { type: 'RECORDER_HEARTBEAT'; id: string }
-  | { type: 'RECORDER_FINISHED'; id: string; error?: string }
-  | { type: 'RECORDER_CONTROL'; id: string; action: 'pause' | 'resume' | 'stop' }
+  | { type: 'RECORDER_FINISHED'; id: string; error?: string; saved?: boolean }
+  | {
+      type: 'RECORDER_CONTROL'
+      id: string
+      action: 'pause' | 'resume' | 'stop' | 'discard' | 'mute' | 'unmute'
+    }
   | {
       type: 'OFFSCREEN_RECORDER_START'
       id: string
@@ -324,6 +333,7 @@ export type ExtensionMessage =
       settings: import('@/core/recorder/types').RecorderSettings
       /** Capture immediately (the stream ID expires quickly) but start recording after this delay. */
       delayMs?: number
+      crop?: import('@/core/recorder/types').CropRect
     }
   | { type: 'SCAN_CAMERA_PREPARE' }
   | { type: 'SCAN_CAMERA_RELEASE' }
@@ -585,6 +595,11 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'RECORDER_PAUSE',
   'RECORDER_RESUME',
   'RECORDER_STOP',
+  'RECORDER_DISCARD',
+  'RECORDER_RESTART',
+  'RECORDER_SET_MIC_MUTED',
+  'RECORDER_TOOLBAR_MOVED',
+  'RECORDER_REGION_RESULT',
   'RECORDER_STATUS',
   'RECORDER_ENSURE_ACCESS',
   'RECORDER_COUNTDOWN_BEGIN',

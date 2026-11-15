@@ -8,8 +8,9 @@ import {
   RECORDER_COUNTDOWN_SECONDS,
   RECORDER_COUNTDOWN_SETTLE_MS,
 } from '@/core/recorder/countdown'
+import { defaultRecordingName } from '@/core/recorder/format'
 import { loadRecorderSettings, videoConstraints } from '@/core/recorder/settings'
-import type { RecorderQuality, RecordingSource } from '@/core/recorder/types'
+import type { RecorderFps, RecorderQuality, RecordingSource } from '@/core/recorder/types'
 import { Button } from '@/shared/components/ui/button'
 
 import { showRecorderCountdown, unmountRecorderCountdown } from '@/chrome/background/recorder/controls'
@@ -78,12 +79,15 @@ function send(message: Record<string, unknown>): void {
   void chrome.runtime.sendMessage(message).catch(() => undefined)
 }
 
-async function captureDesktop(streamId: string, withAudio: boolean, quality: RecorderQuality) {
+async function captureDesktop(streamId: string, withAudio: boolean, quality: RecorderQuality, fps: RecorderFps) {
   const { width, height } = videoConstraints(quality)
   const mandatory = { chromeMediaSource: 'desktop', chromeMediaSourceId: streamId }
+  const video: Record<string, number | string> = { ...mandatory, maxFrameRate: fps }
+  if (width) video.maxWidth = width
+  if (height) video.maxHeight = height
   return navigator.mediaDevices.getUserMedia({
     audio: withAudio ? ({ mandatory } as MediaTrackConstraints) : false,
-    video: { mandatory: { ...mandatory, maxWidth: width, maxHeight: height, maxFrameRate: 30 } } as MediaTrackConstraints,
+    video: { mandatory: video } as MediaTrackConstraints,
   })
 }
 
@@ -96,17 +100,17 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const launchedRef = useRef(false)
 
-  const finish = useCallback(async () => {
+  const finish = useCallback(async (save = true) => {
     const recording = recordingRef.current
     if (!recording) return
     recordingRef.current = null
     if (heartbeatRef.current) clearInterval(heartbeatRef.current)
     setStage('saving')
     try {
-      await recording.stop()
-      send({ type: 'RECORDER_FINISHED', id })
+      await recording.stop({ save })
+      send({ type: 'RECORDER_FINISHED', id, saved: save })
     } catch (e) {
-      send({ type: 'RECORDER_FINISHED', id, error: e instanceof Error ? e.message : String(e) })
+      send({ type: 'RECORDER_FINISHED', id, error: e instanceof Error ? e.message : String(e), saved: false })
     }
   }, [id])
 
@@ -117,7 +121,10 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
       if (!recording) return
       if (raw.action === 'pause') recording.pause()
       else if (raw.action === 'resume') recording.resume()
-      else void finish()
+      else if (raw.action === 'mute') recording.setMicMuted(true)
+      else if (raw.action === 'unmute') recording.setMicMuted(false)
+      else if (raw.action === 'discard') void finish(false)
+      else void finish(true)
     }
     const onUnload = (event: BeforeUnloadEvent) => {
       if (recordingRef.current) event.preventDefault()
@@ -142,7 +149,7 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
       }
       let video: MediaStream
       try {
-        video = await captureDesktop(pick.streamId, pick.audio && settings.tabAudio, settings.quality)
+        video = await captureDesktop(pick.streamId, pick.audio && settings.tabAudio, settings.quality, settings.fps)
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e))
         setStage('error')
@@ -151,8 +158,18 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
       }
       const mic = settings.mic
         ? await navigator.mediaDevices
-            .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-            .catch(() => null)
+            .getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                ...(settings.micDeviceId ? { deviceId: { exact: settings.micDeviceId } } : {}),
+              },
+            })
+            .catch(() =>
+              navigator.mediaDevices
+                .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+                .catch(() => null),
+            )
         : null
       if (returnTabId != null) {
         await chrome.tabs.update(returnTabId, { active: true }).catch(() => undefined)
@@ -187,7 +204,12 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
         source,
         video,
         extraAudio: mic ? [mic] : [],
-        onEnded: () => void finish(),
+        fps: settings.fps,
+        format: settings.format,
+        name: defaultRecordingName(Date.now(), settings.filenameTemplate),
+        folderId: settings.defaultFolderId,
+        audio: { mic: Boolean(mic), tabAudio: pick.audio && settings.tabAudio },
+        onEnded: () => void finish(true),
       })
       setStage('recording')
       send({ type: 'RECORDER_STARTED', id })
@@ -213,9 +235,40 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
   )
 }
 
+function WebcamBubble() {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let stream: MediaStream | null = null
+    void navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: 'user', width: 320, height: 320 }, audio: false })
+      .then((next) => {
+        stream = next
+        if (videoRef.current) {
+          videoRef.current.srcObject = next
+          void videoRef.current.play()
+        }
+      })
+      .catch(() => setError('Camera blocked'))
+    return () => stream?.getTracks().forEach((track) => track.stop())
+  }, [])
+
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-slate-900 text-white">
+      {error ? (
+        <span className="px-2 text-center text-[11px]">{error}</span>
+      ) : (
+        <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
+      )}
+    </div>
+  )
+}
+
 export function RecorderWindow() {
   const params = new URLSearchParams(window.location.search)
   if (params.get('embed') === '1') return <EmbeddedMicPermission />
+  if (params.get('mode') === 'webcam') return <WebcamBubble />
   if (params.get('mode') === 'record') {
     const returnTab = Number(params.get('returnTab'))
     return (

@@ -1,62 +1,575 @@
 /**
- * Recording control pill (isolated world). Session snapshot lives in chrome.storage.session.
+ * Floating recording toolbar + annotation overlay (isolated world).
+ * Session snapshot lives in chrome.storage.session.
  * Plain JS only — loaded via chrome.scripting.executeScript `files`.
  */
 ;(async function () {
-  const KEY = 'tbxRecorderPillSession'
-  const HOST_ID = 'toolbox-recorder-pill'
-  const SOURCE_LABEL = { tab: 'Tab', window: 'Window', screen: 'Screen' }
-  const stored = await chrome.storage.session.get(KEY)
+  const SESSION_KEY = 'tbxRecorderPillSession'
+  const PREFS_KEY = 'tbxRecorderToolbarPrefs'
+  const HOST_ID = 'toolbox-recorder-toolbar'
+  const OVERLAY_ID = 'toolbox-recorder-overlay'
+  const WEBCAM_ID = 'toolbox-recorder-webcam'
+  const SPOT_ID = 'toolbox-recorder-spotlight'
+  const COLORS = ['#ef4444', '#fbbf24', '#10b981', '#3b82f6', '#a855f7']
+  const WIDTHS = { thin: 2, medium: 3.5, thick: 6 }
+  const stored = await chrome.storage.session.get([SESSION_KEY, PREFS_KEY])
   const w = window
-  const initial = stored[KEY]
+  const initial = stored[SESSION_KEY]
+  const initialPrefs = stored[PREFS_KEY] || {}
   if (!initial) return
 
   if (w.__tbxRecorderPill) {
-    w.__tbxRecorderPill(initial)
+    w.__tbxRecorderPill(initial, initialPrefs)
     return
   }
+
+  const send = function (message) {
+    try {
+      void chrome.runtime.sendMessage(message).catch(function () {})
+    } catch (e) {
+      /* extension reloaded */
+    }
+  }
+
+  const clamp = function (value, min, max) {
+    return Math.min(max, Math.max(min, value))
+  }
+
+  let session = initial
+  let prefs = Object.assign(
+    {
+      compact: false,
+      autoHide: false,
+      opacity: 0.95,
+      size: 'md',
+      showTimer: true,
+      showIndicator: true,
+      showAnnotations: true,
+      showCursorTools: true,
+      showAudioControls: true,
+      showWebcam: true,
+      rememberPosition: true,
+      position: null,
+      color: '#ef4444',
+      brush: 'medium',
+      mic: false,
+      source: session.source,
+    },
+    initialPrefs,
+  )
+
+  let tool = 'pen'
+  let cursorMode = 'pointer'
+  let color = prefs.color
+  let brush = prefs.brush
+  let collapsed = false
+  let paletteOpen = false
+  let emojiOpen = false
+  let webcamOn = false
+  let micMuted = Boolean(session.micMuted)
+  let numberSeq = 1
+  let shapes = []
+  let undo = []
+  let redo = []
+  let drawing = null
+  let hideTimer = 0
+  let lastActivity = Date.now()
+
+  const svgNs = 'http://www.w3.org/2000/svg'
+  const overlayHost = document.createElement('div')
+  overlayHost.id = OVERLAY_ID
+  overlayHost.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;'
+  const overlayRoot = overlayHost.attachShadow({ mode: 'closed' })
+  const overlayStyle = document.createElement('style')
+  overlayStyle.textContent =
+    'svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
+    '.ripple{position:absolute;border:2px solid #3b82f6;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:rip 0.7s ease-out forwards}' +
+    '@keyframes rip{from{width:8px;height:8px;opacity:0.9}to{width:64px;height:64px;opacity:0}}' +
+    '.trail{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border:2px solid rgba(37,99,235,.85);border-radius:50%;box-shadow:0 0 18px rgba(37,99,235,.35);pointer-events:none}' +
+    '.blur{position:absolute;border-radius:10px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(255,255,255,.08);border:1px dashed rgba(15,23,42,.35);pointer-events:none}' +
+    '.note{position:absolute;font:700 14px/1.2 cursive,sans-serif;white-space:pre;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.35)}' +
+    '.badge{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;color:#fff;font:700 11px/22px system-ui;text-align:center;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
+    '.stamp{position:absolute;font-size:22px;transform:translate(-50%,-50%);pointer-events:none}' +
+    'textarea{position:absolute;min-width:120px;font:700 14px cursive,sans-serif;background:rgba(255,255,255,.92);border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;color:#111}'
+  const drawSvg = document.createElementNS(svgNs, 'svg')
+  const trail = document.createElement('div')
+  trail.className = 'trail'
+  trail.style.display = 'none'
+  overlayRoot.append(overlayStyle, drawSvg, trail)
+  document.documentElement.appendChild(overlayHost)
+
+  const spotlight = document.createElement('div')
+  spotlight.id = SPOT_ID
+  spotlight.style.cssText =
+    'display:none;position:fixed;inset:0;z-index:2147483644;pointer-events:none;' +
+    'background:radial-gradient(circle 110px at 50% 50%, transparent 0 90px, rgba(0,0,0,.55) 130px);'
 
   const host = document.createElement('div')
   host.id = HOST_ID
   host.style.cssText =
-    'all:initial;position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:2147483646;'
+    'all:initial;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;'
   const root = host.attachShadow({ mode: 'closed' })
   const style = document.createElement('style')
   style.textContent =
-    '.pill{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 7px;border-radius:12px;' +
-    'background:rgba(17,17,17,.92);color:#fff;font:600 11px/1.2 system-ui,sans-serif;' +
-    'box-shadow:0 4px 20px rgba(0,0,0,.4);cursor:grab;user-select:none;border:1px solid rgba(255,255,255,.08);min-width:52px}' +
-    '.dot{width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.35)}' +
-    '.paused .dot{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.35)}' +
-    '.label{font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75}' +
-    '.time{font-size:12px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}' +
-    '.row{display:flex;flex-direction:column;gap:4px;width:100%}' +
-    'button{all:unset;cursor:pointer;padding:5px 0;border-radius:8px;background:rgba(255,255,255,.12);' +
-    'text-align:center;font-size:10px;font-weight:600}' +
-    'button:hover{background:rgba(255,255,255,.22)}' +
-    'button.stop{background:#ef4444}' +
-    'button.stop:hover{background:#dc2626}'
+    ':host{all:initial}' +
+    '.dock{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#334155;font:600 12px/1 system-ui,sans-serif;' +
+    'border:1px solid rgba(226,232,240,.9);border-radius:16px;padding:8px 12px;box-shadow:0 20px 45px -10px rgba(0,0,0,.25);user-select:none}' +
+    '.dock.sm{transform:scale(.9);transform-origin:bottom center}' +
+    '.dock.lg{transform:scale(1.08);transform-origin:bottom center}' +
+    '.grip{cursor:grab;color:#94a3b8;padding:4px;display:flex}' +
+    '.grip:hover{color:#475569}' +
+    '.timer{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:700;color:#334155;min-width:64px}' +
+    '.dot{width:14px;height:14px;border-radius:4px;background:#ef4444;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(239,68,68,.18)}' +
+    '.dot i{width:6px;height:6px;border-radius:50%;background:#fff}' +
+    '.paused .dot{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.2)}' +
+    'button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#475569;position:relative}' +
+    'button:hover{background:#f1f5f9;color:#0f172a}' +
+    'button.active{background:#e2e8f0;color:#0f172a}' +
+    'button.danger:hover{background:#fef2f2;color:#dc2626}' +
+    'button.cam{color:#2563eb}' +
+    '.split{width:1px;height:20px;background:#e2e8f0;margin:0 4px}' +
+    '.cursors{display:flex;align-items:center;gap:2px;background:#f1f5f9;border-radius:999px;padding:2px;border:1px solid #e2e8f0}' +
+    '.cursors button{border-radius:999px;width:28px;height:28px}' +
+    '.cursors button.active{background:#cbd5e1}' +
+    '.badge{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;border:1px solid #fff}' +
+    '.live{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.25)}' +
+    '.palette,.emoji{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);border:1px solid #e2e8f0;border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 30px rgba(0,0,0,.16);white-space:nowrap}' +
+    '.swatch{width:22px;height:22px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}' +
+    '.swatch.on{box-shadow:0 0 0 2px #fff, 0 0 0 4px currentColor}' +
+    '.size{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-center;justify-content:center}' +
+    '.size.on{background:#f1f5f9;box-shadow:inset 0 0 0 1px #cbd5e1}' +
+    '.size i{display:block;border-radius:50%;background:#1e293b}' +
+    '.hint{position:absolute;bottom:calc(100% + 52px);left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;font:600 11px/1.3 system-ui;padding:6px 10px;border-radius:8px;max-width:280px;text-align:center}' +
+    '.mini{display:none;align-items:center;gap:8px}' +
+    '.collapsed .full{display:none}' +
+    '.collapsed .mini{display:flex}' +
+    '.collapsed .dock{padding:8px 10px;border-radius:999px}' +
+    'svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.fill svg{fill:currentColor;stroke:none}' +
+    '.tt{font:800 13px/1 Georgia,serif;letter-spacing:-.04em}' +
+    '.tt span{font-size:10px}' +
+    '.compact .extra{display:none}'
+  const wrap = document.createElement('div')
+  wrap.style.position = 'relative'
+  const dock = document.createElement('nav')
+  dock.className = 'dock'
+  dock.setAttribute('role', 'toolbar')
+  dock.setAttribute('aria-label', 'Recording toolbar')
 
-  const pill = document.createElement('div')
-  pill.className = 'pill'
-  const dot = document.createElement('span')
-  dot.className = 'dot'
-  const label = document.createElement('span')
-  label.className = 'label'
-  const time = document.createElement('span')
-  time.className = 'time'
-  const row = document.createElement('div')
-  row.className = 'row'
-  const pauseBtn = document.createElement('button')
-  const stopBtn = document.createElement('button')
-  stopBtn.className = 'stop'
-  stopBtn.textContent = 'Stop'
-  row.append(pauseBtn, stopBtn)
-  pill.append(dot, label, time, row)
-  root.append(style, pill)
+  const icon = function (path, view) {
+    return (
+      '<svg viewBox="' +
+      (view || '0 0 24 24') +
+      '">' +
+      path +
+      '</svg>'
+    )
+  }
+  const btn = function (title, html, extraClass) {
+    const el = document.createElement('button')
+    el.type = 'button'
+    el.title = title
+    el.setAttribute('aria-label', title)
+    if (extraClass) el.className = extraClass
+    el.innerHTML = html
+    return el
+  }
+
+  const grip = document.createElement('div')
+  grip.className = 'grip'
+  grip.title = 'Drag to reposition'
+  grip.innerHTML = icon(
+    '<circle cx="6" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="14" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="6" cy="10" r="1.5" fill="currentColor" stroke="none"/><circle cx="14" cy="10" r="1.5" fill="currentColor" stroke="none"/><circle cx="6" cy="15" r="1.5" fill="currentColor" stroke="none"/><circle cx="14" cy="15" r="1.5" fill="currentColor" stroke="none"/>',
+    '0 0 20 20',
+  )
+
+  const timerWrap = document.createElement('div')
+  timerWrap.className = 'timer'
+  timerWrap.title = 'Recording time elapsed'
+  const recDot = document.createElement('span')
+  recDot.className = 'dot'
+  recDot.innerHTML = '<i></i>'
+  const timeEl = document.createElement('span')
+  timeEl.textContent = '00:00:00'
+  timerWrap.append(recDot, timeEl)
+
+  const pauseBtn = btn('Pause recording', icon('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>'))
+  const stopBtn = btn(
+    'Stop recording',
+    icon('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>'),
+    'danger',
+  )
+  const restartBtn = btn(
+    'Restart recording',
+    icon('<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
+    'extra',
+  )
+  const discardBtn = btn(
+    'Discard recording',
+    icon('<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor" stroke="none"/>'),
+    'danger extra',
+  )
+
+  const split = function () {
+    const el = document.createElement('div')
+    el.className = 'split'
+    return el
+  }
+
+  const cursorGroup = document.createElement('div')
+  cursorGroup.className = 'cursors extra'
+  const pointerBtn = btn('Standard cursor', icon('<path d="M3 3l7 18 3-7 7-3L3 3z" fill="currentColor" stroke="none"/>'), 'active')
+  const clickBtn = btn('Click highlight', icon('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2"/>'))
+  const trailBtn = btn('Cursor focus trail', icon('<path d="M10 14a5 5 0 100-10 5 5 0 000 10z"/><path d="M21 21l-7.35-7.35"/>'))
+  const spotBtn = btn('Spotlight glow', icon('<path d="M12 2l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z" fill="currentColor" stroke="none"/>'))
+  cursorGroup.append(pointerBtn, clickBtn, trailBtn, spotBtn)
+
+  const regionBtn = btn('Region highlight / box', icon('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 2"/><path d="M15 15l4 4"/>'))
+  const textBtn = btn('Insert text box', '<span class="tt">T<span>t</span></span>')
+  const blurBtn = btn(
+    'Blur / pixelate area',
+    icon(
+      '<circle cx="5" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
+    ),
+    'extra',
+  )
+  const penBtn = btn(
+    'Annotation pen',
+    icon('<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/>'),
+    'active',
+  )
+  const colorBadge = document.createElement('span')
+  colorBadge.className = 'badge'
+  penBtn.appendChild(colorBadge)
+  const stampBtn = btn('Add stamp or emoji', icon('<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M9.5 15a3.5 3.5 0 005 0"/>'), 'extra')
+  const eraserBtn = btn('Clear annotation', icon('<path d="M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4 4 0 01-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l9.19-9.19c.79-.79 2.05-.79 2.84 0z" fill="currentColor" stroke="none"/>'))
+  const micBtn = btn('Mute microphone', icon('<path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M19 10v1a7 7 0 01-14 0v-1"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>'))
+  const camBtn = btn(
+    'Toggle webcam overlay',
+    icon('<path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" fill="currentColor" stroke="none"/>'),
+    'cam extra',
+  )
+  const liveDot = document.createElement('span')
+  liveDot.className = 'live'
+  liveDot.style.display = 'none'
+  camBtn.appendChild(liveDot)
+  const collapseBtn = btn('Collapse floating toolbar', icon('<polyline points="15 18 9 12 15 6"/>'))
+
+  const mini = document.createElement('div')
+  mini.className = 'mini'
+  const miniTime = document.createElement('span')
+  miniTime.style.cssText = 'font-variant-numeric:tabular-nums;font-weight:700'
+  const expandBtn = btn('Expand toolbar', icon('<polyline points="9 18 15 12 9 6"/>'))
+  const miniStop = btn('Stop recording', icon('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>'), 'danger')
+  mini.append(recDot.cloneNode(true), miniTime, expandBtn, miniStop)
+
+  const full = document.createElement('div')
+  full.className = 'full'
+  full.style.display = 'flex'
+  full.style.alignItems = 'center'
+  full.style.gap = '6px'
+  full.append(
+    grip,
+    timerWrap,
+    pauseBtn,
+    stopBtn,
+    restartBtn,
+    discardBtn,
+    split(),
+    cursorGroup,
+    regionBtn,
+    textBtn,
+    blurBtn,
+    penBtn,
+    stampBtn,
+    eraserBtn,
+    micBtn,
+    split(),
+    camBtn,
+    collapseBtn,
+  )
+  dock.append(full, mini)
+
+  const palette = document.createElement('div')
+  palette.className = 'palette'
+  palette.style.display = 'none'
+  palette.innerHTML = '<span style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase">Color</span>'
+  const swatches = COLORS.map(function (hex) {
+    const el = document.createElement('button')
+    el.className = 'swatch'
+    el.style.background = hex
+    el.style.color = hex
+    el.title = hex
+    el.addEventListener('click', function (event) {
+      event.stopPropagation()
+      color = hex
+      syncPalette()
+    })
+    palette.appendChild(el)
+    return el
+  })
+  const sizeWrap = document.createElement('div')
+  sizeWrap.style.cssText = 'display:flex;gap:4px;margin-left:6px'
+  ;['thin', 'medium', 'thick'].forEach(function (key) {
+    const el = document.createElement('button')
+    el.className = 'size'
+    el.title = key
+    const i = document.createElement('i')
+    i.style.width = (key === 'thin' ? 6 : key === 'medium' ? 10 : 14) + 'px'
+    i.style.height = i.style.width
+    el.appendChild(i)
+    el.addEventListener('click', function (event) {
+      event.stopPropagation()
+      brush = key
+      syncPalette()
+    })
+    sizeWrap.appendChild(el)
+  })
+  palette.appendChild(sizeWrap)
+
+  const emoji = document.createElement('div')
+  emoji.className = 'emoji'
+  emoji.style.display = 'none'
+  ;['✅', '⚠️', '⭐', '🔥', '💡', '👍', '❗', '🎯'].forEach(function (mark) {
+    const el = document.createElement('button')
+    el.textContent = mark
+    el.style.fontSize = '16px'
+    el.addEventListener('click', function (event) {
+      event.stopPropagation()
+      tool = 'stamp'
+      pendingStamp = mark
+      emojiOpen = false
+      emoji.style.display = 'none'
+      setActiveToolButtons()
+    })
+    emoji.appendChild(el)
+  })
+
+  const hint = document.createElement('div')
+  hint.className = 'hint'
+  hint.style.display = 'none'
+  wrap.append(hint, palette, emoji, dock)
+  root.append(style, wrap)
   document.documentElement.appendChild(host)
 
-  let session = initial
+  let pendingStamp = '⭐'
+  let pendingText = null
+
+  const captureNote = function () {
+    if (prefs.source === 'tab' || prefs.source === 'region') {
+      hint.style.display = 'none'
+      return
+    }
+    hint.style.display = 'block'
+    hint.textContent =
+      'Annotations sit on this page. They appear in the recording only if this tab is inside the captured window or screen.'
+  }
+
+  const strokeWidth = function () {
+    return WIDTHS[brush] || 3.5
+  }
+
+  const drawingEnabled = function () {
+    return tool !== 'pointer' && cursorMode === 'pointer' || ['pen', 'rect', 'ellipse', 'arrow', 'line', 'text', 'number', 'blur', 'eraser', 'stamp', 'region'].indexOf(tool) >= 0
+  }
+
+  const overlayCaptures = function () {
+    return ['pen', 'rect', 'ellipse', 'arrow', 'line', 'text', 'number', 'blur', 'eraser', 'stamp', 'region'].indexOf(tool) >= 0
+  }
+
+  const pushUndo = function () {
+    undo.push(shapes.map(function (s) {
+      return Object.assign({}, s, { points: s.points.map(function (p) { return { x: p.x, y: p.y } }) })
+    }))
+    if (undo.length > 40) undo.shift()
+    redo = []
+  }
+
+  const redraw = function () {
+    while (drawSvg.firstChild) drawSvg.removeChild(drawSvg.firstChild)
+    overlayRoot.querySelectorAll('.blur,.note,.badge,.stamp').forEach(function (el) {
+      el.remove()
+    })
+    shapes.forEach(function (shape) {
+      if (shape.kind === 'blur') {
+        const el = document.createElement('div')
+        el.className = 'blur'
+        el.style.left = shape.x + 'px'
+        el.style.top = shape.y + 'px'
+        el.style.width = shape.w + 'px'
+        el.style.height = shape.h + 'px'
+        overlayRoot.appendChild(el)
+        return
+      }
+      if (shape.kind === 'text') {
+        const el = document.createElement('div')
+        el.className = 'note'
+        el.style.left = shape.x + 'px'
+        el.style.top = shape.y + 'px'
+        el.style.color = shape.color
+        el.textContent = shape.text
+        overlayRoot.appendChild(el)
+        return
+      }
+      if (shape.kind === 'number') {
+        const el = document.createElement('div')
+        el.className = 'badge'
+        el.style.left = shape.x + 'px'
+        el.style.top = shape.y + 'px'
+        el.style.background = shape.color
+        el.textContent = String(shape.n)
+        overlayRoot.appendChild(el)
+        return
+      }
+      if (shape.kind === 'stamp') {
+        const el = document.createElement('div')
+        el.className = 'stamp'
+        el.style.left = shape.x + 'px'
+        el.style.top = shape.y + 'px'
+        el.textContent = shape.text
+        overlayRoot.appendChild(el)
+        return
+      }
+      if (shape.kind === 'pen' || shape.kind === 'line' || shape.kind === 'arrow') {
+        const path = document.createElementNS(svgNs, 'path')
+        const d = shape.points
+          .map(function (p, i) {
+            return (i ? 'L' : 'M') + p.x + ',' + p.y
+          })
+          .join(' ')
+        path.setAttribute('d', d)
+        path.setAttribute('fill', 'none')
+        path.setAttribute('stroke', shape.color)
+        path.setAttribute('stroke-width', String(shape.width))
+        path.setAttribute('stroke-linecap', 'round')
+        path.setAttribute('stroke-linejoin', 'round')
+        drawSvg.appendChild(path)
+        if (shape.kind === 'arrow' && shape.points.length >= 2) {
+          const a = shape.points[shape.points.length - 2]
+          const b = shape.points[shape.points.length - 1]
+          const ang = Math.atan2(b.y - a.y, b.x - a.x)
+          const poly = document.createElementNS(svgNs, 'polygon')
+          const p1 = b.x - 10 * Math.cos(ang - 0.4) + ',' + (b.y - 10 * Math.sin(ang - 0.4))
+          const p2 = b.x + ',' + b.y
+          const p3 = b.x - 10 * Math.cos(ang + 0.4) + ',' + (b.y - 10 * Math.sin(ang + 0.4))
+          poly.setAttribute('points', p1 + ' ' + p2 + ' ' + p3)
+          poly.setAttribute('fill', shape.color)
+          drawSvg.appendChild(poly)
+        }
+        return
+      }
+      if (shape.kind === 'rect' || shape.kind === 'region') {
+        const rect = document.createElementNS(svgNs, 'rect')
+        rect.setAttribute('x', String(shape.x))
+        rect.setAttribute('y', String(shape.y))
+        rect.setAttribute('width', String(shape.w))
+        rect.setAttribute('height', String(shape.h))
+        rect.setAttribute('rx', '10')
+        rect.setAttribute('fill', 'none')
+        rect.setAttribute('stroke', shape.color)
+        rect.setAttribute('stroke-width', String(shape.width))
+        if (shape.kind === 'region') rect.setAttribute('stroke-dasharray', '6 4')
+        drawSvg.appendChild(rect)
+        return
+      }
+      if (shape.kind === 'ellipse') {
+        const el = document.createElementNS(svgNs, 'ellipse')
+        el.setAttribute('cx', String(shape.x + shape.w / 2))
+        el.setAttribute('cy', String(shape.y + shape.h / 2))
+        el.setAttribute('rx', String(Math.abs(shape.w / 2)))
+        el.setAttribute('ry', String(Math.abs(shape.h / 2)))
+        el.setAttribute('fill', 'none')
+        el.setAttribute('stroke', shape.color)
+        el.setAttribute('stroke-width', String(shape.width))
+        drawSvg.appendChild(el)
+      }
+    })
+  }
+
+  const hit = function (x, y) {
+    for (let i = shapes.length - 1; i >= 0; i -= 1) {
+      const s = shapes[i]
+      if (s.points) {
+        if (s.points.some(function (p) { return Math.hypot(p.x - x, p.y - y) < 14 })) return i
+      } else if (s.w != null) {
+        if (x >= s.x - 6 && x <= s.x + s.w + 6 && y >= s.y - 6 && y <= s.y + s.h + 6) return i
+      } else if (Math.hypot((s.x || 0) - x, (s.y || 0) - y) < 18) {
+        return i
+      }
+    }
+    return -1
+  }
+
+  const setActiveToolButtons = function () {
+    ;[pointerBtn, clickBtn, trailBtn, spotBtn].forEach(function (el) {
+      el.classList.toggle('active', false)
+    })
+    if (cursorMode === 'pointer') pointerBtn.classList.add('active')
+    if (cursorMode === 'click') clickBtn.classList.add('active')
+    if (cursorMode === 'trail') trailBtn.classList.add('active')
+    if (cursorMode === 'spotlight') spotBtn.classList.add('active')
+    ;[regionBtn, textBtn, blurBtn, penBtn, stampBtn, eraserBtn].forEach(function (el) {
+      el.classList.remove('active')
+    })
+    if (tool === 'pen') penBtn.classList.add('active')
+    if (tool === 'region') regionBtn.classList.add('active')
+    if (tool === 'text') textBtn.classList.add('active')
+    if (tool === 'blur') blurBtn.classList.add('active')
+    if (tool === 'stamp') stampBtn.classList.add('active')
+    if (tool === 'eraser') eraserBtn.classList.add('active')
+    overlayHost.style.pointerEvents = overlayCaptures() ? 'auto' : 'none'
+    overlayHost.style.cursor = overlayCaptures() ? (tool === 'eraser' ? 'cell' : 'crosshair') : 'none'
+    trail.style.display = cursorMode === 'trail' ? 'block' : 'none'
+    spotlight.style.display = cursorMode === 'spotlight' ? 'block' : 'none'
+    if (cursorMode === 'spotlight' && !spotlight.isConnected) document.documentElement.appendChild(spotlight)
+    paletteOpen = tool === 'pen'
+    palette.style.display = paletteOpen ? 'flex' : 'none'
+    captureNote()
+  }
+
+  const syncPalette = function () {
+    colorBadge.style.background = color
+    swatches.forEach(function (el) {
+      el.classList.toggle('on', el.style.background === color || el.title === color)
+    })
+    sizeWrap.querySelectorAll('.size').forEach(function (el) {
+      el.classList.toggle('on', el.title === brush)
+    })
+  }
+
+  const applyPrefs = function () {
+    dock.style.opacity = String(prefs.opacity || 0.95)
+    dock.classList.toggle('sm', prefs.size === 'sm')
+    dock.classList.toggle('lg', prefs.size === 'lg')
+    dock.classList.toggle('compact', Boolean(prefs.compact) || window.innerWidth < 900)
+    cursorGroup.style.display = prefs.showCursorTools === false ? 'none' : ''
+    micBtn.style.display = prefs.showAudioControls === false ? 'none' : ''
+    camBtn.style.display = prefs.showWebcam === false ? 'none' : ''
+    timerWrap.style.display = prefs.showTimer === false ? 'none' : ''
+    recDot.style.display = prefs.showIndicator === false ? 'none' : ''
+    if (prefs.showAnnotations === false) {
+      overlayHost.style.display = 'none'
+    } else {
+      overlayHost.style.display = ''
+    }
+    if (prefs.position) {
+      host.style.left = prefs.position.left + 'px'
+      host.style.top = prefs.position.top + 'px'
+      host.style.bottom = 'auto'
+      host.style.transform = 'none'
+    }
+    color = prefs.color || color
+    brush = prefs.brush || brush
+    syncPalette()
+  }
+
+  const fmt = function (ms) {
+    const t = Math.max(0, Math.floor(ms / 1000))
+    const h = Math.floor(t / 3600)
+    const m = Math.floor((t % 3600) / 60)
+    const s = t % 60
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+  }
   const countdownSec = function (s) {
     if (!s.countdownUntil || s.countdownUntil <= Date.now()) return 0
     return Math.ceil((s.countdownUntil - Date.now()) / 1000)
@@ -66,63 +579,333 @@
     const end = s.phase === 'paused' || s.phase === 'stopping' ? s.pausedAt : Date.now()
     return Math.max(0, end - s.startedAt - s.pausedMs)
   }
-  const fmt = function (ms) {
-    const t = Math.floor(ms / 1000)
-    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
-  }
+
   const render = function () {
     if (!session) return
     const stopping = session.phase === 'stopping'
     const cd = countdownSec(session)
-    pill.classList.toggle('paused', session.phase === 'paused' || stopping)
-    label.textContent = SOURCE_LABEL[session.source] || session.source
-    time.textContent =
-      cd > 0 ? String(cd) : session.phase === 'pending' ? '…' : stopping ? 'Save' : fmt(elapsed(session))
-    pauseBtn.textContent = session.phase === 'paused' ? 'Resume' : 'Pause'
-    row.style.display = session.phase === 'pending' || stopping || cd > 0 ? 'none' : ''
+    dock.classList.toggle('paused', session.phase === 'paused' || stopping)
+    wrap.classList.toggle('collapsed', collapsed)
+    const label =
+      cd > 0 ? String(cd) : session.phase === 'pending' ? '…' : stopping ? 'Saving' : fmt(elapsed(session))
+    timeEl.textContent = label
+    miniTime.textContent = label
+    pauseBtn.title = session.phase === 'paused' ? 'Resume recording' : 'Pause recording'
+    pauseBtn.innerHTML =
+      session.phase === 'paused'
+        ? icon('<polygon points="8,5 20,12 8,19" fill="currentColor" stroke="none"/>')
+        : icon('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>')
+    micMuted = Boolean(session.micMuted)
+    micBtn.title = micMuted ? 'Unmute microphone' : 'Mute microphone'
+    micBtn.style.color = micMuted ? '#dc2626' : ''
+    liveDot.style.display = webcamOn ? 'block' : 'none'
+    const hideControls = session.phase === 'pending' || stopping || cd > 0
+    pauseBtn.style.visibility = hideControls ? 'hidden' : 'visible'
+    stopBtn.style.visibility = hideControls ? 'hidden' : 'visible'
   }
-  const timer = window.setInterval(render, 500)
-  render()
 
-  const send = function (type) {
-    try {
-      void chrome.runtime.sendMessage({ type }).catch(function () {})
-    } catch (e) {
-      /* extension reloaded */
-    }
+  const keepInView = function () {
+    const rect = host.getBoundingClientRect()
+    const left = clamp(rect.left, 8, Math.max(8, window.innerWidth - rect.width - 8))
+    const top = clamp(rect.top, 8, Math.max(8, window.innerHeight - rect.height - 8))
+    host.style.left = left + 'px'
+    host.style.top = top + 'px'
+    host.style.bottom = 'auto'
+    host.style.transform = 'none'
+    return { left: left, top: top }
   }
+
+  let drag = null
+  grip.addEventListener('pointerdown', function (event) {
+    const rect = host.getBoundingClientRect()
+    drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top }
+    grip.setPointerCapture(event.pointerId)
+  })
+  grip.addEventListener('pointermove', function (event) {
+    if (!drag) return
+    host.style.left = event.clientX - drag.dx + 'px'
+    host.style.top = event.clientY - drag.dy + 'px'
+    host.style.bottom = 'auto'
+    host.style.transform = 'none'
+    keepInView()
+  })
+  grip.addEventListener('pointerup', function () {
+    drag = null
+    const pos = keepInView()
+    send({ type: 'RECORDER_TOOLBAR_MOVED', left: pos.left, top: pos.top })
+  })
+
   pauseBtn.addEventListener('click', function (e) {
     e.stopPropagation()
-    send(session && session.phase === 'paused' ? 'RECORDER_RESUME' : 'RECORDER_PAUSE')
+    send({ type: session && session.phase === 'paused' ? 'RECORDER_RESUME' : 'RECORDER_PAUSE' })
   })
   stopBtn.addEventListener('click', function (e) {
     e.stopPropagation()
-    send('RECORDER_STOP')
+    send({ type: 'RECORDER_STOP' })
+  })
+  restartBtn.addEventListener('click', function (e) {
+    e.stopPropagation()
+    send({ type: 'RECORDER_RESTART' })
+  })
+  discardBtn.addEventListener('click', function (e) {
+    e.stopPropagation()
+    send({ type: 'RECORDER_DISCARD' })
+  })
+  miniStop.addEventListener('click', function (e) {
+    e.stopPropagation()
+    send({ type: 'RECORDER_STOP' })
+  })
+  const stopOnDock = function () {
+    send({ type: 'RECORDER_STOP' })
+  }
+  recDot.addEventListener('dblclick', stopOnDock)
+  collapseBtn.addEventListener('click', function () {
+    collapsed = true
+    render()
+  })
+  expandBtn.addEventListener('click', function () {
+    collapsed = false
+    render()
+  })
+  micBtn.addEventListener('click', function () {
+    send({ type: 'RECORDER_SET_MIC_MUTED', muted: !micMuted })
   })
 
-  let drag = null
-  pill.addEventListener('pointerdown', function (e) {
-    if (e.target.tagName === 'BUTTON') return
-    const rect = host.getBoundingClientRect()
-    drag = { dx: e.clientX - rect.left, dy: e.clientY - rect.top }
-    pill.setPointerCapture(e.pointerId)
+  const setCursor = function (mode) {
+    cursorMode = mode
+    tool = 'pointer'
+    setActiveToolButtons()
+  }
+  pointerBtn.addEventListener('click', function () { setCursor('pointer') })
+  clickBtn.addEventListener('click', function () { setCursor('click') })
+  trailBtn.addEventListener('click', function () { setCursor('trail') })
+  spotBtn.addEventListener('click', function () { setCursor('spotlight') })
+  const setTool = function (next) {
+    tool = next
+    cursorMode = 'pointer'
+    emojiOpen = false
+    emoji.style.display = 'none'
+    setActiveToolButtons()
+  }
+  penBtn.addEventListener('click', function () {
+    if (tool === 'pen' && paletteOpen) {
+      paletteOpen = false
+      palette.style.display = 'none'
+      return
+    }
+    setTool('pen')
   })
-  pill.addEventListener('pointermove', function (e) {
-    if (!drag) return
-    host.style.right = 'auto'
-    host.style.transform = 'none'
-    host.style.left = Math.max(0, e.clientX - drag.dx) + 'px'
-    host.style.top = Math.max(0, e.clientY - drag.dy) + 'px'
+  regionBtn.addEventListener('click', function () { setTool('region') })
+  textBtn.addEventListener('click', function () { setTool('text') })
+  blurBtn.addEventListener('click', function () { setTool('blur') })
+  stampBtn.addEventListener('click', function () {
+    emojiOpen = !emojiOpen
+    emoji.style.display = emojiOpen ? 'flex' : 'none'
+    setTool('stamp')
   })
-  pill.addEventListener('pointerup', function () {
-    drag = null
+  eraserBtn.addEventListener('click', function () { setTool('eraser') })
+
+  const ensureWebcam = function () {
+    let frame = document.getElementById(WEBCAM_ID)
+    if (frame) return frame
+    frame = document.createElement('iframe')
+    frame.id = WEBCAM_ID
+    frame.allow = 'camera'
+    frame.src = chrome.runtime.getURL('recorder.html?mode=webcam')
+    frame.style.cssText =
+      'all:initial;position:fixed;right:24px;bottom:24px;width:144px;height:144px;border:4px solid rgba(99,102,241,.8);border-radius:999px;overflow:hidden;z-index:2147483646;background:#1e1b4b;box-shadow:0 20px 40px rgba(0,0,0,.35);'
+    document.documentElement.appendChild(frame)
+    return frame
+  }
+  camBtn.addEventListener('click', function () {
+    webcamOn = !webcamOn
+    const frame = ensureWebcam()
+    frame.style.display = webcamOn ? 'block' : 'none'
+    liveDot.style.display = webcamOn ? 'block' : 'none'
   })
 
-  w.__tbxRecorderPill = function (next) {
+  overlayHost.addEventListener('pointerdown', function (event) {
+    if (!overlayCaptures()) return
+    const x = event.clientX
+    const y = event.clientY
+    if (tool === 'eraser') {
+      pushUndo()
+      const index = hit(x, y)
+      if (index >= 0) {
+        shapes.splice(index, 1)
+        redraw()
+      }
+      return
+    }
+    if (tool === 'stamp') {
+      pushUndo()
+      shapes.push({ kind: 'stamp', x: x, y: y, text: pendingStamp })
+      redraw()
+      return
+    }
+    if (tool === 'number') {
+      pushUndo()
+      shapes.push({ kind: 'number', x: x, y: y, color: color, n: numberSeq++ })
+      redraw()
+      return
+    }
+    if (tool === 'text') {
+      if (pendingText) pendingText.remove()
+      const area = document.createElement('textarea')
+      area.style.left = x + 'px'
+      area.style.top = y + 'px'
+      area.placeholder = 'Type, then Enter'
+      overlayRoot.appendChild(area)
+      area.focus()
+      pendingText = area
+      area.addEventListener('keydown', function (keyEvent) {
+        if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
+          keyEvent.preventDefault()
+          const value = area.value.trim()
+          area.remove()
+          pendingText = null
+          if (!value) return
+          pushUndo()
+          shapes.push({ kind: 'text', x: x, y: y, color: color, text: value })
+          redraw()
+        }
+        if (keyEvent.key === 'Escape') {
+          area.remove()
+          pendingText = null
+        }
+      })
+      return
+    }
+    pushUndo()
+    drawing = { tool: tool, x: x, y: y, points: [{ x: x, y: y }] }
+    overlayHost.setPointerCapture(event.pointerId)
+  })
+  overlayHost.addEventListener('pointermove', function (event) {
+    if (cursorMode === 'trail') {
+      trail.style.left = event.clientX + 'px'
+      trail.style.top = event.clientY + 'px'
+    }
+    if (cursorMode === 'spotlight') {
+      spotlight.style.background =
+        'radial-gradient(circle 110px at ' +
+        event.clientX +
+        'px ' +
+        event.clientY +
+        'px, transparent 0 90px, rgba(0,0,0,.55) 130px)'
+    }
+    if (!drawing) return
+    const x = event.clientX
+    const y = event.clientY
+    if (drawing.tool === 'pen') {
+      drawing.points.push({ x: x, y: y })
+      const live = shapes.filter(function (s) { return s !== drawing.shape })
+      drawing.shape = { kind: 'pen', color: color, width: strokeWidth(), points: drawing.points }
+      shapes = live.concat([drawing.shape])
+      redraw()
+      return
+    }
+    const x0 = Math.min(drawing.x, x)
+    const y0 = Math.min(drawing.y, y)
+    const wdt = Math.abs(x - drawing.x)
+    const hgt = Math.abs(y - drawing.y)
+    const kind = drawing.tool === 'line' || drawing.tool === 'arrow' ? drawing.tool : drawing.tool
+    const live = shapes.filter(function (s) { return s !== drawing.shape })
+    if (kind === 'line' || kind === 'arrow') {
+      drawing.shape = {
+        kind: kind,
+        color: color,
+        width: strokeWidth(),
+        points: [
+          { x: drawing.x, y: drawing.y },
+          { x: x, y: y },
+        ],
+      }
+    } else if (kind === 'blur') {
+      drawing.shape = { kind: 'blur', x: x0, y: y0, w: wdt, h: hgt }
+    } else {
+      drawing.shape = { kind: kind === 'ellipse' ? 'ellipse' : kind, x: x0, y: y0, w: wdt, h: hgt, color: color, width: strokeWidth() }
+    }
+    shapes = live.concat([drawing.shape])
+    redraw()
+  })
+  overlayHost.addEventListener('pointerup', function () {
+    drawing = null
+  })
+
+  window.addEventListener(
+    'click',
+    function (event) {
+      if (cursorMode !== 'click') return
+      if (event.target.closest && (event.target.closest('#' + HOST_ID) || host.contains(event.composedPath?.()[0]))) return
+      const ripple = document.createElement('div')
+      ripple.className = 'ripple'
+      ripple.style.left = event.clientX + 'px'
+      ripple.style.top = event.clientY + 'px'
+      overlayRoot.appendChild(ripple)
+      window.setTimeout(function () { ripple.remove() }, 700)
+    },
+    true,
+  )
+  window.addEventListener(
+    'pointermove',
+    function (event) {
+      lastActivity = Date.now()
+      host.style.opacity = '1'
+      if (cursorMode === 'trail') {
+        trail.style.left = event.clientX + 'px'
+        trail.style.top = event.clientY + 'px'
+      }
+      if (cursorMode === 'spotlight') {
+        if (!spotlight.isConnected) document.documentElement.appendChild(spotlight)
+        spotlight.style.display = 'block'
+        spotlight.style.background =
+          'radial-gradient(circle 110px at ' +
+          event.clientX +
+          'px ' +
+          event.clientY +
+          'px, transparent 0 90px, rgba(0,0,0,.55) 130px)'
+      }
+    },
+    true,
+  )
+  window.addEventListener('keydown', function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault()
+      if (event.shiftKey) {
+        if (!redo.length) return
+        undo.push(shapes)
+        shapes = redo.pop()
+      } else {
+        if (!undo.length) return
+        redo.push(shapes)
+        shapes = undo.pop()
+      }
+      redraw()
+    }
+  })
+
+  const tick = window.setInterval(function () {
+    render()
+    if (prefs.autoHide && Date.now() - lastActivity > 3000 && !drag) host.style.opacity = '0.18'
+  }, 400)
+
+  applyPrefs()
+  setActiveToolButtons()
+  render()
+  captureNote()
+
+  w.__tbxRecorderPill = function (next, nextPrefs) {
     session = next
+    if (nextPrefs) {
+      prefs = Object.assign(prefs, nextPrefs)
+      applyPrefs()
+    }
     if (!next) {
-      window.clearInterval(timer)
+      window.clearInterval(tick)
       host.remove()
+      overlayHost.remove()
+      spotlight.remove()
+      document.getElementById(WEBCAM_ID)?.remove()
       delete w.__tbxRecorderPill
       return
     }

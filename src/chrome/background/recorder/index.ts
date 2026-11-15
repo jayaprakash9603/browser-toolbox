@@ -18,8 +18,8 @@ import {
   markStarted,
   markStopping,
 } from '@/core/recorder/session'
-import { loadRecorderSettings } from '@/core/recorder/settings'
-import type { RecorderSession, RecorderSettings, RecordingSource } from '@/core/recorder/types'
+import { loadRecorderSettings, saveRecorderSettings } from '@/core/recorder/settings'
+import type { CropRect, RecorderSession, RecorderSettings, RecordingSource } from '@/core/recorder/types'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { hasCapability } from '@/platform/capabilities'
 
@@ -37,9 +37,11 @@ import {
   clearRecorderPageOverlays,
   injectRecorderCountdown,
   injectRecorderPill,
+  injectRecorderRegion,
   probeRecorderTabAccess,
   unmountCountdownOnAllTabs,
   unmountRecorderPageUi,
+  unmountRecorderRegion,
 } from './injectPage'
 import { resolveRecorderTargetTab } from './resolveTargetTab'
 import {
@@ -173,7 +175,10 @@ function restoreRecorderIndication(
   void injectRecorderCountdown(tabId, left, caption).catch(() => undefined)
 }
 
-function broadcastControl(id: string, action: 'pause' | 'resume' | 'stop'): void {
+function broadcastControl(
+  id: string,
+  action: 'pause' | 'resume' | 'stop' | 'discard' | 'mute' | 'unmute',
+): void {
   void chrome.runtime.sendMessage({ type: 'RECORDER_CONTROL', id, action }).catch(() => undefined)
 }
 
@@ -202,9 +207,16 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
   scheduleCountdownUnmount(until)
 }
 
-async function startTabCapture(id: string, settings: RecorderSettings, tab: chrome.tabs.Tab, streamId: string) {
+async function startTabCapture(
+  id: string,
+  settings: RecorderSettings,
+  tab: chrome.tabs.Tab,
+  streamId: string,
+  source: RecordingSource = 'tab',
+  crop?: CropRect,
+) {
   const tabId = tab.id!
-  await setSession(createSession(id, 'tab', 'offscreen', Date.now(), { tabId, windowId: tab.windowId }))
+  await setSession(createSession(id, source, 'offscreen', Date.now(), { tabId, windowId: tab.windowId, crop }))
   try {
     if (settings.countdown) {
       await beginCountdown(current!, tabId)
@@ -216,6 +228,7 @@ async function startTabCapture(id: string, settings: RecorderSettings, tab: chro
       streamId,
       settings,
       delayMs: recorderPreRollDelayMs(current?.countdownUntil, Date.now()),
+      crop,
     })) as { ok: boolean; error?: string } | undefined
     if (!response?.ok) throw new Error(response?.error ?? 'Could not start tab recording.')
   } catch (error) {
@@ -246,6 +259,29 @@ async function startPageCapture(id: string, source: RecordingSource, tab?: chrom
   await setSession(session)
 }
 
+let regionResolver: ((crop: CropRect | null) => void) | null = null
+
+async function pickRegionOnTab(tabId: number): Promise<CropRect | null> {
+  regionResolver?.(null)
+  const result = new Promise<CropRect | null>((resolve) => {
+    const timer = setTimeout(() => resolve(null), 120_000)
+    regionResolver = (crop) => {
+      clearTimeout(timer)
+      regionResolver = null
+      resolve(crop)
+    }
+  })
+  try {
+    await injectRecorderRegion(tabId)
+  } catch {
+    regionResolver?.(null)
+    throw new Error('Allow access to this site so you can choose a recording region.')
+  }
+  const crop = await result
+  void unmountRecorderRegion(tabId).catch(() => undefined)
+  return crop
+}
+
 export async function startRecorder(
   source: RecordingSource,
   settings: RecorderSettings,
@@ -257,36 +293,74 @@ export async function startRecorder(
   if (await getSession()) throw new Error('A recording is already running.')
   const id = crypto.randomUUID()
   const target = await resolveRecorderTargetTab(tab)
+  const tabLike = source === 'tab' || source === 'region'
 
-  if (source === 'tab' && target?.id != null && hasCapability('tabCapture')) {
+  if (tabLike && target?.id != null && hasCapability('tabCapture')) {
     if (isRestrictedCaptureUrl(target.url)) {
       throw new Error('Chrome does not allow recording this page. Switch to a normal website tab.')
     }
+    let crop: CropRect | undefined
+    if (source === 'region') {
+      crop = (await pickRegionOnTab(target.id)) ?? undefined
+      if (!crop) throw new Error('Region selection was cancelled.')
+    }
     try {
       const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: target.id })
-      await startTabCapture(id, settings, target, streamId)
+      await startTabCapture(id, settings, target, streamId, source, crop)
       return current!
     } catch (error) {
-      if (!isNotInvokedError(error)) throw error
+      if (source === 'region' || !isNotInvokedError(error)) throw error
       logger.debug('tabCapture not granted for this tab; using the share picker', error)
     }
   }
+  if (source === 'region') {
+    throw new Error('Region recording crops the current tab. Open a normal website tab and try again.')
+  }
   await startPageCapture(id, source, target)
   return current!
+}
+
+async function cancelPendingPageSession(session: RecorderSession): Promise<void> {
+  await setSession(null)
+  if (session.returnTabId != null) void chrome.tabs.update(session.returnTabId, { active: true }).catch(() => undefined)
+  if (session.pageTabId != null) void chrome.tabs.remove(session.pageTabId).catch(() => undefined)
 }
 
 export async function stopRecorder(): Promise<void> {
   const session = await getSession()
   if (!session) return
   if (session.host === 'page' && session.phase === 'pending') {
-    await setSession(null)
-    if (session.returnTabId != null) void chrome.tabs.update(session.returnTabId, { active: true }).catch(() => undefined)
-    if (session.pageTabId != null) void chrome.tabs.remove(session.pageTabId).catch(() => undefined)
+    await cancelPendingPageSession(session)
     return
   }
   if (session.phase === 'stopping') return
   await setSession(markStopping(session, Date.now()))
   broadcastControl(session.id, 'stop')
+}
+
+export async function discardRecorder(): Promise<void> {
+  const session = await getSession()
+  if (!session) return
+  if (session.host === 'page' && session.phase === 'pending') {
+    await cancelPendingPageSession(session)
+    return
+  }
+  if (session.phase === 'stopping') return
+  await setSession(markStopping(session, Date.now()))
+  broadcastControl(session.id, 'discard')
+}
+
+export async function restartRecorder(): Promise<void> {
+  const session = await getSession()
+  if (!session) return
+  const source = session.source
+  await discardRecorder()
+  const started = Date.now()
+  while (await getSession()) {
+    if (Date.now() - started > 8000) throw new Error('Could not restart the recording.')
+    await sleep(50)
+  }
+  await startRecorder(source, await loadRecorderSettings())
 }
 
 let micResolver: ((granted: boolean) => void) | null = null
@@ -387,14 +461,27 @@ export async function toggleRecorderFromCommand(tab?: chrome.tabs.Tab): Promise<
   }
 }
 
-async function onFinished(id: string, error?: string): Promise<void> {
+async function onFinished(id: string, error?: string, saved = true): Promise<void> {
   const session = await getSession()
   if (!session || session.id !== id) return
   await setSession(null)
   if (session.host === 'offscreen') await releaseOffscreen(OFFSCREEN_OWNER)
   if (session.pageTabId != null) void chrome.tabs.remove(session.pageTabId).catch(() => undefined)
   if (error) logger.warn('recording finished with error', error)
-  await chrome.tabs.create({ url: chrome.runtime.getURL(`recording.html?id=${encodeURIComponent(id)}`) })
+  if (!saved) return
+  const settings = await loadRecorderSettings()
+  const recordingUrl = chrome.runtime.getURL(
+    `recording.html?id=${encodeURIComponent(id)}${settings.askFilename ? '&rename=1' : ''}`,
+  )
+  await chrome.tabs.create({ url: recordingUrl })
+  if (settings.completionNotification) {
+    void chrome.notifications.create({
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('public/icons/icon128.png'),
+      title: 'Recording saved',
+      message: error ? error : 'Your recording is in My Library on this device.',
+    })
+  }
 }
 
 export function registerRecorder(): void {
@@ -447,6 +534,41 @@ export function registerRecorder(): void {
     return { ok: true }
   })
 
+  registerMessageHandler('RECORDER_DISCARD', async () => {
+    await discardRecorder()
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_RESTART', async () => {
+    await restartRecorder()
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_SET_MIC_MUTED', async (message) => {
+    if (message.type !== 'RECORDER_SET_MIC_MUTED') return null
+    const session = await getSession()
+    if (!session || (session.phase !== 'recording' && session.phase !== 'paused')) return { ok: false }
+    broadcastControl(session.id, message.muted ? 'mute' : 'unmute')
+    await setSession({ ...session, micMuted: message.muted })
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_TOOLBAR_MOVED', async (message) => {
+    if (message.type !== 'RECORDER_TOOLBAR_MOVED') return null
+    const settings = await loadRecorderSettings()
+    if (!settings.toolbar.rememberPosition) return { ok: true }
+    await saveRecorderSettings({
+      toolbar: { ...settings.toolbar, position: { left: message.left, top: message.top } },
+    })
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_REGION_RESULT', (message) => {
+    if (message.type !== 'RECORDER_REGION_RESULT') return null
+    regionResolver?.(message.crop)
+    return { ok: true }
+  })
+
   registerMessageHandler('RECORDER_COUNTDOWN_BEGIN', async (message) => {
     if (message.type !== 'RECORDER_COUNTDOWN_BEGIN') return null
     const session = await getSession()
@@ -483,7 +605,7 @@ export function registerRecorder(): void {
 
   registerMessageHandler('RECORDER_FINISHED', async (message) => {
     if (message.type !== 'RECORDER_FINISHED') return null
-    await onFinished(message.id, message.error)
+    await onFinished(message.id, message.error, message.saved !== false)
     return { ok: true }
   })
 

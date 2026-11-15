@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   AppWindowIcon,
   CircleStopIcon,
+  CropIcon,
   MonitorIcon,
   PanelTopIcon,
   PauseIcon,
@@ -15,14 +16,23 @@ import { sendMessage } from '@/core/messaging/messageService'
 import type { ExtensionMessage, ExtensionResponse } from '@/core/messaging/types'
 import { requestSiteAccess } from '@/core/permissions/siteAccess'
 import { formatBytes, formatDuration } from '@/core/recorder/format'
+import { recorderFormatSupported } from '@/core/recorder/mime'
 import { DEFAULT_RECORDER_SETTINGS, loadRecorderSettings, saveRecorderSettings } from '@/core/recorder/settings'
-import type { RecorderQuality, RecorderSession, RecorderSettings, RecordingSource } from '@/core/recorder/types'
+import type {
+  RecorderFps,
+  RecorderFormat,
+  RecorderQuality,
+  RecorderSession,
+  RecorderSettings,
+  RecordingSource,
+} from '@/core/recorder/types'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { microphonePermission, useRecorderSession, useRecordings } from '@/features/recorder/useRecorder'
 import { useActiveTabAccess } from '@/features/site-access/useActiveTabAccess'
 import { ToolPage } from '@/shared/components/ToolPage'
 import { Button } from '@/shared/components/ui/button'
 import { Segmented } from '@/shared/components/ui/segmented'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
 import { Switch } from '@/shared/components/ui/switch'
 import { useFocusTarget } from '@/shared/hooks/useFocusTarget'
 
@@ -32,6 +42,7 @@ const SOURCES: { value: RecordingSource; icon: typeof MonitorIcon; labelKey: str
   { value: 'tab', icon: PanelTopIcon, labelKey: 'recorder.source.tab' },
   { value: 'window', icon: AppWindowIcon, labelKey: 'recorder.source.window' },
   { value: 'screen', icon: MonitorIcon, labelKey: 'recorder.source.screen' },
+  { value: 'region', icon: CropIcon, labelKey: 'recorder.source.region' },
 ]
 
 const RECENT_LIMIT = 5
@@ -71,14 +82,25 @@ export default function ScreenRecorderTool() {
   const tabAccess = useActiveTabAccess()
   const { session, elapsed, countdown } = useRecorderSession()
   const { recordings } = useRecordings()
-  const [source, setSource] = useState<RecordingSource>('tab')
+  const [source, setSource] = useState<RecordingSource>(DEFAULT_RECORDER_SETTINGS.defaultSource)
   const [settings, setSettings] = useState<RecorderSettings>(DEFAULT_RECORDER_SETTINGS)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [micDevices, setMicDevices] = useState<MediaDeviceInfo[]>([])
 
   useEffect(() => {
-    void loadRecorderSettings().then(setSettings)
+    void loadRecorderSettings().then((next) => {
+      setSettings(next)
+      setSource(next.defaultSource)
+    })
   }, [])
+
+  useEffect(() => {
+    if (!settings.mic || typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return
+    void navigator.mediaDevices.enumerateDevices().then((list) => {
+      setMicDevices(list.filter((device) => device.kind === 'audioinput'))
+    })
+  }, [settings.mic])
 
   const patch = (next: Partial<RecorderSettings>) => {
     setSettings((prev) => ({ ...prev, ...next }))
@@ -184,7 +206,7 @@ export default function ScreenRecorderTool() {
               disabled={!settings.enabled}
               className="flex flex-col gap-4 border-0 p-0 m-0 disabled:pointer-events-none disabled:opacity-50"
             >
-            <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-1.5 sm:grid-cols-4 sm:gap-2">
               {SOURCES.map(({ value, icon: Icon, labelKey }) => {
                 const title = t(labelKey)
                 return (
@@ -194,7 +216,10 @@ export default function ScreenRecorderTool() {
                     className="h-auto min-h-[4.25rem] w-full flex-col gap-1.5 px-2 py-3"
                     aria-pressed={source === value}
                     title={title}
-                    onClick={() => setSource(value)}
+                    onClick={() => {
+                      setSource(value)
+                      patch({ defaultSource: value })
+                    }}
                   >
                     <Icon className="size-5 shrink-0" />
                     <span className="w-full text-center text-xs leading-snug text-balance">{title}</span>
@@ -204,17 +229,46 @@ export default function ScreenRecorderTool() {
             </div>
             <div className="flex flex-col gap-3 rounded-lg border p-3">
               <ToggleRow
+                id="recorder-toolbar"
+                label={t('recorder.options.floatingToolbar')}
+                checked={settings.floatingToolbar}
+                onChange={(floatingToolbar) => patch({ floatingToolbar })}
+              />
+              <p className="text-[11px] text-muted-foreground">{t('recorder.options.floatingToolbarHint')}</p>
+              <ToggleRow
                 id="recorder-mic"
                 label={t('recorder.options.mic')}
                 checked={settings.mic}
                 onChange={(mic) => patch({ mic })}
               />
+              {settings.mic && micDevices.length > 0 && (
+                <label className="flex flex-col gap-1 text-sm">
+                  <span>{t('recorder.options.micDevice')}</span>
+                  <Select
+                    value={settings.micDeviceId || 'default'}
+                    onValueChange={(value) => patch({ micDeviceId: value === 'default' ? '' : value })}
+                  >
+                    <SelectTrigger aria-label={t('recorder.options.micDevice')}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">{t('recorder.options.defaultMic')}</SelectItem>
+                      {micDevices.map((device) => (
+                        <SelectItem key={device.deviceId} value={device.deviceId || 'default'}>
+                          {device.label || t('recorder.options.defaultMic')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              )}
               <ToggleRow
                 id="recorder-audio"
-                label={t(source === 'tab' ? 'recorder.options.tabAudio' : 'recorder.options.systemAudio')}
+                label={t(source === 'tab' || source === 'region' ? 'recorder.options.tabAudio' : 'recorder.options.systemAudio')}
                 checked={settings.tabAudio}
                 onChange={(tabAudio) => patch({ tabAudio })}
               />
+              <p className="text-[11px] text-muted-foreground">{t('recorder.options.systemAudioHint')}</p>
               <ToggleRow
                 id="recorder-countdown"
                 label={t('recorder.options.countdown')}
@@ -222,18 +276,63 @@ export default function ScreenRecorderTool() {
                 onChange={(countdown) => patch({ countdown })}
               />
               {settings.countdown && <p className="text-[11px] text-muted-foreground">{t('recorder.countdownOnPage')}</p>}
+              {source === 'region' && (
+                <p className="text-[11px] text-muted-foreground">{t('recorder.source.regionHint')}</p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span className="shrink-0">{t('recorder.options.quality')}</span>
                 <Segmented<RecorderQuality>
                   size="sm"
                   fullWidth
-                  className="w-full min-w-[8rem] max-w-[11rem] sm:w-auto sm:flex-none"
+                  className="w-full"
                   ariaLabel={t('recorder.options.quality')}
-                  value={settings.quality}
+                  value={settings.quality === '480p' || settings.quality === '1440p' || settings.quality === 'source' || settings.quality === '720p' || settings.quality === '1080p' ? settings.quality : '1080p'}
                   onValueChange={(quality) => patch({ quality })}
                   options={[
+                    { value: '480p', label: '480p' },
                     { value: '720p', label: '720p' },
                     { value: '1080p', label: '1080p' },
+                    { value: '1440p', label: '1440p' },
+                    { value: 'source', label: 'Src' },
+                  ]}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <span className="shrink-0">{t('recorder.options.fps')}</span>
+                <Segmented<`${RecorderFps}`>
+                  size="sm"
+                  fullWidth
+                  className="w-full"
+                  ariaLabel={t('recorder.options.fps')}
+                  value={String(settings.fps) as `${RecorderFps}`}
+                  onValueChange={(fps) => patch({ fps: Number(fps) as RecorderFps })}
+                  options={[
+                    { value: '15', label: '15' },
+                    { value: '24', label: '24' },
+                    { value: '30', label: '30' },
+                    { value: '60', label: '60' },
+                  ]}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <span className="shrink-0">{t('recorder.options.format')}</span>
+                <Segmented<RecorderFormat>
+                  size="sm"
+                  fullWidth
+                  className="w-full max-w-[14rem]"
+                  ariaLabel={t('recorder.options.format')}
+                  value={settings.format}
+                  onValueChange={(format) => patch({ format })}
+                  options={[
+                    { value: 'webm', label: t('recorder.options.formatWebm') },
+                    {
+                      value: 'mp4',
+                      label: 'MP4',
+                      disabled: !recorderFormatSupported('mp4'),
+                      title: recorderFormatSupported('mp4')
+                        ? t('recorder.options.formatMp4')
+                        : t('recorder.options.formatMp4Unavailable'),
+                    },
                   ]}
                 />
               </div>
