@@ -39,6 +39,29 @@ export interface ColorPickerPageResult {
   error?: string
 }
 
+const PICKER_LAYER =
+  'z-index:2147483647;margin:0;padding:0;border:none;background:transparent;overflow:visible;outline:none;'
+
+function promotePickerHost(host: HTMLElement): void {
+  host.setAttribute('popover', 'manual')
+  document.documentElement.append(host)
+  try {
+    host.showPopover()
+  } catch {
+    /* already open, or engine without popover */
+  }
+}
+
+function dismissPickerHost(host: HTMLElement | null): void {
+  if (!host) return
+  try {
+    host.hidePopover()
+  } catch {
+    /* not a popover, or already closed */
+  }
+  host.remove()
+}
+
 export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPickerPageResult> {
   const HOST_ID = 'tbx-color-picker-host'
   const RESULT_ID = 'tbx-color-result-host'
@@ -53,7 +76,7 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
   if (previous) {
     // Pressing the shortcut again while picking cancels the pick.
     previous.__dispose?.()
-    previous.remove()
+    dismissPickerHost(previous)
     return Promise.resolve({ ok: true })
   }
 
@@ -196,7 +219,7 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
 
     const host = document.createElement('div') as Host
     host.id = HOST_ID
-    host.style.cssText = `position:fixed;left:0;top:0;width:${vw}px;height:${vh}px;z-index:2147483646;`
+    host.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:auto;${PICKER_LAYER}`
     const shadow = host.attachShadow({ mode: 'open' })
     shadow.innerHTML = `
       <style>
@@ -338,13 +361,13 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
     function showResultPanel(r: number, g: number, b: number, pickedFormat: string, copied: boolean): void {
       const stale = document.getElementById(RESULT_ID) as Host | null
       stale?.__dispose?.()
-      stale?.remove()
+      dismissPickerHost(stale)
 
       const hex = toHex(r, g, b)
       const el = document.createElement('div') as Host
       el.id = RESULT_ID
       el.style.cssText =
-        'position:fixed;left:0;right:0;top:12px;z-index:2147483647;display:flex;justify-content:center;pointer-events:none;'
+        `position:fixed;inset:auto;left:0;right:0;top:12px;width:auto;height:auto;display:flex;justify-content:center;pointer-events:none;${PICKER_LAYER}`
       const sh = el.attachShadow({ mode: 'open' })
       sh.innerHTML = `
         <style>
@@ -504,7 +527,7 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
 
       const dismiss = () => {
         window.removeEventListener('keydown', onResultKey, true)
-        el.remove()
+        dismissPickerHost(el)
       }
       el.__dispose = dismiss
       const onResultKey = (event: KeyboardEvent) => {
@@ -516,7 +539,7 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
       }
       sh.querySelector('[data-action="close"]')?.addEventListener('click', dismiss)
       window.addEventListener('keydown', onResultKey, true)
-      document.documentElement.append(el)
+      promotePickerHost(el)
       if (!reduced) {
         card.animate(
           [{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'translateY(0)' }],
@@ -552,7 +575,7 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('resize', close)
       window.removeEventListener('pagehide', close)
-      host.remove()
+      dismissPickerHost(host)
     }
     host.__dispose = close
 
@@ -656,7 +679,7 @@ export function runColorPicker(options: ColorPickerPageOptions): Promise<ColorPi
     window.addEventListener('resize', close)
     window.addEventListener('pagehide', close)
 
-    document.documentElement.append(host)
+    promotePickerHost(host)
     render()
     root.focus({ preventScroll: true })
     if (!reduced) {
@@ -824,7 +847,7 @@ export function runScreenColorPick(options: ScreenPickOptions): Promise<ColorPic
     const el = document.createElement('div') as Host
     el.id = RESULT_ID
     el.style.cssText =
-      'position:fixed;left:0;right:0;top:12px;z-index:2147483647;display:flex;justify-content:center;pointer-events:none;'
+      `position:fixed;inset:auto;left:0;right:0;top:12px;width:auto;height:auto;display:flex;justify-content:center;pointer-events:none;${PICKER_LAYER}`
     const sh = el.attachShadow({ mode: 'open' })
     sh.innerHTML = `
       <style>
@@ -949,7 +972,7 @@ export function runScreenColorPick(options: ScreenPickOptions): Promise<ColorPic
     statusEl.classList.toggle('fail', !copied)
     const dismiss = () => {
       window.removeEventListener('keydown', onKey, true)
-      el.remove()
+      dismissPickerHost(el)
     }
     el.__dispose = dismiss
     const onKey = (event: KeyboardEvent) => {
@@ -960,7 +983,7 @@ export function runScreenColorPick(options: ScreenPickOptions): Promise<ColorPic
     }
     sh.querySelector('.close')?.addEventListener('click', dismiss)
     window.addEventListener('keydown', onKey, true)
-    document.documentElement.append(el)
+    promotePickerHost(el)
     if (!reduced) {
       card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 })
     }

@@ -22,6 +22,7 @@ import { createLogger } from '@/core/logging'
 import { resolveElementInspectorForTab, toggleElementInspectorForTab } from './elementInspector'
 import { pushFontInspectorToTab, resolveFontInspectorForTab, toggleFontInspectorForTab } from './fontInspector'
 import { readElementInspectorTab } from '@/core/design/elementInspectorState'
+import { getOverlaySession } from './responsiveViewer/overlaySession'
 
 import { syncProtectionState } from './protection'
 
@@ -73,6 +74,7 @@ export function applySiteQuickActionMenuLabels(
   protection: { enabled: boolean; active: boolean },
   fontInspectorOn: boolean,
   elementInspectorOn: boolean,
+  simulatorOverlayOn = false,
 ): void {
   if (!chrome.contextMenus.update) return
   const show = isHttpUrl(tab?.url)
@@ -95,58 +97,50 @@ export function applySiteQuickActionMenuLabels(
       : getChromeMessage('contextMenuEnableFontInspector'),
   })
   void chrome.contextMenus.update(ELEMENT_INSPECTOR_MENU_ID, {
-    visible: show,
+    visible: show && !simulatorOverlayOn,
     title: elementInspectorOn
       ? getChromeMessage('contextMenuDisableElementInspector')
       : getChromeMessage('contextMenuEnableElementInspector'),
   })
 }
 
+async function simulatorOverlayOnFor(tab?: chrome.tabs.Tab): Promise<boolean> {
+  return tab?.id != null ? (await getOverlaySession(tab.id)) != null : false
+}
+
 export async function refreshSiteQuickActionMenus(tab?: chrome.tabs.Tab): Promise<void> {
   const show = isHttpUrl(tab?.url)
+  const overlayOn = await simulatorOverlayOnFor(tab)
   const state = await getAdblockState()
   const blocking = show && state.enabled && isBlockingActiveForUrl(state, tab?.url)
   const protectionState = await getProtectionState()
   const protectionActive = show && isProtectionActiveForUrl(protectionState, tab?.url)
   let fontInspectorOn = false
   let elementInspectorOn = false
+  const apply = (fontOn: boolean, elementOn: boolean) =>
+    applySiteQuickActionMenuLabels(
+      tab,
+      { enabled: state.enabled, blocking },
+      { enabled: protectionState.enabled, active: protectionActive },
+      fontOn,
+      elementOn,
+      overlayOn,
+    )
   if (tab?.id != null && show) {
     fontInspectorOn = await readFontInspectorTab(tab.id)
     elementInspectorOn = await readElementInspectorTab(tab.id)
     void resolveFontInspectorForTab(tab.id)
       .then((enabled) => {
-        if (enabled !== fontInspectorOn) {
-          applySiteQuickActionMenuLabels(
-            tab,
-            { enabled: state.enabled, blocking },
-            { enabled: protectionState.enabled, active: protectionActive },
-            enabled,
-            elementInspectorOn,
-          )
-        }
+        if (enabled !== fontInspectorOn) apply(enabled, elementInspectorOn)
       })
       .catch(() => undefined)
     void resolveElementInspectorForTab(tab.id)
       .then((enabled) => {
-        if (enabled !== elementInspectorOn) {
-          applySiteQuickActionMenuLabels(
-            tab,
-            { enabled: state.enabled, blocking },
-            { enabled: protectionState.enabled, active: protectionActive },
-            fontInspectorOn,
-            enabled,
-          )
-        }
+        if (enabled !== elementInspectorOn) apply(fontInspectorOn, enabled)
       })
       .catch(() => undefined)
   }
-  applySiteQuickActionMenuLabels(
-    tab,
-    { enabled: state.enabled, blocking },
-    { enabled: protectionState.enabled, active: protectionActive },
-    fontInspectorOn,
-    elementInspectorOn,
-  )
+  apply(fontInspectorOn, elementInspectorOn)
 }
 
 export async function refreshSiteQuickActionMenusForActiveTab(): Promise<void> {
@@ -205,6 +199,7 @@ export async function handleSiteQuickActionClick(
         },
         enabled,
         await readElementInspectorTab(tab.id),
+        await simulatorOverlayOnFor(tab),
       )
     } catch (error) {
       logger.warn('font inspector toggle failed', error)
@@ -212,6 +207,7 @@ export async function handleSiteQuickActionClick(
     return true
   }
   if (menuItemId === ELEMENT_INSPECTOR_MENU_ID && tab?.id != null) {
+    if (await simulatorOverlayOnFor(tab)) return true
     try {
       const enabled = await toggleElementInspectorForTab(tab.id)
       const state = await getAdblockState()
@@ -228,6 +224,7 @@ export async function handleSiteQuickActionClick(
         },
         await readFontInspectorTab(tab.id),
         enabled,
+        false,
       )
     } catch (error) {
       logger.warn('element inspector toggle failed', error)

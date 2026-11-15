@@ -55,6 +55,8 @@ describe('color picker inject', () => {
     expect(source).toMatch(/COLOR_PICK_LOUPE/)
     expect(source).toMatch(/userActivation/)
     expect(source).toMatch(/data-tbx-color-arm/)
+    expect(source).toMatch(/showPopover/)
+    expect(source).toMatch(/popover/)
   })
 
   it('asks the background for a loupe when EyeDropper is missing', () => {
@@ -74,6 +76,7 @@ describe('color picker inject', () => {
     const host = document.querySelector('[data-tbx-color-arm]')
     const root = host?.shadowRoot?.querySelector('.root')
     expect(host).toBeTruthy()
+    expect(host?.getAttribute('popover')).toBe('manual')
     expect(open).not.toHaveBeenCalled()
     expect(sendMessage).not.toHaveBeenCalledWith({ type: 'COLOR_PICK_LOUPE' })
 

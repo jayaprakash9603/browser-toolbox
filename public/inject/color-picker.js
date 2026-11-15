@@ -21,6 +21,29 @@
   var ZOOMS = [5, 7, 9, 11, 15, 21]
   var LOUPE = 132
   var SHADE_L = [20, 30, 40, 50, 60, 70, 80, 90, 96]
+  var PICKER_LAYER =
+    'z-index:2147483647;margin:0;padding:0;border:none;background:transparent;overflow:visible;outline:none;'
+
+  function dismissHost(el) {
+    if (!el) return
+    try {
+      if (typeof el.hidePopover === 'function') el.hidePopover()
+    } catch (e) {
+      /* not a popover, or already closed */
+    }
+    el.remove()
+  }
+
+  /** Top-layer so pick works over mobile-sim-full and on the page. */
+  function promoteHost(host) {
+    host.setAttribute('popover', 'manual')
+    document.documentElement.appendChild(host)
+    try {
+      if (typeof host.showPopover === 'function') host.showPopover()
+    } catch (e) {
+      /* already open, or engine without popover */
+    }
+  }
 
   function toHex(r, g, b) {
     return '#' + [r, g, b].map(function (v) { return v.toString(16).padStart(2, '0') }).join('')
@@ -156,14 +179,14 @@
   }
 
   function mountResultPanel(text, r, g, b, pickedFormat, copied) {
-    var prev = document.getElementById(RESULT_ID)
-    if (prev) prev.remove()
+    dismissHost(document.getElementById(RESULT_ID))
 
     var activeR = r, activeG = g, activeB = b, activeFormat = pickedFormat
     var host = document.createElement('div')
     host.id = RESULT_ID
     host.style.cssText =
-      'position:fixed;right:16px;bottom:16px;z-index:2147483647;pointer-events:none;max-width:min(400px,calc(100vw - 24px));'
+      'position:fixed;inset:auto;right:16px;bottom:16px;left:auto;top:auto;width:auto;height:auto;pointer-events:none;max-width:min(400px,calc(100vw - 24px));' +
+      PICKER_LAYER
 
     var sh = host.attachShadow({ mode: 'open' })
     sh.innerHTML =
@@ -357,7 +380,7 @@
 
     var dismiss = function () {
       window.removeEventListener('keydown', onKey, true)
-      host.remove()
+      dismissHost(host)
     }
     sh.querySelector('[data-action="close"]').addEventListener('click', dismiss)
     var onKey = function (e) {
@@ -387,7 +410,7 @@
     head.addEventListener('pointerup', function () { drag = false })
     head.addEventListener('pointercancel', function () { drag = false })
 
-    document.documentElement.appendChild(host)
+    promoteHost(host)
   }
 
   function finishPick(r, g, b, format) {
@@ -411,7 +434,7 @@
   function disposeHost() {
     var prev = document.getElementById(HOST_ID)
     if (prev && prev.__dispose) prev.__dispose()
-    else if (prev) prev.remove()
+    else dismissHost(prev)
   }
 
   function openEyeDropper(fromArm) {
@@ -447,7 +470,7 @@
     var host = document.createElement('div')
     host.id = HOST_ID
     host.setAttribute('data-tbx-color-arm', 'true')
-    host.style.cssText = 'position:fixed;inset:0;z-index:2147483646;'
+    host.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;' + PICKER_LAYER
     var shadow = host.attachShadow({ mode: 'open' })
     shadow.innerHTML =
       '<style>:host{all:initial}*{box-sizing:border-box}' +
@@ -471,7 +494,7 @@
     var root = shadow.querySelector('.root')
     function close() {
       window.removeEventListener('keydown', onKey, true)
-      host.remove()
+      dismissHost(host)
     }
     host.__dispose = close
     function onKey(e) {
@@ -489,7 +512,7 @@
     }
     root.addEventListener('click', begin)
     window.addEventListener('keydown', onKey, true)
-    document.documentElement.appendChild(host)
+    promoteHost(host)
     try {
       root.focus({ preventScroll: true })
     } catch (e) {
@@ -508,9 +531,7 @@
   }
 
   function startPage() {
-    var prev = document.getElementById(HOST_ID)
-    if (prev && prev.__dispose) prev.__dispose()
-    if (prev) prev.remove()
+    disposeHost()
 
     var text = opts.text
     var img = new Image()
@@ -534,7 +555,7 @@
       var host = document.createElement('div')
       host.id = HOST_ID
       host.style.cssText =
-        'position:fixed;left:0;top:0;width:' + vw + 'px;height:' + vh + 'px;z-index:2147483646;pointer-events:none;'
+        'position:fixed;inset:0;width:100%;height:100%;pointer-events:auto;' + PICKER_LAYER
       var shadow = host.attachShadow({ mode: 'open' })
       shadow.innerHTML =
         '<style>:host{all:initial}*{box-sizing:border-box}' +
@@ -653,7 +674,7 @@
         if (frame) cancelAnimationFrame(frame)
         window.clearTimeout(hintTimer)
         window.removeEventListener('keydown', onKey, true)
-        host.remove()
+        dismissHost(host)
       }
       host.__dispose = close
 
@@ -692,7 +713,7 @@
         schedule()
       }, { passive: false })
       window.addEventListener('keydown', onKey, true)
-      document.documentElement.appendChild(host)
+      promoteHost(host)
       root.focus({ preventScroll: true })
       showHint()
       render()
