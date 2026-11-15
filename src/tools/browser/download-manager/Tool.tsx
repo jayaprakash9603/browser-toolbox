@@ -215,7 +215,7 @@ export default function DownloadManagerTool() {
 
   return (
     <ToolPage tool={tool} contentClassName="flex h-full min-h-0 flex-col overflow-hidden p-0 @container">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-[var(--density-page-pad)]">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-[var(--density-page-pad)] pt-2 pb-[var(--density-page-pad)]">
         <div className="flex flex-col gap-2.5 @md:flex-row @md:items-center">
           <SearchInput
             value={query}

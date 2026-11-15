@@ -11,6 +11,7 @@ import { getWorkspaceForTool } from '@/core/registry/workspaces'
 import { WorkspaceHost } from '@/features/workspace/WorkspaceHost'
 import { WorkspaceContext, WorkspaceHeaderSlotContext } from '@/features/workspace/WorkspaceContext'
 import { ToolPage } from '@/shared/components/ToolPage'
+import { ToolSearchLayout } from '@/shared/components/ToolSearchLayout'
 import { TooltipProvider } from '@/shared/components/ui/tooltip'
 import FormatterStudioTool from '@/tools/developer/formatter-studio/Tool'
 
@@ -57,7 +58,42 @@ describe('workspace host view header', () => {
     expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /favorites/i })).not.toBeInTheDocument()
   })
+
+  it('keeps section tabs tight against the tool body', () => {
+    const workspace = getWorkspaceForTool(HOST_ID)!
+    const host = toolRegistry.get(HOST_ID)!
+    render(
+      <Providers>
+        <WorkspaceHost workspace={workspace} activeToolId={HOST_ID}>
+          <ToolPage tool={host}>
+            <div>Host body</div>
+          </ToolPage>
+        </WorkspaceHost>
+      </Providers>,
+    )
+
+    expect(classes(screen.getByRole('navigation'))).toContain('pb-1')
+    expect(classes(screen.getByText('Host body').parentElement)).toContain('pt-2')
+  })
+
+  it('tightens the search header when nested in a workspace', () => {
+    render(
+      <Providers>
+        <WorkspaceContext.Provider value="browser.toolkit">
+          <ToolSearchLayout header={<label htmlFor="ws-search">Find</label>}>
+            <input id="ws-search" />
+          </ToolSearchLayout>
+        </WorkspaceContext.Provider>
+      </Providers>,
+    )
+
+    expect(classes(screen.getByText('Find').parentElement)).toContain('pt-2')
+  })
 })
+
+function classes(node: Element | null) {
+  return node?.className.split(/\s+/) ?? []
+}
 
 describe('workspace child tool header', () => {
   it('moves the tool actions into the workspace header slot', () => {

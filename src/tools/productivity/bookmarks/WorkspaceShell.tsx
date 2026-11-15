@@ -94,23 +94,24 @@ function WorkspaceHeader({ model, granted }: { model: Workspace; granted: boolea
         chips={model.chips}
         onToggle={model.toggleChip}
       />
-      <BookmarkFilters
-        folders={model.library.folders}
-        folderId={model.folderId}
-        onFolderChange={model.selectFolder}
-        domains={model.domains}
-        domain={model.domain}
-        onDomainChange={model.setDomain}
-        view={model.view}
-        onViewChange={model.setView}
-        duplicateCount={model.list.duplicates.size}
-        sort={model.sort}
-        onSortChange={model.setSort}
-        canSortManually={model.reorderable}
-        mode={model.mode}
-        onMode={model.setMode}
-        showFolderFilters={model.nav === 'all'}
-      />
+      {model.nav === 'all' && (
+        <BookmarkFilters
+          folders={model.library.folders}
+          folderId={model.folderId}
+          onFolderChange={model.selectFolder}
+          domains={model.domains}
+          domain={model.domain}
+          onDomainChange={model.setDomain}
+          view={model.view}
+          onViewChange={model.setView}
+          duplicateCount={model.list.duplicates.size}
+          sort={model.sort}
+          onSortChange={model.setSort}
+          canSortManually={model.reorderable}
+          mode={model.mode}
+          onMode={model.setMode}
+        />
+      )}
       {model.list.current && model.nav === 'all' && (
         <BookmarkBreadcrumb
           trail={model.trail}

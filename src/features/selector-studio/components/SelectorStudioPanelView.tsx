@@ -12,7 +12,7 @@ export function SelectorStudioPanelView({ model }: { model: SelectorStudioModel 
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-muted/15">
-      <div className="border-b border-border/70 bg-background/80 px-4 py-3 backdrop-blur-sm">
+      <div className="border-b border-border/70 bg-background/80 px-4 pt-2 pb-3 backdrop-blur-sm">
         <p className="text-sm font-semibold tracking-tight">{t('studio.settings')}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('studio.sidePanel.intro')}</p>
       </div>

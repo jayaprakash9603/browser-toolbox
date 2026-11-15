@@ -1,5 +1,5 @@
 /** Spacing for the Redirects workspace tab (8px scale, dense dashboard). */
-export const RT_TOOLBAR = 'shrink-0 space-y-2 border-b border-border/60 px-[var(--density-page-pad)] py-2.5'
+export const RT_TOOLBAR = 'shrink-0 space-y-2 border-b border-border/60 px-[var(--density-page-pad)] pt-2 pb-2.5'
 export const RT_SCROLL =
   'scrollbar-styled min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--density-page-pad)] pt-3 pb-6'
 export const RT_STACK = 'flex flex-col gap-4'

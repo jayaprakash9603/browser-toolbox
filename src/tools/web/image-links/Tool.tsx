@@ -511,7 +511,7 @@ export default function ImageLinksTool() {
 
   return (
     <ToolPage tool={tool} contentClassName="p-0">
-      <section className={cn(pad, 'space-y-2.5 pt-[var(--density-page-pad)] pb-3')}>
+      <section className={cn(pad, 'space-y-2.5 pt-2 pb-3')}>
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

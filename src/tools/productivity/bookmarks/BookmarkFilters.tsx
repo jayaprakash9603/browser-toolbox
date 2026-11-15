@@ -31,7 +31,6 @@ interface BookmarkFiltersProps {
   canSortManually: boolean
   mode: BookmarkDisplayMode
   onMode: (mode: BookmarkDisplayMode) => void
-  showFolderFilters?: boolean
 }
 
 export function BookmarkFilters({
@@ -49,7 +48,6 @@ export function BookmarkFilters({
   canSortManually,
   mode,
   onMode,
-  showFolderFilters = true,
 }: BookmarkFiltersProps) {
   const { t } = useTranslation()
 
@@ -59,46 +57,42 @@ export function BookmarkFilters({
       aria-label={t('bookmarks.controlBar')}
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {showFolderFilters && (
-          <>
-            <FolderSelect
-              folders={folders}
-              value={folderId}
-              onValueChange={onFolderChange}
-              allLabel={t('bookmarks.allBookmarks')}
-              ariaLabel={t('bookmarks.filter.folder')}
-              className={COMPACT_TRIGGER}
-            />
-            <Select value={domain} onValueChange={onDomainChange}>
-              <SelectTrigger aria-label={t('bookmarks.filter.site')} className={COMPACT_TRIGGER}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('bookmarks.allSites')}</SelectItem>
-                {domains.map((item) => (
-                  <SelectItem key={item.domain} value={item.domain}>
-                    {item.domain} ({item.count})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={view} onValueChange={(value) => onViewChange(value as BookmarkView)}>
-              <SelectTrigger
-                aria-label={t('bookmarks.filter.show')}
-                className={cn(COMPACT_TRIGGER, 'hidden @[420px]:flex')}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('bookmarks.view.all')}</SelectItem>
-                <SelectItem value="recent">{t('bookmarks.view.recent30d')}</SelectItem>
-                <SelectItem value="duplicates" disabled={duplicateCount === 0}>
-                  {t('bookmarks.view.duplicates', { count: duplicateCount })}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </>
-        )}
+        <FolderSelect
+          folders={folders}
+          value={folderId}
+          onValueChange={onFolderChange}
+          allLabel={t('bookmarks.allBookmarks')}
+          ariaLabel={t('bookmarks.filter.folder')}
+          className={COMPACT_TRIGGER}
+        />
+        <Select value={domain} onValueChange={onDomainChange}>
+          <SelectTrigger aria-label={t('bookmarks.filter.site')} className={COMPACT_TRIGGER}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('bookmarks.allSites')}</SelectItem>
+            {domains.map((item) => (
+              <SelectItem key={item.domain} value={item.domain}>
+                {item.domain} ({item.count})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={view} onValueChange={(value) => onViewChange(value as BookmarkView)}>
+          <SelectTrigger
+            aria-label={t('bookmarks.filter.show')}
+            className={cn(COMPACT_TRIGGER, 'hidden @[420px]:flex')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('bookmarks.view.all')}</SelectItem>
+            <SelectItem value="recent">{t('bookmarks.view.recent30d')}</SelectItem>
+            <SelectItem value="duplicates" disabled={duplicateCount === 0}>
+              {t('bookmarks.view.duplicates', { count: duplicateCount })}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       <ViewToolbar
         mode={mode}

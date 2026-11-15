@@ -150,7 +150,8 @@ export function ToolPage({
     <>
       <div
         className={cn(
-          'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain p-[var(--density-page-pad)]',
+          'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain px-[var(--density-page-pad)] pb-[var(--density-page-pad)]',
+          inWorkspace ? 'pt-2' : 'pt-[var(--density-page-pad)]',
           contentClassName,
         )}
       >
