@@ -60,20 +60,20 @@ describe('API Request Builder', () => {
     expect(screen.queryByRole('button', { name: 'API Client Settings' })).not.toBeInTheDocument()
   })
 
-  it('puts import, export, collections and API settings in the more-options menu', async () => {
+  it('puts import, export and one API client settings item in the more-options menu', async () => {
     const user = userEvent.setup()
     renderTool()
     await user.click(screen.getByRole('button', { name: 'More options' }))
+    expect(screen.queryByRole('menuitem', { name: 'Collections' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /^Settings$/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'API client settings' })).toBeInTheDocument()
+
     await user.click(screen.getByRole('menuitem', { name: 'Import' }))
     expect(chrome.openImport).toHaveBeenCalledTimes(1)
 
     await user.click(screen.getByRole('button', { name: 'More options' }))
     await user.click(screen.getByRole('menuitem', { name: 'Export' }))
     expect(chrome.openExport).toHaveBeenCalledTimes(1)
-
-    await user.click(screen.getByRole('button', { name: 'More options' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Collections' }))
-    expect(chrome.openSidebar).toHaveBeenCalledTimes(1)
 
     await user.click(screen.getByRole('button', { name: 'More options' }))
     await user.click(screen.getByRole('menuitem', { name: 'API client settings' }))

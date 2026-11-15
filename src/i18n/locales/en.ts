@@ -1025,7 +1025,6 @@ const en = {
     'Collections and environments are stored in extension local storage for this profile.',
   'apiClient.import': 'Import',
   'apiClient.export': 'Export',
-  'apiClient.collections': 'Collections',
   'apiClient.settings': 'API client settings',
   'tools.data.universal-converter.name': 'Universal Converter',
   'tools.data.universal-converter.description':

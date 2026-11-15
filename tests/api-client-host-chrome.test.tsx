@@ -13,7 +13,7 @@ describe('toolbox API client host chrome', () => {
     expect(TOOLBOX_API_CLIENT_BRANDING.hideHeader).toBe(true)
   })
 
-  it('bridges import, export, settings and collections without rendering a second header', () => {
+  it('bridges import, export and settings without rendering a second header', () => {
     const setImportOpen = vi.fn()
     const setSettingsOpen = vi.fn()
     const setWorkspaceTransfer = vi.fn()

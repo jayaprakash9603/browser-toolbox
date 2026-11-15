@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { DownloadIcon, FolderIcon, SettingsIcon, UploadIcon } from 'lucide-react'
+import { DownloadIcon, SettingsIcon, UploadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { type ApiClientHostChrome } from '@/features/api-client/apiClientHostChrome'
@@ -33,25 +33,25 @@ export default function ApiRequestBuilderTool() {
         icon: DownloadIcon,
         onSelect: () => chromeRef.current?.openExport(),
       },
-      {
-        id: 'collections',
-        label: t('apiClient.collections'),
-        icon: FolderIcon,
-        onSelect: () => chromeRef.current?.openSidebar(),
-      },
-      {
-        id: 'api-settings',
-        label: t('apiClient.settings'),
-        icon: SettingsIcon,
-        onSelect: () => chromeRef.current?.openSettings(),
-      },
     ]
   }, [chromeReady, t])
+
+  const settingsItem = useMemo<ToolPageMenuItem>(
+    () => ({
+      id: 'api-settings',
+      label: t('apiClient.settings'),
+      icon: SettingsIcon,
+      disabled: !chromeReady,
+      onSelect: () => chromeRef.current?.openSettings(),
+    }),
+    [chromeReady, t],
+  )
 
   return (
     <ToolPage
       tool={tool}
       menuItems={menuItems}
+      settingsItem={settingsItem}
       contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0"
     >
       <div className="flex h-full min-h-0 flex-1 flex-col">

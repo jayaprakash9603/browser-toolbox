@@ -49,6 +49,8 @@ interface ToolPageProps {
   children: ReactNode
   actions?: ReactNode
   menuItems?: ToolPageMenuItem[]
+  /** Replaces the default app Settings item. Use for a tool-owned settings dialog. */
+  settingsItem?: ToolPageMenuItem
   backTo?: string
   contentClassName?: string
   /** Persist tool state before opening the same deep link in a new browser tab. */
@@ -60,6 +62,7 @@ export function ToolPage({
   children,
   actions,
   menuItems,
+  settingsItem,
   backTo = `/categories/${getUserCategoryIdForTool(tool)}`,
   contentClassName,
   onBeforeOpenNewTab,
@@ -104,6 +107,8 @@ export function ToolPage({
     />
   )
 
+  const SettingsActionIcon = settingsItem?.icon ?? SettingsIcon
+
   const toolbar = (
     <>
       {actions}
@@ -119,7 +124,10 @@ export function ToolPage({
             <MoreHorizontalIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent
+          align="end"
+          className="max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[12.5rem]"
+        >
           {menuItems && menuItems.length > 0 && (
             <>
               {menuItems.map((item) => {
@@ -164,12 +172,19 @@ export function ToolPage({
             {t('tool.removeFromRecent')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link to="/settings" className="flex items-center gap-2">
-              <SettingsIcon className="size-4" />
-              {t('nav.settings')}
-            </Link>
-          </DropdownMenuItem>
+          {settingsItem ? (
+            <DropdownMenuItem disabled={settingsItem.disabled} onSelect={settingsItem.onSelect}>
+              <SettingsActionIcon className="size-4" aria-hidden />
+              {settingsItem.label}
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem asChild>
+              <Link to="/settings" className="flex items-center gap-2">
+                <SettingsIcon className="size-4" />
+                {t('nav.settings')}
+              </Link>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </>
