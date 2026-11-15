@@ -47,7 +47,12 @@ export function RecordingCard({ recording, view, onOpen, onAction }: RecordingCa
           <MoreHorizontalIcon className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        side="top"
+        collisionPadding={12}
+        className="w-56 max-h-none overflow-y-visible"
+      >
         <DropdownMenuItem onSelect={() => onAction(recording.id, 'share')}>{t('recorder.menu.share')}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onAction(recording.id, 'link')}>{t('recorder.menu.copyLink')}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onAction(recording.id, 'preview')}>{t('recorder.menu.preview')}</DropdownMenuItem>

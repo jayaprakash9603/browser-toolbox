@@ -25,6 +25,10 @@
     w.__tbxRecorderPill(initial, initialPrefs)
     return
   }
+  document.getElementById(HOST_ID)?.remove()
+  document.getElementById(OVERLAY_ID)?.remove()
+  document.getElementById(WEBCAM_ID)?.remove()
+  document.getElementById(SPOT_ID)?.remove()
 
   const send = function (message) {
     try {
@@ -121,6 +125,8 @@
     '.dock.lg{transform:scale(1.08);transform-origin:bottom center}' +
     '.grip{cursor:grab;color:#94a3b8;padding:4px;display:flex}' +
     '.grip:hover{color:#475569}' +
+    '.collapsed .dock.dragging,.grip:active{cursor:grabbing}' +
+    '.collapsed .dock button{cursor:pointer}' +
     '.timer{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:700;color:#334155;min-width:64px}' +
     '.dot{width:14px;height:14px;border-radius:4px;background:#ef4444;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(239,68,68,.18)}' +
     '.dot i{width:6px;height:6px;border-radius:50%;background:#fff}' +
@@ -142,11 +148,10 @@
     '.size{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-center;justify-content:center}' +
     '.size.on{background:#f1f5f9;box-shadow:inset 0 0 0 1px #cbd5e1}' +
     '.size i{display:block;border-radius:50%;background:#1e293b}' +
-    '.full{display:flex;align-items:center;gap:6px}' +
-    '.mini{display:none;align-items:center;gap:4px}' +
-    '.collapsed .full{display:none}' +
-    '.collapsed .mini{display:flex}' +
-    '.collapsed .dock{padding:6px 8px;border-radius:999px;gap:2px}' +
+    '.full,.mini{align-items:center;gap:4px}' +
+    '.full{display:flex;gap:6px}' +
+    '.mini{display:none}' +
+    '.collapsed .dock{padding:6px 8px;border-radius:999px;gap:2px;cursor:grab;touch-action:none}' +
     'svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.fill svg{fill:currentColor;stroke:none}' +
     '.tt{font:800 13px/1 Georgia,serif;letter-spacing:-.04em}' +
@@ -572,6 +577,12 @@
     const cd = countdownSec(session)
     dock.classList.toggle('paused', session.phase === 'paused' || stopping)
     wrap.classList.toggle('collapsed', collapsed)
+    dock.classList.toggle('collapsed', collapsed)
+    full.style.display = collapsed ? 'none' : 'flex'
+    mini.style.display = collapsed ? 'flex' : 'none'
+    if (collapsed && grip.parentElement !== mini) mini.insertBefore(grip, mini.firstChild)
+    if (!collapsed && grip.parentElement !== full) full.insertBefore(grip, full.firstChild)
+    dock.title = collapsed ? 'Drag to reposition' : ''
     collapseBtn.title = collapsed ? 'Expand toolbar' : 'Collapse floating toolbar'
     collapseBtn.setAttribute('aria-label', collapseBtn.title)
     collapseBtn.innerHTML = collapsed
@@ -616,24 +627,77 @@
   }
 
   let drag = null
-  grip.addEventListener('pointerdown', function (event) {
+  let ignoreNextClick = false
+  const startDragFrom = function (event, captureEl) {
+    if (event.button) return
     const rect = host.getBoundingClientRect()
-    drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top }
-    grip.setPointerCapture(event.pointerId)
-  })
-  grip.addEventListener('pointermove', function (event) {
-    if (!drag) return
+    drag = {
+      dx: event.clientX - rect.left,
+      dy: event.clientY - rect.top,
+      sx: event.clientX,
+      sy: event.clientY,
+      pointerId: event.pointerId,
+      moved: false,
+      captureEl: captureEl,
+    }
+    lastActivity = Date.now()
+  }
+  const onDragMove = function (event) {
+    if (!drag || event.pointerId !== drag.pointerId) return
+    if (!drag.moved) {
+      if (Math.abs(event.clientX - drag.sx) < 4 && Math.abs(event.clientY - drag.sy) < 4) return
+      drag.moved = true
+      dock.classList.add('dragging')
+      try {
+        drag.captureEl.setPointerCapture(event.pointerId)
+      } catch (e) {}
+    }
     host.style.left = event.clientX - drag.dx + 'px'
     host.style.top = event.clientY - drag.dy + 'px'
     host.style.bottom = 'auto'
     host.style.transform = 'none'
     keepInView()
-  })
-  grip.addEventListener('pointerup', function () {
+    lastActivity = Date.now()
+  }
+  const onDragEnd = function (event) {
+    if (!drag || (event && event.pointerId !== drag.pointerId)) return
+    const moved = drag.moved
+    const captureEl = drag.captureEl
     drag = null
-    const pos = keepInView()
-    send({ type: 'RECORDER_TOOLBAR_MOVED', left: pos.left, top: pos.top })
+    dock.classList.remove('dragging')
+    try {
+      captureEl.releasePointerCapture(event.pointerId)
+    } catch (e) {}
+    if (moved) {
+      ignoreNextClick = true
+      const pos = keepInView()
+      send({ type: 'RECORDER_TOOLBAR_MOVED', left: pos.left, top: pos.top })
+    }
+  }
+  grip.addEventListener('pointerdown', function (event) {
+    event.stopPropagation()
+    startDragFrom(event, grip)
   })
+  dock.addEventListener('pointerdown', function (event) {
+    if (!collapsed) return
+    startDragFrom(event, dock)
+  })
+  dock.addEventListener('pointermove', onDragMove)
+  dock.addEventListener('pointerup', onDragEnd)
+  dock.addEventListener('pointercancel', onDragEnd)
+  grip.addEventListener('pointermove', onDragMove)
+  grip.addEventListener('pointerup', onDragEnd)
+  grip.addEventListener('pointercancel', onDragEnd)
+  dock.addEventListener(
+    'click',
+    function (event) {
+      if (!ignoreNextClick) return
+      ignoreNextClick = false
+      event.preventDefault()
+      event.stopPropagation()
+    },
+    true,
+  )
 
   pauseBtn.addEventListener('click', function (e) {
     e.stopPropagation()

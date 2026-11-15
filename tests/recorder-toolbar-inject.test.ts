@@ -33,7 +33,12 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('Collapse floating toolbar')
     expect(pill).toContain('Expand toolbar')
     expect(pill).toContain('Resume recording')
-    expect(pill).toContain('.collapsed .full{display:none}')
+    expect(pill).toContain("full.style.display = collapsed ? 'none' : 'flex'")
+    expect(pill).toContain("mini.style.display = collapsed ? 'flex' : 'none'")
+    expect(pill).toContain('miniPause')
+    expect(pill).not.toContain('miniTime')
+    expect(pill).toContain("dock.title = collapsed ? 'Drag to reposition' : ''")
+    expect(pill).toContain('startDragFrom')
   })
 
   it('cleans the toolbar and overlay on unmount', () => {
