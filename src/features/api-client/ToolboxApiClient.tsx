@@ -12,6 +12,12 @@ import {
   useToolboxApiClientAppearanceSync,
 } from '@/features/api-client/ApiClientHostLifecycle'
 import {
+  ApiClientHostChromeProvider,
+  TOOLBOX_API_CLIENT_BRANDING,
+  ToolboxApiClientHeaderSlot,
+  type ApiClientHostChrome,
+} from '@/features/api-client/apiClientHostChrome'
+import {
   API_CLIENT_STORAGE_KEY,
   createToolboxApiClientStorage,
 } from '@/features/api-client/apiClientStorage'
@@ -28,7 +34,11 @@ const HOST_APPEARANCE_NOTE = (
   </p>
 )
 
-export function ToolboxApiClient() {
+export function ToolboxApiClient({
+  onChromeReady,
+}: {
+  onChromeReady?: (chrome: ApiClientHostChrome) => void
+} = {}) {
   usePostmanLiteStylesheet()
   useEffect(() => {
     void consumePendingOpenRequest()
@@ -67,19 +77,23 @@ export function ToolboxApiClient() {
   const settingsExtras = useMemo(() => HOST_APPEARANCE_NOTE, [])
 
   return (
-    <ApiClient
-      embedded
-      appearanceControlledByHost
-      adapters={adapters}
-      uiKit={shadcnKit}
-      theme={theme}
-      appearanceSync={appearanceSync}
-      hostEffects={hostEffects}
-      locale="en"
-      storageNamespace={API_CLIENT_STORAGE_KEY}
-      persistSidebarState={false}
-      defaultSidebarOpen={false}
-      settingsExtras={settingsExtras}
-    />
+    <ApiClientHostChromeProvider value={onChromeReady ?? null}>
+      <ApiClient
+        embedded
+        appearanceControlledByHost
+        adapters={adapters}
+        uiKit={shadcnKit}
+        theme={theme}
+        appearanceSync={appearanceSync}
+        hostEffects={hostEffects}
+        locale="en"
+        storageNamespace={API_CLIENT_STORAGE_KEY}
+        persistSidebarState={false}
+        defaultSidebarOpen={false}
+        settingsExtras={settingsExtras}
+        branding={TOOLBOX_API_CLIENT_BRANDING}
+        slots={{ header: ToolboxApiClientHeaderSlot }}
+      />
+    </ApiClientHostChromeProvider>
   )
 }

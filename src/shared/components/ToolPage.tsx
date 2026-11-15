@@ -9,6 +9,7 @@ import {
   PlayIcon,
   SettingsIcon,
   Trash2Icon,
+  type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -35,10 +36,19 @@ import { cn } from '@/shared/utils/cn'
 
 const ToolDemoDialog = lazy(() => import('./ToolDemoDialog'))
 
+export type ToolPageMenuItem = {
+  id: string
+  label: string
+  icon?: LucideIcon
+  onSelect: () => void
+  disabled?: boolean
+}
+
 interface ToolPageProps {
   tool: ToolDefinition
   children: ReactNode
   actions?: ReactNode
+  menuItems?: ToolPageMenuItem[]
   backTo?: string
   contentClassName?: string
   /** Persist tool state before opening the same deep link in a new browser tab. */
@@ -49,6 +59,7 @@ export function ToolPage({
   tool,
   children,
   actions,
+  menuItems,
   backTo = `/categories/${getUserCategoryIdForTool(tool)}`,
   contentClassName,
   onBeforeOpenNewTab,
@@ -109,6 +120,24 @@ export function ToolPage({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {menuItems && menuItems.length > 0 && (
+            <>
+              {menuItems.map((item) => {
+                const Icon = item.icon
+                return (
+                  <DropdownMenuItem
+                    key={item.id}
+                    disabled={item.disabled}
+                    onSelect={item.onSelect}
+                  >
+                    {Icon ? <Icon className="size-4" aria-hidden /> : null}
+                    {item.label}
+                  </DropdownMenuItem>
+                )
+              })}
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuItem
             onSelect={() => setDemoOpen(true)}
             className="min-h-12 gap-3 text-primary"
