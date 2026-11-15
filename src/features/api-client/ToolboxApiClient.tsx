@@ -89,7 +89,7 @@ export function ToolboxApiClient({
         locale="en"
         storageNamespace={API_CLIENT_STORAGE_KEY}
         persistSidebarState={false}
-        defaultSidebarOpen={false}
+        defaultSidebarOpen
         settingsExtras={settingsExtras}
         branding={TOOLBOX_API_CLIENT_BRANDING}
         slots={{ header: ToolboxApiClientHeaderSlot }}
