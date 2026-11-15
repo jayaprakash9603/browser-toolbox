@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing git tag to package and publish (for example v1.2.6). Source and GitHub Release always match this tag, not the branch that hosts the workflow.
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -16,21 +21,55 @@ defaults:
 jobs:
   package:
     name: Validate and package browser targets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
+      - name: Resolve source tag
+        id: source
+        working-directory: ${{ github.workspace }}
+        env:
+          DISPATCH_TAG: ${{ inputs.tag }}
+          PUSH_TAG: ${{ github.ref_name }}
+        run: |
+          if [ -n "$DISPATCH_TAG" ]; then
+            tag="$DISPATCH_TAG"
+          else
+            tag="$PUSH_TAG"
+          fi
+          case "$tag" in
+            v*.*.*) ;;
+            *)
+              echo "::error::Release ref must be a vX.Y.Z tag (got ${tag})."
+              exit 1
+              ;;
+          esac
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Require Postman Lite checkout token
+        working-directory: ${{ github.workspace }}
+        env:
+          POSTMAN_LITE_TOKEN: ${{ secrets.POSTMAN_LITE_TOKEN || secrets.GH_PAT }}
+        run: |
+          if [ -z "$POSTMAN_LITE_TOKEN" ]; then
+            echo "::error::Add repository secret POSTMAN_LITE_TOKEN (a PAT with Contents: Read on jayaprakash9603/Postman-Lite). GITHUB_TOKEN cannot read other private repositories, so checkout fails with REST Get a repository 404."
+            exit 1
+          fi
+
       - name: Check out browser toolbox
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: browser-toolbox
+          ref: ${{ steps.source.outputs.tag }}
 
       - name: Check out Postman Lite dependency
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: jayaprakash9603/Postman-Lite
           path: postman-lite
+          token: ${{ secrets.POSTMAN_LITE_TOKEN || secrets.GH_PAT }}
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -71,10 +110,11 @@ jobs:
         shell: bash
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Verify pushed tag version
-        if: github.event_name == 'push'
+      - name: Verify packaged source matches the tag
         shell: bash
-        run: test "$GITHUB_REF_NAME" = "v${{ steps.version.outputs.version }}"
+        env:
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
+        run: test "$RELEASE_TAG" = "v${{ steps.version.outputs.version }}"
 
       - name: Upload release bundle as workflow artifact
         uses: actions/upload-artifact@v4
@@ -86,7 +126,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', steps.version.outputs.version) }}
+          tag_name: ${{ steps.source.outputs.tag }}
           name: One Panel v${{ steps.version.outputs.version }}
           body_path: browser-toolbox/releases/v${{ steps.version.outputs.version }}/one-panel-v${{ steps.version.outputs.version }}-notes.txt
           files: |
@@ -94,6 +134,6 @@ jobs:
             browser-toolbox/releases/v${{ steps.version.outputs.version }}/SHA256SUMS.txt
           fail_on_unmatched_files: true
           generate_release_notes: true
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
