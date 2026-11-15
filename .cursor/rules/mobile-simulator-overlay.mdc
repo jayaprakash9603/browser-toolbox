@@ -1,0 +1,15 @@
+---
+description: Extend One Panel simulation in src/simulator-host, never in mobile-simulator core.
+globs: src/simulator-host/**
+alwaysApply: false
+---
+
+# One Panel simulator overlay
+
+This directory is the only place to change how One Panel simulates devices.
+
+- New simulation option or host behavior: add files under `src/simulator-host/` (content, reload hotkeys, overrides).
+- Replace an upstream module: add `overrides/<same-path-as-vendor-src>` and wrap `@msim-upstream/...`.
+- Do not edit `vendor/mobile-simulator` or the `mobile-simulator` git repo to make this work.
+- Do not fork vendor `App.tsx`; keep in-page fill in `overrides/inline/styles.ts` / `full-host.tsx`.
+- Typecheck overlay + vendor with `tsconfig.msim.json`. Toolbox `@/` stays `src/` via `src/msim-modules.d.ts`.

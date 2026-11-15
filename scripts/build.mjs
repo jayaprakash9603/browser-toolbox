@@ -45,6 +45,7 @@ function fail(error) {
 
 async function main() {
   const started = performance.now()
+  await run('msim core frozen', 'node scripts/assert-msim-core-frozen.mjs')
   // Type-checking only reads src, so it overlaps with asset prep and bundling.
   const typecheck = run('typecheck', 'tsgo -b --checkers 2')
   typecheck.catch(fail)

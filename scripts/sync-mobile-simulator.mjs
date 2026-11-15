@@ -3,17 +3,19 @@
  * Never touches src/simulator-host (One Panel overlay).
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const vendorRoot = join(root, 'vendor', 'mobile-simulator')
-const vendorSrc = join(vendorRoot, 'src')
-const overlayRoot = join(root, 'src', 'simulator-host', 'overrides')
-const framesDest = join(root, 'public', 'frames')
-const lockPath = join(root, 'vendor', 'mobile-simulator.lock.json')
+import {
+  framesDest,
+  listFiles,
+  overlayRoot,
+  root,
+  vendorRoot,
+  vendorSrc,
+  writeVendorLock,
+} from './msim-core.mjs'
 
 function parseArgs(argv) {
   let branch = 'origin/in-page-full-simulator'
@@ -52,17 +54,6 @@ function copyDir(from, to) {
   run('cp', ['-R', `${from}/.`, to], root)
 }
 
-function listFiles(dir, prefix = '') {
-  if (!existsSync(dir)) return []
-  const out = []
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const rel = prefix ? `${prefix}/${entry.name}` : entry.name
-    if (entry.isDirectory()) out.push(...listFiles(join(dir, entry.name), rel))
-    else out.push(rel.replace(/\\/g, '/'))
-  }
-  return out
-}
-
 const { branch, repo } = parseArgs(process.argv.slice(2))
 if (!existsSync(join(repo, '.git'))) {
   throw new Error(`Not a git repo: ${repo}`)
@@ -95,22 +86,14 @@ try {
     copyDir(extractedFrames, framesDest)
   }
 
-  const lock = {
+  const lock = writeVendorLock({
     repo,
     branch,
     commit,
     syncedAt: new Date().toISOString(),
-  }
-  writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`)
-  writeFileSync(
-    join(vendorRoot, 'SOURCE.txt'),
-    [
-      'Pristine mobile-simulator source. Do not edit.',
-      'Update with: npm run msim:sync -- --branch <ref>',
-      JSON.stringify(lock, null, 2),
-      '',
-    ].join('\n'),
-  )
+  })
+  console.log(`[msim:sync] srcHash ${lock.srcHash}`)
+  console.log(`[msim:sync] framesHash ${lock.framesHash}`)
 
   console.log(`[msim:sync] wrote vendor/mobile-simulator/src (${listFiles(vendorSrc).length} files)`)
   if (existsSync(framesDest)) {

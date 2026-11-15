@@ -1,0 +1,11 @@
+---
+description: public/frames is synced mobile-simulator core. Do not edit it.
+globs: public/frames/**
+alwaysApply: false
+---
+
+# Do not edit synced simulator frames
+
+`public/frames` is part of frozen mobile-simulator core (copied by `npm run msim:sync`).
+
+Do not add, crop, or replace files here. One Panel catalog frames live under `public/simulator/frames`, not this folder.
