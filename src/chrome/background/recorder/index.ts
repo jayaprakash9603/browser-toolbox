@@ -40,6 +40,7 @@ import {
   injectRecorderPill,
   injectRecorderRegion,
   injectRecorderRegionLive,
+  measureTabViewport,
   probeRecorderTabAccess,
   unmountCountdownOnAllTabs,
   unmountRecorderPageUi,
@@ -288,13 +289,24 @@ async function startTabCapture(
     if (crop) await waitForCaptureTargets(CAPTURE_TARGET_WAIT_MS)
     await acquireOffscreen(OFFSCREEN_OWNER)
     const targets = takeCaptureTargets()
+    let startCrop = current?.crop ?? crop
+    if (startCrop) {
+      const view = await measureTabViewport(tabId)
+      if (view) {
+        startCrop = { ...startCrop, ...view }
+        if (current) {
+          current = { ...current, crop: startCrop }
+          await chrome.storage.session.set({ [RECORDER_SESSION_KEY]: current })
+        }
+      }
+    }
     const response = (await chrome.runtime.sendMessage({
       type: 'OFFSCREEN_RECORDER_START',
       id,
       streamId,
       settings,
       delayMs: recorderPreRollDelayMs(current?.countdownUntil, Date.now()),
-      crop: current?.crop ?? crop,
+      crop: startCrop,
       ...targets,
     })) as { ok: boolean; error?: string } | undefined
     if (!response?.ok) throw new Error(response?.error ?? 'Could not start tab recording.')

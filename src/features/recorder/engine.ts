@@ -135,9 +135,6 @@ async function cropVideoStream(
     video.videoHeight || settings.height || 2,
     true,
   )
-  // #region agent log
-  fetch('http://127.0.0.1:7372/ingest/221d4602-0413-4652-acd5-4baac8a17e55',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'9a4680'},body:JSON.stringify({sessionId:'9a4680',runId:'post-fix',hypothesisId:'F',location:'engine.ts:cropVideoStream',message:'canvas source rect',data:{first,crop:current,video:{w:video.videoWidth,h:video.videoHeight,settingsW:settings.width,settingsH:settings.height}},timestamp:Date.now()})}).catch(()=>undefined)
-  // #endregion
   canvas.width = Math.max(2, first.sw)
   canvas.height = Math.max(2, first.sh)
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })

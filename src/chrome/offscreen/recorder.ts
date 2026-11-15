@@ -20,6 +20,7 @@ let active: {
   track: RegionCaptureTrack | null
   usedNativeCrop: boolean
 } | null = null
+let queuedCrop: CropRect | undefined
 
 async function applyRegionIsolation(
   track: RegionCaptureTrack,
@@ -40,9 +41,6 @@ async function applyRegionIsolation(
       cropped = true
     } catch {}
   }
-  // #region agent log
-  fetch('http://127.0.0.1:7372/ingest/221d4602-0413-4652-acd5-4baac8a17e55',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'9a4680'},body:JSON.stringify({sessionId:'9a4680',runId:'post-fix',hypothesisId:'C',location:'offscreen/recorder.ts:applyRegionIsolation',message:'native isolation',data:{hasRestrictTo,hasCropTo,hasRestriction:!!restrictionTarget,hasCropTarget:!!cropTarget,cropped,settings:track.getSettings()},timestamp:Date.now()})}).catch(()=>undefined)
-  // #endregion
   return cropped
 }
 
@@ -107,13 +105,15 @@ async function start(message: StartMessage): Promise<void> {
     : false
   const mic = settings.mic ? await captureMic(settings.micDeviceId) : null
   if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs))
+  const resolvedCrop = queuedCrop ?? crop
+  queuedCrop = undefined
   const recording = await startRecording({
     id,
     source: crop ? 'region' : 'tab',
     video,
     extraAudio: mic ? [mic] : [],
     monitorAudio: settings.tabAudio,
-    crop: usedNativeCrop ? undefined : crop,
+    crop: usedNativeCrop ? undefined : resolvedCrop,
     fps: settings.fps,
     format: settings.format,
     name: defaultRecordingName(Date.now(), settings.filenameTemplate),
@@ -136,8 +136,12 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       )
     return true
   }
-  if (raw.type === 'OFFSCREEN_RECORDER_CROP' && active?.id === raw.id) {
-    if (!active.usedNativeCrop) active.recording.setCrop(raw.crop)
+  if (raw.type === 'OFFSCREEN_RECORDER_CROP') {
+    if (active?.id === raw.id) {
+      if (!active.usedNativeCrop) active.recording.setCrop(raw.crop)
+    } else {
+      queuedCrop = raw.crop
+    }
     sendResponse({ ok: true })
     return false
   }

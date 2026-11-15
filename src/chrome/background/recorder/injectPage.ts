@@ -58,6 +58,35 @@ export function stampRecorderRegionCrop(crop: CropRect | null): void {
   g.__tbxRecorderRegionCrop = crop
 }
 
+/** Args-only. Runs in the tab so canvas crop can map CSS pixels onto the capture. */
+export function readTabViewport(): {
+  viewportWidth: number
+  viewportHeight: number
+  devicePixelRatio: number
+} {
+  return {
+    viewportWidth: Math.max(1, window.innerWidth),
+    viewportHeight: Math.max(1, window.innerHeight),
+    devicePixelRatio: window.devicePixelRatio || 1,
+  }
+}
+
+export async function measureTabViewport(
+  tabId: number,
+): Promise<{ viewportWidth: number; viewportHeight: number; devicePixelRatio: number } | null> {
+  try {
+    const [injected] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: readTabViewport,
+    })
+    const view = injected?.result
+    if (!view?.viewportWidth || !view?.viewportHeight) return null
+    return view
+  } catch {
+    return null
+  }
+}
+
 export async function injectRecorderCountdown(tabId: number, seconds: number, caption: string): Promise<void> {
   await chrome.storage.session.set({
     [COUNTDOWN_SEC_KEY]: seconds,
