@@ -52,7 +52,7 @@ const base: Record<string, string> = {
   'sites.youtube.progress.scrubberEmojis': 'Scrubber emoji (on the playhead)',
   'sites.youtube.progress.scrubberPick': 'Use {{emoji}} on scrubber',
   'sites.youtube.progress.scrubberClear': 'Clear',
-  'sites.youtube.settings.title': 'Site enhancements',
+  'sites.youtube.settings.title': 'YouTube Control Panel',
   'sites.youtube.settings.link': 'Open YouTube Control Panel',
   'sites.youtube.options.thumbDefault': 'Default',
   'sites.youtube.options.thumbLarge': 'Large',

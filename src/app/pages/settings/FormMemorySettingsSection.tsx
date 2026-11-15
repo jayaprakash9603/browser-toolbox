@@ -1,3 +1,4 @@
+import '@/tools/productivity/form-autofill/i18n'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsLinkRow, SettingsRow } from '@/app/pages/settings/ui'

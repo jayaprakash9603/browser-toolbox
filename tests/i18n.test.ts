@@ -124,6 +124,32 @@ describe('English localization', () => {
     )
   })
 
+  it('registers Settings copy used by site, form, recorder, and React DevTools rows', async () => {
+    await Promise.all([
+      import('@/tools/sites/youtube/i18n'),
+      import('@/tools/sites/whatsapp/i18n'),
+      import('@/tools/sites/instagram/i18n'),
+      import('@/tools/productivity/form-autofill/i18n'),
+      import('@/tools/developer/react-devtools/i18n'),
+      import('@/tools/screenshots/recorder/i18n'),
+    ])
+    expect(i18n.t('sites.youtube.settings.title')).toBe('YouTube Control Panel')
+    expect(i18n.t('sites.youtube.settings.link')).toBe('Open YouTube Control Panel')
+    expect(i18n.t('sites.whatsapp.settings.title')).toBe('WhatsApp')
+    expect(i18n.t('sites.whatsapp.settings.link')).toBe('Open WhatsApp panel')
+    expect(i18n.t('sites.instagram.settings.title')).toBe('Instagram Control Panel')
+    expect(i18n.t('sites.instagram.settings.link')).toBe('Open Instagram Control Panel')
+    expect(i18n.t('formMemory.settings.enabled')).toBe('Enable form autofill')
+    expect(i18n.t('formMemory.settings.enabledHint')).toMatch(/Turn off to stop scanning/)
+    expect(i18n.t('formMemory.settings.learn')).toBe('Remember form entries')
+    expect(i18n.t('formMemory.settings.review')).toBe('Review before filling')
+    expect(i18n.t('formMemory.settings.manage')).toBe('Review saved form entries')
+    expect(i18n.t('reactDevtools.settingsTitle')).toBe('React DevTools')
+    expect(i18n.t('reactDevtools.enabledHint')).toMatch(/Injects the React DevTools hook/)
+    expect(i18n.t('reactDevtools.settingsLink')).toBe('Open React DevTools tool')
+    expect(i18n.t('recorder.settings.enabled')).toBe('Screen recording')
+  })
+
   it('provides English names and descriptions for every registered item', () => {
     registerModules()
     const translations = englishCatalog()

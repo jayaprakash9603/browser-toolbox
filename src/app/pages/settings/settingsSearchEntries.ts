@@ -123,6 +123,18 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['whatsapp', 'wa', 'chatboost', 'sites'],
   },
   {
+    id: 'instagramPanel',
+    labelKey: 'sites.instagram.settings.title',
+    fallbackLabel: 'Instagram Control Panel',
+    keywords: ['instagram', 'sites', 'reels'],
+  },
+  {
+    id: 'reactDevtools',
+    labelKey: 'reactDevtools.settingsTitle',
+    fallbackLabel: 'React DevTools',
+    keywords: ['react', 'devtools', 'components', 'profiler'],
+  },
+  {
     id: 'saveImageAsPanel',
     labelKey: 'saveImageAs.settingsTitle',
     fallbackLabel: 'Save Image As Type',

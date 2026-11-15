@@ -1,3 +1,6 @@
+import '@/tools/sites/instagram/i18n'
+import '@/tools/sites/whatsapp/i18n'
+import '@/tools/sites/youtube/i18n'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsLinkRow, SettingsRow } from '@/app/pages/settings/ui'
@@ -30,11 +33,11 @@ export function SitesSettingsSection() {
         />
       </SettingsRow>
       <SettingsLinkRow to="/tools/sites/whatsapp">{t('sites.whatsapp.settings.link')}</SettingsLinkRow>
-      <SettingsRow searchId="instagramPanel" label={t('sites.instagram.header.title')}>
+      <SettingsRow searchId="instagramPanel" label={t('sites.instagram.settings.title')}>
         <Switch
           checked={igState.enabled}
           onCheckedChange={(on) => void igPatch({ enabled: on })}
-          aria-label={t('sites.instagram.header.title')}
+          aria-label={t('sites.instagram.settings.title')}
         />
       </SettingsRow>
       <SettingsLinkRow to="/tools/sites/instagram">{t('sites.instagram.settings.link')}</SettingsLinkRow>
