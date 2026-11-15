@@ -21,7 +21,7 @@ import type { InspectorAction, InspectorLabels, PageInspectorOptions } from './p
 import { articleHtmlToMarkdown, selectionHtmlToMarkdown } from '@/core/text/htmlToMarkdown'
 import { extractReadablePage, extractSelection } from '@/core/text/readablePage'
 
-import { handleScraperMessage } from './scraper/handlers'
+import { handleScraperMessage, isScraperPageMessage } from './scraper/handlers'
 
 const BUNDLE_CHUNK_BYTES = 4 * 1024 * 1024
 const PROGRESS_INTERVAL_MS = 120
@@ -165,6 +165,9 @@ contentScope.__toolboxContentScript = true
 
 if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
   if (!isExtensionMessage(raw)) return false
+  if (isScraperPageMessage(raw.type)) {
+    return handleScraperMessage(raw, sendResponse) === true
+  }
   switch (raw.type) {
     case 'CONTENT_SCRIPT_PING':
       sendResponse({ ok: true, data: { ready: true } })
@@ -428,18 +431,6 @@ if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender,
       sendResponse({ ok: true, data: { base64: bytesToBase64(chunk) } })
       return false
     }
-    case 'SCRAPER_DETECT':
-    case 'SCRAPER_EXTRACT':
-    case 'SCRAPER_HIGHLIGHT':
-    case 'SCRAPER_CLEAR':
-    case 'SCRAPER_PICK_START':
-    case 'SCRAPER_PICK_CANCEL':
-    case 'SCRAPER_SUGGEST_NEXT':
-    case 'SCRAPER_ROW_COUNT':
-    case 'SCRAPER_WAIT_DATA':
-    case 'SCRAPER_NEXT':
-    case 'SCRAPER_SCROLL':
-      return handleScraperMessage(raw, sendResponse) === true
     default:
       return false
   }

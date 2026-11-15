@@ -18,6 +18,11 @@ import { waitForDataQuiet, waitForLazyImages } from './waitForData'
 
 type SendResponse = (response: { ok: true; data: unknown } | { ok: false; error: string }) => void
 
+/** Page-level scraper messages. Job coordination stays in the service worker. */
+export function isScraperPageMessage(type: string): boolean {
+  return type.startsWith('SCRAPER_') && !type.startsWith('SCRAPER_JOB_')
+}
+
 export function handleScraperMessage(
   raw: ExtensionMessage,
   sendResponse: SendResponse,
