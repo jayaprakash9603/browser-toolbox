@@ -53,8 +53,8 @@ export function AddMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" className="shrink-0" disabled={disabled}>
-          <PlusIcon />
+        <Button size="default" className="h-9 shrink-0 gap-1.5 px-3 text-xs font-medium" disabled={disabled}>
+          <PlusIcon className="size-3.5 stroke-[2.5]" />
           <span className="hidden @[380px]:inline">{t('bookmarks.add')}</span>
           <span className="sr-only @[380px]:hidden">{t('bookmarks.add')}</span>
         </Button>
@@ -119,9 +119,9 @@ export function MoreMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          size="icon-sm"
+          size="icon"
           variant="outline"
-          className="shrink-0"
+          className="size-9 shrink-0"
           aria-label={t('bookmarks.exportMenu')}
           title={t('bookmarks.exportMenu')}
         >

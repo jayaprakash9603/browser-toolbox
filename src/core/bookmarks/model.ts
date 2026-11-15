@@ -57,6 +57,8 @@ export interface BookmarkCollection {
   icon: string
   color: CollectionColor
   bookmarkIds: string[]
+  /** Chrome bookmark folder that holds items assigned to this collection. */
+  folderId?: string
   seeded?: boolean
 }
 

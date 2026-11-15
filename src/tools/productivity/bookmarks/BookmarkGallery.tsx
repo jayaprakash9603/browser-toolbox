@@ -11,7 +11,7 @@ import { BookmarkResultRow, type BookmarkRowActions } from './BookmarkResultRow'
 import { ReorderableRows } from './ReorderableRows'
 import { StatusBadges } from './StatusBadges'
 import { itemMeta } from '@/core/bookmarks'
-import { BookmarkFavicon } from './BookmarkFavicon'
+import { BookmarkTile } from './BookmarkTile'
 import { CardMenu, type CardMenuActions } from './CardMenu'
 import { bookmarkDomain, type BookmarkFolder, type BookmarkRow } from './service'
 
@@ -71,7 +71,7 @@ export function BookmarkGallery({
   )
   if (reorderable) {
     return (
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         {folderList}
         <ReorderableRows
           rows={rows}
@@ -80,6 +80,7 @@ export function BookmarkGallery({
             <BookmarkResultRow
               key={row.id}
               row={row}
+              workspace={workspace}
               reorderable
               onDragEnd={commit}
               highlighted={highlightId === row.id}
@@ -92,7 +93,7 @@ export function BookmarkGallery({
     )
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {folderList}
       <RowList rows={rows} mode={mode} workspace={workspace} browsing={browsing} highlightId={highlightId} handlers={handlers} />
     </div>
@@ -116,7 +117,7 @@ function RowList({
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const grid = mode === 'visual' || mode === 'compact'
-  const estimate = mode === 'visual' ? 196 : mode === 'compact' ? 108 : mode === 'minimal' ? 40 : 58
+  const estimate = mode === 'visual' ? 196 : mode === 'compact' ? 108 : mode === 'minimal' ? 40 : 68
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
@@ -153,7 +154,7 @@ function RowList({
 function gridClass(mode: BookmarkDisplayMode): string {
   if (mode === 'visual') return 'grid grid-cols-1 gap-[var(--density-grid-gap)] @[420px]:grid-cols-2'
   if (mode === 'compact') return 'grid grid-cols-1 gap-[var(--density-grid-gap)] @[420px]:grid-cols-2'
-  return 'flex flex-col gap-1.5'
+  return 'flex flex-col gap-2'
 }
 
 function renderItem(
@@ -187,16 +188,10 @@ function renderItem(
   return (
     <BookmarkResultRow
       row={row}
+      workspace={workspace}
       showFolder={!browsing}
       highlighted={highlightId === row.id}
       duplicate={handlers.duplicates.has(row.id)}
-      badges={
-        <StatusBadges
-          meta={itemMeta(workspace, row.id)}
-          health={handlers.healthOf(row.url)}
-          duplicate={handlers.duplicates.has(row.id)}
-        />
-      }
       {...actions}
     />
   )
@@ -216,7 +211,7 @@ function MinimalRow({
   const meta = itemMeta(workspace, row.id)
   return (
     <div className="flex min-h-10 items-center gap-2 rounded-lg px-1.5 hover:bg-muted/40">
-      <BookmarkFavicon url={row.url} />
+      <BookmarkTile url={row.url} className="size-6 rounded-md" />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 cursor-pointer truncate text-left text-[13px]">
         {row.title}
         <span className="ml-2 text-[11px] text-muted-foreground">{bookmarkDomain(row.url)}</span>

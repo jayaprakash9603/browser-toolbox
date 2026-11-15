@@ -207,7 +207,7 @@
     "message": "Save to Reading List"
   },
   "contextMenuBookmarksParent": {
-    "message": "Smart Bookmark Organizer"
+    "message": "Bookmarks"
   },
   "contextMenuBookmarksPage": {
     "message": "Save page as bookmark"
@@ -221,6 +221,9 @@
   "contextMenuBookmarksCollection": {
     "message": "Add to collection"
   },
+  "contextMenuBookmarksNewFolder": {
+    "message": "New folder"
+  },
   "contextMenuBookmarksReading": {
     "message": "Add to reading list"
   },
@@ -228,7 +231,7 @@
     "message": "Save selection as bookmark note"
   },
   "contextMenuBookmarksOpen": {
-    "message": "Open Smart Bookmark Organizer"
+    "message": "Open Bookmarks"
   },
   "bookmarkReminderTitle": {
     "message": "Reading reminder"

@@ -16,10 +16,12 @@ import {
   parseBookmarkWorkspace,
   parseNetscapeHtml,
   recordAccess,
+  setCollectionFolderId,
   suggestCollectionId,
+  uniqueFolderTitle,
   upsertItem,
 } from '@/core/bookmarks'
-import { duplicateBookmarkIds, normalizeBookmarkUrl, parseBookmarkTree } from '@/tools/productivity/bookmarks/service'
+import { duplicateBookmarkIds, formatBookmarkAge, normalizeBookmarkUrl, parseBookmarkTree } from '@/tools/productivity/bookmarks/service'
 import { deriveBookmarkList } from '@/tools/productivity/bookmarks/bookmarkList'
 
 const rows = [
@@ -172,5 +174,26 @@ describe('bookmark workspace overlay', () => {
       chips: ['unread'],
     }, new Set())
     expect(unread.map((row) => row.id)).toEqual(['1'])
+  })
+
+  it('keeps a chrome folder id on a collection', () => {
+    const workspace = setCollectionFolderId(parseBookmarkWorkspace(undefined), 'development', '42')
+    expect(workspace.collections.development.folderId).toBe('42')
+    expect(parseBookmarkWorkspace(workspace).collections.development.folderId).toBe('42')
+  })
+
+  it('uniques folder titles when the name already exists', () => {
+    expect(uniqueFolderTitle(['New folder'], 'New folder')).toBe('New folder (2)')
+    expect(uniqueFolderTitle(['New folder', 'New folder (2)'], 'New folder')).toBe('New folder (3)')
+    expect(uniqueFolderTitle([], 'Development')).toBe('Development')
+  })
+
+  it('formats compact bookmark ages', () => {
+    const now = Date.parse('2026-11-15T12:00:00Z')
+    expect(formatBookmarkAge(now - 30_000, now)).toBe('Just now')
+    expect(formatBookmarkAge(now - 2 * 60_000, now)).toBe('2m ago')
+    expect(formatBookmarkAge(now - 2 * 24 * 60 * 60_000, now)).toBe('2d ago')
+    expect(formatBookmarkAge(now - 14 * 24 * 60 * 60_000, now)).toBe('2w ago')
+    expect(formatBookmarkAge(undefined, now)).toBeNull()
   })
 })

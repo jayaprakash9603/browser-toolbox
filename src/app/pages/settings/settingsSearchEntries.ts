@@ -45,7 +45,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   {
     id: 'contextMenuBookmarks',
     labelKey: 'settings.contextMenu.bookmarks',
-    fallbackLabel: 'Smart Bookmark Organizer in right-click menu',
+    fallbackLabel: 'Bookmarks in right-click menu',
     keywords: ['context menu', 'right click', 'bookmark', 'save page'],
   },
   {

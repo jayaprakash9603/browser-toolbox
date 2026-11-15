@@ -34,11 +34,11 @@ export function CollectionGrid({
             key={collection.id}
             type="button"
             onClick={() => onOpen(collection.id)}
-            className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius)] border bg-card p-2.5 text-left hover:border-primary/30"
+            className="flex cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-card p-2.5 text-left transition-[border-color,box-shadow] duration-150 hover:border-border hover:shadow-[0_2px_8px_-2px_rgb(15_23_42_/_0.06)]"
           >
             <CollectionIcon icon={collection.icon} color={collection.color} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{collection.name}</span>
+              <span className="block truncate text-xs font-semibold">{collection.name}</span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
                 {t('bookmarks.itemCount', { count: collection.bookmarkIds.length })}
               </span>
@@ -77,11 +77,11 @@ export function ProjectGrid({
           key={project.id}
           type="button"
           onClick={() => onOpen(project.id)}
-          className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius)] border bg-card p-2.5 text-left hover:border-primary/30"
+          className="flex cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-card p-2.5 text-left transition-[border-color,box-shadow] duration-150 hover:border-border hover:shadow-[0_2px_8px_-2px_rgb(15_23_42_/_0.06)]"
         >
           <span className={cn('size-8 rounded-lg', COLLECTION_COLOR_CLASS[project.color])} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{project.name}</span>
+            <span className="block truncate text-xs font-semibold">{project.name}</span>
             <span className="text-[11px] text-muted-foreground tabular-nums">
               {t('bookmarks.itemCount', { count: project.bookmarkIds.length })}
             </span>

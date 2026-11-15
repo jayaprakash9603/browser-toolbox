@@ -24,9 +24,7 @@ import { HealthCenter } from './HealthCenter'
 import { ImportPreviewPanel } from './ImportPreview'
 import { NamedDialog } from './NamedDialog'
 import { OrganizePreview } from './OrganizePreview'
-import { OverviewStrip } from './OverviewStrip'
 import { TagManager } from './TagManager'
-import { ViewToolbar } from './ViewToolbar'
 import { ProductivityStatusBar } from '../_shared/ProductivityStatusBar'
 import type { useBookmarkWorkspace } from './useBookmarkWorkspace'
 import type { BookmarkRow } from './service'
@@ -39,7 +37,7 @@ export function WorkspaceShell({ model, granted }: { model: Workspace; granted: 
       <ToolSearchLayout
         header={<WorkspaceHeader model={model} granted={granted} />}
         footer={<WorkspaceFooter model={model} />}
-        bodyClassName="pb-3 pt-2"
+        bodyClassName="py-3"
       >
         <WorkspaceBody model={model} />
       </ToolSearchLayout>
@@ -52,7 +50,7 @@ function WorkspaceHeader({ model, granted }: { model: Workspace; granted: boolea
   const { t } = useTranslation()
   return (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <SearchInput
           value={model.query}
           onChange={model.setQuery}
@@ -89,30 +87,29 @@ function WorkspaceHeader({ model, granted }: { model: Workspace; granted: boolea
           onExportOverlay={model.exportOverlay}
         />
       </div>
-      <OverviewStrip stats={model.stats} chips={model.chips} onToggle={model.toggleChip} />
-      <BookmarkNav value={model.nav} onChange={model.setNav} />
-      {model.nav === 'all' && (
-        <BookmarkFilters
-          folders={model.library.folders}
-          folderId={model.folderId}
-          onFolderChange={model.selectFolder}
-          domains={model.domains}
-          domain={model.domain}
-          onDomainChange={model.setDomain}
-          view={model.view}
-          onViewChange={model.setView}
-          duplicateCount={model.list.duplicates.size}
-          sort={model.sort}
-          onSortChange={model.setSort}
-          canSortManually={Boolean(model.list.current)}
-        />
-      )}
-      <ViewToolbar
+      <BookmarkNav
+        value={model.nav}
+        onChange={model.setNav}
+        stats={model.stats}
+        chips={model.chips}
+        onToggle={model.toggleChip}
+      />
+      <BookmarkFilters
+        folders={model.library.folders}
+        folderId={model.folderId}
+        onFolderChange={model.selectFolder}
+        domains={model.domains}
+        domain={model.domain}
+        onDomainChange={model.setDomain}
+        view={model.view}
+        onViewChange={model.setView}
+        duplicateCount={model.list.duplicates.size}
+        sort={model.sort}
+        onSortChange={model.setSort}
+        canSortManually={model.reorderable}
         mode={model.mode}
         onMode={model.setMode}
-        sort={model.sort}
-        onSort={model.setSort}
-        canSortManually={model.reorderable}
+        showFolderFilters={model.nav === 'all'}
       />
       {model.list.current && model.nav === 'all' && (
         <BookmarkBreadcrumb
@@ -158,10 +155,19 @@ function WorkspaceFooter({ model }: { model: Workspace }) {
           <Button size="xs" variant="ghost" className="h-6 px-2 text-primary" onClick={model.resetFilters}>
             {t('bookmarks.clearFilters')}
           </Button>
-        ) : undefined
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-[11px]">
+            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+            {t('bookmarks.synced')}
+          </span>
+        )
       }
     >
-      {status}
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <span className="truncate font-medium text-foreground">{status}</span>
+        <span className="hidden size-1 shrink-0 rounded-full bg-border @[380px]:block" aria-hidden />
+        <span className="hidden shrink-0 @[380px]:inline">{t('bookmarks.folderCount', { count: model.stats.folders })}</span>
+      </span>
     </ProductivityStatusBar>
   )
 }
@@ -170,11 +176,11 @@ function WorkspaceBody({ model }: { model: Workspace }) {
   const { t } = useTranslation()
   if (!model.loaded) {
     return (
-      <ul className="space-y-1.5" aria-hidden>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <li key={i} className="h-14 animate-pulse rounded-xl border bg-muted/40" />
-        ))}
-      </ul>
+        <ul className="space-y-2" aria-hidden>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <li key={i} className="h-[3.25rem] animate-pulse rounded-xl border bg-card" />
+          ))}
+        </ul>
     )
   }
   if (model.nav === 'collections' && model.collectionId === 'all') {

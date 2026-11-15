@@ -23,7 +23,13 @@ export {
   type ReadingPriority,
   type ReadingStatus,
 } from './model'
-export { COLLECTION_COLORS, COLLECTION_COLOR_CLASS, DEFAULT_COLLECTION_SEEDS, seededCollections } from './defaults'
+export {
+  COLLECTION_COLORS,
+  COLLECTION_COLOR_CLASS,
+  COLLECTION_TEXT_CLASS,
+  DEFAULT_COLLECTION_SEEDS,
+  seededCollections,
+} from './defaults'
 export {
   loadBookmarkWorkspace,
   parseBookmarkWorkspace,
@@ -90,6 +96,7 @@ export {
   assignProject,
   assignTag,
   createCollection,
+  createCollectionWithId,
   createProject,
   createTag,
   deleteCollection,
@@ -99,8 +106,21 @@ export {
   mergeTags,
   recordAccess,
   renameTag,
+  setCollectionFolderId,
   setReading,
   togglePin,
   updateCollection,
   updateProject,
 } from './mutations'
+export {
+  bookmarksBarId,
+  bookmarksBarIdFromTree,
+  createUniqueFolder,
+  ensureCollectionFolder,
+  placeBookmark,
+  putBookmarkInCollection,
+  saveBookmarkToCollection,
+  saveBookmarkToNewFolder,
+  syncCollectionFolder,
+  uniqueFolderTitle,
+} from './folders'

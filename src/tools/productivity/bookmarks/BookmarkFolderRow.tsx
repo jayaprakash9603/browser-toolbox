@@ -39,7 +39,7 @@ export function BookmarkFolderRow({ folder, onOpen, onRename, onDelete, onMove }
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? undefined : { opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="group flex min-h-14 items-center gap-2 rounded-xl border bg-muted/30 py-1.5 pr-1.5 pl-2 transition-[border-color,background-color] duration-150 hover:border-primary/30 hover:bg-muted/50"
+      className="group flex min-h-[3.25rem] items-center gap-2 rounded-xl border border-border/80 bg-card p-2.5 transition-[border-color,background-color,box-shadow] duration-150 hover:border-border hover:shadow-[0_2px_8px_-2px_rgb(15_23_42_/_0.06)]"
     >
       <button
         type="button"
@@ -51,7 +51,7 @@ export function BookmarkFolderRow({ folder, onOpen, onRename, onDelete, onMove }
           <FolderIcon className="size-4" aria-hidden />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13px] font-semibold text-foreground">
+          <span className="block truncate text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
             {folder.title}
           </span>
           <span className="mt-0.5 block text-[10.5px] text-muted-foreground tabular-nums">

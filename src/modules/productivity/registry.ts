@@ -109,9 +109,9 @@ export const productivityTools = [
   }),
   defineTool({
     id: 'productivity.bookmarks',
-    name: 'Smart Bookmark Organizer',
+    name: 'Bookmarks',
     description:
-      'Visual bookmark workspace with collections, tags, notes, reading status, health checks and smart organization.',
+      'Search and manage bookmarks with folders, collections, tags, notes, reading status and health checks.',
     category: 'productivity',
     icon: BookmarkIcon,
     keywords: [

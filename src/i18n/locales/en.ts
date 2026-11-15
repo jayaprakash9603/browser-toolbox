@@ -303,9 +303,9 @@ const en = {
   'settings.contextMenu.tasksDescription': 'Save the page, link, or selection to tasks.',
   'settings.contextMenu.readingList': 'Reading list',
   'settings.contextMenu.readingListDescription': 'Save selected text to the reading list.',
-  'settings.contextMenu.bookmarks': 'Smart Bookmark Organizer',
+  'settings.contextMenu.bookmarks': 'Bookmarks',
   'settings.contextMenu.bookmarksDescription':
-    'Save the page, a link, or selected text into the bookmark workspace.',
+    'Save the page or a link as a bookmark, including into a folder.',
   'settings.contextMenu.saveImageAs': 'Save image as',
   'settings.contextMenu.saveImageAsDescription':
     'Convert and download images from the image right-click menu.',
@@ -1424,9 +1424,9 @@ const en = {
   'tools.productivity.workspaces.name': 'Tab Sessions',
   'tools.productivity.workspaces.description':
     'Save open tabs as named sessions and restore them in a fresh window for projects or research.',
-  'tools.productivity.bookmarks.name': 'Smart Bookmark Organizer',
+  'tools.productivity.bookmarks.name': 'Bookmarks',
   'tools.productivity.bookmarks.description':
-    'Visual bookmark workspace with collections, tags, notes, reading status, health checks and smart organization.',
+    'Search and manage bookmarks with folders, collections, tags, notes, reading status and health checks.',
   'tools.productivity.reading-list.name': 'Reading List',
   'tools.productivity.reading-list.description':
     'Save the current tab with a note, mark read/unread and export Markdown for research.',

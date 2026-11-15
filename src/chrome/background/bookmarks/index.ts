@@ -3,10 +3,11 @@ import {
   BOOKMARK_REMINDER_PREFIX,
   BOOKMARKS_ROUTE,
   BOOKMARKS_TOOL_ID,
-  assignCollection,
   itemMeta,
   loadBookmarkWorkspace,
   saveBookmarkWorkspace,
+  saveBookmarkToCollection,
+  saveBookmarkToNewFolder,
   upsertItem,
 } from '@/core/bookmarks'
 import { runScheduledHealthScan } from './healthScan'
@@ -21,6 +22,8 @@ export const BM_PAGE = 'toolbox.bookmarks.page'
 export const BM_LINK = 'toolbox.bookmarks.link'
 export const BM_FAVORITE = 'toolbox.bookmarks.favorite'
 export const BM_COLLECTION = 'toolbox.bookmarks.collection'
+export const BM_COLLECTION_NEW = 'toolbox.bookmarks.folder.new'
+export const BM_COLLECTION_SEP = 'toolbox.bookmarks.folder.sep'
 export const BM_READING = 'toolbox.bookmarks.reading'
 export const BM_NOTE = 'toolbox.bookmarks.note'
 export const BM_OPEN = 'toolbox.bookmarks.open'
@@ -42,6 +45,18 @@ export function buildBookmarkMenus(
   create({ id: BM_LINK, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksLink'), contexts: ['link'] })
   create({ id: BM_FAVORITE, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksFavorite'), contexts: ['page', 'frame', 'link'] })
   create({ id: BM_COLLECTION, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksCollection'), contexts: ['page', 'frame', 'link'] })
+  create({
+    id: BM_COLLECTION_NEW,
+    parentId: BM_COLLECTION,
+    title: getChromeMessage('contextMenuBookmarksNewFolder'),
+    contexts: ['page', 'frame', 'link'],
+  })
+  create({
+    id: BM_COLLECTION_SEP,
+    parentId: BM_COLLECTION,
+    type: 'separator',
+    contexts: ['page', 'frame', 'link'],
+  })
   create({ id: BM_READING, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksReading'), contexts: ['page', 'frame', 'link'] })
   create({ id: BM_NOTE, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksNote'), contexts: ['selection'] })
   create({ id: BM_OPEN, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksOpen'), contexts: ['page', 'frame', 'link', 'selection'] })
@@ -68,6 +83,20 @@ async function addCollectionChildren(
   }
 }
 
+function addCollectionMenuItem(id: string, title: string): void {
+  chrome.contextMenus.create(
+    {
+      id: COLLECTION_PREFIX + id,
+      parentId: BM_COLLECTION,
+      title,
+      contexts: ['page', 'frame', 'link'],
+    },
+    () => {
+      void chrome.runtime.lastError
+    },
+  )
+}
+
 export async function handleBookmarkMenuClick(
   menuItemId: string,
   info: chrome.contextMenus.OnClickData,
@@ -91,15 +120,31 @@ export async function handleBookmarkMenuClick(
   const title = tab?.title || url || 'Bookmark'
   if (!url || !/^https?:/i.test(url)) return
   if (!(await requestPermissions({ permissions: ['bookmarks'] }))) return
+  if (menuItemId === BM_COLLECTION_NEW) {
+    const workspace = await loadBookmarkWorkspace()
+    const known = new Set(Object.keys(workspace.collections))
+    const next = await saveBookmarkToNewFolder(
+      workspace,
+      title,
+      url,
+      getChromeMessage('contextMenuBookmarksNewFolder'),
+    )
+    await saveBookmarkWorkspace(next)
+    const createdId = Object.keys(next.collections).find((id) => !known.has(id))
+    if (createdId) addCollectionMenuItem(createdId, next.collections[createdId].name)
+    return
+  }
+  if (menuItemId.startsWith(COLLECTION_PREFIX)) {
+    const collectionId = menuItemId.slice(COLLECTION_PREFIX.length)
+    const workspace = await loadBookmarkWorkspace()
+    const next = await saveBookmarkToCollection(workspace, collectionId, title, url)
+    if (next) await saveBookmarkWorkspace(next)
+    return
+  }
   const created = await saveOrFind(title, url)
   if (!created) return
   if (menuItemId === BM_FAVORITE) await patchItem(created.id, { favorite: true })
   if (menuItemId === BM_READING) await patchItem(created.id, { readingStatus: 'unread' })
-  if (menuItemId.startsWith(COLLECTION_PREFIX)) {
-    const collectionId = menuItemId.slice(COLLECTION_PREFIX.length)
-    const workspace = await loadBookmarkWorkspace()
-    await saveBookmarkWorkspace(assignCollection(workspace, created.id, collectionId, true))
-  }
 }
 
 async function saveOrFind(title: string, url: string): Promise<chrome.bookmarks.BookmarkTreeNode | null> {

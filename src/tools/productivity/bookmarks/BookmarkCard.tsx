@@ -1,16 +1,17 @@
 import { useTranslation } from 'react-i18next'
-import { HeartIcon, MoreVerticalIcon } from 'lucide-react'
+import { ExternalLinkIcon, HeartIcon, MoreVerticalIcon } from 'lucide-react'
 
-import { COLLECTION_COLOR_CLASS, itemMeta, type BookmarkWorkspace } from '@/core/bookmarks'
+import { itemMeta, type BookmarkWorkspace } from '@/core/bookmarks'
 import { Button } from '@/shared/components/ui/button'
 import { Checkbox } from '@/shared/components/ui/checkbox'
 import { cn } from '@/shared/utils/cn'
 
-import { BookmarkFavicon } from './BookmarkFavicon'
+import { BookmarkMetaLine } from './BookmarkMetaLine'
 import { BookmarkThumb } from './BookmarkThumb'
+import { BookmarkTile } from './BookmarkTile'
 import { CardMenu, type CardMenuActions } from './CardMenu'
 import { StatusBadges } from './StatusBadges'
-import { bookmarkDomain, type BookmarkRow } from './service'
+import type { BookmarkRow } from './service'
 
 export function BookmarkCard({
   row,
@@ -40,54 +41,70 @@ export function BookmarkCard({
   return (
     <article
       className={cn(
-        'group flex flex-col gap-2 rounded-[var(--radius)] border bg-card p-2.5 transition-colors duration-150',
-        selected ? 'border-primary bg-primary/[0.04]' : 'hover:border-primary/30',
+        'bookmark-card group flex flex-col gap-2 rounded-xl border border-border/80 bg-card p-2.5 transition-[border-color,background-color,box-shadow] duration-150',
+        selected
+          ? 'border-primary bg-primary/[0.04]'
+          : 'hover:border-border hover:shadow-[0_2px_8px_-2px_rgb(15_23_42_/_0.06)]',
       )}
     >
       {mode === 'visual' && <BookmarkThumb bookmarkId={row.id} url={row.url} />}
-      <div className="flex items-start gap-2">
+      <div className="flex items-center gap-3">
         <Checkbox
           checked={selected}
           onCheckedChange={(value) => onSelect(row.id, value === true)}
           aria-label={row.title}
-          className="mt-1"
+          className={cn(
+            'shrink-0 transition-opacity',
+            selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+          )}
         />
-        {mode === 'compact' && (
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background">
-            <BookmarkFavicon url={row.url} />
-          </span>
-        )}
+        {mode === 'compact' && <BookmarkTile url={row.url} />}
         <button type="button" onClick={onOpen} className="min-w-0 flex-1 cursor-pointer text-left">
-          <p className="truncate text-sm font-semibold leading-5">{row.title}</p>
-          <p className="truncate text-[11px] text-muted-foreground">{bookmarkDomain(row.url)}</p>
+          <p className="truncate text-xs font-semibold leading-snug transition-colors group-hover:text-primary">
+            {row.title}
+          </p>
+          <BookmarkMetaLine
+            url={row.url}
+            folderPath={row.folderPath}
+            collection={collection}
+            dateAdded={row.dateAdded}
+          />
           {meta.description ? (
             <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{meta.description}</p>
           ) : null}
         </button>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          className="size-8"
-          aria-label={meta.favorite ? t('bookmarks.unfavorite') : t('bookmarks.favorite')}
-          onClick={actions.onFavorite}
-        >
-          <HeartIcon className={cn('size-4', meta.favorite && 'fill-rose-500 text-rose-500')} />
-        </Button>
-        <CardMenu actions={actions} trigger={<MoreVerticalIcon className="size-4" />} />
+        <div className="flex shrink-0 items-center gap-0.5 text-muted-foreground opacity-80 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className={cn('size-8', meta.favorite && 'text-rose-500 opacity-100')}
+            aria-label={meta.favorite ? t('bookmarks.unfavorite') : t('bookmarks.favorite')}
+            onClick={actions.onFavorite}
+          >
+            <HeartIcon className={cn('size-3.5', meta.favorite && 'fill-current')} />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className="size-8"
+            aria-label={t('bookmarks.open')}
+            onClick={onOpen}
+          >
+            <ExternalLinkIcon className="size-3.5" />
+          </Button>
+          <CardMenu actions={actions} trigger={<MoreVerticalIcon className="size-3.5" />} />
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1">
-        {collection && (
-          <span className={cn('rounded-full px-1.5 py-px text-[10px] font-medium', COLLECTION_COLOR_CLASS[collection.color])}>
-            {collection.name}
-          </span>
-        )}
-        {tags.map((tag) => (
-          <span key={tag.id} className="rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">
-            {tag.name}
-          </span>
-        ))}
-        <StatusBadges meta={meta} health={health} duplicate={duplicate} />
-      </div>
+      {(tags.length > 0 || duplicate || health === 'broken' || meta.readingStatus) && (
+        <div className="flex flex-wrap items-center gap-1 pl-7">
+          {tags.map((tag) => (
+            <span key={tag.id} className="rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">
+              {tag.name}
+            </span>
+          ))}
+          <StatusBadges meta={meta} health={health} duplicate={duplicate} />
+        </div>
+      )}
     </article>
   )
 }

@@ -17,6 +17,7 @@ export const bookmarksStrings = {
   'bookmarks.tabBookmarked': 'Saved current tab to bookmarks',
   'bookmarks.noActiveTab': 'Open a web page tab first.',
 
+  'bookmarks.controlBar': 'Filters and view',
   'bookmarks.filter.folder': 'Folder',
   'bookmarks.filter.site': 'Site',
   'bookmarks.filter.show': 'Show',
@@ -114,6 +115,8 @@ export const bookmarksStrings = {
   'bookmarks.emptyHint': 'Try another search, reset the filters or add a bookmark.',
   'bookmarks.summary': '{{count}} bookmarks',
   'bookmarks.summaryFiltered': '{{visible}} of {{total}} bookmarks',
+  'bookmarks.folderCount': '{{count}} folders',
+  'bookmarks.synced': 'Synced just now',
 
   'bookmarks.nav.all': 'All',
   'bookmarks.nav.collections': 'Collections',
@@ -170,7 +173,7 @@ export const bookmarksStrings = {
   'bookmarks.collection.deleted': 'Collection deleted',
   'bookmarks.collection.name': 'Collection name',
   'bookmarks.collection.empty': 'No collections yet',
-  'bookmarks.collection.emptyHint': 'Create a collection to group bookmarks without moving folders.',
+  'bookmarks.collection.emptyHint': 'Create a collection to make a folder and save bookmarks inside it.',
   'bookmarks.collection.assign': 'Add to collection',
   'bookmarks.collection.deleteTitle': 'Delete "{{name}}"?',
   'bookmarks.collection.deleteBody': 'Bookmarks stay in the browser. Only this virtual group is removed.',

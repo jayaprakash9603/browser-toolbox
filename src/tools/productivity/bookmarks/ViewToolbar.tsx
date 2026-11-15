@@ -34,19 +34,23 @@ export function ViewToolbar({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5">
       <Segmented
         size="sm"
         ariaLabel={t('bookmarks.modeLabel')}
         value={mode}
         onValueChange={onMode}
+        className="rounded-lg border-border bg-muted/80 p-0.5 shadow-none"
         options={MODES.map((item) => {
           const Icon = item.icon
           return { value: item.value, title: t(item.label), label: <Icon className="size-3.5" /> }
         })}
       />
       <Select value={sort} onValueChange={(value) => onSort(value as BookmarkSort)}>
-        <SelectTrigger aria-label={t('bookmarks.filter.sort')} className="h-8 min-w-0 flex-1">
+        <SelectTrigger
+          aria-label={t('bookmarks.filter.sort')}
+          className="h-7 w-[7.75rem] max-w-[38vw] bg-card px-2 text-[11px] font-medium shadow-none"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

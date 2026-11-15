@@ -42,15 +42,46 @@ export function mergeTags(workspace: BookmarkWorkspace, keepId: string, dropId: 
   return { ...workspace, tags, items }
 }
 
+export function createCollectionWithId(
+  workspace: BookmarkWorkspace,
+  name: string,
+  icon: string,
+  color: CollectionColor,
+  folderId?: string,
+): { workspace: BookmarkWorkspace; id: string } {
+  const id = nextId('col')
+  const collection: BookmarkCollection = {
+    id,
+    name: name.trim(),
+    icon,
+    color,
+    bookmarkIds: [],
+    ...(folderId ? { folderId } : {}),
+  }
+  return { id, workspace: { ...workspace, collections: { ...workspace.collections, [id]: collection } } }
+}
+
 export function createCollection(
   workspace: BookmarkWorkspace,
   name: string,
   icon: string,
   color: CollectionColor,
+  folderId?: string,
 ): BookmarkWorkspace {
-  const id = nextId('col')
-  const collection: BookmarkCollection = { id, name: name.trim(), icon, color, bookmarkIds: [] }
-  return { ...workspace, collections: { ...workspace.collections, [id]: collection } }
+  return createCollectionWithId(workspace, name, icon, color, folderId).workspace
+}
+
+export function setCollectionFolderId(
+  workspace: BookmarkWorkspace,
+  collectionId: string,
+  folderId: string,
+): BookmarkWorkspace {
+  const collection = workspace.collections[collectionId]
+  if (!collection || collection.folderId === folderId) return workspace
+  return {
+    ...workspace,
+    collections: { ...workspace.collections, [collectionId]: { ...collection, folderId } },
+  }
 }
 
 export function updateCollection(

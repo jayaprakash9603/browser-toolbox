@@ -7,9 +7,11 @@ import {
   assignTag,
   buildImportPreview,
   canonicalizeBookmarkUrl,
+  bookmarksBarId,
   createCollection,
   createProject,
   createTag,
+  createUniqueFolder,
   deleteCollection,
   deleteProject,
   deleteTag as removeTag,
@@ -26,6 +28,7 @@ import {
   parseBookmarkCsv,
   parseBookmarkJson,
   parseNetscapeHtml,
+  putBookmarkInCollection,
   recordAccess,
   renameTag as renameTagRecord,
   setReading,
@@ -273,20 +276,28 @@ export function useBookmarkWorkspace(granted: boolean) {
       reminderAt: values.reminderAt ? new Date(values.reminderAt).getTime() : undefined,
     })
 
+  const persistOverlayAndFolders = async (id: string, values: BookmarkFormValues, message?: string) => {
+    let next = overlayFromForm(id, values)
+    for (const collectionId of values.collectionIds) {
+      next = await putBookmarkInCollection(next, id, collectionId)
+    }
+    await persist(next, message)
+  }
+
   const submitBookmark = (values: BookmarkFormValues, draft: BookmarkDraft) => {
     setBookmarkDraft(null)
     if (draft.mode === 'edit' && draft.row) {
       void attempt(async () => {
         await updateBookmark(draft.row!.id, { title: values.title, url: values.url })
         if (values.parentId !== draft.row!.parentId) await moveBookmark(draft.row!.id, { parentId: values.parentId })
-        await persist(overlayFromForm(draft.row!.id, values))
+        await persistOverlayAndFolders(draft.row!.id, values)
         flashRow(draft.row!.id)
       }, 'bookmarks.updated')
       return
     }
     void attempt(async () => {
       const created = await createBookmark(values.parentId, values.title, values.url)
-      if (created.id) await persist(overlayFromForm(created.id, values))
+      if (created.id) await persistOverlayAndFolders(created.id, values)
     }, 'bookmarks.created')
   }
 
@@ -346,6 +357,11 @@ export function useBookmarkWorkspace(granted: boolean) {
     let next = workspaceRef.current
     for (const item of items) next = applyOrganizeItem(next, item)
     setOrganizeOpen(false)
+    for (const item of items) {
+      if (item.kind === 'collection' && item.collectionId) {
+        next = await putBookmarkInCollection(next, item.bookmarkId, item.collectionId)
+      }
+    }
     await persist(next, 'bookmarks.organize.applied', { count: items.length })
   }
 
@@ -537,15 +553,52 @@ export function useBookmarkWorkspace(granted: boolean) {
       ),
     setReadingStatusFor: (row: BookmarkRow, status: ReadingStatus) =>
       void persist(setReading(workspaceRef.current, row.id, status), 'bookmarks.statusUpdated'),
-    assignToCollection: (row: BookmarkRow, id: string, assigned: boolean) =>
-      void persist(assignCollection(workspaceRef.current, row.id, id, assigned), 'bookmarks.collection.updated'),
+    assignToCollection: (row: BookmarkRow, id: string, assigned: boolean) => {
+      if (!assigned) {
+        void persist(assignCollection(workspaceRef.current, row.id, id, false), 'bookmarks.collection.updated')
+        return
+      }
+      void putBookmarkInCollection(workspaceRef.current, row.id, id).then((next) =>
+        persist(next, 'bookmarks.collection.updated'),
+      )
+    },
     toggleProjectPin: (row: BookmarkRow) => {
       if (projectId === 'all') return
       void persist(togglePin(workspaceRef.current, projectId, row.id), 'bookmarks.project.updated')
     },
     submitNamed: (draft: NamedDraft) => {
       setNamedDraft(null)
-      void persist(namedWorkspace(workspaceRef.current, draft), draft.id ? `bookmarks.${draft.kind}.updated` : `bookmarks.${draft.kind}.created`)
+      void (async () => {
+        if (draft.kind === 'collection' && !draft.id) {
+          try {
+            const folder = await createUniqueFolder(await bookmarksBarId(), draft.name.trim() || 'New folder')
+            await persist(
+              createCollection(workspaceRef.current, draft.name, draft.icon, draft.color, folder.id),
+              'bookmarks.collection.created',
+            )
+          } catch {
+            await persist(
+              createCollection(workspaceRef.current, draft.name, draft.icon, draft.color),
+              'bookmarks.collection.created',
+            )
+          }
+          return
+        }
+        if (draft.kind === 'collection' && draft.id) {
+          const folderId = workspaceRef.current.collections[draft.id]?.folderId
+          if (folderId) {
+            try {
+              await renameFolder(folderId, draft.name)
+            } catch {
+              /* folder may have been removed in Chrome */
+            }
+          }
+        }
+        await persist(
+          namedWorkspace(workspaceRef.current, draft),
+          draft.id ? `bookmarks.${draft.kind}.updated` : `bookmarks.${draft.kind}.created`,
+        )
+      })()
     },
     renameTag: (id: string, name: string) => void persist(renameTagRecord(workspaceRef.current, id, name), 'bookmarks.tag.renamed'),
     mergeTags: (keep: string, drop: string) => void persist(combineTags(workspaceRef.current, keep, drop), 'bookmarks.tag.merged'),

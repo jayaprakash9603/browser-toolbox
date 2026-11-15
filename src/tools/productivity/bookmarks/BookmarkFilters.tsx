@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { BookmarkDisplayMode } from '@/core/bookmarks'
 import {
   Select,
   SelectContent,
@@ -8,9 +8,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/components/ui/select'
+import { cn } from '@/shared/utils/cn'
 
 import { FolderSelect } from './FolderSelect'
+import { ViewToolbar } from './ViewToolbar'
 import type { BookmarkFolder, BookmarkSort, BookmarkView } from './service'
+
+const COMPACT_TRIGGER = 'h-7 w-auto max-w-[9.75rem] bg-card px-2 text-[11px] font-medium shadow-none'
 
 interface BookmarkFiltersProps {
   folders: readonly BookmarkFolder[]
@@ -25,6 +29,9 @@ interface BookmarkFiltersProps {
   sort: BookmarkSort
   onSortChange: (sort: BookmarkSort) => void
   canSortManually: boolean
+  mode: BookmarkDisplayMode
+  onMode: (mode: BookmarkDisplayMode) => void
+  showFolderFilters?: boolean
 }
 
 export function BookmarkFilters({
@@ -40,81 +47,66 @@ export function BookmarkFilters({
   sort,
   onSortChange,
   canSortManually,
+  mode,
+  onMode,
+  showFolderFilters = true,
 }: BookmarkFiltersProps) {
   const { t } = useTranslation()
 
   return (
-    <div className="grid grid-cols-2 gap-1.5 @[600px]:grid-cols-4">
-      <FilterField label={t('bookmarks.filter.folder')}>
-        <FolderSelect
-          folders={folders}
-          value={folderId}
-          onValueChange={onFolderChange}
-          allLabel={t('bookmarks.allBookmarks')}
-          ariaLabel={t('bookmarks.filter.folder')}
-        />
-      </FilterField>
-
-      <FilterField label={t('bookmarks.filter.site')}>
-        <Select value={domain} onValueChange={onDomainChange}>
-          <SelectTrigger aria-label={t('bookmarks.filter.site')} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('bookmarks.allSites')}</SelectItem>
-            {domains.map((item) => (
-              <SelectItem key={item.domain} value={item.domain}>
-                {item.domain} ({item.count})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FilterField>
-
-      <FilterField label={t('bookmarks.filter.show')}>
-        <Select value={view} onValueChange={(value) => onViewChange(value as BookmarkView)}>
-          <SelectTrigger aria-label={t('bookmarks.filter.show')} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('bookmarks.view.all')}</SelectItem>
-            <SelectItem value="recent">{t('bookmarks.view.recent30d')}</SelectItem>
-            <SelectItem value="duplicates" disabled={duplicateCount === 0}>
-              {t('bookmarks.view.duplicates', { count: duplicateCount })}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </FilterField>
-
-      <FilterField label={t('bookmarks.filter.sort')}>
-        <Select value={sort} onValueChange={(value) => onSortChange(value as BookmarkSort)}>
-          <SelectTrigger aria-label={t('bookmarks.filter.sort')} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="manual" disabled={!canSortManually}>
-              {t('bookmarks.sort.manual')}
-            </SelectItem>
-            <SelectItem value="recent">{t('bookmarks.sort.recent')}</SelectItem>
-            <SelectItem value="oldest">{t('bookmarks.sort.oldest')}</SelectItem>
-            <SelectItem value="title">{t('bookmarks.sort.title')}</SelectItem>
-            <SelectItem value="domain">{t('bookmarks.sort.domain')}</SelectItem>
-            <SelectItem value="accessed">{t('bookmarks.sort.accessed')}</SelectItem>
-            <SelectItem value="mostAccessed">{t('bookmarks.sort.mostAccessed')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </FilterField>
-    </div>
-  )
-}
-
-function FilterField({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="px-0.5 text-[9.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </span>
-      {children}
-    </div>
+    <section
+      className="-mx-[var(--density-page-pad)] flex items-center justify-between gap-2 border-t bg-muted/40 px-[var(--density-page-pad)] py-2"
+      aria-label={t('bookmarks.controlBar')}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {showFolderFilters && (
+          <>
+            <FolderSelect
+              folders={folders}
+              value={folderId}
+              onValueChange={onFolderChange}
+              allLabel={t('bookmarks.allBookmarks')}
+              ariaLabel={t('bookmarks.filter.folder')}
+              className={COMPACT_TRIGGER}
+            />
+            <Select value={domain} onValueChange={onDomainChange}>
+              <SelectTrigger aria-label={t('bookmarks.filter.site')} className={COMPACT_TRIGGER}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('bookmarks.allSites')}</SelectItem>
+                {domains.map((item) => (
+                  <SelectItem key={item.domain} value={item.domain}>
+                    {item.domain} ({item.count})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={view} onValueChange={(value) => onViewChange(value as BookmarkView)}>
+              <SelectTrigger
+                aria-label={t('bookmarks.filter.show')}
+                className={cn(COMPACT_TRIGGER, 'hidden @[420px]:flex')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('bookmarks.view.all')}</SelectItem>
+                <SelectItem value="recent">{t('bookmarks.view.recent30d')}</SelectItem>
+                <SelectItem value="duplicates" disabled={duplicateCount === 0}>
+                  {t('bookmarks.view.duplicates', { count: duplicateCount })}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </>
+        )}
+      </div>
+      <ViewToolbar
+        mode={mode}
+        onMode={onMode}
+        sort={sort}
+        onSort={onSortChange}
+        canSortManually={canSortManually}
+      />
+    </section>
   )
 }
