@@ -1,6 +1,6 @@
 import { STORAGE_KEYS } from '@/core/constants'
 import { get, set } from '@/core/storage'
-import { appendRedirectLog, type RedirectLogEntry, type RedirectSession } from '@/core/protection'
+import { appendRedirectLog, markLogFalsePositive, type RedirectLogEntry, type RedirectSession } from '@/core/protection'
 import { applyVerdictToSession } from '@/core/protection/redirect/sessionLogic'
 import {
   GESTURE_SESSION_KEY,
@@ -189,7 +189,6 @@ export async function getRedirectLog(): Promise<RedirectLogEntry[]> {
 
 export async function reportRedirectFalsePositive(logId: string): Promise<RedirectLogEntry[]> {
   const stored = await get<RedirectLogEntry[]>(STORAGE_KEYS.protectionRedirectLog)
-  const { markLogFalsePositive } = await import('@/core/protection/redirect/log')
   const next = markLogFalsePositive(stored ?? [], logId)
   await set(STORAGE_KEYS.protectionRedirectLog, next)
   return next

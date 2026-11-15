@@ -7,6 +7,8 @@ import {
   isTrustedHost,
   isTrustedSiteHost,
   mergeWorkflowPolicies,
+  allowSite,
+  createRedirectSession,
   openedTabRecord,
   primaryRedirectReasonLabel,
   recordProtectionBlock,
@@ -20,13 +22,17 @@ import { createLogger } from '@/core/logging'
 
 import {
   appendRedirectLogEntry,
+  clearTabRedirectState,
   gestureAt,
   getRedirectSession,
   metaRefreshSignal,
   noteRedirectHop,
   openerTabId,
   persistSessionAfterVerdict,
+  recordRedirectGesture,
+  replaceTabRedirectState,
   setOpenerTab,
+  setRedirectSession,
 } from './redirectStore'
 
 const logger = createLogger('protection-opened-tabs')
@@ -259,7 +265,6 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
 async function forget(tabId: number): Promise<void> {
   const map = await loadOpenedRecords()
   if (map.delete(tabId)) await saveOpenedRecords()
-  const { clearTabRedirectState } = await import('./redirectStore')
   await clearTabRedirectState(tabId)
 }
 
@@ -279,7 +284,6 @@ export function registerOpenedTabGuard(): void {
           map.set(added, record)
           await saveOpenedRecords()
         }
-        const { replaceTabRedirectState } = await import('./redirectStore')
         await replaceTabRedirectState(removed, added)
       })(),
     )
@@ -293,8 +297,6 @@ export async function allowOpenedTabSite(tabId: number | undefined, url: string)
   if (!host) return
   if (state.redirectProtection.enabled) {
     const now = Date.now()
-    const { createRedirectSession } = await import('@/core/protection/redirect/sessionLogic')
-    const { setRedirectSession } = await import('./redirectStore')
     const session = createRedirectSession({
       tabId,
       initiatingHost: host,
@@ -310,11 +312,10 @@ export async function allowOpenedTabSite(tabId: number | undefined, url: string)
   const map = await loadOpenedRecords()
   const record = map.get(tabId)
   if (!record) return
-  const { allowSite } = await import('@/core/protection')
   map.set(tabId, allowSite(record, url))
   await saveOpenedRecords()
 }
 
 export function recordTabGesture(tabId: number | undefined): void {
-  void import('./redirectStore').then(({ recordRedirectGesture }) => recordRedirectGesture(tabId))
+  void recordRedirectGesture(tabId)
 }

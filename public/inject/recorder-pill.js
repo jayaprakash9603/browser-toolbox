@@ -1,21 +1,24 @@
 /**
  * Floating recording toolbar + annotation overlay (isolated world).
- * Session snapshot lives in chrome.storage.session.
- * Plain JS only — loaded via chrome.scripting.executeScript `files`.
+ * Session is stamped with executeScript `func` args — chrome.storage.session is blocked
+ * in content scripts unless the SW grants untrusted access. Keep this file synchronous
+ * so executeScript `files` actually paints the toolbar.
  */
-;(async function () {
-  const SESSION_KEY = 'tbxRecorderPillSession'
-  const PREFS_KEY = 'tbxRecorderToolbarPrefs'
+;(function () {
   const HOST_ID = 'toolbox-recorder-toolbar'
   const OVERLAY_ID = 'toolbox-recorder-overlay'
   const WEBCAM_ID = 'toolbox-recorder-webcam'
   const SPOT_ID = 'toolbox-recorder-spotlight'
   const COLORS = ['#ef4444', '#fbbf24', '#10b981', '#3b82f6', '#a855f7']
   const WIDTHS = { thin: 2, medium: 3.5, thick: 6 }
-  const stored = await chrome.storage.session.get([SESSION_KEY, PREFS_KEY])
+  const g = globalThis
   const w = window
-  const initial = stored[SESSION_KEY]
-  const initialPrefs = stored[PREFS_KEY] || {}
+  const initial = g.__tbxRecorderPillSession
+  const initialPrefs = g.__tbxRecorderToolbarPrefs || {}
+  try {
+    g.__tbxRecorderPillSession = undefined
+    g.__tbxRecorderToolbarPrefs = undefined
+  } catch (e) {}
   if (!initial) return
 
   if (w.__tbxRecorderPill) {
@@ -139,11 +142,11 @@
     '.size{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-center;justify-content:center}' +
     '.size.on{background:#f1f5f9;box-shadow:inset 0 0 0 1px #cbd5e1}' +
     '.size i{display:block;border-radius:50%;background:#1e293b}' +
-    '.hint{position:absolute;bottom:calc(100% + 52px);left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;font:600 11px/1.3 system-ui;padding:6px 10px;border-radius:8px;max-width:280px;text-align:center}' +
-    '.mini{display:none;align-items:center;gap:8px}' +
+    '.full{display:flex;align-items:center;gap:6px}' +
+    '.mini{display:none;align-items:center;gap:4px}' +
     '.collapsed .full{display:none}' +
     '.collapsed .mini{display:flex}' +
-    '.collapsed .dock{padding:8px 10px;border-radius:999px}' +
+    '.collapsed .dock{padding:6px 8px;border-radius:999px;gap:2px}' +
     'svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.fill svg{fill:currentColor;stroke:none}' +
     '.tt{font:800 13px/1 Georgia,serif;letter-spacing:-.04em}' +
@@ -257,17 +260,15 @@
 
   const mini = document.createElement('div')
   mini.className = 'mini'
-  const miniTime = document.createElement('span')
-  miniTime.style.cssText = 'font-variant-numeric:tabular-nums;font-weight:700'
-  const expandBtn = btn('Expand toolbar', icon('<polyline points="9 18 15 12 9 6"/>'))
+  const miniPause = btn(
+    'Pause recording',
+    icon('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>'),
+  )
   const miniStop = btn('Stop recording', icon('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>'), 'danger')
-  mini.append(recDot.cloneNode(true), miniTime, expandBtn, miniStop)
+  mini.append(miniPause, miniStop)
 
   const full = document.createElement('div')
   full.className = 'full'
-  full.style.display = 'flex'
-  full.style.alignItems = 'center'
-  full.style.gap = '6px'
   full.append(
     grip,
     timerWrap,
@@ -286,9 +287,8 @@
     micBtn,
     split(),
     camBtn,
-    collapseBtn,
   )
-  dock.append(full, mini)
+  dock.append(full, mini, collapseBtn)
 
   const palette = document.createElement('div')
   palette.className = 'palette'
@@ -345,25 +345,12 @@
     emoji.appendChild(el)
   })
 
-  const hint = document.createElement('div')
-  hint.className = 'hint'
-  hint.style.display = 'none'
-  wrap.append(hint, palette, emoji, dock)
+  wrap.append(palette, emoji, dock)
   root.append(style, wrap)
   document.documentElement.appendChild(host)
 
   let pendingStamp = '⭐'
   let pendingText = null
-
-  const captureNote = function () {
-    if (prefs.source === 'tab' || prefs.source === 'region') {
-      hint.style.display = 'none'
-      return
-    }
-    hint.style.display = 'block'
-    hint.textContent =
-      'Annotations sit on this page. They appear in the recording only if this tab is inside the captured window or screen.'
-  }
 
   const strokeWidth = function () {
     return WIDTHS[brush] || 3.5
@@ -523,8 +510,7 @@
     spotlight.style.display = cursorMode === 'spotlight' ? 'block' : 'none'
     if (cursorMode === 'spotlight' && !spotlight.isConnected) document.documentElement.appendChild(spotlight)
     paletteOpen = tool === 'pen'
-    palette.style.display = paletteOpen ? 'flex' : 'none'
-    captureNote()
+    palette.style.display = paletteOpen && !collapsed ? 'flex' : 'none'
   }
 
   const syncPalette = function () {
@@ -586,15 +572,25 @@
     const cd = countdownSec(session)
     dock.classList.toggle('paused', session.phase === 'paused' || stopping)
     wrap.classList.toggle('collapsed', collapsed)
+    collapseBtn.title = collapsed ? 'Expand toolbar' : 'Collapse floating toolbar'
+    collapseBtn.setAttribute('aria-label', collapseBtn.title)
+    collapseBtn.innerHTML = collapsed
+      ? icon('<polyline points="9 18 15 12 9 6"/>')
+      : icon('<polyline points="15 18 9 12 15 6"/>')
     const label =
       cd > 0 ? String(cd) : session.phase === 'pending' ? '…' : stopping ? 'Saving' : fmt(elapsed(session))
     timeEl.textContent = label
-    miniTime.textContent = label
-    pauseBtn.title = session.phase === 'paused' ? 'Resume recording' : 'Pause recording'
-    pauseBtn.innerHTML =
+    const pauseHtml =
       session.phase === 'paused'
         ? icon('<polygon points="8,5 20,12 8,19" fill="currentColor" stroke="none"/>')
         : icon('<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>')
+    const pauseTitle = session.phase === 'paused' ? 'Resume recording' : 'Pause recording'
+    pauseBtn.title = pauseTitle
+    pauseBtn.setAttribute('aria-label', pauseTitle)
+    pauseBtn.innerHTML = pauseHtml
+    miniPause.title = pauseTitle
+    miniPause.setAttribute('aria-label', pauseTitle)
+    miniPause.innerHTML = pauseHtml
     micMuted = Boolean(session.micMuted)
     micBtn.title = micMuted ? 'Unmute microphone' : 'Mute microphone'
     micBtn.style.color = micMuted ? '#dc2626' : ''
@@ -602,6 +598,10 @@
     const hideControls = session.phase === 'pending' || stopping || cd > 0
     pauseBtn.style.visibility = hideControls ? 'hidden' : 'visible'
     stopBtn.style.visibility = hideControls ? 'hidden' : 'visible'
+    miniPause.style.visibility = hideControls ? 'hidden' : 'visible'
+    miniStop.style.visibility = hideControls ? 'hidden' : 'visible'
+    palette.style.display = paletteOpen && !collapsed ? 'flex' : 'none'
+    emoji.style.display = emojiOpen && !collapsed ? 'flex' : 'none'
   }
 
   const keepInView = function () {
@@ -651,6 +651,10 @@
     e.stopPropagation()
     send({ type: 'RECORDER_DISCARD' })
   })
+  miniPause.addEventListener('click', function (e) {
+    e.stopPropagation()
+    send({ type: session && session.phase === 'paused' ? 'RECORDER_RESUME' : 'RECORDER_PAUSE' })
+  })
   miniStop.addEventListener('click', function (e) {
     e.stopPropagation()
     send({ type: 'RECORDER_STOP' })
@@ -659,12 +663,9 @@
     send({ type: 'RECORDER_STOP' })
   }
   recDot.addEventListener('dblclick', stopOnDock)
-  collapseBtn.addEventListener('click', function () {
-    collapsed = true
-    render()
-  })
-  expandBtn.addEventListener('click', function () {
-    collapsed = false
+  collapseBtn.addEventListener('click', function (e) {
+    e.stopPropagation()
+    collapsed = !collapsed
     render()
   })
   micBtn.addEventListener('click', function () {
@@ -892,7 +893,6 @@
   applyPrefs()
   setActiveToolButtons()
   render()
-  captureNote()
 
   w.__tbxRecorderPill = function (next, nextPrefs) {
     session = next

@@ -203,7 +203,7 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
   }
   await chrome.tabs.update(targetTabId, { active: true }).catch(() => undefined)
   await injectRecorderCountdown(targetTabId, RECORDER_COUNTDOWN_SECONDS, caption)
-  await injectRecorderPill(targetTabId, next).catch(() => undefined)
+  await injectRecorderPill(targetTabId, next).catch((error) => logger.warn('toolbar inject failed', error))
   scheduleCountdownUnmount(until)
 }
 

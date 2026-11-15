@@ -41,6 +41,16 @@ export function stampCountdownArgs(seconds: number, caption: string): void {
   g.__tbxCountdownCaption = caption
 }
 
+/** Args-only. Content scripts cannot read chrome.storage.session unless access is granted. */
+export function stampRecorderPillArgs(session: RecorderSession, prefs: RecorderOverlayPrefs): void {
+  const g = globalThis as unknown as {
+    __tbxRecorderPillSession?: RecorderSession
+    __tbxRecorderToolbarPrefs?: RecorderOverlayPrefs
+  }
+  g.__tbxRecorderPillSession = session
+  g.__tbxRecorderToolbarPrefs = prefs
+}
+
 export async function injectRecorderCountdown(tabId: number, seconds: number, caption: string): Promise<void> {
   await chrome.storage.session.set({
     [COUNTDOWN_SEC_KEY]: seconds,
@@ -69,6 +79,15 @@ export async function injectRecorderPill(tabId: number, session: RecorderSession
     [RECORDER_PILL_SESSION_KEY]: session,
     [RECORDER_TOOLBAR_PREFS_KEY]: prefs,
   })
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: stampRecorderPillArgs,
+      args: [session, prefs],
+    })
+  } catch {
+    /* files still mount from the isolated-world stamp when this injection is allowed */
+  }
   await chrome.scripting.executeScript({
     target: { tabId },
     files: [RECORDER_PILL_JS],

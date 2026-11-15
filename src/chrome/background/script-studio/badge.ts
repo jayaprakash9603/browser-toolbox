@@ -5,6 +5,7 @@ import {
   listActiveScripts,
   scriptMatchesUrl,
 } from '@/core/script-studio'
+import { recorderOwnsActionBadge } from '../recorder/badgeHold'
 
 const tabRunningCounts = new Map<number, Set<string>>()
 
@@ -15,7 +16,6 @@ export function noteScriptRan(tabId: number, scriptId: string): void {
 }
 
 export async function updateBadgeForTab(tabId: number): Promise<void> {
-  const { recorderOwnsActionBadge } = await import('../recorder/badge')
   if (recorderOwnsActionBadge()) return
   const settings = await getScriptStudioSettings()
   const tab = await chrome.tabs.get(tabId).catch(() => null)
@@ -56,8 +56,6 @@ export async function updateBadgeForTab(tabId: number): Promise<void> {
 
 export function clearTabBadge(tabId: number): void {
   tabRunningCounts.delete(tabId)
-  void import('../recorder/badge').then(({ recorderOwnsActionBadge }) => {
-    if (recorderOwnsActionBadge()) return
-    void chrome.action.setBadgeText({ tabId, text: '' })
-  })
+  if (recorderOwnsActionBadge()) return
+  void chrome.action.setBadgeText({ tabId, text: '' })
 }

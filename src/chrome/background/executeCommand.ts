@@ -1,5 +1,6 @@
 import { getToolboxCommand } from '@/core/commands'
 import { createLogger } from '@/core/logging'
+import { stashPayload } from '@/core/payloads'
 import { requestOpenCommandPalette } from '@/core/panel/navigationSession'
 import { contentScriptBundlePath, ensureContentScriptInTab, getActiveBrowserTab } from '@/chrome/contentScriptClient'
 
@@ -11,6 +12,7 @@ import { openScreenshotCaptureMenu } from './screenshot/menu'
 import { modeFromCommand, startScreenshot } from './screenshot/start'
 import { openExtensionPanel } from '@/platform/panel'
 import { openSimulatorForTab } from './responsiveViewer/openSimulator'
+import { toggleRecorderFromCommand } from './recorder'
 
 const logger = createLogger('commands')
 
@@ -36,7 +38,6 @@ export async function executeToolboxCommand(command: string, tab?: chrome.tabs.T
     return
   }
   if (command === 'toggle-recording') {
-    const { toggleRecorderFromCommand } = await import('./recorder')
     await toggleRecorderFromCommand(tab)
     return
   }
@@ -86,7 +87,6 @@ export async function executeToolboxCommand(command: string, tab?: chrome.tabs.T
       if (pickTab?.id != null) {
         const injected = await injectContentScript(pickTab.id)
         if (injected) {
-          const { stashPayload } = await import('@/core/payloads')
           await stashPayload({ toolId: 'qa.element-inspector', pageUrl: pickTab.url })
           try {
             await chrome.tabs.sendMessage(pickTab.id, { type: 'PICK_ELEMENT_START' })

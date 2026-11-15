@@ -1,7 +1,11 @@
 import type { RecorderSession } from '@/core/recorder/types'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 
+import { createLogger } from '@/core/logging'
+
 import { injectRecorderPill, unmountRecorderPageUi } from './injectPage'
+
+const logger = createLogger('recorder-pill')
 
 let roamingPillTabId: number | undefined
 
@@ -40,7 +44,7 @@ export async function syncRoamingPill(session: RecorderSession, tabId: number): 
     void unmountPillOnTab(roamingPillTabId)
   }
   roamingPillTabId = tabId
-  await injectRecorderPill(tabId, session).catch(() => undefined)
+  await injectRecorderPill(tabId, session).catch((error) => logger.warn('toolbar inject failed', error))
 }
 
 export async function syncRoamingPillToFocused(session: RecorderSession): Promise<void> {
@@ -50,13 +54,13 @@ export async function syncRoamingPillToFocused(session: RecorderSession): Promis
 
 export async function syncRecorderPill(session: RecorderSession): Promise<void> {
   if (session.host === 'offscreen' && session.tabId != null) {
-    await injectRecorderPill(session.tabId, session).catch(() => undefined)
+    await injectRecorderPill(session.tabId, session).catch((error) => logger.warn('toolbar inject failed', error))
     return
   }
   if (usesRoamingPill(session)) {
     const host = roamingPillTabId
     if (host != null && (await tabCanHostPill(host))) {
-      await injectRecorderPill(host, session).catch(() => undefined)
+      await injectRecorderPill(host, session).catch((error) => logger.warn('toolbar inject failed', error))
       return
     }
     if (session.returnTabId != null) await syncRoamingPill(session, session.returnTabId)

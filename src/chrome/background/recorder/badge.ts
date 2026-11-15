@@ -1,13 +1,13 @@
+import { getAdblockState } from '@/core/adblock'
+
+import { configureBadge } from '../adblock/stats'
 import { badgeTime } from '@/core/recorder/format'
 import { countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
 import type { RecorderSession } from '@/core/recorder/types'
 
-let holding = false
+import { recorderOwnsActionBadge, setRecorderOwnsActionBadge } from './badgeHold'
 
-/** True while a recording session owns the toolbar badge (countdown / REC / timer). */
-export function recorderOwnsActionBadge(): boolean {
-  return holding
-}
+export { recorderOwnsActionBadge } from './badgeHold'
 
 export function recorderBadgeText(session: RecorderSession, now: number): string {
   if (session.phase === 'stopping') return '…'
@@ -34,8 +34,6 @@ async function stamp(text: string, color: string, tabId?: number): Promise<void>
 
 async function releaseAdblockBadge(): Promise<void> {
   try {
-    const { getAdblockState } = await import('@/core/adblock')
-    const { configureBadge } = await import('../adblock/stats')
     await configureBadge((await getAdblockState()).enabled)
   } catch {
     await chrome.declarativeNetRequest
@@ -47,8 +45,8 @@ async function releaseAdblockBadge(): Promise<void> {
 /** Global + per-tab badge so refresh and other sites still show 3-2-1 / REC / the timer. */
 export async function applyRecorderToolbarBadge(session: RecorderSession | null): Promise<void> {
   if (!session) {
-    if (!holding) return
-    holding = false
+    if (!recorderOwnsActionBadge()) return
+    setRecorderOwnsActionBadge(false)
     await chrome.action.setBadgeText({ text: '' })
     const tabs = await chrome.tabs.query({})
     await Promise.all(
@@ -60,8 +58,8 @@ export async function applyRecorderToolbarBadge(session: RecorderSession | null)
     return
   }
 
-  if (!holding) {
-    holding = true
+  if (!recorderOwnsActionBadge()) {
+    setRecorderOwnsActionBadge(true)
     try {
       await chrome.declarativeNetRequest?.setExtensionActionOptions?.({
         displayActionCountAsBadgeText: false,
@@ -82,6 +80,6 @@ export async function applyRecorderToolbarBadge(session: RecorderSession | null)
 }
 
 export async function stampRecorderBadgeOnTab(tabId: number, session: RecorderSession): Promise<void> {
-  if (!holding) await applyRecorderToolbarBadge(session)
+  if (!recorderOwnsActionBadge()) await applyRecorderToolbarBadge(session)
   await stamp(recorderBadgeText(session, Date.now()), recorderBadgeColor(session), tabId).catch(() => undefined)
 }

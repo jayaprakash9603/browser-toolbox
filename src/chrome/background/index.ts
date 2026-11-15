@@ -90,8 +90,11 @@ import { registerResponsiveViewerEmulation } from './responsiveViewer/emulation'
 import { registerScanCameraHandlers } from './scanCamera'
 import { registerSecurityCenter } from './security-center'
 import { configurePanelAction, openExtensionPanel } from '@/platform/panel'
+import { exposeSessionStorageToContentScripts } from './sessionAccess'
 
 const logger = createLogger('background')
+
+exposeSessionStorageToContentScripts()
 
 chrome.runtime.onInstalled.addListener(() => {
   logger.info('installed')

@@ -3,9 +3,16 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { stampRecorderPillArgs } from '@/chrome/background/recorder/injectPage'
+import type { RecorderOverlayPrefs, RecorderSession } from '@/core/recorder/types'
+
 const PILL = resolve(process.cwd(), 'public/inject/recorder-pill.js')
 const UNMOUNT = resolve(process.cwd(), 'public/inject/recorder-unmount.js')
 const REGION = resolve(process.cwd(), 'public/inject/recorder-region.js')
+
+function serialized<T extends (...args: never[]) => unknown>(fn: T): T {
+  return new Function(`return (${fn.toString()})`)() as T
+}
 
 describe('recorder floating toolbar inject', () => {
   const pill = readFileSync(PILL, 'utf8')
@@ -21,6 +28,12 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('Drag to reposition')
     expect(pill).toContain('00:00:00')
     expect(pill).toContain('toolbox-recorder-overlay')
+    expect(pill).not.toContain('Annotations sit on this page')
+    expect(pill).not.toContain('captureNote')
+    expect(pill).toContain('Collapse floating toolbar')
+    expect(pill).toContain('Expand toolbar')
+    expect(pill).toContain('Resume recording')
+    expect(pill).toContain('.collapsed .full{display:none}')
   })
 
   it('cleans the toolbar and overlay on unmount', () => {
@@ -32,5 +45,24 @@ describe('recorder floating toolbar inject', () => {
   it('lets the user confirm a cropped tab region', () => {
     expect(region).toContain('RECORDER_REGION_RESULT')
     expect(region).toContain('Record region')
+  })
+
+  it('mounts from a stamped session without waiting on chrome.storage.session', () => {
+    expect(pill).not.toMatch(/await chrome\.storage/)
+    expect(pill).toContain('__tbxRecorderPillSession')
+    expect(stampRecorderPillArgs.toString()).not.toMatch(/from '|require\(/)
+    const session = {
+      id: 'rec',
+      source: 'tab',
+      host: 'offscreen',
+      phase: 'recording',
+      createdAt: 1,
+      startedAt: 1,
+      pausedMs: 0,
+      pausedAt: 0,
+    } satisfies RecorderSession
+    const prefs = { showAnnotations: true } as RecorderOverlayPrefs
+    serialized(stampRecorderPillArgs)(session, prefs)
+    expect((globalThis as { __tbxRecorderPillSession?: RecorderSession }).__tbxRecorderPillSession).toEqual(session)
   })
 })
