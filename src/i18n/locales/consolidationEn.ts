@@ -28,8 +28,9 @@ export const consolidationStrings = {
   'web.utm.qr': 'Generate QR',
   'web.copyMarkdown.selection': 'From selection',
   'web.copyMarkdown.article': 'From article',
-  'design.fontInspector.title': 'Font inspector',
-  'design.fontInspector.subtitle': 'Hover text on the page to inspect typography.',
+  'design.fontInspector.title': 'Font Inspector',
+  'design.fontInspector.subtitle':
+    'Hover any text on the page to see font family, size, weight, and line height.',
   'design.wireframe.title': 'Layout wireframe',
   'design.wireframe.subtitle': 'Outline every element to debug layout.',
   'design.responsive.url': 'Page URL to preview',

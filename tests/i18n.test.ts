@@ -116,6 +116,14 @@ describe('English localization', () => {
     expect(i18n.t('common.entries', { count: 2 })).toBe('2 entries stored locally.')
   })
 
+  it('registers Font Inspector copy when the tool locale loads', async () => {
+    await import('@/tools/design/font-inspector/i18n')
+    expect(i18n.t('design.fontInspector.title')).toBe('Font Inspector')
+    expect(i18n.t('design.fontInspector.subtitle')).toBe(
+      'Hover any text on the page to see font family, size, weight, and line height.',
+    )
+  })
+
   it('provides English names and descriptions for every registered item', () => {
     registerModules()
     const translations = englishCatalog()
