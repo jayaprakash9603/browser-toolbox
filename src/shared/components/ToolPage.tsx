@@ -117,6 +117,8 @@ export function ToolPage({
   const toolbar = (
     <>
       {actions}
+      {toolSearch}
+      {info}
       <FavoriteButton toolId={tool.id} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -226,8 +228,6 @@ export function ToolPage({
         {headerSlot &&
           createPortal(
             <div className="flex shrink-0 items-center gap-1">
-              {toolSearch}
-              {info}
               {toolbar}
             </div>,
             headerSlot,
@@ -242,8 +242,6 @@ export function ToolPage({
       <div className="flex h-full flex-col">
         {createPortal(
           <div className="flex shrink-0 items-center gap-1">
-            {toolSearch}
-            {info}
             {toolbar}
           </div>,
           headerSlot,
@@ -262,14 +260,12 @@ export function ToolPage({
             <Icon className="size-4 text-primary" aria-hidden />
           </div>
         )}
-        <div className="flex min-w-0 flex-1 items-center gap-0.5">
+        <div className="min-w-0 flex-1">
           {inWorkspace ? (
             <h2 className="truncate text-sm font-semibold tracking-tight">{name}</h2>
           ) : (
             <h1 className="truncate text-[15px] font-semibold tracking-tight">{name}</h1>
           )}
-          {toolSearch}
-          {info}
         </div>
         <div className="flex shrink-0 items-center gap-1">{toolbar}</div>
       </header>

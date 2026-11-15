@@ -57,7 +57,9 @@ describe('workspace host view header', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(workspace.views.length)
     const search = await screen.findByRole('button', { name: 'Open command palette' })
     const about = screen.getByRole('button', { name: /^About / })
+    const star = screen.getByRole('button', { name: /favorites/i })
     expect(search.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(about.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keeps section tabs tight against the tool body', () => {
@@ -114,7 +116,9 @@ describe('workspace child tool header', () => {
     const slot = screen.getByTestId('workspace-slot')
     const search = within(slot).getByRole('button', { name: 'Open command palette' })
     const about = within(slot).getByRole('button', { name: /^About / })
+    const star = within(slot).getByRole('button', { name: /favorites/i })
     expect(search.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(about.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(slot).getByRole('button', { name: 'More options' })).toBeInTheDocument()
     expect(screen.getByText('Child body')).toBeInTheDocument()
   })

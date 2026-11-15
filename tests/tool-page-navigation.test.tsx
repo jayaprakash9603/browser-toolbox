@@ -48,7 +48,7 @@ describe('tool page search', () => {
     await resetSettings()
   })
 
-  it('puts a search icon in front of About when the app header is hidden', () => {
+  it('puts search before About so it sits in front of the star', () => {
     const tool = toolRegistry.get('text.analyzer')!
     render(
       <TooltipProvider>
@@ -62,7 +62,9 @@ describe('tool page search', () => {
 
     const search = screen.getByRole('button', { name: 'Open command palette' })
     const about = screen.getByRole('button', { name: /^About / })
+    const star = screen.getByRole('button', { name: /favorites/i })
     expect(search.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(about.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('hides the in-tool search icon when the app header is shown on tools', async () => {
