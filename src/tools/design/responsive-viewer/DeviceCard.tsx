@@ -222,7 +222,7 @@ export function Viewport({
         src={previewReady && embedEnabled ? src : 'about:blank'}
         className="absolute left-0 top-0 origin-top-left border-0 bg-white"
         style={{ width, height, transform: `scale(${scale})` }}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
         referrerPolicy="no-referrer-when-downgrade"
         onLoad={(event) => {
           if (!previewReady || !embedEnabled) return

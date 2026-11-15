@@ -98,6 +98,7 @@ export default defineVitestConfig({
         recording: 'recording.html',
         'react-devtools-panel': 'react-devtools-panel.html',
         'script-sandbox': 'script-sandbox.html',
+        simulator: 'simulator.html',
       },
       output: {
         manualChunks(id) {

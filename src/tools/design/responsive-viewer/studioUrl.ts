@@ -31,11 +31,18 @@ export function studioParamsFromSearch(search: string): { url: string | null; de
   }
 }
 
+/** Old studio=1 callers open the mobile-simulator overlay or simulator.html tab. */
 export function openSimulatorStudio(params: { url?: string; device?: string; layout?: string } = {}): void {
-  const url = simulatorStudioUrl(params)
-  if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
-    void chrome.tabs.create({ url })
+  if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    void chrome.runtime
+      .sendMessage({
+        type: 'SIMULATOR_OPEN_OVERLAY',
+        url: params.url,
+        deviceId: params.device,
+      })
+      .catch(() => undefined)
     return
   }
-  window.open(url, '_blank', 'noopener,noreferrer')
+  const url = simulatorStudioUrl(params)
+  window.location.assign(url)
 }

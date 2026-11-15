@@ -18,6 +18,8 @@ import {
 } from '@/chrome/background/responsiveViewer/overlay'
 import { sessionPreviewUrl } from '@/chrome/background/responsiveViewer/overlayPersist'
 import { handleOpenOverlayMessage } from '@/chrome/background/responsiveViewer/openSimulator'
+import { keepSimulatorPopupInFrame } from '@/chrome/background/responsiveViewer/popupGuard'
+import { markOverlaySession } from '@/chrome/background/responsiveViewer/overlaySession'
 import {
   DEFAULT_DEVICE_ID,
   DEFAULT_SETTINGS,
@@ -151,6 +153,8 @@ describe('mobile simulator studio helpers', () => {
     document.documentElement.style.overflow = ''
     vi.mocked(chrome.tabs.sendMessage).mockReset()
     vi.mocked(chrome.tabs.sendMessage).mockResolvedValue(undefined)
+    vi.mocked(chrome.tabs.remove).mockReset()
+    vi.mocked(chrome.tabs.remove).mockResolvedValue(undefined)
     vi.mocked(chrome.scripting.executeScript).mockReset()
     vi.mocked(chrome.scripting.executeScript).mockResolvedValue(undefined)
   })
@@ -266,7 +270,7 @@ describe('mobile simulator studio helpers', () => {
     expect(outer.height).toBeGreaterThan(874)
   })
 
-  it('opens the in-page simulator from the context menu instead of a studio tab', async () => {
+  it('opens the in-page simulator from the context menu instead of a new tab', async () => {
     vi.mocked(chrome.tabs.create).mockClear()
     vi.mocked(chrome.tabs.sendMessage).mockResolvedValue(undefined)
     await handleSimulatorMenuClick(
@@ -282,17 +286,17 @@ describe('mobile simulator studio helpers', () => {
     expect(chrome.tabs.create).not.toHaveBeenCalled()
   })
 
-  it('falls back to a studio tab on restricted pages', async () => {
+  it('falls back to the mobile-simulator page on restricted pages', async () => {
     vi.mocked(chrome.tabs.create).mockClear()
     await handleSimulatorMenuClick(
       SIMULATOR_PARENT_ID,
       { menuItemId: SIMULATOR_PARENT_ID } as chrome.contextMenus.OnClickData,
       { id: 8, url: 'chrome://extensions' } as chrome.tabs.Tab,
     )
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('studio=1') })
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('simulator.html') })
   })
 
-  it('opens studio when overlay inject fails', async () => {
+  it('opens the mobile-simulator page when overlay inject fails', async () => {
     vi.mocked(chrome.tabs.create).mockClear()
     vi.mocked(chrome.tabs.sendMessage).mockRejectedValue(new Error('Receiving end does not exist'))
     vi.mocked(chrome.runtime.getManifest).mockReturnValue({
@@ -303,8 +307,30 @@ describe('mobile simulator studio helpers', () => {
       { id: 11, url: 'https://example.com/tools' } as chrome.tabs.Tab,
       { url: 'https://example.com/tools', replace: true },
     )
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('studio=1') })
-    expect(result).toMatchObject({ opened: 'studio', reason: 'inject-failed' })
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('simulator.html') })
+    expect(result).toMatchObject({ opened: 'tab', reason: 'inject-failed' })
+  })
+
+  it('overlays a matching website tab instead of opening another extension tab', async () => {
+    vi.mocked(chrome.tabs.create).mockClear()
+    vi.mocked(chrome.tabs.sendMessage).mockResolvedValue(undefined)
+    vi.mocked(chrome.tabs.query).mockResolvedValueOnce([
+      { id: 3, url: 'https://example.com/app', active: false } as chrome.tabs.Tab,
+    ] as never)
+    const result = await openSimulatorForTab(
+      {
+        id: 20,
+        url: 'chrome-extension://test-extension-id/index.html#/tools/design/responsive-viewer',
+      } as chrome.tabs.Tab,
+      { url: 'https://example.com/app', replace: true },
+    )
+    expect(result).toEqual({ opened: 'overlay' })
+    expect(chrome.tabs.create).not.toHaveBeenCalled()
+    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(
+      3,
+      { __msimFull: 'open', consented: true },
+      { frameId: 0 },
+    )
   })
 
   it('opens the overlay from Compact Viewer messages and reports fallback reasons', async () => {
@@ -317,21 +343,21 @@ describe('mobile simulator studio helpers', () => {
     expect(overlay).toEqual({ opened: 'overlay' })
     expect(chrome.tabs.create).not.toHaveBeenCalled()
 
-    const studio = await handleOpenOverlayMessage(
+    const fallback = await handleOpenOverlayMessage(
       { type: 'SIMULATOR_OPEN_OVERLAY', url: 'chrome://extensions', tabId: 8 },
       { tab: { id: 8, url: 'chrome://extensions' } as chrome.tabs.Tab },
     )
-    expect(studio).toMatchObject({ opened: 'studio', reason: 'restricted' })
+    expect(fallback).toMatchObject({ opened: 'tab', reason: 'restricted' })
 
     vi.mocked(chrome.tabs.create).mockClear()
     const command = await openSimulatorForTab({ id: 9, url: 'https://example.com/' } as chrome.tabs.Tab, {
       url: 'https://other.example/',
     })
-    expect(command).toMatchObject({ opened: 'studio', reason: 'cross-origin' })
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('studio=1') })
+    expect(command).toMatchObject({ opened: 'tab', reason: 'no-matching-tab' })
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('simulator.html') })
   })
 
-  it('falls back to studio on Firefox', async () => {
+  it('falls back to the mobile-simulator page on Firefox', async () => {
     vi.mocked(chrome.tabs.create).mockClear()
     const runtime = chrome as typeof chrome & { sidebarAction?: object }
     runtime.sidebarAction = {}
@@ -340,8 +366,8 @@ describe('mobile simulator studio helpers', () => {
         { id: 12, url: 'https://example.com/tools' } as chrome.tabs.Tab,
         { url: 'https://example.com/tools', replace: true },
       )
-      expect(result).toMatchObject({ opened: 'studio', reason: 'firefox' })
-      expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('studio=1') })
+      expect(result).toMatchObject({ opened: 'tab', reason: 'firefox' })
+      expect(chrome.tabs.create).toHaveBeenCalledWith({ url: expect.stringContaining('simulator.html') })
     } finally {
       delete runtime.sidebarAction
     }
@@ -353,6 +379,45 @@ describe('mobile simulator studio helpers', () => {
       { tab: { id: 3, url: 'https://example.com/' } as chrome.tabs.Tab },
     )
     expect(closed).toEqual({ ok: true })
+  })
+
+  it('returns device-frame popups to the simulator iframe', async () => {
+    await markOverlaySession(7, { previewUrl: 'https://example.com/' })
+    await keepSimulatorPopupInFrame({
+      tabId: 99,
+      sourceTabId: 7,
+      sourceFrameId: 3,
+      url: 'https://example.com/pricing',
+    } as chrome.webNavigation.WebNavigationSourceCallbackDetails)
+    expect(chrome.tabs.remove).toHaveBeenCalledWith(99)
+    expect(chrome.scripting.executeScript).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: { tabId: 7, frameIds: [3] },
+        args: ['https://example.com/pricing'],
+      }),
+    )
+
+    vi.mocked(chrome.tabs.remove).mockClear()
+    await keepSimulatorPopupInFrame({
+      tabId: 100,
+      sourceTabId: 7,
+      sourceFrameId: 0,
+      url: 'https://example.com/other',
+    } as chrome.webNavigation.WebNavigationSourceCallbackDetails)
+    expect(chrome.tabs.remove).not.toHaveBeenCalled()
+  })
+
+  it('keeps device clicks and popups inside the mobile-simulator UI', () => {
+    const identity = readFileSync(resolve('src/simulator-host/content/msim-identity-entry.ts'), 'utf8')
+    const keep = readFileSync(resolve('src/simulator-host/content/keepInDeviceFrame.ts'), 'utf8')
+    const overlay = readFileSync(resolve('src/tools/design/responsive-viewer/openOverlay.ts'), 'utf8')
+    const studio = readFileSync(resolve('src/tools/design/responsive-viewer/studioUrl.ts'), 'utf8')
+    expect(identity).toMatch(/installKeepInDeviceFrame/)
+    expect(keep).toMatch(/window\.open/)
+    expect(keep).toMatch(/auxclick/)
+    expect(overlay).toMatch(/getActiveWebTab/)
+    expect(studio).toContain('SIMULATOR_OPEN_OVERLAY')
+    expect(studio).not.toMatch(/chrome\.tabs\.create/)
   })
 
   it('reloads the device iframe instead of the host tab', () => {
@@ -387,6 +452,7 @@ describe('mobile simulator studio helpers', () => {
     expect(index).not.toMatch(/responsive-viewer\/(devices|catalog|overlay)/)
     expect(index).toContain('registerSimulatorOverlayMessages')
     expect(index).toContain('registerMsimRuntime')
+    expect(index).toContain('registerSimulatorPopupGuard')
     const open = readFileSync(resolve('src/chrome/background/responsiveViewer/openSimulator.ts'), 'utf8')
     const persist = readFileSync(resolve('src/chrome/background/responsiveViewer/overlayPersist.ts'), 'utf8')
     const runtime = readFileSync(resolve('src/chrome/background/responsiveViewer/msimRuntime.ts'), 'utf8')
@@ -397,5 +463,9 @@ describe('mobile simulator studio helpers', () => {
     const tool = readFileSync(resolve('src/tools/design/responsive-viewer/Tool.tsx'), 'utf8')
     expect(tool).toContain('openSimulatorOverlayFromUi')
     expect(tool).not.toContain('openSimulatorStudio')
+    expect(tool).not.toContain('<SimulatorStudio')
+    const page = readFileSync(resolve('src/chrome/background/responsiveViewer/simulatorPage.ts'), 'utf8')
+    expect(page).toMatch(/simulator\.html/)
+    expect(page).not.toMatch(/import\(/)
   })
 })

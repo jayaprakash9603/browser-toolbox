@@ -29,7 +29,6 @@ import { ControlsFoldToggle } from './ControlsFold'
 import { DeviceCard } from './DeviceCard'
 import { DeviceMenu, SelectedDevices } from './DevicePicker'
 import { DeviceViewer } from './DeviceViewer'
-import SimulatorStudio from './Studio'
 import {
   DEVICES,
   MAX_SIMULTANEOUS_DEVICES,
@@ -41,7 +40,7 @@ import { setFramingAllowed } from './framing'
 import { EASE_OUT, useContentWidth, useWindowHeight } from './helpers'
 import { IconAction, ZoomMenu } from './parts'
 import { openSimulatorOverlayFromUi } from './openOverlay'
-import { isSimulatorStudioSearch } from './studioUrl'
+import { isSimulatorStudioSearch, studioParamsFromSearch } from './studioUrl'
 import { useControlsFold } from './useControlsFold'
 import { useViewerSettings } from './useViewerSettings'
 
@@ -53,8 +52,21 @@ const toggleIn = (list: readonly string[], id: string) =>
 
 export default function ResponsiveViewerTool() {
   const { search } = useRouter()
-  if (isSimulatorStudioSearch(search)) return <SimulatorStudio />
+  if (isSimulatorStudioSearch(search)) return <OpenMobileSimulatorFromBookmark />
   return <CompactViewer />
+}
+
+/** Old studio=1 bookmarks open the mobile-simulator UI (in-page when possible). */
+function OpenMobileSimulatorFromBookmark() {
+  const { search, navigate } = useRouter()
+  const params = studioParamsFromSearch(search)
+  useEffect(() => {
+    void openSimulatorOverlayFromUi({
+      url: params.url ?? undefined,
+      deviceId: params.device ?? undefined,
+    }).finally(() => navigate('/tools/design/responsive-viewer'))
+  }, [navigate, params.device, params.url])
+  return null
 }
 
 function CompactViewer() {

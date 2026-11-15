@@ -178,6 +178,7 @@ export default defineManifest({
         'frames/*/*',
         'icons/icon128.png',
         'content/msim-identity.js',
+        'simulator.html',
       ],
     },
   ],

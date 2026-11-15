@@ -47,10 +47,31 @@ export function resolveMsim(rest, { overlay = true } = {}) {
   return resolveFromRoot(vendorSrc, rest)
 }
 
+function importerPath(importer) {
+  if (!importer) return ''
+  if (importer.startsWith('file:')) {
+    try {
+      return fileURLToPath(importer).replace(/\\/g, '/')
+    } catch {
+      return importer.replace(/\\/g, '/').replace(/^file:\/\//, '')
+    }
+  }
+  return importer.replace(/\\/g, '/')
+}
+
 function isVendorImporter(importer) {
-  if (!importer) return false
-  const n = importer.replace(/\\/g, '/').replace(/^file:\/\//, '')
-  return n.includes('/vendor/mobile-simulator/')
+  return importerPath(importer).includes('/vendor/mobile-simulator/')
+}
+
+function overlayForVendorRelative(source, importer) {
+  if (!importer || !(source.startsWith('./') || source.startsWith('../'))) return null
+  const { path: bare, query } = splitQuery(source)
+  const resolved = resolve(dirname(importerPath(importer)), bare).replace(/\\/g, '/')
+  const vendor = vendorSrc.replace(/\\/g, '/')
+  if (resolved !== vendor && !resolved.startsWith(`${vendor}/`)) return null
+  const rest = resolved.slice(vendor.length + 1)
+  const hit = resolveFromRoot(overlayRoot, rest)
+  return hit ? hit + (hit.includes('?') ? '' : query) : null
 }
 
 /** Vite plugin: overlay wins over vendor; toolbox `@/` is left to the `@/` alias. */
@@ -74,7 +95,7 @@ export function msimAliasPlugin() {
           const rest = source === '@' ? '' : source.slice(2)
           return resolveMsim(rest, { overlay: true })
         }
-        return null
+        return overlayForVendorRelative(source, importer)
       },
     },
   }

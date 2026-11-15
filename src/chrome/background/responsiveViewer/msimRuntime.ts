@@ -30,7 +30,12 @@ function isMsimRuntimeMessage(raw: unknown): boolean {
     '__bridge' in message ||
     '__offscreenOut' in message ||
     message.type === 'tab-capture' ||
-    message.type === 'set-csp-mode'
+    message.type === 'set-csp-mode' ||
+    message.type === 'open-simulator' ||
+    message.type === 'open-full-screen' ||
+    message.type === 'open-full-in-page' ||
+    message.type === 'overlay-closed' ||
+    message.type === 'get-active-url'
   )
 }
 

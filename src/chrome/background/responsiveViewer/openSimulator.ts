@@ -3,12 +3,12 @@ import { createLogger } from '@/core/logging'
 import { originPatternForUrl, requestPermissions } from '@/core/permissions/siteAccess'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { STORAGE_KEY } from '@/tools/design/responsive-viewer/storageKey'
-import { simulatorStudioUrl } from '@/tools/design/responsive-viewer/studioUrl'
 
 import { isFirefoxRuntime } from '@/platform/browser'
 
 import { openSimulatorOverlay } from './overlayService'
 import { canOverlaySimulatorOnTab } from './overlayTypes'
+import { findOverlayTab, openOrFocusSimulatorPage } from './simulatorPage'
 
 const logger = createLogger('simulator')
 
@@ -40,34 +40,36 @@ export async function resolveSimulatorTab(tab?: chrome.tabs.Tab): Promise<chrome
   }
 }
 
-export type SimulatorOpenResult = { opened: 'overlay' | 'studio'; reason?: string }
+export type SimulatorOpenResult = { opened: 'overlay' | 'tab'; reason?: string }
 
 export async function openSimulatorForTab(
   tab?: chrome.tabs.Tab,
   opts: { url?: string; deviceId?: string; replace?: boolean } = {},
 ): Promise<SimulatorOpenResult> {
   const target = await resolveSimulatorTab(tab)
+  if (opts.url && isRestrictedCaptureUrl(opts.url)) {
+    await openOrFocusSimulatorPage({}, target)
+    return { opened: 'tab', reason: 'restricted' }
+  }
   const pageUrl = target?.url && !isRestrictedCaptureUrl(target.url) ? target.url : undefined
   const url = opts.url && !isRestrictedCaptureUrl(opts.url) ? opts.url : pageUrl
   const device = opts.deviceId ?? (await lastDeviceId())
 
-  const restricted =
-    (typeof opts.url === 'string' && isRestrictedCaptureUrl(opts.url)) ||
-    (typeof target?.url === 'string' && isRestrictedCaptureUrl(target.url))
-  if (restricted) {
-    await chrome.tabs.create({
-      url: simulatorStudioUrl({ device, url: pageUrl ?? url }),
-    })
-    return { opened: 'studio', reason: 'restricted' }
+  const overlayTab = await findOverlayTab(target, url)
+  if (overlayTab) {
+    const overlay = await tryOpenOverlay(overlayTab, url ?? overlayTab.url, device, opts.replace ?? true)
+    if (overlay.ok) {
+      if (overlayTab.id != null) await chrome.tabs.update(overlayTab.id, { active: true })
+      return { opened: 'overlay' }
+    }
+    logger.warn('overlay unavailable on this tab', overlay.reason, url)
+    await openOrFocusSimulatorPage({ url: url ?? pageUrl, device }, target)
+    return { opened: 'tab', reason: overlay.reason }
   }
 
-  const overlay = await tryOpenOverlay(target, url, device, opts.replace ?? true)
-  if (overlay.ok) return { opened: 'overlay' }
-  logger.warn('overlay unavailable on this tab', overlay.reason, url)
-  await chrome.tabs.create({
-    url: simulatorStudioUrl({ device, url: url ?? pageUrl }),
-  })
-  return { opened: 'studio', reason: overlay.reason }
+  logger.warn('overlay unavailable', url ? 'no-matching-tab' : 'restricted', url)
+  await openOrFocusSimulatorPage({ url: url ?? pageUrl, device }, target)
+  return { opened: 'tab', reason: url ? 'no-matching-tab' : 'restricted' }
 }
 
 async function tryOpenOverlay(
@@ -99,7 +101,7 @@ async function resolveOverlayTab(tabId?: number, fallback?: chrome.tabs.Tab): Pr
 export async function handleOpenOverlayMessage(
   message: ExtensionMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<{ opened: 'overlay' | 'studio'; reason?: string } | null> {
+): Promise<{ opened: 'overlay' | 'tab'; reason?: string } | null> {
   if (message.type !== 'SIMULATOR_OPEN_OVERLAY') return null
   const tab = await resolveOverlayTab(message.tabId ?? sender.tab?.id, sender.tab)
   return openSimulatorForTab(tab, { url: message.url, deviceId: message.deviceId, replace: true })

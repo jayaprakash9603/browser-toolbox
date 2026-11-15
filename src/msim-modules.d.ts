@@ -18,7 +18,11 @@ declare module '@msim/shared/inline' {
 
 declare module '@msim/shared/messages' {
   export type FullTabMessage = { __msimFull: 'open'; consented: true }
-  export function readRequest(raw: unknown): { type: string } | null
+  export function readRequest(raw: unknown): {
+    type: string
+    url?: string
+    tabId?: number
+  } | null
 }
 
 declare module '@msim/storage/simulator-store' {

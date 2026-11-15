@@ -1,6 +1,7 @@
 import '@msim-upstream/content/mobile-identity'
 
 import { consumeReloadHotkey } from '../reloadHotkey'
+import { installKeepInDeviceFrame } from './keepInDeviceFrame'
 
 const FRAME_PREFIX = '__msim:'
 
@@ -21,3 +22,4 @@ function interceptDeviceFrameReload(): void {
 }
 
 interceptDeviceFrameReload()
+installKeepInDeviceFrame()
