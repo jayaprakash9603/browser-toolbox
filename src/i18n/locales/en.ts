@@ -364,15 +364,9 @@ const en = {
     'Pause ad blocking or protection and toggle inspectors on this site.',
   'settings.contextMenu.chatPulse': 'WhatsApp ChatPulse',
   'settings.contextMenu.chatPulseDescription': 'Open analytics on WhatsApp Web.',
-  'settings.contextMenu.downloadManager': 'Downloads',
-  'settings.contextMenu.downloadManagerDescription':
-    'Download links, scan pages, and open Downloads in Browser Toolkit from the context menu.',
   'settings.contextMenu.mobileSimulator': 'Mobile Simulator',
   'settings.contextMenu.mobileSimulatorDescription':
     'Right-click a page and choose Mobile Simulator to cover it with a device overlay. A selected link opens in the same overlay when it is same-origin.',
-  'settings.contextMenu.historyManager': 'History Manager',
-  'settings.contextMenu.historyManagerDescription':
-    'Search this page or selection in History Manager from the right-click menu.',
   'settings.data': 'Data',
   'settings.clearClipboardHistory': 'Clear clipboard history',
   'settings.clearRecentTools': 'Clear recent tools',

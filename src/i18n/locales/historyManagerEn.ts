@@ -144,8 +144,4 @@ export const historyManagerStrings = {
   'historyManager.domain.viewAll': 'View domain',
   'historyManager.visits.title': 'Visits for this page',
   'historyManager.visits.empty': 'No visit details loaded.',
-
-  'settings.contextMenu.historyManager': 'History Manager',
-  'settings.contextMenu.historyManagerDescription':
-    'Search selection in history, find the current site, open History Manager.',
 } as const

@@ -30,13 +30,19 @@ export const DEFAULT_CONTEXT_MENU_VISIBILITY: ContextMenuVisibility = {
   pictureInPicture: true,
   siteQuickActions: true,
   chatPulse: true,
-  downloadManager: true,
-  historyManager: true,
+  downloadManager: false,
+  historyManager: false,
   mobileSimulator: true,
 }
 
 export function resolveContextMenuVisibility(
   stored?: Partial<{ contextMenu?: Partial<ContextMenuVisibility> }>,
 ): ContextMenuVisibility {
-  return { ...DEFAULT_CONTEXT_MENU_VISIBILITY, ...stored?.contextMenu }
+  return {
+    ...DEFAULT_CONTEXT_MENU_VISIBILITY,
+    ...stored?.contextMenu,
+    // Downloads and History stay in Browser Toolkit, not on the page right-click menu.
+    downloadManager: false,
+    historyManager: false,
+  }
 }

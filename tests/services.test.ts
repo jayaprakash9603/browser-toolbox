@@ -32,6 +32,20 @@ describe('settingsService', () => {
     expect(next.theme).toBe('dark')
     expect(next.clipboardHistoryEnabled).toBe(true)
   })
+
+  it('keeps Downloads and History off the page right-click menu', async () => {
+    await set(STORAGE_KEYS.settings, {
+      ...DEFAULT_SETTINGS,
+      contextMenu: {
+        ...DEFAULT_SETTINGS.contextMenu,
+        downloadManager: true,
+        historyManager: true,
+      },
+    })
+    const settings = await getSettings()
+    expect(settings.contextMenu.downloadManager).toBe(false)
+    expect(settings.contextMenu.historyManager).toBe(false)
+  })
 })
 
 describe('favoritesService', () => {

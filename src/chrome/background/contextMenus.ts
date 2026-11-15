@@ -14,8 +14,6 @@ import { buildColorPickerMenus } from './colorPicker/menus'
 import { buildSiteQuickActionMenus } from './siteQuickActions'
 import { buildTaskMenus } from './tasks'
 import { buildReadingListMenus } from './readingList'
-import { buildDownloadManagerMenus } from './download-manager/menus'
-import { buildHistoryManagerMenus } from './history-manager/menus'
 import { buildBookmarkMenus } from './bookmarks'
 import { buildSimulatorMenus } from './responsiveViewer/menuItem'
 
@@ -88,20 +86,6 @@ async function rebuildContextMenusOnce(): Promise<void> {
       buildReadingListMenus(createContextMenu)
     } catch (error) {
       logger.warn('reading list menu build failed', error)
-    }
-  }
-  if (menu.downloadManager) {
-    try {
-      buildDownloadManagerMenus(createContextMenu)
-    } catch (error) {
-      logger.warn('download manager menu build failed', error)
-    }
-  }
-  if (menu.historyManager) {
-    try {
-      buildHistoryManagerMenus(createContextMenu)
-    } catch (error) {
-      logger.warn('history manager menu build failed', error)
     }
   }
   if (menu.bookmarks) {

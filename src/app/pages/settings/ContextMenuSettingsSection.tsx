@@ -83,18 +83,6 @@ const ROWS: { key: ContextMenuVisibilityKey; labelKey: string; descKey: string; 
     searchId: 'contextMenuChatPulse',
   },
   {
-    key: 'downloadManager',
-    labelKey: 'settings.contextMenu.downloadManager',
-    descKey: 'settings.contextMenu.downloadManagerDescription',
-    searchId: 'contextMenuDownloadManager',
-  },
-  {
-    key: 'historyManager',
-    labelKey: 'settings.contextMenu.historyManager',
-    descKey: 'settings.contextMenu.historyManagerDescription',
-    searchId: 'contextMenuHistoryManager',
-  },
-  {
     key: 'mobileSimulator',
     labelKey: 'settings.contextMenu.mobileSimulator',
     descKey: 'settings.contextMenu.mobileSimulatorDescription',
