@@ -59,7 +59,8 @@ describe('recorder floating toolbar inject', () => {
   it('shows a movable dashed frame while a region is recording', () => {
     expect(regionLive).toContain('toolbox-recorder-region-live')
     expect(regionLive).toContain('RECORDER_CROP_UPDATE')
-    expect(regionLive).toContain('recorderRegionLiveLabel')
+    expect(regionLive).not.toContain('recorderRegionLiveLabel')
+    expect(regionLive).not.toContain('Recording this region')
     expect(regionLive).toContain('outline:2px dashed')
     expect(unmount).toContain('toolbox-recorder-region-live')
   })

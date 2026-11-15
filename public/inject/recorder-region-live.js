@@ -5,14 +5,6 @@
  * tracks it as the user drags. Session crop is stamped with executeScript args.
  */
 ;(function () {
-  const msg = function (key, fallback) {
-    try {
-      var value = chrome.i18n.getMessage(key)
-      return value || fallback
-    } catch (e) {
-      return fallback
-    }
-  }
   const HOST_ID = 'toolbox-recorder-region-live'
   const HOLE_ID = 'toolbox-recorder-region-hole'
   const INSET = 16
@@ -80,7 +72,6 @@
     ':host{all:initial}' +
     '.dim{position:fixed;background:rgba(15,23,42,.32);pointer-events:none}' +
     '.frame{position:fixed;box-sizing:border-box;outline:2px dashed #ef4444;outline-offset:3px;box-shadow:0 0 0 3px #fff;pointer-events:none}' +
-    '.label{position:fixed;transform:translateX(-50%);background:#0f172a;color:#fff;font:600 11px/1.2 system-ui,sans-serif;padding:5px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}' +
     '.hit{position:absolute;pointer-events:auto}' +
     '.hit.move{cursor:move}' +
     '.hit.n,.hit.s{left:10px;right:10px;height:12px}' +
@@ -105,9 +96,6 @@
   dimBottom.className = 'dim'
   const frame = document.createElement('div')
   frame.className = 'frame'
-  const label = document.createElement('div')
-  label.className = 'label'
-  label.textContent = msg('recorderRegionLiveLabel', 'Recording this region · drag to move')
   const hits = ['move-bar', 'n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].map(function (name) {
     const el = document.createElement('div')
     el.className = 'hit ' + (name === 'move-bar' ? 'move-bar move' : name)
@@ -115,7 +103,7 @@
     frame.appendChild(el)
     return el
   })
-  root.append(style, dimTop, dimLeft, dimRight, dimBottom, frame, label)
+  root.append(style, dimTop, dimLeft, dimRight, dimBottom, frame)
   document.documentElement.appendChild(host)
 
   let crop = initial
@@ -198,8 +186,6 @@
     place(dimRight, right, box.top, Math.max(0, vw() - right), box.height)
     place(dimBottom, 0, bottom, vw(), Math.max(0, vh() - bottom))
     place(frame, box.left, box.top, box.width, box.height)
-    label.style.left = box.left + box.width / 2 + 'px'
-    label.style.top = Math.max(8, box.top - 28) + 'px'
     placeHole()
   }
 
