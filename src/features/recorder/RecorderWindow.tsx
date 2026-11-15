@@ -199,7 +199,7 @@ function PageRecorder({ id, source, returnTabId }: { id: string; source: Recordi
           }
         }
       }
-      recordingRef.current = startRecording({
+      recordingRef.current = await startRecording({
         id,
         source,
         video,

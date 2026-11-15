@@ -1,3 +1,4 @@
+import { cropSourceRect, normalizeCrop } from '@/core/recorder/crop'
 import { defaultRecordingName } from '@/core/recorder/format'
 import { pickMimeType } from '@/core/recorder/mime'
 import { appendChunk, dropChunks, notifyRecordingsChanged, saveMeta } from '@/core/recorder/store'
@@ -9,6 +10,7 @@ export interface ActiveRecording {
   pause(): void
   resume(): void
   setMicMuted(muted: boolean): void
+  setCrop(crop: CropRect): void
   stop(options?: { save?: boolean }): Promise<RecordingMeta | null>
 }
 
@@ -90,48 +92,89 @@ function isFullCrop(crop?: CropRect): boolean {
   return crop.x <= 0 && crop.y <= 0 && crop.width >= 0.999 && crop.height >= 0.999
 }
 
-function cropVideoStream(
+async function waitForVideoSize(video: HTMLVideoElement, track: MediaStreamTrack): Promise<void> {
+  if (video.videoWidth > 0 && video.videoHeight > 0) return
+  await Promise.race([
+    new Promise<void>((resolve) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true })
+    }),
+    new Promise<void>((resolve) => {
+      const started = Date.now()
+      const tick = () => {
+        const { width, height } = track.getSettings()
+        if ((video.videoWidth > 0 && video.videoHeight > 0) || (width && height) || Date.now() - started > 2000) {
+          resolve()
+          return
+        }
+        window.setTimeout(tick, 50)
+      }
+      tick()
+    }),
+  ])
+}
+
+async function cropVideoStream(
   stream: MediaStream,
   crop: CropRect,
   frameRate: number,
-): { stream: MediaStream; stop: () => void } {
+): Promise<{ stream: MediaStream; setCrop: (next: CropRect) => void; stop: () => void }> {
   const track = stream.getVideoTracks()[0]
-  if (!track) return { stream, stop: () => undefined }
-  const settings = track.getSettings()
-  const vw = Math.max(2, settings.width ?? 1920)
-  const vh = Math.max(2, settings.height ?? 1080)
-  const sx = Math.max(0, crop.x * vw)
-  const sy = Math.max(0, crop.y * vh)
-  const sw = Math.max(2, crop.width * vw)
-  const sh = Math.max(2, crop.height * vh)
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(sw)
-  canvas.height = Math.round(sh)
-  const ctx = canvas.getContext('2d')
+  if (!track) return { stream, setCrop: () => undefined, stop: () => undefined }
   const video = document.createElement('video')
   video.muted = true
   video.playsInline = true
   video.srcObject = stream
-  void video.play()
-  let raf = 0
+  await video.play().catch(() => undefined)
+  await waitForVideoSize(video, track)
+  let current = normalizeCrop(crop)
+  const settings = track.getSettings()
+  const canvas = document.createElement('canvas')
+  const first = cropSourceRect(current, video.videoWidth || settings.width || 2, video.videoHeight || settings.height || 2)
+  canvas.width = Math.max(2, first.sw)
+  canvas.height = Math.max(2, first.sh)
+  const ctx = canvas.getContext('2d', { alpha: false })
   const draw = () => {
-    if (ctx) ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
-    raf = requestAnimationFrame(draw)
+    if (!ctx || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
+    const vw = video.videoWidth || settings.width || canvas.width
+    const vh = video.videoHeight || settings.height || canvas.height
+    const rect = cropSourceRect(current, vw, vh)
+    ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, canvas.width, canvas.height)
   }
-  raf = requestAnimationFrame(draw)
+  draw()
+  let raf = 0
+  const videoWithFrame = video as HTMLVideoElement & {
+    requestVideoFrameCallback?: (callback: () => void) => number
+    cancelVideoFrameCallback?: (handle: number) => void
+  }
+  if (typeof videoWithFrame.requestVideoFrameCallback === 'function') {
+    const onFrame = () => {
+      draw()
+      raf = videoWithFrame.requestVideoFrameCallback!(onFrame)
+    }
+    raf = videoWithFrame.requestVideoFrameCallback(onFrame)
+  }
+  // Offscreen documents often skip rAF; interval keeps the cropped canvas fed.
+  const timer = window.setInterval(draw, Math.max(16, Math.round(1000 / Math.max(1, frameRate))))
   const out = canvas.captureStream(frameRate)
   for (const audio of stream.getAudioTracks()) out.addTrack(audio)
   return {
     stream: out,
+    setCrop(next) {
+      current = normalizeCrop(next)
+      draw()
+    },
     stop: () => {
-      cancelAnimationFrame(raf)
+      if (typeof videoWithFrame.cancelVideoFrameCallback === 'function' && raf) {
+        videoWithFrame.cancelVideoFrameCallback(raf)
+      }
+      window.clearInterval(timer)
       video.srcObject = null
       out.getVideoTracks().forEach((item) => item.stop())
     },
   }
 }
 
-export function startRecording(options: StartRecordingOptions): ActiveRecording {
+export async function startRecording(options: StartRecordingOptions): Promise<ActiveRecording> {
   const {
     id,
     source,
@@ -146,7 +189,7 @@ export function startRecording(options: StartRecordingOptions): ActiveRecording 
     audio,
     onEnded,
   } = options
-  const cropped = isFullCrop(crop) ? null : cropVideoStream(video, crop!, fps)
+  const cropped = isFullCrop(crop) ? null : await cropVideoStream(video, crop!, fps)
   const sourceVideo = cropped?.stream ?? video
   const mimeType = pickMimeType((t) => MediaRecorder.isTypeSupported(t), format)
   const mixed = mixAudio([sourceVideo, ...extraAudio], monitorAudio ? video : null)
@@ -195,6 +238,9 @@ export function startRecording(options: StartRecordingOptions): ActiveRecording 
       for (const stream of extraAudio) {
         for (const track of stream.getAudioTracks()) track.enabled = !muted
       }
+    },
+    setCrop(next) {
+      cropped?.setCrop(next)
     },
     stop(stopOptions) {
       if (stopping) return stopping

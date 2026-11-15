@@ -19,6 +19,7 @@ import {
   markStopping,
 } from '@/core/recorder/session'
 import { loadRecorderSettings, saveRecorderSettings } from '@/core/recorder/settings'
+import { normalizeCrop } from '@/core/recorder/crop'
 import type { CropRect, RecorderSession, RecorderSettings, RecordingSource } from '@/core/recorder/types'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { hasCapability } from '@/platform/capabilities'
@@ -38,6 +39,7 @@ import {
   injectRecorderCountdown,
   injectRecorderPill,
   injectRecorderRegion,
+  injectRecorderRegionLive,
   probeRecorderTabAccess,
   unmountCountdownOnAllTabs,
   unmountRecorderPageUi,
@@ -168,6 +170,9 @@ function restoreRecorderIndication(
   void stampRecorderBadgeOnTab(tabId, session)
   if (!active) return
   if (usesRoamingPill(session)) void syncRoamingPill(session, tabId)
+  if (session.crop && session.tabId === tabId) {
+    void injectRecorderRegionLive(tabId, session.crop).catch(() => undefined)
+  }
   if (!remountOverlay) return
   const left = countdownSecondsLeft(session, Date.now())
   if (left <= 0) return
@@ -204,6 +209,9 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
   await chrome.tabs.update(targetTabId, { active: true }).catch(() => undefined)
   await injectRecorderCountdown(targetTabId, RECORDER_COUNTDOWN_SECONDS, caption)
   await injectRecorderPill(targetTabId, next).catch((error) => logger.warn('toolbar inject failed', error))
+  if (next.crop) {
+    await injectRecorderRegionLive(targetTabId, next.crop).catch((error) => logger.warn('region overlay failed', error))
+  }
   scheduleCountdownUnmount(until)
 }
 
@@ -228,7 +236,7 @@ async function startTabCapture(
       streamId,
       settings,
       delayMs: recorderPreRollDelayMs(current?.countdownUntil, Date.now()),
-      crop,
+      crop: current?.crop ?? crop,
     })) as { ok: boolean; error?: string } | undefined
     if (!response?.ok) throw new Error(response?.error ?? 'Could not start tab recording.')
   } catch (error) {
@@ -566,6 +574,19 @@ export function registerRecorder(): void {
   registerMessageHandler('RECORDER_REGION_RESULT', (message) => {
     if (message.type !== 'RECORDER_REGION_RESULT') return null
     regionResolver?.(message.crop)
+    return { ok: true }
+  })
+
+  registerMessageHandler('RECORDER_CROP_UPDATE', async (message) => {
+    if (message.type !== 'RECORDER_CROP_UPDATE') return null
+    const session = await getSession()
+    if (!session?.crop || (session.phase !== 'recording' && session.phase !== 'paused' && session.phase !== 'pending')) {
+      return { ok: false }
+    }
+    const crop = normalizeCrop(message.crop)
+    current = { ...session, crop }
+    await chrome.storage.session.set({ [RECORDER_SESSION_KEY]: current })
+    void chrome.runtime.sendMessage({ type: 'OFFSCREEN_RECORDER_CROP', id: session.id, crop }).catch(() => undefined)
     return { ok: true }
   })
 

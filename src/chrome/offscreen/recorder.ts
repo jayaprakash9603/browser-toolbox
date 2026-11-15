@@ -1,6 +1,6 @@
 import { defaultRecordingName } from '@/core/recorder/format'
 import { videoConstraints } from '@/core/recorder/settings'
-import type { RecorderSettings } from '@/core/recorder/types'
+import type { CropRect, RecorderSettings } from '@/core/recorder/types'
 import { isExtensionMessage, type ExtensionMessage } from '@/core/messaging/types'
 import { startRecording, type ActiveRecording } from '@/features/recorder/engine'
 
@@ -14,8 +14,8 @@ function send(message: Record<string, unknown>): void {
   void chrome.runtime.sendMessage(message).catch(() => undefined)
 }
 
-async function captureTab(streamId: string, settings: RecorderSettings): Promise<MediaStream> {
-  const { width, height } = videoConstraints(settings.quality)
+async function captureTab(streamId: string, settings: RecorderSettings, crop?: CropRect): Promise<MediaStream> {
+  const { width, height } = crop ? {} : videoConstraints(settings.quality)
   const mandatory = { chromeMediaSource: 'tab', chromeMediaSourceId: streamId }
   const video: Record<string, number | string> = {
     ...mandatory,
@@ -64,10 +64,10 @@ async function finish(id: string, error?: string, save = true): Promise<void> {
 async function start(message: StartMessage): Promise<void> {
   if (active) throw new Error('A recording is already running.')
   const { id, streamId, settings, delayMs = 0, crop } = message
-  const video = await captureTab(streamId, settings)
+  const video = await captureTab(streamId, settings, crop)
   const mic = settings.mic ? await captureMic(settings.micDeviceId) : null
   if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs))
-  const recording = startRecording({
+  const recording = await startRecording({
     id,
     source: crop ? 'region' : 'tab',
     video,
@@ -95,6 +95,11 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
         sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
       )
     return true
+  }
+  if (raw.type === 'OFFSCREEN_RECORDER_CROP' && active?.id === raw.id) {
+    active.recording.setCrop(raw.crop)
+    sendResponse({ ok: true })
+    return false
   }
   if (raw.type === 'RECORDER_CONTROL' && active?.id === raw.id) {
     if (raw.action === 'pause') active.recording.pause()

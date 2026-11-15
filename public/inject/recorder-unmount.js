@@ -5,6 +5,10 @@
 ;(function () {
   document.getElementById('toolbox-recorder-countdown')?.remove()
   document.getElementById('toolbox-recorder-region')?.remove()
+  const live = window
+  if (typeof live.__tbxRecorderRegionLive === 'function') live.__tbxRecorderRegionLive(null)
+  else document.getElementById('toolbox-recorder-region-live')?.remove()
+  delete live.__tbxRecorderRegionLive
   document.getElementById('toolbox-recorder-overlay')?.remove()
   document.getElementById('toolbox-recorder-webcam')?.remove()
   document.getElementById('toolbox-recorder-spotlight')?.remove()

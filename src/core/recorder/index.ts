@@ -1,4 +1,5 @@
 export * from './types'
+export * from './crop'
 export * from './mime'
 export * from './format'
 export * from './session'

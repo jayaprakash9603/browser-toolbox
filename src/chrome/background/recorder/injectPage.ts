@@ -1,5 +1,5 @@
 import { loadRecorderSettings, overlayPrefsFromSettings } from '@/core/recorder/settings'
-import type { RecorderOverlayPrefs, RecorderSession } from '@/core/recorder/types'
+import type { CropRect, RecorderOverlayPrefs, RecorderSession } from '@/core/recorder/types'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { originPatternForUrl } from '@/core/permissions/siteAccess'
 
@@ -10,6 +10,7 @@ export const RECORDER_COUNTDOWN_UNMOUNT_JS = 'inject/recorder-countdown-unmount.
 export const RECORDER_PROBE_JS = 'inject/recorder-probe.js'
 export const RECORDER_REGION_JS = 'inject/recorder-region.js'
 export const RECORDER_REGION_UNMOUNT_JS = 'inject/recorder-region-unmount.js'
+export const RECORDER_REGION_LIVE_JS = 'inject/recorder-region-live.js'
 export const RECORDER_PILL_SESSION_KEY = 'tbxRecorderPillSession'
 export const RECORDER_TOOLBAR_PREFS_KEY = 'tbxRecorderToolbarPrefs'
 export const COUNTDOWN_SEC_KEY = 'tbxCountdownSeconds'
@@ -49,6 +50,12 @@ export function stampRecorderPillArgs(session: RecorderSession, prefs: RecorderO
   }
   g.__tbxRecorderPillSession = session
   g.__tbxRecorderToolbarPrefs = prefs
+}
+
+/** Args-only. Live region overlay reads this before chrome.storage.session. */
+export function stampRecorderRegionCrop(crop: CropRect | null): void {
+  const g = globalThis as unknown as { __tbxRecorderRegionCrop?: CropRect | null }
+  g.__tbxRecorderRegionCrop = crop
 }
 
 export async function injectRecorderCountdown(tabId: number, seconds: number, caption: string): Promise<void> {
@@ -91,6 +98,22 @@ export async function injectRecorderPill(tabId: number, session: RecorderSession
   await chrome.scripting.executeScript({
     target: { tabId },
     files: [RECORDER_PILL_JS],
+  })
+}
+
+export async function injectRecorderRegionLive(tabId: number, crop: CropRect): Promise<void> {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: stampRecorderRegionCrop,
+      args: [crop],
+    })
+  } catch {
+    /* files still mount when this injection is allowed */
+  }
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: [RECORDER_REGION_LIVE_JS],
   })
 }
 

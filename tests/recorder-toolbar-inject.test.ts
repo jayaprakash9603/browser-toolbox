@@ -9,6 +9,7 @@ import type { RecorderOverlayPrefs, RecorderSession } from '@/core/recorder/type
 const PILL = resolve(process.cwd(), 'public/inject/recorder-pill.js')
 const UNMOUNT = resolve(process.cwd(), 'public/inject/recorder-unmount.js')
 const REGION = resolve(process.cwd(), 'public/inject/recorder-region.js')
+const REGION_LIVE = resolve(process.cwd(), 'public/inject/recorder-region-live.js')
 
 function serialized<T extends (...args: never[]) => unknown>(fn: T): T {
   return new Function(`return (${fn.toString()})`)() as T
@@ -18,6 +19,7 @@ describe('recorder floating toolbar inject', () => {
   const pill = readFileSync(PILL, 'utf8')
   const unmount = readFileSync(UNMOUNT, 'utf8')
   const region = readFileSync(REGION, 'utf8')
+  const regionLive = readFileSync(REGION_LIVE, 'utf8')
 
   it('ships a Stitch-style toolbar with recording and annotation controls', () => {
     expect(pill).toContain('toolbox-recorder-toolbar')
@@ -50,6 +52,14 @@ describe('recorder floating toolbar inject', () => {
   it('lets the user confirm a cropped tab region', () => {
     expect(region).toContain('RECORDER_REGION_RESULT')
     expect(region).toContain('Record region')
+  })
+
+  it('shows a movable dashed frame while a region is recording', () => {
+    expect(regionLive).toContain('toolbox-recorder-region-live')
+    expect(regionLive).toContain('RECORDER_CROP_UPDATE')
+    expect(regionLive).toContain('Recording this region')
+    expect(regionLive).toContain('outline:2px dashed')
+    expect(unmount).toContain('toolbox-recorder-region-live')
   })
 
   it('mounts from a stamped session without waiting on chrome.storage.session', () => {
