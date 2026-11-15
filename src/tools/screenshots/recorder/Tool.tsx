@@ -155,7 +155,7 @@ export default function ScreenRecorderTool() {
 
   return (
     <ToolPage tool={tool}>
-      <div className="flex flex-col gap-5">
+      <div className="flex min-w-0 max-w-full flex-col gap-5">
         {session ? (
           <section className="flex flex-col items-center gap-3 rounded-lg border p-4">
             <p className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
@@ -213,7 +213,7 @@ export default function ScreenRecorderTool() {
                   <Button
                     key={value}
                     variant={source === value ? 'default' : 'outline'}
-                    className="h-auto min-h-[4.25rem] w-full flex-col gap-1.5 px-2 py-3"
+                    className="h-auto min-h-[4.25rem] w-full min-w-0 flex-col gap-1.5 whitespace-normal px-2 py-3"
                     aria-pressed={source === value}
                     title={title}
                     onClick={() => {
@@ -222,19 +222,19 @@ export default function ScreenRecorderTool() {
                     }}
                   >
                     <Icon className="size-5 shrink-0" />
-                    <span className="w-full text-center text-xs leading-snug text-balance">{title}</span>
+                    <span className="w-full whitespace-normal text-center text-xs leading-snug text-balance">{title}</span>
                   </Button>
                 )
               })}
             </div>
-            <div className="flex flex-col gap-3 rounded-lg border p-3">
+            <div className="flex min-w-0 max-w-full flex-col gap-3 overflow-x-clip rounded-lg border p-3">
               <ToggleRow
                 id="recorder-toolbar"
                 label={t('recorder.options.floatingToolbar')}
                 checked={settings.floatingToolbar}
                 onChange={(floatingToolbar) => patch({ floatingToolbar })}
               />
-              <p className="text-[11px] text-muted-foreground">{t('recorder.options.floatingToolbarHint')}</p>
+              <p className="text-[11px] leading-4 break-words text-muted-foreground">{t('recorder.options.floatingToolbarHint')}</p>
               <ToggleRow
                 id="recorder-mic"
                 label={t('recorder.options.mic')}
@@ -242,22 +242,24 @@ export default function ScreenRecorderTool() {
                 onChange={(mic) => patch({ mic })}
               />
               {settings.mic && micDevices.length > 0 && (
-                <label className="flex flex-col gap-1 text-sm">
+                <label className="flex min-w-0 flex-col gap-1 text-sm">
                   <span>{t('recorder.options.micDevice')}</span>
                   <Select
                     value={settings.micDeviceId || 'default'}
                     onValueChange={(value) => patch({ micDeviceId: value === 'default' ? '' : value })}
                   >
-                    <SelectTrigger aria-label={t('recorder.options.micDevice')}>
+                    <SelectTrigger className="w-full" aria-label={t('recorder.options.micDevice')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="default">{t('recorder.options.defaultMic')}</SelectItem>
-                      {micDevices.map((device) => (
-                        <SelectItem key={device.deviceId} value={device.deviceId || 'default'}>
-                          {device.label || t('recorder.options.defaultMic')}
-                        </SelectItem>
-                      ))}
+                      {micDevices
+                        .filter((device) => device.deviceId && device.deviceId !== 'default')
+                        .map((device) => (
+                          <SelectItem key={device.deviceId} value={device.deviceId} title={device.label}>
+                            {device.label || t('recorder.options.defaultMic')}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </label>
@@ -268,23 +270,23 @@ export default function ScreenRecorderTool() {
                 checked={settings.tabAudio}
                 onChange={(tabAudio) => patch({ tabAudio })}
               />
-              <p className="text-[11px] text-muted-foreground">{t('recorder.options.systemAudioHint')}</p>
+              <p className="text-[11px] leading-4 break-words text-muted-foreground">{t('recorder.options.systemAudioHint')}</p>
               <ToggleRow
                 id="recorder-countdown"
                 label={t('recorder.options.countdown')}
                 checked={settings.countdown}
                 onChange={(countdown) => patch({ countdown })}
               />
-              {settings.countdown && <p className="text-[11px] text-muted-foreground">{t('recorder.countdownOnPage')}</p>}
+              {settings.countdown && <p className="text-[11px] leading-4 break-words text-muted-foreground">{t('recorder.countdownOnPage')}</p>}
               {source === 'region' && (
-                <p className="text-[11px] text-muted-foreground">{t('recorder.source.regionHint')}</p>
+                <p className="text-[11px] leading-4 break-words text-muted-foreground">{t('recorder.source.regionHint')}</p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <span className="shrink-0">{t('recorder.options.quality')}</span>
+              <div className="flex min-w-0 flex-col gap-1.5 text-sm">
+                <span>{t('recorder.options.quality')}</span>
                 <Segmented<RecorderQuality>
                   size="sm"
                   fullWidth
-                  className="w-full"
+                  className="w-full min-w-0"
                   ariaLabel={t('recorder.options.quality')}
                   value={settings.quality === '480p' || settings.quality === '1440p' || settings.quality === 'source' || settings.quality === '720p' || settings.quality === '1080p' ? settings.quality : '1080p'}
                   onValueChange={(quality) => patch({ quality })}
@@ -297,12 +299,12 @@ export default function ScreenRecorderTool() {
                   ]}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <span className="shrink-0">{t('recorder.options.fps')}</span>
+              <div className="flex min-w-0 flex-col gap-1.5 text-sm">
+                <span>{t('recorder.options.fps')}</span>
                 <Segmented<`${RecorderFps}`>
                   size="sm"
                   fullWidth
-                  className="w-full"
+                  className="w-full min-w-0"
                   ariaLabel={t('recorder.options.fps')}
                   value={String(settings.fps) as `${RecorderFps}`}
                   onValueChange={(fps) => patch({ fps: Number(fps) as RecorderFps })}
@@ -314,12 +316,12 @@ export default function ScreenRecorderTool() {
                   ]}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <span className="shrink-0">{t('recorder.options.format')}</span>
+              <div className="flex min-w-0 flex-col gap-1.5 text-sm">
+                <span>{t('recorder.options.format')}</span>
                 <Segmented<RecorderFormat>
                   size="sm"
                   fullWidth
-                  className="w-full max-w-[14rem]"
+                  className="w-full min-w-0"
                   ariaLabel={t('recorder.options.format')}
                   value={settings.format}
                   onValueChange={(format) => patch({ format })}
