@@ -316,9 +316,9 @@ const en = {
     'Pause ad blocking or protection and toggle inspectors on this site.',
   'settings.contextMenu.chatPulse': 'WhatsApp ChatPulse',
   'settings.contextMenu.chatPulseDescription': 'Open analytics on WhatsApp Web.',
-  'settings.contextMenu.downloadManager': 'Download Manager',
+  'settings.contextMenu.downloadManager': 'Downloads',
   'settings.contextMenu.downloadManagerDescription':
-    'Download links, scan pages, and open the Download Manager from the context menu.',
+    'Download links, scan pages, and open Downloads in Browser Toolkit from the context menu.',
   'settings.contextMenu.mobileSimulator': 'Mobile Simulator',
   'settings.contextMenu.mobileSimulatorDescription':
     'Right-click a page and choose Mobile Simulator to cover it with a device overlay. A selected link opens in the same overlay when it is same-origin.',
@@ -1438,7 +1438,7 @@ const en = {
     'Block ads and trackers on websites and YouTube with per-site controls.',
   'tools.browser.toolkit.name': 'Browser Toolkit',
   'tools.browser.toolkit.description':
-    'Copy links in any format, control the tab, and zoom, edit, print or screenshot the page.',
+    'Tabs, sessions, bookmarks, history, downloads and page utilities — copy links, zoom, print or screenshot.',
   'tools.storage.inspector.name': 'Storage Inspector',
   'tools.storage.inspector.description':
     'Inspect localStorage and sessionStorage of the current page.',

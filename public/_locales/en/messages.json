@@ -129,7 +129,7 @@
     "message": "Scan page for files"
   },
   "contextMenuDownloadOpen": {
-    "message": "Open Download Manager"
+    "message": "Open Downloads"
   },
   "contextMenuDownloadQueue": {
     "message": "Add link to queue"

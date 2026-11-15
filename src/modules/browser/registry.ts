@@ -186,7 +186,8 @@ export const browserTools = [
   defineTool({
     id: 'browser.toolkit',
     name: 'Browser Toolkit',
-    description: 'Copy links in any format, control the tab, and zoom, edit, print or screenshot the page.',
+    description:
+      'Tabs, sessions, bookmarks, history, downloads and page utilities — copy links, zoom, print or screenshot.',
     category: 'browser',
     icon: PanelsTopLeftIcon,
     keywords: [
@@ -205,6 +206,8 @@ export const browserTools = [
       'print',
       'screenshot',
       'incognito',
+      'download',
+      'downloads',
     ],
     aliases: [
       'copy url',
@@ -220,6 +223,8 @@ export const browserTools = [
       'mute tab',
       'edit page',
       'design mode',
+      'download manager',
+      'chrome downloads',
     ],
     route: '/tools/browser/toolkit',
     capabilities: ['SIDE_PANEL', 'COMMAND'],

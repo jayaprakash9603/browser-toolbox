@@ -41,7 +41,7 @@ export function buildDownloadManagerMenus(
   create({
     id: DM_OPEN_MANAGER_ID,
     parentId: parent,
-    title: getChromeMessage('contextMenuDownloadOpen') ?? 'Open Download Manager',
+    title: getChromeMessage('contextMenuDownloadOpen') ?? 'Open Downloads',
     contexts: ['all'],
   })
   create({

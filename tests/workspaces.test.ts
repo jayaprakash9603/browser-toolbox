@@ -32,6 +32,8 @@ describe('workspaces', () => {
     expect(getWorkspaceForTool('qa.xpath-tester')?.id).toBe('qa.selector-studio')
     expect(getWorkspaceForTool('browser.speed-test')?.id).toBe('browser.internet-monitor')
     expect(getWorkspaceForTool('storage.inspector')?.id).toBe('browser.toolkit')
+    expect(getWorkspaceForTool('browser.download-manager')?.id).toBe('browser.toolkit')
+    expect(isPrimaryTool(toolRegistry.get('browser.download-manager')!)).toBe(false)
     expect(getWorkspaceForTool('text.analyzer')).toBeUndefined()
     expect(getWorkspaceForTool('developer.id-toolkit')?.id).toBe('developer.formatter-studio')
     expect(getWorkspaceForTool('productivity.timer')?.id).toBe('datetime.toolkit')
@@ -52,9 +54,9 @@ describe('sections', () => {
     expect(sectionPrimary).toContain('security.cyber-center')
   })
 
-  it('end at 50 primary tools across five sections', () => {
+  it('end at 49 primary tools across five sections', () => {
     expect(SECTIONS).toHaveLength(5)
-    expect(getPrimaryTools()).toHaveLength(50)
+    expect(getPrimaryTools()).toHaveLength(49)
     for (const section of SECTIONS) {
       expect(getPrimaryToolsForUserCategory(section.id).length).toBeGreaterThan(0)
     }

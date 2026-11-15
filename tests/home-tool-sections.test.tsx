@@ -61,7 +61,7 @@ describe('home tool workbenches', () => {
       expect(group.tools.length).toBeGreaterThan(0)
     }
     expect(groups.find((group) => group.id === 'productivity')?.tools).toHaveLength(8)
-    expect(groups.find((group) => group.id === 'browser')?.tools).toHaveLength(4)
+    expect(groups.find((group) => group.id === 'browser')?.tools).toHaveLength(3)
     expect(groups.find((group) => group.id === 'social')?.tools).toHaveLength(5)
   })
 

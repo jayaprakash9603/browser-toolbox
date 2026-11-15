@@ -16,6 +16,15 @@ export const workspaceStrings: Record<string, string> = {
     'Encode and decode, hash, inspect JWTs, and generate passwords and random values, all locally.',
 
   'workspace.navigation': '{{name}} sections',
+  'workspace.browser.toolkit.tabs': 'Tabs',
+  'workspace.browser.toolkit.sessions': 'Sessions',
+  'workspace.browser.toolkit.bookmarks': 'Bookmarks',
+  'workspace.browser.toolkit.history': 'History',
+  'workspace.browser.toolkit.downloads': 'Downloads',
+  'workspace.browser.toolkit.utilities': 'Utilities',
+  'workspace.browser.toolkit.storage': 'Storage',
+  'workspace.browser.toolkit.accessibility': 'Accessibility',
+  'workspace.browser.toolkit.page-info': 'Page Information',
   'workspace.web.note':
     'Link checks run only when you start them and are limited in number. Pages that block cross-origin requests are reported as unverified, not as working.',
   'workspace.security.note':

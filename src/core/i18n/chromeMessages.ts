@@ -28,6 +28,7 @@ const CHROME_UI_FALLBACKS: Record<string, string> = {
   bookmarkReminderTitle: 'Reading reminder',
   contextMenuHistoryParent: 'History',
   contextMenuHistoryOpen: 'Open History Manager',
+  contextMenuDownloadOpen: 'Open Downloads',
   contextMenuHistorySearchSelection: 'Search "%s" in history',
   contextMenuHistoryFindPage: 'Find this page in history',
   contextMenuHistoryDomain: 'View history for this site',
