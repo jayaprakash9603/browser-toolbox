@@ -85,6 +85,7 @@ import { registerResponsiveViewerFraming } from './responsiveViewerFraming'
 import { isSimulatorMenuItem } from './responsiveViewer/ids'
 import { handleSimulatorMenuClick } from './responsiveViewer/menus'
 import { registerSimulatorOverlayMessages } from './responsiveViewer/messages'
+import { registerMsimRuntime } from './responsiveViewer/msimRuntime'
 import { registerSimulatorOverlayPersistence } from './responsiveViewer/overlayPersist'
 import { registerResponsiveViewerEmulation } from './responsiveViewer/emulation'
 import { registerScanCameraHandlers } from './scanCamera'
@@ -257,6 +258,7 @@ safeRegister('scriptStudio', registerScriptStudio)
 safeRegister('panelNavigation', registerSidePanelNavigation)
 safeRegister('responsiveViewerFraming', registerResponsiveViewerFraming)
 safeRegister('simulatorOverlay', registerSimulatorOverlayMessages)
+safeRegister('msimRuntime', registerMsimRuntime)
 safeRegister('simulatorOverlayPersist', registerSimulatorOverlayPersistence)
 safeRegister('responsiveViewerEmulation', registerResponsiveViewerEmulation)
 safeRegister('scanCamera', registerScanCameraHandlers)

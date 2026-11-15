@@ -4,7 +4,7 @@
   "version": "1.2.6",
   "type": "module",
   "scripts": {
-    "predev": "npm run autofill:assets",
+    "predev": "npm run autofill:assets && node scripts/build-msim-identity.mjs",
     "dev": "vite",
     "autofill:assets": "ufa-assets public/form-autofill",
     "adblock:lists": "node scripts/adblock/build-filter-lists.mjs",
@@ -14,6 +14,7 @@
     "react-devtools:vendor": "node scripts/react-devtools/vendor.mjs",
     "react-devtools:ensure": "node scripts/react-devtools/ensure-vendored.mjs",
     "build:world-map": "node scripts/build-world-map.mjs",
+    "msim:sync": "node scripts/sync-mobile-simulator.mjs",
     "simulator:frames": "node scripts/build-simulator-frames.mjs",
     "simulator:vendor-frames": "python scripts/vendor-device-mockups.py",
     "sync:demos": "node scripts/sync-website-demos.mjs",
@@ -53,6 +54,7 @@
     "@fontsource-variable/inter": "^5.3.0",
     "@gsap/react": "^2.1.2",
     "@lezer/highlight": "^1.2.5",
+    "@radix-ui/react-alert-dialog": "^1.2.1",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-context-menu": "^2.3.7",
     "@radix-ui/react-dialog": "^1.1.23",
@@ -98,7 +100,10 @@
     "sql-formatter": "^15.9.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
-    "yaml": "^2.9.1"
+    "tippy.js": "^6.3.7",
+    "uqr": "^0.1.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "postman-lite": {

@@ -19,6 +19,9 @@ export default defineConfig([
     'public/react-devtools/**',
     'vendor/react-devtools/**',
     'scripts/react-devtools/.cache/**',
+    'vendor/mobile-simulator/**',
+    // Upstream copy with a getRandomValues cast for tsgo; keep vendor formatting.
+    'src/simulator-host/overrides/shared/agent-protocol.ts',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

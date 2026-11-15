@@ -3,36 +3,33 @@ import { fileURLToPath } from 'node:url'
 
 import { build } from 'vite'
 
+import { msimAliasPlugin } from './msim-alias.mjs'
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const entry = resolve(root, 'src/chrome/background/responsiveViewer/overlayMount.ts')
-const outfile = resolve(root, 'public/inject/simulator-overlay.js')
+const outfile = resolve(root, 'public/content/msim-identity.js')
 
 await build({
   configFile: false,
   root,
+  plugins: [msimAliasPlugin()],
   build: {
     emptyOutDir: false,
-    outDir: resolve(root, 'public/inject'),
+    outDir: resolve(root, 'public/content'),
     lib: {
-      entry,
+      entry: resolve(root, 'src/simulator-host/content/msim-identity-entry.ts'),
       formats: ['iife'],
-      name: '__TBX_SIM_MOUNT_BUNDLE',
-      fileName: () => 'simulator-overlay.js',
+      name: '__MSIM_IDENTITY__',
+      fileName: () => 'msim-identity.js',
     },
     rollupOptions: {
       output: {
         extend: true,
-        footer:
-          'globalThis.__TBX_MOUNT_SIMULATOR__ = globalThis.__TBX_SIM_MOUNT_BUNDLE?.mountSimulatorOverlay;',
       },
     },
     write: true,
     copyPublicDir: false,
     minify: true,
     reportCompressedSize: false,
-  },
-  resolve: {
-    alias: [{ find: '@', replacement: resolve(root, 'src') }],
   },
   logLevel: 'warn',
 })

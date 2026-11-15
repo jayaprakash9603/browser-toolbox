@@ -6,6 +6,7 @@ import { convertImageInOffscreen, releaseImageUrl } from './imageConvert'
 import './netmon'
 import './recorder'
 import './camera'
+import '@msim/offscreen/main'
 
 const pendingParts = new Map<string, BlobPart[]>()
 const blobUrls = new Map<string, string>()

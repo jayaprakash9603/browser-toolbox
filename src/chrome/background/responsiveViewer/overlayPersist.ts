@@ -3,6 +3,7 @@ import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 
 import { openSimulatorOverlay } from './overlayService'
 import { clearOverlaySession, getOverlaySession } from './overlaySession'
+import { SIMULATOR_OVERLAY_HOST } from './overlayTypes'
 
 const logger = createLogger('simulator-persist')
 const VEIL_ID = 'tbx-simulator-veil'
@@ -18,7 +19,8 @@ async function overlayHostPresent(tabId: number): Promise<boolean> {
   try {
     const [row] = await chrome.scripting.executeScript({
       target: { tabId },
-      func: () => Boolean(document.getElementById('tbx-simulator-overlay')),
+      func: (host: string) => Boolean(document.querySelector(host)),
+      args: [SIMULATOR_OVERLAY_HOST],
     })
     return Boolean(row?.result)
   } catch {

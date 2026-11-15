@@ -5,7 +5,10 @@ import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { STORAGE_KEY } from '@/tools/design/responsive-viewer/storageKey'
 import { simulatorStudioUrl } from '@/tools/design/responsive-viewer/studioUrl'
 
-import { canOverlaySimulatorOnTab, openSimulatorOverlay } from './overlayService'
+import { isFirefoxRuntime } from '@/platform/browser'
+
+import { openSimulatorOverlay } from './overlayService'
+import { canOverlaySimulatorOnTab } from './overlayTypes'
 
 const logger = createLogger('simulator')
 
@@ -79,6 +82,7 @@ async function tryOpenOverlay(
   if (pattern) await requestPermissions({ origins: [pattern] })
   const pageUrl = tab.url && !isRestrictedCaptureUrl(tab.url) ? tab.url : url
   if (!canOverlaySimulatorOnTab(pageUrl, url)) return { ok: false, reason: 'cross-origin' }
+  if (isFirefoxRuntime()) return { ok: false, reason: 'firefox' }
   if (await openSimulatorOverlay(tab, { url, deviceId: device, replace })) return { ok: true }
   return { ok: false, reason: 'inject-failed' }
 }

@@ -57,7 +57,7 @@ async function main() {
     run('page scripts', 'node scripts/build-adblock-scripts.mjs'),
     run('script studio runtime', 'node scripts/build-script-studio-runtime.mjs'),
     run('simulator catalog frames', 'node scripts/build-simulator-frames.mjs'),
-    run('simulator overlay inject', 'node scripts/build-simulator-overlay.mjs'),
+    run('simulator identity inject', 'node scripts/build-msim-identity.mjs'),
   ])
   await run('bundle', 'vite build')
   await typecheck

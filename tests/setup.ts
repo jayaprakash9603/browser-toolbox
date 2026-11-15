@@ -124,6 +124,12 @@ const chromeMock = {
     })),
     lastError: undefined,
     getURL: (path: string) => path,
+    getManifest: vi.fn(() => ({
+      manifest_version: 3,
+      name: 'Browser Toolbox',
+      version: '0.0.0',
+      content_scripts: [],
+    })),
   },
   contextMenus: {
     create: vi.fn(),
@@ -168,6 +174,7 @@ const chromeMock = {
   scripting: {
     registerContentScripts: vi.fn(async () => undefined),
     unregisterContentScripts: vi.fn(async () => undefined),
+    updateContentScripts: vi.fn(async () => undefined),
     executeScript: vi.fn(async () => undefined),
     insertCSS: vi.fn(async () => undefined),
     getRegisteredContentScripts: vi.fn(async () => []),
