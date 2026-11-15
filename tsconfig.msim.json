@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.msim.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "types": ["vite/client", "chrome"],
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/simulator-host/overrides/*", "./vendor/mobile-simulator/src/*", "./src/*"],
+      "@msim/*": ["./src/simulator-host/overrides/*", "./vendor/mobile-simulator/src/*"],
+      "@msim-upstream/*": ["./vendor/mobile-simulator/src/*"]
+    },
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": false,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vendor/mobile-simulator/src", "src/simulator-host"],
+  "exclude": [
+    "vendor/mobile-simulator/src/**/*.spec.ts",
+    "vendor/mobile-simulator/src/**/*.spec.tsx",
+    "vendor/mobile-simulator/src/shared/agent-protocol.ts",
+    "src/simulator-host/**/*.spec.ts"
+  ]
+}

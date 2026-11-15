@@ -8,6 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { searchForWorkspaceRoot, type Plugin } from 'vite'
 import { configDefaults, defineConfig as defineVitestConfig } from 'vitest/config'
 import manifest from './manifest.config.ts'
+import { msimAliasPlugin } from './scripts/msim-alias.mjs'
 import { resolveBuildTarget } from './src/platform/targets.ts'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
@@ -61,6 +62,7 @@ function exposeContentScriptChunks(): Plugin {
 
 export default defineVitestConfig({
   plugins: [
+    msimAliasPlugin(),
     react(),
     tailwindcss(),
     crx({ manifest, browser: buildTarget === 'firefox' ? 'firefox' : 'chrome' }),
@@ -76,7 +78,7 @@ export default defineVitestConfig({
       { find: 'postman-lite/core', replacement: `${postmanLiteDist}/core.js` },
       { find: /^postman-lite\/style\.css(\?.*)?$/, replacement: `${postmanLiteDist}/style.css$1` },
       { find: /^postman-lite$/, replacement: `${postmanLiteDist}/index.js` },
-      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      { find: /^@\//, replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/` },
       { find: /^html2canvas$/, replacement: jspdfOptionalStub },
       { find: /^dompurify$/, replacement: jspdfOptionalStub },
       { find: /^canvg$/, replacement: jspdfOptionalStub },
@@ -126,6 +128,7 @@ export default defineVitestConfig({
       'universal-form-autofill/**',
       'website/**',
       'scripts/react-devtools/**',
+      'vendor/mobile-simulator/**/*.spec.ts',
     ],
     css: false,
     pool: 'threads',

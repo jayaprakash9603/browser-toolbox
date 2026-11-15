@@ -11,6 +11,8 @@
     "paths": {
       "@/*": ["./src/*"]
     },
+    // @msim modules used by src/chrome are declared in src/msim-modules.d.ts.
+    // Overlay + vendor path fallback lives in tsconfig.msim.json so app `@/` stays src/.
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
@@ -23,5 +25,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests"],
+  "exclude": ["src/simulator-host", "vendor"]
 }
