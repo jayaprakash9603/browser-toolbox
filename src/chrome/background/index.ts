@@ -63,6 +63,7 @@ import { registerTimer } from './timer'
 import { handleTaskMenuClick, isTaskMenuItem, registerTasks } from './tasks'
 import { handleReadingListMenuClick, isReadingListMenuItem } from './readingList'
 import {
+  bindBookmarkFolderMenuSync,
   handleBookmarkMenuClick,
   isBookmarkMenuItem,
   registerBookmarkAlarms,
@@ -124,6 +125,9 @@ chrome.runtime.onStartup.addListener(() => {
 
 // Site access is optional: registered scripts only run once it is granted, and open tabs need a push.
 chrome.permissions.onAdded.addListener((added) => {
+  if (added.permissions?.includes('bookmarks')) {
+    safeStartup('contextMenus', () => enqueueContextMenuRebuild())
+  }
   if (!added.origins?.length) return
   safeStartup('adblock', () => syncAdblockState())
   safeStartup('protection', () => syncProtectionState())
@@ -233,6 +237,7 @@ bindImageConvertMenuRebuild(rebuildMenus)
 bindPipMenuRebuild(rebuildMenus)
 bindChatPulseMenuRebuild(rebuildMenus)
 bindSiteQuickActionMenuRebuild(rebuildMenus)
+bindBookmarkFolderMenuSync(rebuildMenus)
 safeRegister('siteQuickActions', registerSiteQuickActionMenuSync)
 safeRegister('chatPulseMenuSync', registerChatPulseMenuSync)
 safeRegister('imageConvert', registerImageConvert)

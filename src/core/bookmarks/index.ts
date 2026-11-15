@@ -113,14 +113,18 @@ export {
   updateProject,
 } from './mutations'
 export {
+  BOOKMARK_MENU_FOLDER_LIMIT,
   bookmarksBarId,
   bookmarksBarIdFromTree,
   createUniqueFolder,
   ensureCollectionFolder,
+  listBookmarkFoldersForMenu,
   placeBookmark,
   putBookmarkInCollection,
+  saveBookmarkToChromeFolder,
   saveBookmarkToCollection,
   saveBookmarkToNewFolder,
   syncCollectionFolder,
   uniqueFolderTitle,
+  type BookmarkMenuFolder,
 } from './folders'

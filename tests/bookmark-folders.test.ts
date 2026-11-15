@@ -4,8 +4,11 @@ import {
   BM_COLLECTION,
   BM_COLLECTION_NEW,
   BM_COLLECTION_SEP,
+  BM_FAVORITE,
   BM_OPEN,
+  BM_PAGE,
   BM_PARENT,
+  BM_READING,
   buildBookmarkMenus,
   handleBookmarkMenuClick,
 } from '@/chrome/background/bookmarks'
@@ -137,13 +140,11 @@ describe('collection chrome folders', () => {
     expect(children[0]).toEqual(expect.objectContaining({ url: 'https://docs.test/', parentId: collection!.folderId }))
   })
 
-  it('labels the context menu Bookmarks and includes New folder', async () => {
+  it('labels the context menu Bookmarks without Save page or Add to reading list', async () => {
     const create = vi.fn()
     buildBookmarkMenus(create)
     await vi.waitFor(() => {
-      expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'toolbox.bookmarks.collection.development', title: 'Development' }),
-      )
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ id: 'toolbox.bookmarks.into.1' }))
     })
     expect(getChromeMessage('contextMenuBookmarksParent')).toBe('Bookmarks')
     expect(getChromeMessage('contextMenuBookmarksOpen')).toBe('Open Bookmarks')
@@ -153,6 +154,33 @@ describe('collection chrome folders', () => {
       expect.objectContaining({ id: BM_COLLECTION_NEW, parentId: BM_COLLECTION, title: 'New folder' }),
     )
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ id: BM_COLLECTION_SEP, type: 'separator' }))
+    expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ id: BM_PAGE }))
+    expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ id: BM_READING }))
+  })
+
+  it('lists every Chrome bookmark folder under Add to collection', async () => {
+    await chrome.bookmarks.create({ parentId: '1', title: 'Design' })
+    await chrome.bookmarks.create({ parentId: '1', title: 'Development' })
+    const work = await chrome.bookmarks.create({ parentId: '1', title: 'Work' })
+    await chrome.bookmarks.create({ parentId: work.id, title: 'Client' })
+    for (const name of ['Docs', 'Finance', 'Learning', 'News', 'Personal', 'Reference']) {
+      await chrome.bookmarks.create({ parentId: '1', title: name })
+    }
+    const create = vi.fn()
+    buildBookmarkMenus(create)
+    await vi.waitFor(() => {
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Bookmarks bar › Work › Client' }),
+      )
+    })
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bookmarks bar' }))
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bookmarks bar › Design' }))
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bookmarks bar › Development' }))
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bookmarks bar › Reference' }))
+    const into = create.mock.calls
+      .map(([properties]) => properties)
+      .filter((item) => String(item?.id ?? '').startsWith('toolbox.bookmarks.into.'))
+    expect(into.length).toBeGreaterThanOrEqual(11)
   })
 
   it('adds the current page inside the chosen collection folder from the context menu', async () => {
@@ -167,6 +195,43 @@ describe('collection chrome folders', () => {
     expect(folderId).toBeTruthy()
     const children = await chrome.bookmarks.getChildren(folderId!)
     expect(children[0]).toEqual(expect.objectContaining({ url: 'https://react.dev/', parentId: folderId }))
+  })
+
+  it('saves the current page into an existing Chrome bookmark folder', async () => {
+    const folder = await chrome.bookmarks.create({ parentId: '1', title: 'Design' })
+    await handleBookmarkMenuClick(
+      `toolbox.bookmarks.into.${folder.id}`,
+      { menuItemId: `toolbox.bookmarks.into.${folder.id}`, pageUrl: 'https://react.dev/' } as chrome.contextMenus.OnClickData,
+      { id: 1, title: 'React', url: 'https://react.dev/' } as chrome.tabs.Tab,
+    )
+    const children = await chrome.bookmarks.getChildren(folder.id)
+    expect(children[0]).toEqual(expect.objectContaining({ url: 'https://react.dev/', parentId: folder.id }))
+  })
+
+  it('opens the Bookmarks tool from Open Bookmarks', async () => {
+    vi.mocked(chrome.sidePanel.open).mockClear()
+    await handleBookmarkMenuClick(
+      BM_OPEN,
+      { menuItemId: BM_OPEN } as chrome.contextMenus.OnClickData,
+      { id: 4, windowId: 2, title: 'Example' } as chrome.tabs.Tab,
+    )
+    expect(chrome.sidePanel.open).toHaveBeenCalledWith({ tabId: 4 })
+    expect(await chrome.storage.session.get('toolbox.routeIntent')).toEqual({
+      'toolbox.routeIntent': '/tools/productivity/bookmarks',
+    })
+  })
+
+  it('stars the current page from Add to favorites', async () => {
+    await handleBookmarkMenuClick(
+      BM_FAVORITE,
+      { menuItemId: BM_FAVORITE, pageUrl: 'https://react.dev/' } as chrome.contextMenus.OnClickData,
+      { id: 1, title: 'React', url: 'https://react.dev/' } as chrome.tabs.Tab,
+    )
+    const matches = await chrome.bookmarks.search({ url: 'https://react.dev/' })
+    expect(matches[0]?.url).toBe('https://react.dev/')
+    const stored = await chrome.storage.local.get(STORAGE_KEYS.bookmarkWorkspace)
+    const workspace = parseBookmarkWorkspace(stored[STORAGE_KEYS.bookmarkWorkspace])
+    expect(workspace.items[matches[0]!.id]?.favorite).toBe(true)
   })
 
   it('creates a chrome folder from New folder and saves the page inside it', async () => {

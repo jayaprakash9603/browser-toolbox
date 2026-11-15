@@ -123,3 +123,49 @@ export async function saveBookmarkToNewFolder(
   const created = createCollectionWithId(workspace, folder.title, 'folder', 'slate', folder.id)
   return assignCollection(created.workspace, node.id, created.id, true)
 }
+
+export const BOOKMARK_MENU_FOLDER_LIMIT = 200
+const MENU_TITLE_MAX = 72
+
+export interface BookmarkMenuFolder {
+  id: string
+  title: string
+}
+
+function clipMenuTitle(title: string): string {
+  if (title.length <= MENU_TITLE_MAX) return title
+  return `…${title.slice(-(MENU_TITLE_MAX - 1))}`
+}
+
+/** Chrome bookmark folders in tree order, for the Add to collection submenu. */
+export async function listBookmarkFoldersForMenu(
+  limit = BOOKMARK_MENU_FOLDER_LIMIT,
+): Promise<BookmarkMenuFolder[]> {
+  if (!chrome.bookmarks?.getTree) return []
+  const tree = await chrome.bookmarks.getTree()
+  const folders: BookmarkMenuFolder[] = []
+  const walk = (node: chrome.bookmarks.BookmarkTreeNode, path: string[]) => {
+    if (folders.length >= limit) return
+    if (node.url) return
+    const isRoot = node.id === '0' || !node.title
+    const nextPath = isRoot ? path : [...path, node.title]
+    if (!isRoot) {
+      folders.push({ id: node.id, title: clipMenuTitle(nextPath.join(' › ')) })
+    }
+    node.children?.forEach((child) => walk(child, nextPath))
+  }
+  tree.forEach((node) => walk(node, []))
+  return folders
+}
+
+export async function saveBookmarkToChromeFolder(
+  workspace: BookmarkWorkspace,
+  folderId: string,
+  title: string,
+  url: string,
+): Promise<BookmarkWorkspace> {
+  if (!(await folderExists(folderId))) return workspace
+  const node = await placeBookmark(title, url, folderId)
+  const match = Object.values(workspace.collections).find((collection) => collection.folderId === folderId)
+  return match ? assignCollection(workspace, node.id, match.id, true) : workspace
+}

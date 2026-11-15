@@ -4,10 +4,12 @@ import {
   BOOKMARKS_ROUTE,
   BOOKMARKS_TOOL_ID,
   itemMeta,
+  listBookmarkFoldersForMenu,
   loadBookmarkWorkspace,
-  saveBookmarkWorkspace,
+  saveBookmarkToChromeFolder,
   saveBookmarkToCollection,
   saveBookmarkToNewFolder,
+  saveBookmarkWorkspace,
   upsertItem,
 } from '@/core/bookmarks'
 import { runScheduledHealthScan } from './healthScan'
@@ -28,6 +30,7 @@ export const BM_READING = 'toolbox.bookmarks.reading'
 export const BM_NOTE = 'toolbox.bookmarks.note'
 export const BM_OPEN = 'toolbox.bookmarks.open'
 const COLLECTION_PREFIX = 'toolbox.bookmarks.collection.'
+const INTO_PREFIX = 'toolbox.bookmarks.into.'
 
 export function isBookmarkMenuItem(id: string): boolean {
   return id === BM_PARENT || id.startsWith('toolbox.bookmarks.')
@@ -41,7 +44,6 @@ export function buildBookmarkMenus(
     title: getChromeMessage('contextMenuBookmarksParent'),
     contexts: ['page', 'frame', 'link', 'selection'],
   })
-  create({ id: BM_PAGE, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksPage'), contexts: ['page', 'frame'] })
   create({ id: BM_LINK, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksLink'), contexts: ['link'] })
   create({ id: BM_FAVORITE, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksFavorite'), contexts: ['page', 'frame', 'link'] })
   create({ id: BM_COLLECTION, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksCollection'), contexts: ['page', 'frame', 'link'] })
@@ -57,44 +59,46 @@ export function buildBookmarkMenus(
     type: 'separator',
     contexts: ['page', 'frame', 'link'],
   })
-  create({ id: BM_READING, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksReading'), contexts: ['page', 'frame', 'link'] })
   create({ id: BM_NOTE, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksNote'), contexts: ['selection'] })
   create({ id: BM_OPEN, parentId: BM_PARENT, title: getChromeMessage('contextMenuBookmarksOpen'), contexts: ['page', 'frame', 'link', 'selection'] })
   void addCollectionChildren(create)
+}
+
+function folderMenuItem(id: string, title: string): chrome.contextMenus.CreateProperties {
+  return {
+    id,
+    parentId: BM_COLLECTION,
+    title,
+    contexts: ['page', 'frame', 'link'],
+  }
 }
 
 async function addCollectionChildren(
   create: (properties: chrome.contextMenus.CreateProperties) => void,
 ): Promise<void> {
   try {
+    const chromeFolders = await listBookmarkFoldersForMenu()
+    if (chromeFolders.length) {
+      chromeFolders.forEach((folder) => {
+        create(folderMenuItem(INTO_PREFIX + folder.id, folder.title))
+      })
+      return
+    }
     const workspace = await loadBookmarkWorkspace()
     Object.values(workspace.collections)
-      .slice(0, 8)
+      .sort((a, b) => a.name.localeCompare(b.name))
       .forEach((collection) => {
-        create({
-          id: COLLECTION_PREFIX + collection.id,
-          parentId: BM_COLLECTION,
-          title: collection.name,
-          contexts: ['page', 'frame', 'link'],
-        })
+        create(folderMenuItem(COLLECTION_PREFIX + collection.id, collection.name))
       })
   } catch {
     return
   }
 }
 
-function addCollectionMenuItem(id: string, title: string): void {
-  chrome.contextMenus.create(
-    {
-      id: COLLECTION_PREFIX + id,
-      parentId: BM_COLLECTION,
-      title,
-      contexts: ['page', 'frame', 'link'],
-    },
-    () => {
-      void chrome.runtime.lastError
-    },
-  )
+function addFolderMenuItem(folderId: string, title: string): void {
+  chrome.contextMenus.create(folderMenuItem(INTO_PREFIX + folderId, title), () => {
+    void chrome.runtime.lastError
+  })
 }
 
 export async function handleBookmarkMenuClick(
@@ -107,13 +111,13 @@ export async function handleBookmarkMenuClick(
     return
   }
   if (menuItemId === BM_NOTE) {
-    await stashPayload({
+    const ready = stashPayload({
       toolId: BOOKMARKS_TOOL_ID,
       text: info.selectionText?.trim(),
       pageUrl: info.pageUrl ?? tab?.url,
       pageTitle: tab?.title,
     })
-    await openOrganizer(tab)
+    await Promise.all([ready, openOrganizer(tab)])
     return
   }
   const url = menuItemId === BM_LINK ? info.linkUrl : info.pageUrl ?? tab?.url
@@ -131,7 +135,15 @@ export async function handleBookmarkMenuClick(
     )
     await saveBookmarkWorkspace(next)
     const createdId = Object.keys(next.collections).find((id) => !known.has(id))
-    if (createdId) addCollectionMenuItem(createdId, next.collections[createdId].name)
+    const created = createdId ? next.collections[createdId] : undefined
+    if (created?.folderId) addFolderMenuItem(created.folderId, created.name)
+    return
+  }
+  if (menuItemId.startsWith(INTO_PREFIX)) {
+    const folderId = menuItemId.slice(INTO_PREFIX.length)
+    const workspace = await loadBookmarkWorkspace()
+    const next = await saveBookmarkToChromeFolder(workspace, folderId, title, url)
+    await saveBookmarkWorkspace(next)
     return
   }
   if (menuItemId.startsWith(COLLECTION_PREFIX)) {
@@ -139,6 +151,9 @@ export async function handleBookmarkMenuClick(
     const workspace = await loadBookmarkWorkspace()
     const next = await saveBookmarkToCollection(workspace, collectionId, title, url)
     if (next) await saveBookmarkWorkspace(next)
+    return
+  }
+  if (menuItemId !== BM_FAVORITE && menuItemId !== BM_LINK && menuItemId !== BM_PAGE && menuItemId !== BM_READING) {
     return
   }
   const created = await saveOrFind(title, url)
@@ -165,9 +180,29 @@ async function patchItem(id: string, patch: Parameters<typeof upsertItem>[2]): P
   await saveBookmarkWorkspace(upsertItem(workspace, id, { ...itemMeta(workspace, id), ...patch }))
 }
 
-async function openOrganizer(tab?: chrome.tabs.Tab): Promise<void> {
-  await setPanelRouteIntent(BOOKMARKS_ROUTE)
-  if (tab?.windowId != null) await openExtensionPanel({ windowId: tab.windowId, tabId: tab.id })
+/** Open in the same turn as the click: awaiting storage first drops the user gesture. */
+function openOrganizer(tab?: chrome.tabs.Tab): Promise<void> {
+  const intent = setPanelRouteIntent(BOOKMARKS_ROUTE).then(() => {
+    void chrome.runtime.sendMessage({ type: 'PANEL_ROUTE_APPLY', route: BOOKMARKS_ROUTE }).catch(() => undefined)
+  })
+  const opened = openExtensionPanel({ windowId: tab?.windowId, tabId: tab?.id })
+  return Promise.all([intent, opened]).then(() => undefined)
+}
+
+export function bindBookmarkFolderMenuSync(rebuild: () => void): void {
+  const api = chrome.bookmarks
+  if (!api?.onCreated?.addListener) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const schedule = () => {
+    clearTimeout(timer)
+    timer = setTimeout(rebuild, 250)
+  }
+  api.onCreated.addListener((_id, node) => {
+    if (!node.url) schedule()
+  })
+  api.onRemoved?.addListener(() => schedule())
+  api.onChanged?.addListener(() => schedule())
+  api.onMoved?.addListener(() => schedule())
 }
 
 export function registerBookmarkAlarms(): void {
