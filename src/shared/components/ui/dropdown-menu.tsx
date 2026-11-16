@@ -3,9 +3,13 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 
 import { cn } from '@/shared/utils/cn'
+import { chainOpenChange } from '@/shared/utils/pointerLock'
 
-function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root {...props} />
+function DropdownMenu({
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  return <DropdownMenuPrimitive.Root {...props} onOpenChange={chainOpenChange(onOpenChange)} />
 }
 
 function DropdownMenuTrigger({

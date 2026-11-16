@@ -103,6 +103,7 @@ export const recorderStrings = {
     'Videos in this folder will return to My Library. The videos themselves are not deleted.',
   'recorder.library.unorganized': 'All folders',
   'recorder.library.you': 'You',
+  'recorder.menu.more': 'More actions',
   'recorder.menu.share': 'Share video',
   'recorder.menu.copyLink': 'Copy Video Link',
   'recorder.menu.preview': 'Preview Video',

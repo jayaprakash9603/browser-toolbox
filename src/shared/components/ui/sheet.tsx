@@ -5,9 +5,19 @@ import { XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/shared/utils/cn'
+import { chainOpenChange } from '@/shared/utils/pointerLock'
 
-function Sheet({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  return (
+    <DialogPrimitive.Root
+      data-slot="sheet"
+      {...props}
+      onOpenChange={chainOpenChange(onOpenChange)}
+    />
+  )
 }
 
 function SheetTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {

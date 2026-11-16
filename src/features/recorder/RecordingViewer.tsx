@@ -38,6 +38,7 @@ import {
 import { Input } from '@/shared/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
 import { cn } from '@/shared/utils/cn'
+import { afterModalClose } from '@/shared/utils/pointerLock'
 
 import { RecordingCaptions } from './RecordingCaptions'
 import { RecordingCard, type LibraryAction } from './RecordingCard'
@@ -411,6 +412,7 @@ export function RecordingViewer() {
           void deleteFolder(folderId).then(() => {
             setFolderId(null)
             setDeleteFolderOpen(false)
+            afterModalClose()
           })
         }}
       />
@@ -423,9 +425,11 @@ export function RecordingViewer() {
         destructive
         onConfirm={() => {
           if (!deleteId) return
-          void deleteRecording(deleteId).then(() => {
+          const id = deleteId
+          void deleteRecording(id).then(() => {
             notifyRecordingsChanged()
             setDeleteId(null)
+            afterModalClose()
           })
         }}
       />

@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu'
 import { cn } from '@/shared/utils/cn'
+import { deferAfterMenu } from '@/shared/utils/pointerLock'
 
 export type LibraryAction =
   | 'preview'
@@ -40,10 +41,14 @@ export function RecordingCard({ recording, view, onOpen, onAction }: RecordingCa
     year: 'numeric',
   })
 
+  const run = (action: LibraryAction) => {
+    deferAfterMenu(() => onAction(recording.id, action))
+  }
+
   const menu = (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-xs" aria-label={t('recorder.menu.preview')}>
+        <Button variant="ghost" size="icon-xs" aria-label={t('recorder.menu.more')}>
           <MoreHorizontalIcon className="size-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -53,19 +58,19 @@ export function RecordingCard({ recording, view, onOpen, onAction }: RecordingCa
         collisionPadding={12}
         className="w-56 max-h-none overflow-y-visible"
       >
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'share')}>{t('recorder.menu.share')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'link')}>{t('recorder.menu.copyLink')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'preview')}>{t('recorder.menu.preview')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'edit')}>{t('recorder.menu.edit')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'captions')}>{t('recorder.menu.captions')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'rename')}>{t('recorder.menu.rename')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'move')}>{t('recorder.menu.move')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'copy')}>{t('recorder.menu.copy')}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction(recording.id, 'watchLater')}>
+        <DropdownMenuItem onSelect={() => run('share')}>{t('recorder.menu.share')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('link')}>{t('recorder.menu.copyLink')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('preview')}>{t('recorder.menu.preview')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('edit')}>{t('recorder.menu.edit')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('captions')}>{t('recorder.menu.captions')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('rename')}>{t('recorder.menu.rename')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('move')}>{t('recorder.menu.move')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('copy')}>{t('recorder.menu.copy')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run('watchLater')}>
           {recording.watchLater ? t('recorder.menu.removeLater') : t('recorder.menu.watchLater')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="text-destructive" onSelect={() => onAction(recording.id, 'delete')}>
+        <DropdownMenuItem className="text-destructive" onSelect={() => run('delete')}>
           {t('recorder.menu.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
