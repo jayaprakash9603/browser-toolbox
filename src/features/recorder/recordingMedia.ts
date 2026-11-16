@@ -12,6 +12,15 @@ export function localRecordingUrl(id: string): string {
   return chrome.runtime.getURL(`recording.html?id=${encodeURIComponent(id)}`)
 }
 
+export function libraryPathWithoutPreview(pathname: string, search: string, hash = ''): string {
+  const next = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  next.delete('id')
+  next.delete('edit')
+  next.delete('rename')
+  const value = next.toString()
+  return `${pathname}${value ? `?${value}` : ''}${hash}`
+}
+
 /** MediaRecorder WebM files lack a duration header; seeking far forces Chrome to compute it. */
 export function fixInfiniteDuration(video: HTMLVideoElement): void {
   if (Number.isFinite(video.duration) && video.duration > 0 && video.duration < 1e6) return

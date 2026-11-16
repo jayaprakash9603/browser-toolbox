@@ -43,7 +43,7 @@ import { RecordingCaptions } from './RecordingCaptions'
 import { RecordingCard, type LibraryAction } from './RecordingCard'
 import { RecordingEditor } from './RecordingEditor'
 import { RecordingPreview } from './RecordingPreview'
-import { downloadRecording, localRecordingUrl, shareRecording } from './recordingMedia'
+import { downloadRecording, libraryPathWithoutPreview, localRecordingUrl, shareRecording } from './recordingMedia'
 import { useRecordingFolders, useRecordingUsage, useRecordings } from './useRecorder'
 
 const SORTS: { value: LibrarySort; labelKey: string }[] = [
@@ -84,12 +84,33 @@ export function RecordingViewer() {
   const [shareId, setShareId] = useState<string | null>(null)
   const [deleteFolderOpen, setDeleteFolderOpen] = useState(false)
 
+  const forgetPreviewQuery = () => {
+    const next = libraryPathWithoutPreview(window.location.pathname, window.location.search, window.location.hash)
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+    if (next === current) return
+    window.history.replaceState(null, '', next)
+  }
+
   useEffect(() => {
+    forgetPreviewQuery()
     void loadRecorderSettings().then((settings) => {
       setView(settings.libraryView)
       setSort(settings.librarySort)
     })
   }, [])
+
+  const closePreview = () => {
+    setPreviewId(null)
+    forgetPreviewQuery()
+  }
+  const closeEditor = () => {
+    setEditId(null)
+    forgetPreviewQuery()
+  }
+  const closeRename = () => {
+    setRenameId(null)
+    forgetPreviewQuery()
+  }
 
   const items = useMemo(() => {
     const searched = searchRecordings(recordings, folders, query)
@@ -293,11 +314,11 @@ export function RecordingViewer() {
         )}
       </main>
 
-      <RecordingPreview recording={selected(previewId)} onClose={() => setPreviewId(null)} />
-      <RecordingEditor recording={selected(editId)} onClose={() => setEditId(null)} />
+      <RecordingPreview recording={selected(previewId)} onClose={closePreview} />
+      <RecordingEditor recording={selected(editId)} onClose={closeEditor} />
       <RecordingCaptions recording={selected(captionsId)} onClose={() => setCaptionsId(null)} onSaved={refresh} />
 
-      <Dialog open={Boolean(renameId)} onOpenChange={(open) => !open && setRenameId(null)}>
+      <Dialog open={Boolean(renameId)} onOpenChange={(open) => !open && closeRename()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('recorder.menu.rename')}</DialogTitle>
