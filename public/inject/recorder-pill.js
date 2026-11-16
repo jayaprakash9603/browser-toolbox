@@ -79,6 +79,8 @@
   let undo = []
   let redo = []
   let drawing = null
+  let erasing = false
+  let erasedThisStroke = false
   let hideTimer = 0
   let lastActivity = Date.now()
   let lastPointer = { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 2) }
@@ -99,12 +101,15 @@
     '.note{position:absolute;font:700 14px/1.2 cursive,sans-serif;white-space:pre;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.35)}' +
     '.badge{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;color:#fff;font:700 11px/22px system-ui;text-align:center;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
     '.stamp{position:absolute;font-size:22px;transform:translate(-50%,-50%);pointer-events:none}' +
+    '.eraser-brush{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:2px solid rgba(15,23,42,.55);background:rgba(255,255,255,.42);box-shadow:0 0 0 1px rgba(255,255,255,.85);pointer-events:none;display:none}' +
     'textarea{position:absolute;z-index:5;min-width:160px;min-height:28px;font:700 14px/1.2 cursive,sans-serif;background:rgba(255,255,255,.96);border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;color:#111;pointer-events:auto;resize:both}'
   const drawSvg = document.createElementNS(svgNs, 'svg')
   const trail = document.createElement('div')
   trail.className = 'trail'
   trail.style.display = 'none'
-  overlayRoot.append(overlayStyle, drawSvg, trail)
+  const eraserBrush = document.createElement('div')
+  eraserBrush.className = 'eraser-brush'
+  overlayRoot.append(overlayStyle, drawSvg, trail, eraserBrush)
   document.documentElement.appendChild(overlayHost)
 
   const spotlight = document.createElement('div')
@@ -238,24 +243,24 @@
   const spotBtn = btn('Spotlight glow (click again to turn off)', icon('<path d="M12 2l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z" fill="currentColor" stroke="none"/>'))
   cursorGroup.append(pointerBtn, clickBtn, trailBtn, spotBtn)
 
-  const regionBtn = btn('Region highlight / box', icon('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 2"/><path d="M15 15l4 4"/>'))
-  const textBtn = btn('Insert text box', '<span class="tt">T<span>t</span></span>')
+  const regionBtn = btn('Region highlight / box (click again to turn off)', icon('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 2"/><path d="M15 15l4 4"/>'))
+  const textBtn = btn('Insert text box (click again to turn off)', '<span class="tt">T<span>t</span></span>')
   const blurBtn = btn(
-    'Blur / pixelate area',
+    'Blur / pixelate area (click again to turn off)',
     icon(
       '<circle cx="5" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
     ),
     'extra',
   )
   const penBtn = btn(
-    'Annotation pen',
+    'Annotation pen (click again to turn off)',
     icon('<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/>'),
   )
   const colorBadge = document.createElement('span')
   colorBadge.className = 'badge'
   penBtn.appendChild(colorBadge)
-  const stampBtn = btn('Add stamp or emoji', icon('<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M9.5 15a3.5 3.5 0 005 0"/>'), 'extra')
-  const eraserBtn = btn('Clear annotation', icon('<path d="M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4 4 0 01-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l9.19-9.19c.79-.79 2.05-.79 2.84 0z" fill="currentColor" stroke="none"/>'))
+  const stampBtn = btn('Add stamp or emoji (click again to turn off)', icon('<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M9.5 15a3.5 3.5 0 005 0"/>'), 'extra')
+  const eraserBtn = btn('Erase annotations (click again to turn off)', icon('<path d="M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4 4 0 01-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l9.19-9.19c.79-.79 2.05-.79 2.84 0z" fill="currentColor" stroke="none"/>'))
   const micBtn = btn('Mute microphone', icon('<path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M19 10v1a7 7 0 01-14 0v-1"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>'))
   const camBtn = btn(
     'Toggle webcam overlay',
@@ -392,10 +397,26 @@
     redo = []
   }
 
-  const pointsToPath = function (points) {
-    let d = ''
-    for (let i = 0; i < points.length; i += 1) {
-      d += (i ? 'L' : 'M') + points[i].x + ',' + points[i].y
+  const pointsToPath = function (points, smooth) {
+    if (!points || !points.length) return ''
+    if (!smooth || points.length < 3) {
+      let d = ''
+      for (let i = 0; i < points.length; i += 1) {
+        d += (i ? 'L' : 'M') + points[i].x + ',' + points[i].y
+      }
+      return d
+    }
+    let d = 'M' + points[0].x + ',' + points[0].y
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const p0 = points[i - 1] || points[i]
+      const p1 = points[i]
+      const p2 = points[i + 1]
+      const p3 = points[i + 2] || p2
+      const c1x = p1.x + (p2.x - p0.x) / 6
+      const c1y = p1.y + (p2.y - p0.y) / 6
+      const c2x = p2.x - (p3.x - p1.x) / 6
+      const c2y = p2.y - (p3.y - p1.y) / 6
+      d += 'C' + c1x + ',' + c1y + ' ' + c2x + ',' + c2y + ' ' + p2.x + ',' + p2.y
     }
     return d
   }
@@ -414,7 +435,7 @@
     if (shape.kind === 'pen' || shape.kind === 'line' || shape.kind === 'arrow') {
       const path = document.createElementNS(svgNs, 'path')
       strokeLiveEl(path, shape)
-      path.setAttribute('d', pointsToPath(shape.points))
+      path.setAttribute('d', pointsToPath(shape.points, shape.kind === 'pen'))
       drawSvg.appendChild(path)
       drawing.el = path
       return
@@ -455,9 +476,13 @@
     if (!drawing || !drawing.shape) return
     const shape = drawing.shape
     if (drawing.tool === 'pen') {
-      drawing.points.push({ x: x, y: y })
+      const last = drawing.points[drawing.points.length - 1]
+      if (last && Math.hypot(x - last.x, y - last.y) < 2.8) return
+      const nx = last ? last.x * 0.28 + x * 0.72 : x
+      const ny = last ? last.y * 0.28 + y * 0.72 : y
+      drawing.points.push({ x: nx, y: ny })
       shape.points = drawing.points
-      if (drawing.el) drawing.el.setAttribute('d', pointsToPath(drawing.points))
+      if (drawing.el) drawing.el.setAttribute('d', pointsToPath(drawing.points, true))
       return
     }
     const x0 = Math.min(drawing.x, x)
@@ -560,12 +585,7 @@
       }
       if (shape.kind === 'pen' || shape.kind === 'line' || shape.kind === 'arrow') {
         const path = document.createElementNS(svgNs, 'path')
-        const d = shape.points
-          .map(function (p, i) {
-            return (i ? 'L' : 'M') + p.x + ',' + p.y
-          })
-          .join(' ')
-        path.setAttribute('d', d)
+        path.setAttribute('d', pointsToPath(shape.points, shape.kind === 'pen'))
         path.setAttribute('fill', 'none')
         path.setAttribute('stroke', shape.color)
         path.setAttribute('stroke-width', String(shape.width))
@@ -614,22 +634,73 @@
     })
   }
 
-  const hit = function (x, y) {
-    for (let i = shapes.length - 1; i >= 0; i -= 1) {
-      const s = shapes[i]
-      if (s.points) {
-        if (s.points.some(function (p) { return Math.hypot(p.x - x, p.y - y) < 14 })) return i
-      } else if (s.w != null) {
-        if (x >= s.x - 6 && x <= s.x + s.w + 6 && y >= s.y - 6 && y <= s.y + s.h + 6) return i
-      } else if (Math.hypot((s.x || 0) - x, (s.y || 0) - y) < 18) {
-        return i
+  const distToSegment = function (x, y, a, b) {
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const len2 = dx * dx + dy * dy
+    if (!len2) return Math.hypot(x - a.x, y - a.y)
+    let t = ((x - a.x) * dx + (y - a.y) * dy) / len2
+    t = Math.max(0, Math.min(1, t))
+    return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy))
+  }
+
+  const hitsShape = function (s, x, y) {
+    const radius = 22
+    if (s.kind === 'stamp') {
+      return Math.hypot((s.x || 0) - x, (s.y || 0) - y) < 28
+    }
+    if (s.kind === 'number') {
+      return Math.hypot((s.x || 0) - x, (s.y || 0) - y) < 20
+    }
+    if (s.kind === 'text') {
+      const lines = String(s.text || '').split('\n')
+      let longest = 4
+      for (let i = 0; i < lines.length; i += 1) {
+        if (lines[i].length > longest) longest = lines[i].length
+      }
+      const w = Math.max(40, longest * 8.2)
+      const h = Math.max(22, lines.length * 18)
+      return x >= s.x - 10 && x <= s.x + w + 10 && y >= s.y - 10 && y <= s.y + h + 10
+    }
+    if (s.kind === 'blur' || s.kind === 'rect' || s.kind === 'region' || s.kind === 'ellipse') {
+      return x >= s.x - 8 && x <= s.x + (s.w || 0) + 8 && y >= s.y - 8 && y <= s.y + (s.h || 0) + 8
+    }
+    if (s.points && s.points.length) {
+      const r = Math.max(radius, (s.width || 3) + 14)
+      for (let i = 0; i < s.points.length; i += 1) {
+        if (Math.hypot(s.points[i].x - x, s.points[i].y - y) < r) return true
+        if (i && distToSegment(x, y, s.points[i - 1], s.points[i]) < r) return true
       }
     }
-    return -1
+    return false
+  }
+
+  const eraseAt = function (x, y) {
+    const kept = []
+    let removed = false
+    for (let i = 0; i < shapes.length; i += 1) {
+      if (hitsShape(shapes[i], x, y)) removed = true
+      else kept.push(shapes[i])
+    }
+    if (!removed) return false
+    if (!erasedThisStroke) {
+      pushUndo()
+      erasedThisStroke = true
+    }
+    shapes = kept
+    redraw()
+    return true
   }
 
   const syncCursorHighlights = function (x, y) {
     lastPointer = { x: x, y: y }
+    if (tool === 'eraser') {
+      eraserBrush.style.display = 'block'
+      eraserBrush.style.left = x + 'px'
+      eraserBrush.style.top = y + 'px'
+    } else {
+      eraserBrush.style.display = 'none'
+    }
     if (cursorMode === 'trail') {
       trail.style.display = 'block'
       trail.style.left = x + 'px'
@@ -669,7 +740,8 @@
     if (tool === 'stamp') stampBtn.classList.add('active')
     if (tool === 'eraser') eraserBtn.classList.add('active')
     overlayHost.style.pointerEvents = overlayTracksPointer() ? 'auto' : 'none'
-    overlayHost.style.cursor = overlayCaptures() ? (tool === 'eraser' ? 'cell' : 'crosshair') : 'none'
+    overlayHost.style.cursor = overlayCaptures() ? (tool === 'eraser' ? 'none' : 'crosshair') : 'none'
+    if (tool !== 'eraser') eraserBrush.style.display = 'none'
     if (cursorMode === 'spotlight' || cursorMode === 'trail') {
       syncCursorHighlights(lastPointer.x, lastPointer.y)
     } else {
@@ -911,29 +983,33 @@
   clickBtn.addEventListener('click', function () { setCursor('click') })
   trailBtn.addEventListener('click', function () { setCursor('trail') })
   spotBtn.addEventListener('click', function () { setCursor('spotlight') })
-  const setTool = function (next) {
-    tool = next
-    cursorMode = 'pointer'
+  const clearTransientPanels = function () {
     emojiOpen = false
     emoji.style.display = 'none'
-    setActiveToolButtons()
+    if (pendingText) commitPendingText()
   }
-  penBtn.addEventListener('click', function () {
-    if (tool === 'pen' && paletteOpen) {
-      paletteOpen = false
-      palette.style.display = 'none'
+  const setTool = function (next) {
+    if (tool === next) {
+      tool = 'pointer'
+      cursorMode = 'pointer'
+      clearTransientPanels()
+      setActiveToolButtons()
       return
     }
-    setTool('pen')
-  })
+    tool = next
+    cursorMode = 'pointer'
+    clearTransientPanels()
+    if (next === 'stamp') {
+      emojiOpen = true
+      emoji.style.display = 'flex'
+    }
+    setActiveToolButtons()
+  }
+  penBtn.addEventListener('click', function () { setTool('pen') })
   regionBtn.addEventListener('click', function () { setTool('region') })
   textBtn.addEventListener('click', function () { setTool('text') })
   blurBtn.addEventListener('click', function () { setTool('blur') })
-  stampBtn.addEventListener('click', function () {
-    emojiOpen = !emojiOpen
-    emoji.style.display = emojiOpen ? 'flex' : 'none'
-    setTool('stamp')
-  })
+  stampBtn.addEventListener('click', function () { setTool('stamp') })
   eraserBtn.addEventListener('click', function () { setTool('eraser') })
 
   const ensureWebcam = function () {
@@ -961,12 +1037,9 @@
     const x = event.clientX
     const y = event.clientY
     if (tool === 'eraser') {
-      pushUndo()
-      const index = hit(x, y)
-      if (index >= 0) {
-        shapes.splice(index, 1)
-        redraw()
-      }
+      erasing = true
+      eraseAt(x, y)
+      overlayHost.setPointerCapture(event.pointerId)
       return
     }
     if (tool === 'stamp') {
@@ -1039,25 +1112,33 @@
   })
   overlayRoot.addEventListener('pointermove', function (event) {
     syncCursorHighlights(event.clientX, event.clientY)
+    if (erasing) {
+      eraseAt(event.clientX, event.clientY)
+      return
+    }
     if (!drawing) return
     updateLiveStroke(event.clientX, event.clientY)
   })
   overlayHost.addEventListener('pointermove', function (event) {
+    if (erasing) {
+      eraseAt(event.clientX, event.clientY)
+      return
+    }
     if (!drawing) return
     updateLiveStroke(event.clientX, event.clientY)
   })
-  overlayHost.addEventListener('pointerup', function () {
+  const endPointer = function () {
     if (drawing) {
       drawing = null
       redraw()
     }
-  })
-  overlayRoot.addEventListener('pointerup', function () {
-    if (drawing) {
-      drawing = null
-      redraw()
-    }
-  })
+    erasing = false
+    erasedThisStroke = false
+  }
+  overlayHost.addEventListener('pointerup', endPointer)
+  overlayRoot.addEventListener('pointerup', endPointer)
+  overlayHost.addEventListener('pointercancel', endPointer)
+  overlayRoot.addEventListener('pointercancel', endPointer)
 
   window.addEventListener(
     'click',
@@ -1085,7 +1166,7 @@
     if (pendingText || (overlayRoot.activeElement && overlayRoot.activeElement.tagName === 'TEXTAREA')) {
       return
     }
-    if (event.key === 'Escape' && cursorMode !== 'pointer') {
+    if (event.key === 'Escape' && (cursorMode !== 'pointer' || tool !== 'pointer')) {
       event.preventDefault()
       setCursor('pointer')
       return
