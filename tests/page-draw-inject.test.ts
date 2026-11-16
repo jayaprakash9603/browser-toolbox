@@ -24,6 +24,8 @@ function runInject(opts: Record<string, unknown>) {
 
 afterEach(() => {
   document.getElementById('one-panel-page-draw-host')?.remove()
+  document.getElementById('one-panel-page-draw-cover-style')?.remove()
+  document.documentElement.classList.remove('one-panel-page-draw-cover')
   Reflect.deleteProperty(window, '__TBX_PAGE_DRAW__')
   vi.unstubAllGlobals()
 })
@@ -39,6 +41,44 @@ describe('page draw overlay inject', () => {
     expect(iframe?.getAttribute('allowtransparency')).toBe('true')
     expect(wrap?.getAttribute('data-see-through')).toBe('false')
     expect(isOpaqueWhite(iframe?.style.background)).toBe(true)
+    expect(host?.style.width).toBe('100vw')
+    expect(host?.style.height).toMatch(/100(d?vh)/)
+    expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(true)
+    expect(document.getElementById('one-panel-page-draw-cover-style')).toBeTruthy()
+  })
+
+  it('hides the page scrollbar while the opaque canvas covers the tab', () => {
+    runInject({ enabled: true, src: 'page-draw.html' })
+    expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(true)
+    const coverCss = document.getElementById('one-panel-page-draw-cover-style')?.textContent ?? ''
+    expect(coverCss).toContain('overflow:hidden!important')
+    expect(coverCss).toContain('::-webkit-scrollbar')
+    expect(source).toContain('width:100vw')
+    expect(source).toContain('one-panel-page-draw-cover')
+
+    const host = document.getElementById('one-panel-page-draw-host')
+    const iframe = host?.shadowRoot?.querySelector('iframe')
+    const seeThrough = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'seeThrough', on: true },
+    })
+    Object.defineProperty(seeThrough, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(seeThrough)
+    expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(false)
+
+    const cover = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'seeThrough', on: false },
+    })
+    Object.defineProperty(cover, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(cover)
+    expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(true)
+
+    const close = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'close' },
+    })
+    Object.defineProperty(close, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(close)
+    expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(false)
+    expect(document.getElementById('one-panel-page-draw-cover-style')).toBeNull()
   })
 
   it('lets the website show through when that option is on', () => {
@@ -49,6 +89,7 @@ describe('page draw overlay inject', () => {
     expect(wrap?.getAttribute('data-see-through')).toBe('true')
     expect(iframe?.style.background).toBe('transparent')
     expect(wrap?.getAttribute('data-page-pinned')).toBe('false')
+    expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(false)
 
     const opaque = new MessageEvent('message', {
       data: { source: 'one-panel-page-draw', action: 'seeThrough', on: false },

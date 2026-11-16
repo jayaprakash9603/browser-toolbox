@@ -5,6 +5,8 @@
 
   var HOST_ID = 'one-panel-page-draw-host'
   var UPDATE_EVENT = 'one-panel-page-draw-update'
+  var COVER_CLASS = 'one-panel-page-draw-cover'
+  var COVER_STYLE_ID = 'one-panel-page-draw-cover-style'
   var existing = document.getElementById(HOST_ID)
 
   function recorderCmd(command) {
@@ -41,7 +43,8 @@
   host.setAttribute('data-one-panel', 'page-draw')
   if (recording) host.setAttribute('data-recording', 'true')
   if (opts.ownedByRecording) host.setAttribute('data-owned-by-recording', 'true')
-  host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none'
+  host.style.cssText =
+    'all:initial;display:block;box-sizing:border-box;position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:2147483646;pointer-events:none;overflow:hidden'
   var shadow = host.attachShadow({ mode: 'open' })
 
   var style = document.createElement('style')
@@ -55,7 +58,8 @@
   wrap.setAttribute('data-see-through', seeThrough ? 'true' : 'false')
   wrap.setAttribute('data-recording', recording ? 'true' : 'false')
   wrap.setAttribute('data-page-pinned', recording && seeThrough ? 'true' : 'false')
-  wrap.style.cssText = 'position:fixed;inset:0;pointer-events:none'
+  wrap.style.cssText =
+    'display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden'
 
   var iframe = document.createElement('iframe')
   iframe.src = String(opts.src || '')
@@ -82,11 +86,32 @@
     return btn
   }
 
+  function setPageCover(on) {
+    var html = document.documentElement
+    if (!html) return
+    if (on) {
+      if (!document.getElementById(COVER_STYLE_ID)) {
+        var css = document.createElement('style')
+        css.id = COVER_STYLE_ID
+        css.textContent =
+          'html.one-panel-page-draw-cover,html.one-panel-page-draw-cover body{overflow:hidden!important;overscroll-behavior:none!important;scrollbar-width:none!important;scrollbar-gutter:auto!important}' +
+          'html.one-panel-page-draw-cover::-webkit-scrollbar,html.one-panel-page-draw-cover body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}'
+        ;(document.head || html).appendChild(css)
+      }
+      html.classList.add(COVER_CLASS)
+      return
+    }
+    html.classList.remove(COVER_CLASS)
+    var css = document.getElementById(COVER_STYLE_ID)
+    if (css && css.parentNode) css.parentNode.removeChild(css)
+  }
+
   function paintFill() {
     var fill = seeThrough || clickThrough ? 'transparent' : opaqueFill
     host.style.background = fill
     wrap.style.background = fill
     iframe.style.background = fill
+    setPageCover(!(seeThrough || clickThrough))
   }
 
   function syncPinAttr() {
@@ -206,6 +231,7 @@
     iframe.removeEventListener('load', onPageScroll)
     host.removeEventListener(UPDATE_EVENT, onUpdate)
     setRecorderDock(true)
+    setPageCover(false)
     if (host.parentNode) host.parentNode.removeChild(host)
     try {
       chrome.runtime.sendMessage({ type: 'PAGE_DRAW_TAB_STATE', enabled: false })
