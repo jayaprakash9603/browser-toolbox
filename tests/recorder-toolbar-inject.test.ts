@@ -45,6 +45,10 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('syncCursorHighlights')
     expect(pill).toContain('overlayTracksPointer')
     expect(pill).toContain("event.key === 'Escape' && cursorMode !== 'pointer'")
+    expect(pill).toContain("let tool = 'pointer'")
+    expect(pill).toContain('.wrap{opacity:.42;transition:opacity .18s ease}')
+    expect(pill).toContain('.wrap.idle{opacity:.28}')
+    expect(pill).toContain('.wrap:hover,.wrap:focus-within,.wrap.dragging{opacity:1}')
   })
 
   it('cleans the toolbar and overlay on unmount', () => {

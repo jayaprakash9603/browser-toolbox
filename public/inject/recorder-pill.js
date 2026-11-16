@@ -65,7 +65,7 @@
     initialPrefs,
   )
 
-  let tool = 'pen'
+  let tool = 'pointer'
   let cursorMode = 'pointer'
   let color = prefs.color
   let brush = prefs.brush
@@ -157,8 +157,12 @@
     '.fill svg{fill:currentColor;stroke:none}' +
     '.tt{font:800 13px/1 Georgia,serif;letter-spacing:-.04em}' +
     '.tt span{font-size:10px}' +
-    '.compact .extra{display:none}'
+    '.compact .extra{display:none}' +
+    '.wrap{opacity:.42;transition:opacity .18s ease}' +
+    '.wrap.idle{opacity:.28}' +
+    '.wrap:hover,.wrap:focus-within,.wrap.dragging{opacity:1}'
   const wrap = document.createElement('div')
+  wrap.className = 'wrap'
   wrap.style.position = 'relative'
   const dock = document.createElement('nav')
   dock.className = 'dock'
@@ -245,7 +249,6 @@
   const penBtn = btn(
     'Annotation pen',
     icon('<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/>'),
-    'active',
   )
   const colorBadge = document.createElement('span')
   colorBadge.className = 'badge'
@@ -560,7 +563,6 @@
   }
 
   const applyPrefs = function () {
-    dock.style.opacity = String(prefs.opacity || 0.95)
     dock.classList.toggle('sm', prefs.size === 'sm')
     dock.classList.toggle('lg', prefs.size === 'lg')
     dock.classList.toggle('compact', Boolean(prefs.compact) || window.innerWidth < 900)
@@ -679,6 +681,7 @@
       if (Math.abs(event.clientX - drag.sx) < 4 && Math.abs(event.clientY - drag.sy) < 4) return
       drag.moved = true
       dock.classList.add('dragging')
+      wrap.classList.add('dragging')
       try {
         drag.captureEl.setPointerCapture(event.pointerId)
       } catch (e) {}
@@ -696,6 +699,7 @@
     const captureEl = drag.captureEl
     drag = null
     dock.classList.remove('dragging')
+    wrap.classList.remove('dragging')
     try {
       captureEl.releasePointerCapture(event.pointerId)
     } catch (e) {}
@@ -938,7 +942,6 @@
     'pointermove',
     function (event) {
       lastActivity = Date.now()
-      host.style.opacity = '1'
       syncCursorHighlights(event.clientX, event.clientY)
     },
     true,
@@ -966,7 +969,10 @@
 
   const tick = window.setInterval(function () {
     render()
-    if (prefs.autoHide && Date.now() - lastActivity > 3000 && !drag) host.style.opacity = '0.18'
+    wrap.classList.toggle(
+      'idle',
+      Boolean(prefs.autoHide) && Date.now() - lastActivity > 3000 && !drag,
+    )
   }, 400)
 
   applyPrefs()
