@@ -28,7 +28,7 @@ import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
 
 import { inspectDrawFile } from './importFile'
-import { OverlayToolbar } from './OverlayToolbar'
+import { OverlayToolbar, type RecordingPageTool } from './OverlayToolbar'
 
 import './draw.css'
 import '@excalidraw/excalidraw/index.css'
@@ -55,6 +55,7 @@ export function DrawCanvas({
   readOnly = false,
   overlay = false,
   seeThrough = false,
+  recording = false,
   openLibrary = false,
   libraryNotice = null,
   onOpenDrawings,
@@ -67,6 +68,7 @@ export function DrawCanvas({
   readOnly?: boolean
   overlay?: boolean
   seeThrough?: boolean
+  recording?: boolean
   openLibrary?: boolean
   libraryNotice?: InstalledDrawLibrary | null
   onOpenDrawings?: () => void
@@ -86,6 +88,10 @@ export function DrawCanvas({
   const [imageWarning, setImageWarning] = useState(false)
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const opaqueColorRef = useRef('#ffffff')
+  const lockingZoomRef = useRef(false)
+  const [pageTool, setPageTool] = useState<RecordingPageTool>('pointer')
+  const pageToolRef = useRef<RecordingPageTool>('pointer')
+  pageToolRef.current = pageTool
   const libraryReturnUrl = useMemo(() => drawPageUrl(drawingId), [drawingId])
 
   const measureCanvas = useCallback((node: HTMLDivElement | null) => {
@@ -107,7 +113,9 @@ export function DrawCanvas({
         getLibraryItems(),
       ])
       if (cancelled || !drawing) return
-      const scene = buildInitialSceneData({ data: drawing.data, files }, fitTo)
+      const scene = buildInitialSceneData({ data: drawing.data, files }, recording ? undefined : fitTo, {
+        lockZoom: recording,
+      })
       if (cancelled) return
       setStoredFileIds(new Set(files.map((file) => file.fileId)))
       setIsDataCorrupt(scene.isDataCorrupt)
@@ -131,7 +139,7 @@ export function DrawCanvas({
     return () => {
       cancelled = true
     }
-  }, [drawingId, fitTo, overlay, theme])
+  }, [drawingId, fitTo, overlay, theme, recording])
 
   const autoSavePaused = readOnly || (isDataCorrupt && !corruptAcknowledged)
 
@@ -167,6 +175,27 @@ export function DrawCanvas({
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
       const color = appState.viewBackgroundColor
       if (color && color !== 'transparent') opaqueColorRef.current = color
+      if (recording) {
+        const zoom = appState.zoom?.value
+        if (typeof zoom === 'number' && zoom !== 1 && !lockingZoomRef.current) {
+          lockingZoomRef.current = true
+          apiRef.current?.updateScene({
+            appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
+          })
+          queueMicrotask(() => {
+            lockingZoomRef.current = false
+          })
+        }
+        const toolType = appState.activeTool?.type
+        if (
+          pageToolRef.current !== 'pointer' &&
+          toolType &&
+          toolType !== 'selection' &&
+          toolType !== 'hand'
+        ) {
+          setPageTool('pointer')
+        }
+      }
       handleChange({
         elements,
         appState:
@@ -178,7 +207,7 @@ export function DrawCanvas({
         files,
       })
     },
-    [handleChange, overlay, seeThrough],
+    [handleChange, overlay, seeThrough, recording],
   )
 
   useEffect(() => {
@@ -194,7 +223,17 @@ export function DrawCanvas({
         ),
       },
     })
-  }, [overlay, seeThrough, initialData, theme])
+    if (recording) {
+      api.updateScene({
+        appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
+      })
+    }
+  }, [overlay, seeThrough, initialData, theme, recording])
+
+  useEffect(() => {
+    if (recording) return
+    setPageTool('pointer')
+  }, [recording])
 
   const handleLibraryChange = useCallback((items: LibraryItems) => {
     void saveLibraryItems(items, { notify: false })
@@ -317,6 +356,7 @@ export function DrawCanvas({
         'one-panel-draw-canvas',
         overlay && 'one-panel-draw-canvas--overlay',
         overlay && seeThrough && 'one-panel-draw-canvas--see-through',
+        overlay && recording && 'one-panel-draw-canvas--recording',
       )}
     >
       {!fitTo || !initialData ? (
@@ -375,7 +415,7 @@ export function DrawCanvas({
           <MainMenu.DefaultItems.Export />
           <MainMenu.DefaultItems.SaveAsImage />
           <MainMenu.DefaultItems.SearchMenu />
-          <MainMenu.DefaultItems.Help />
+          {recording ? null : <MainMenu.DefaultItems.Help />}
           <MainMenu.DefaultItems.ClearCanvas />
           {overlay && seeThrough ? null : (
             <>
@@ -393,6 +433,12 @@ export function DrawCanvas({
           onCloseOverlay={onCloseOverlay}
           seeThrough={seeThrough}
           onToggleSeeThrough={onToggleSeeThrough}
+          recording={recording}
+          pageTool={pageTool}
+          onPageTool={(tool) => {
+            setPageTool(tool)
+            if (tool !== 'pointer') apiRef.current?.setActiveTool({ type: 'selection' })
+          }}
         />
       ) : null}
       {onOpenDrawings ? (

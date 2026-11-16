@@ -3,6 +3,8 @@ import type { CropRect, RecorderOverlayPrefs, RecorderSession } from '@/core/rec
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { originPatternForUrl } from '@/core/permissions/siteAccess'
 
+import { endRecordingPageDraw, injectRecordingPageDraw } from '../pageDraw'
+
 export const RECORDER_COUNTDOWN_JS = 'inject/recorder-countdown.js'
 export const RECORDER_PILL_JS = 'inject/recorder-pill.js'
 export const RECORDER_UNMOUNT_JS = 'inject/recorder-unmount.js'
@@ -129,6 +131,7 @@ export async function injectRecorderPill(tabId: number, session: RecorderSession
     target: { tabId },
     files: [RECORDER_PILL_JS],
   })
+  await injectRecordingPageDraw(tabId).catch(() => undefined)
 }
 
 export async function injectRecorderRegionLive(tabId: number, crop: CropRect): Promise<void> {
@@ -179,6 +182,7 @@ export async function unmountCountdownOnAllTabs(): Promise<void> {
 
 export async function unmountRecorderPageUi(tabId: number): Promise<void> {
   await chrome.scripting.executeScript({ target: { tabId }, files: [RECORDER_UNMOUNT_JS] })
+  await endRecordingPageDraw(tabId).catch(() => undefined)
 }
 
 export async function clearRecorderPageOverlays(tabId: number): Promise<void> {

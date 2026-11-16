@@ -46,7 +46,14 @@ async function overlayPresent(tabId: number): Promise<boolean> {
 
 async function injectPageDraw(
   tabId: number,
-  payload: { enabled: boolean; src?: string; seeThrough?: boolean },
+  payload: {
+    enabled: boolean
+    src?: string
+    seeThrough?: boolean
+    recording?: boolean
+    ownedByRecording?: boolean
+    recordingEnd?: boolean
+  },
 ): Promise<void> {
   await chrome.scripting.executeScript({
     target: { tabId },
@@ -59,6 +66,33 @@ async function injectPageDraw(
     target: { tabId },
     files: [PAGE_DRAW_JS],
   })
+}
+
+export async function injectRecordingPageDraw(tabId: number): Promise<void> {
+  try {
+    const tab = await chrome.tabs.get(tabId)
+    if (tab.id == null || isRestrictedCaptureUrl(tab.url)) return
+    const present = await overlayPresent(tabId)
+    const pageKey = pageDrawKeyFromUrl(tab.url ?? '')
+    await injectPageDraw(tabId, {
+      enabled: true,
+      src: pageDrawOverlayUrl(pageKey, tab.title, { recording: true }),
+      seeThrough: true,
+      recording: true,
+      ownedByRecording: !present,
+    })
+    await writePageDrawTab(tabId, true)
+  } catch (error) {
+    logger.warn('recording draw inject failed', error)
+  }
+}
+
+export async function endRecordingPageDraw(tabId: number): Promise<void> {
+  try {
+    await injectPageDraw(tabId, { enabled: false, recordingEnd: true })
+  } catch {
+    /* tab gone */
+  }
 }
 
 export async function setPageDrawOnTab(

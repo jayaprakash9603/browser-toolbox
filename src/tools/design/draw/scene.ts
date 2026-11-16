@@ -70,6 +70,7 @@ function parseSceneData(raw: string | undefined | null): {
 export function buildInitialSceneData(
   drawing: { data: string; files?: DrawFile[] | null } | null | undefined,
   fitTo?: FitTo,
+  options?: { lockZoom?: boolean },
 ): { initialData: ExcalidrawInitialDataState; isDataCorrupt: boolean } {
   const files = toBinaryFiles(drawing?.files ?? [])
   const { parsed, isCorrupt } = parseSceneData(drawing?.data)
@@ -79,6 +80,13 @@ export function buildInitialSceneData(
     null,
   )
   restored.appState.collaborators = new Map()
+  if (options?.lockZoom) {
+    restored.appState = {
+      ...restored.appState,
+      zoom: { value: 1 as AppState['zoom']['value'] },
+    }
+    return { initialData: { ...restored, files }, isDataCorrupt: isCorrupt }
+  }
   const elements = fitTo ? getNonDeletedElements(restored.elements) : []
   if (fitTo && elements.length > 0) {
     const { width, height, offsets } = fitTo

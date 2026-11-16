@@ -739,7 +739,8 @@
     if (tool === 'blur') blurBtn.classList.add('active')
     if (tool === 'stamp') stampBtn.classList.add('active')
     if (tool === 'eraser') eraserBtn.classList.add('active')
-    overlayHost.style.pointerEvents = overlayTracksPointer() ? 'auto' : 'none'
+    const drawUiActive = host.style.display === 'none'
+    overlayHost.style.pointerEvents = drawUiActive ? 'none' : overlayTracksPointer() ? 'auto' : 'none'
     overlayHost.style.cursor = overlayCaptures()
       ? tool === 'eraser'
         ? 'none'
@@ -1023,7 +1024,7 @@
     frame.allow = 'camera'
     frame.src = chrome.runtime.getURL('recorder.html?mode=webcam')
     frame.style.cssText =
-      'all:initial;position:fixed;right:24px;bottom:24px;width:144px;height:144px;border:4px solid rgba(99,102,241,.8);border-radius:999px;overflow:hidden;z-index:2147483646;background:#1e1b4b;box-shadow:0 20px 40px rgba(0,0,0,.35);'
+      'all:initial;position:fixed;right:24px;bottom:24px;width:144px;height:144px;border:4px solid rgba(99,102,241,.8);border-radius:999px;overflow:hidden;z-index:2147483647;background:#1e1b4b;box-shadow:0 20px 40px rgba(0,0,0,.35);'
     document.documentElement.appendChild(frame)
     return frame
   }
@@ -1263,6 +1264,72 @@
   setActiveToolButtons()
   render()
 
+  const pointerFromCmd = function (cmd) {
+    const x = Number(cmd.x) || 0
+    const y = Number(cmd.y) || 0
+    lastPointer = { x: x, y: y }
+    lastActivity = Date.now()
+    syncCursorHighlights(x, y)
+    if (cmd.phase === 'move') {
+      if (erasing) eraseAt(x, y)
+      else if (drawing) updateLiveStroke(x, y)
+      return
+    }
+    if (cmd.phase === 'up' || cmd.phase === 'cancel') {
+      endPointer()
+      return
+    }
+    if (cmd.phase !== 'down') return
+    if (cursorMode === 'click' && !overlayCaptures()) {
+      showClickRipple(x, y)
+      return
+    }
+    if (!overlayCaptures()) return
+    if (tool === 'eraser') {
+      erasing = true
+      eraseAt(x, y)
+      return
+    }
+    if (tool !== 'blur') return
+    pushUndo()
+    drawing = { tool: tool, x: x, y: y, points: [{ x: x, y: y }] }
+    beginLiveStroke({ kind: 'blur', x: x, y: y, w: 0, h: 0 })
+  }
+
+  w.__tbxRecorderOverlayCmd = function (cmd) {
+    if (!cmd || typeof cmd !== 'object') return
+    if (cmd.op === 'dock') {
+      host.style.display = cmd.on ? '' : 'none'
+      host.setAttribute('aria-hidden', cmd.on ? 'false' : 'true')
+      setActiveToolButtons()
+      return
+    }
+    if (cmd.op === 'cursor') {
+      setCursor(String(cmd.mode || 'pointer'))
+      return
+    }
+    if (cmd.op === 'tool') {
+      if (!cmd.tool || cmd.tool === 'pointer') {
+        setCursor('pointer')
+        return
+      }
+      setTool(String(cmd.tool))
+      return
+    }
+    if (cmd.op === 'webcam') {
+      webcamOn = !webcamOn
+      const frame = ensureWebcam()
+      frame.style.display = webcamOn ? 'block' : 'none'
+      liveDot.style.display = webcamOn ? 'block' : 'none'
+      return
+    }
+    if (cmd.op === 'ripple') {
+      showClickRipple(Number(cmd.x) || 0, Number(cmd.y) || 0)
+      return
+    }
+    if (cmd.op === 'pointer') pointerFromCmd(cmd)
+  }
+
   w.__tbxRecorderPill = function (next, nextPrefs) {
     session = next
     if (nextPrefs) {
@@ -1275,6 +1342,7 @@
       overlayHost.remove()
       spotlight.remove()
       document.getElementById(WEBCAM_ID)?.remove()
+      delete w.__tbxRecorderOverlayCmd
       delete w.__tbxRecorderPill
       return
     }

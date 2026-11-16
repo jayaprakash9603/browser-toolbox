@@ -111,6 +111,78 @@ html.dark .one-panel-draw-overlay {
   height: var(--lg-icon-size, 1rem);
 }
 
+.one-panel-draw-toolbar-rec,
+.one-panel-draw-toolbar-page {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.one-panel-draw-toolbar-rec {
+  padding-right: 0.25rem;
+  margin-right: 0.15rem;
+  border-right: 1px solid var(--default-border-color, rgb(0 0 0 / 12%));
+}
+
+.one-panel-draw-toolbar-timer {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 4.75rem;
+  padding: 0 0.4rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--icon-fill-color, #1b1b1f);
+}
+
+.one-panel-draw-toolbar-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 1px;
+  background: #e03131;
+  box-shadow: 0 0 0 3px rgb(224 49 49 / 18%);
+}
+
+.one-panel-draw-toolbar-dot[data-paused='true'] {
+  background: #f08c00;
+  box-shadow: 0 0 0 3px rgb(240 140 0 / 20%);
+}
+
+.one-panel-draw-toolbar-end button[data-danger='true']:hover {
+  background: rgb(224 49 49 / 10%);
+  color: #e03131;
+}
+
+.one-panel-draw-recorder-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.one-panel-draw-recorder-hit[data-cursor='click'] {
+  cursor: default;
+}
+
+.one-panel-draw-recorder-hit[data-cursor='spotlight'],
+.one-panel-draw-recorder-hit[data-cursor='trail'] {
+  cursor: none;
+}
+
+.one-panel-draw-canvas--recording .zoom-actions,
+.one-panel-draw-canvas--recording .help-icon,
+.one-panel-draw-canvas--recording .HintViewer,
+.one-panel-draw-canvas--recording .reset-zoom-button {
+  display: none !important;
+}
+
+.one-panel-draw-canvas--recording .App-toolbar .Stack_horizontal {
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+}
+
 .one-panel-draw-canvas--see-through,
 .one-panel-draw-canvas--see-through .excalidraw,
 .one-panel-draw-canvas--see-through .excalidraw .App,

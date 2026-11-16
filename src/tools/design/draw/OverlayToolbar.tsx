@@ -1,9 +1,35 @@
-import { AppWindowIcon, ExternalLinkIcon, GlobeIcon, MousePointerClickIcon, XIcon } from 'lucide-react'
-import { type ReactNode, useLayoutEffect, useState } from 'react'
+import {
+  AppWindowIcon,
+  ExternalLinkIcon,
+  FocusIcon,
+  GlobeIcon,
+  Grid3x3Icon,
+  MicIcon,
+  MicOffIcon,
+  MousePointer2Icon,
+  MousePointerClickIcon,
+  PauseIcon,
+  PlayIcon,
+  SplineIcon,
+  SquareIcon,
+  Trash2Icon,
+  VideoIcon,
+  XIcon,
+} from 'lucide-react'
+import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import { ensureOverlayToolbarMount } from './overlayToolbarMount'
+import { sendMessage } from '@/core/messaging'
+import { formatClock } from '@/core/recorder/format'
+import { countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
+import type { RecorderSession } from '@/core/recorder/types'
+
+import { ensureOverlayToolbarMount, ensureRecorderHitMount, removeRecorderHitMount } from './overlayToolbarMount'
+import { postToPageDrawHost, type RecorderOverlayCommand } from './pageDrawHost'
+import { useRecorderSession } from './useRecorderSession'
+
+export type RecordingPageTool = 'pointer' | 'blur' | 'spotlight' | 'click' | 'trail'
 
 function OverlayToolbarPortal({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<HTMLElement | null>(null)
@@ -22,11 +48,13 @@ function OverlayToolbarPortal({ children }: { children: ReactNode }) {
 function ToolbarIconButton({
   label,
   pressed,
+  danger,
   onClick,
   children,
 }: {
   label: string
   pressed?: boolean
+  danger?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -36,10 +64,187 @@ function ToolbarIconButton({
       title={label}
       aria-label={label}
       aria-pressed={pressed}
+      data-danger={danger ? 'true' : undefined}
       onClick={onClick}
     >
       {children}
     </button>
+  )
+}
+
+function sendOverlay(command: RecorderOverlayCommand) {
+  postToPageDrawHost('recorderOverlay', { command })
+}
+
+function RecorderHitLayer({ mode }: { mode: RecordingPageTool }) {
+  const [target, setTarget] = useState<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    const resolve = () => setTarget(ensureRecorderHitMount())
+    resolve()
+    const observer = new MutationObserver(resolve)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      removeRecorderHitMount()
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!target) return
+    target.dataset.cursor = mode
+    const send = (phase: RecorderOverlayCommand['phase'], event: PointerEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+      postToPageDrawHost('recorderPointer', {
+        phase,
+        x: event.clientX,
+        y: event.clientY,
+        button: event.button,
+      })
+      if (phase === 'down' && mode === 'click') {
+        postToPageDrawHost('pageClick', { x: event.clientX, y: event.clientY })
+      }
+    }
+    const onDown = (event: PointerEvent) => {
+      send('down', event)
+      try {
+        target.setPointerCapture(event.pointerId)
+      } catch {
+        /* capture is best-effort on the hit layer */
+      }
+    }
+    const onMove = (event: PointerEvent) => send('move', event)
+    const onUp = (event: PointerEvent) => send('up', event)
+    target.addEventListener('pointerdown', onDown)
+    target.addEventListener('pointermove', onMove)
+    target.addEventListener('pointerup', onUp)
+    target.addEventListener('pointercancel', onUp)
+    return () => {
+      target.removeEventListener('pointerdown', onDown)
+      target.removeEventListener('pointermove', onMove)
+      target.removeEventListener('pointerup', onUp)
+      target.removeEventListener('pointercancel', onUp)
+    }
+  }, [target, mode])
+
+  return null
+}
+
+function RecordingControls({
+  session,
+  now,
+  pageTool,
+  onPageTool,
+}: {
+  session: RecorderSession | null
+  now: number
+  pageTool: RecordingPageTool
+  onPageTool: (tool: RecordingPageTool) => void
+}) {
+  const { t } = useTranslation()
+  const [webcamOn, setWebcamOn] = useState(false)
+  const paused = session?.phase === 'paused'
+  const stopping = session?.phase === 'stopping'
+  const countdown = session ? countdownSecondsLeft(session, now) : 0
+  const hideTransport = !session || session.phase === 'pending' || stopping || countdown > 0
+  const clock =
+    countdown > 0
+      ? String(countdown)
+      : !session || session.phase === 'pending'
+        ? '…'
+        : stopping
+          ? t('draw.rec.saving')
+          : formatClock(elapsedMs(session, now))
+  const micMuted = Boolean(session?.micMuted)
+
+  const pickTool = (next: RecordingPageTool) => {
+    onPageTool(pageTool === next && next !== 'pointer' ? 'pointer' : next)
+  }
+
+  return (
+    <div className="one-panel-draw-toolbar-rec">
+      <div className="one-panel-draw-toolbar-timer" title={t('draw.rec.time')}>
+        <span className="one-panel-draw-toolbar-dot" data-paused={paused || stopping ? 'true' : undefined} />
+        <span aria-live="polite">{clock}</span>
+      </div>
+      {hideTransport ? null : (
+        <>
+          <ToolbarIconButton
+            label={paused ? t('draw.rec.resume') : t('draw.rec.pause')}
+            onClick={() => void sendMessage({ type: paused ? 'RECORDER_RESUME' : 'RECORDER_PAUSE' })}
+          >
+            {paused ? <PlayIcon /> : <PauseIcon />}
+          </ToolbarIconButton>
+          <ToolbarIconButton
+            label={t('draw.rec.stop')}
+            danger
+            onClick={() => void sendMessage({ type: 'RECORDER_STOP' })}
+          >
+            <SquareIcon />
+          </ToolbarIconButton>
+          <ToolbarIconButton
+            label={t('draw.rec.discard')}
+            danger
+            onClick={() => void sendMessage({ type: 'RECORDER_DISCARD' })}
+          >
+            <Trash2Icon />
+          </ToolbarIconButton>
+        </>
+      )}
+      <ToolbarIconButton
+        label={t('draw.rec.blur')}
+        pressed={pageTool === 'blur'}
+        onClick={() => pickTool('blur')}
+      >
+        <Grid3x3Icon />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label={t('draw.rec.spotlight')}
+        pressed={pageTool === 'spotlight'}
+        onClick={() => pickTool('spotlight')}
+      >
+        <FocusIcon />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label={t('draw.rec.click')}
+        pressed={pageTool === 'click'}
+        onClick={() => pickTool('click')}
+      >
+        <MousePointerClickIcon />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label={t('draw.rec.trail')}
+        pressed={pageTool === 'trail'}
+        onClick={() => pickTool('trail')}
+      >
+        <SplineIcon />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label={t('draw.rec.pointer')}
+        pressed={pageTool === 'pointer'}
+        onClick={() => pickTool('pointer')}
+      >
+        <MousePointer2Icon />
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label={micMuted ? t('draw.rec.micUnmute') : t('draw.rec.micMute')}
+        pressed={micMuted}
+        onClick={() => void sendMessage({ type: 'RECORDER_SET_MIC_MUTED', muted: !micMuted })}
+      >
+        {micMuted ? <MicOffIcon /> : <MicIcon />}
+      </ToolbarIconButton>
+      <ToolbarIconButton
+        label={t('draw.rec.camera')}
+        pressed={webcamOn}
+        onClick={() => {
+          setWebcamOn((on) => !on)
+          sendOverlay({ op: 'webcam' })
+        }}
+      >
+        <VideoIcon />
+      </ToolbarIconButton>
+    </div>
   )
 }
 
@@ -49,42 +254,82 @@ export function OverlayToolbar({
   onCloseOverlay,
   seeThrough = false,
   onToggleSeeThrough,
+  recording = false,
+  pageTool = 'pointer',
+  onPageTool,
 }: {
   onClickPage?: () => void
   onOpenTab?: () => void
   onCloseOverlay?: () => void
   seeThrough?: boolean
   onToggleSeeThrough?: () => void
+  recording?: boolean
+  pageTool?: RecordingPageTool
+  onPageTool?: (tool: RecordingPageTool) => void
 }) {
   const { t } = useTranslation()
-  if (!onClickPage && !onOpenTab && !onCloseOverlay && !onToggleSeeThrough) return null
+  const { session, now } = useRecorderSession(recording)
+  const recordingActive = recording
+
+  useEffect(() => {
+    if (!recordingActive) return
+    if (pageTool === 'blur') sendOverlay({ op: 'tool', tool: 'blur' })
+    else sendOverlay({ op: 'cursor', mode: pageTool })
+  }, [pageTool, recordingActive])
+
+  useEffect(() => {
+    if (!recordingActive) return
+    return () => {
+      sendOverlay({ op: 'cursor', mode: 'pointer' })
+    }
+  }, [recordingActive])
+
+  if (
+    !onClickPage &&
+    !onOpenTab &&
+    !onCloseOverlay &&
+    !onToggleSeeThrough &&
+    !recordingActive
+  ) {
+    return null
+  }
+
+  const showHit = recordingActive && pageTool !== 'pointer'
 
   return (
-    <OverlayToolbarPortal>
-      {onToggleSeeThrough ? (
-        <ToolbarIconButton
-          label={seeThrough ? t('draw.coverPage') : t('draw.showWebsite')}
-          pressed={seeThrough}
-          onClick={onToggleSeeThrough}
-        >
-          {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
-        </ToolbarIconButton>
-      ) : null}
-      {onClickPage ? (
-        <ToolbarIconButton label={t('draw.clickPage')} onClick={onClickPage}>
-          <MousePointerClickIcon />
-        </ToolbarIconButton>
-      ) : null}
-      {onOpenTab ? (
-        <ToolbarIconButton label={t('draw.openTab')} onClick={onOpenTab}>
-          <ExternalLinkIcon />
-        </ToolbarIconButton>
-      ) : null}
-      {onCloseOverlay ? (
-        <ToolbarIconButton label={t('draw.closeOverlay')} onClick={onCloseOverlay}>
-          <XIcon />
-        </ToolbarIconButton>
-      ) : null}
-    </OverlayToolbarPortal>
+    <>
+      {showHit ? <RecorderHitLayer mode={pageTool} /> : null}
+      <OverlayToolbarPortal>
+        {recordingActive && onPageTool ? (
+          <RecordingControls session={session} now={now} pageTool={pageTool} onPageTool={onPageTool} />
+        ) : null}
+        <div className="one-panel-draw-toolbar-page">
+          {!recordingActive && onToggleSeeThrough ? (
+            <ToolbarIconButton
+              label={seeThrough ? t('draw.coverPage') : t('draw.showWebsite')}
+              pressed={seeThrough}
+              onClick={onToggleSeeThrough}
+            >
+              {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
+            </ToolbarIconButton>
+          ) : null}
+          {onClickPage ? (
+            <ToolbarIconButton label={t('draw.clickPage')} onClick={onClickPage}>
+              <MousePointerClickIcon />
+            </ToolbarIconButton>
+          ) : null}
+          {onOpenTab ? (
+            <ToolbarIconButton label={t('draw.openTab')} onClick={onOpenTab}>
+              <ExternalLinkIcon />
+            </ToolbarIconButton>
+          ) : null}
+          {onCloseOverlay ? (
+            <ToolbarIconButton label={t('draw.closeOverlay')} onClick={onCloseOverlay}>
+              <XIcon />
+            </ToolbarIconButton>
+          ) : null}
+        </div>
+      </OverlayToolbarPortal>
+    </>
   )
 }

@@ -7,6 +7,7 @@ import { stampRecorderPillArgs } from '@/chrome/background/recorder/injectPage'
 import type { RecorderOverlayPrefs, RecorderSession } from '@/core/recorder/types'
 
 const PILL = resolve(process.cwd(), 'public/inject/recorder-pill.js')
+const INJECT_PAGE = resolve(process.cwd(), 'src/chrome/background/recorder/injectPage.ts')
 const UNMOUNT = resolve(process.cwd(), 'public/inject/recorder-unmount.js')
 const REGION = resolve(process.cwd(), 'public/inject/recorder-region.js')
 const REGION_LIVE = resolve(process.cwd(), 'public/inject/recorder-region-live.js')
@@ -64,6 +65,18 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('showClickRipple')
     expect(pill).toContain("cursorMode === 'click'")
     expect(pill).toContain("|| cursorMode === 'click'")
+    expect(pill).toContain('__tbxRecorderOverlayCmd')
+    expect(pill).toContain("cmd.op === 'dock'")
+    expect(pill).toContain("cmd.op === 'pointer'")
+    expect(pill).toContain("host.style.display = cmd.on ? '' : 'none'")
+    expect(pill).toContain('pointerFromCmd')
+    expect(pill).toContain("tool !== 'blur'")
+  })
+
+  it('opens on-page Draw as the recording UI instead of the Stitch dock', () => {
+    const injectPage = readFileSync(INJECT_PAGE, 'utf8')
+    expect(injectPage).toContain('injectRecordingPageDraw')
+    expect(injectPage).toContain('endRecordingPageDraw')
   })
 
   it('cleans the toolbar and overlay on unmount', () => {

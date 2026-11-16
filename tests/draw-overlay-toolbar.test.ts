@@ -1,6 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
-import { ensureOverlayToolbarMount, findToolbarToolsRow } from '@/tools/design/draw/overlayToolbarMount'
+import {
+  ensureOverlayToolbarMount,
+  ensureRecorderHitMount,
+  findToolbarToolsRow,
+  removeRecorderHitMount,
+} from '@/tools/design/draw/overlayToolbarMount'
 
 function mountToolbar() {
   document.body.innerHTML = `
@@ -32,5 +40,23 @@ describe('on-page Draw overlay toolbar', () => {
     document.body.innerHTML = '<div class="excalidraw"></div>'
     expect(findToolbarToolsRow()).toBeNull()
     expect(ensureOverlayToolbarMount()).toBeNull()
+  })
+
+  it('mounts a page-level hit layer over the Excalidraw board for recording tools', () => {
+    mountToolbar()
+    const hit = ensureRecorderHitMount()
+    expect(hit).toBeTruthy()
+    expect(hit?.className).toBe('one-panel-draw-recorder-hit')
+    expect(document.querySelector('.excalidraw')?.contains(hit)).toBe(true)
+    expect(ensureRecorderHitMount()).toBe(hit)
+    removeRecorderHitMount()
+    expect(document.querySelector('.one-panel-draw-recorder-hit')).toBeNull()
+  })
+
+  it('hides Excalidraw zoom and help while recording at 100%', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
+    expect(css).toContain('.one-panel-draw-canvas--recording .zoom-actions')
+    expect(css).toContain('.one-panel-draw-canvas--recording .help-icon')
+    expect(css).toContain('.one-panel-draw-canvas--recording .HintViewer')
   })
 })

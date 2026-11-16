@@ -37,11 +37,16 @@ export function pageDrawKeyFromUrl(url: string): string {
   }
 }
 
-export function pageDrawOverlayUrl(pageKey: string, title?: string | null): string {
+export function pageDrawOverlayUrl(
+  pageKey: string,
+  title?: string | null,
+  options?: { recording?: boolean },
+): string {
   const base = chrome.runtime.getURL('page-draw.html')
   const params = new URLSearchParams()
   params.set('pageKey', pageKey)
   if (title?.trim()) params.set('title', title.trim())
+  if (options?.recording) params.set('recording', '1')
   const separator = base.includes('?') ? '&' : '?'
   return `${base}${separator}${params.toString()}`
 }

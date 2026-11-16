@@ -81,6 +81,9 @@ describe('page draw overlay inject', () => {
     expect(chip?.style.display).toBe('flex')
     expect(source).toMatch(/top:16px;right:16px/)
     expect(source).not.toMatch(/left:50%/)
+    expect(source).toContain('__tbxRecorderOverlayCmd')
+    expect(source).toContain('one-panel-page-draw-update')
+    expect(source).toContain('recorderOverlay')
 
     const resume = chip?.querySelector('button')
     expect(resume?.textContent).toBe('Resume drawing')
@@ -103,6 +106,63 @@ describe('page draw overlay inject', () => {
     runInject({ enabled: true, src: 'page-draw.html' })
     expect(document.getElementById('one-panel-page-draw-host')).toBeTruthy()
     runInject({ enabled: false })
+    expect(document.getElementById('one-panel-page-draw-host')).toBeNull()
+  })
+
+  it('opens see-through during recording and hides the recorder dock', () => {
+    const overlayCmd = vi.fn()
+    ;(window as Window & { __tbxRecorderOverlayCmd?: (cmd: unknown) => void }).__tbxRecorderOverlayCmd =
+      overlayCmd
+    runInject({
+      enabled: true,
+      recording: true,
+      ownedByRecording: true,
+      seeThrough: true,
+      src: 'page-draw.html?recording=1',
+    })
+    const host = document.getElementById('one-panel-page-draw-host')
+    const wrap = host?.shadowRoot?.querySelector('[data-recording]') as HTMLElement | null
+    const iframe = host?.shadowRoot?.querySelector('iframe')
+    expect(host?.getAttribute('data-recording')).toBe('true')
+    expect(host?.getAttribute('data-owned-by-recording')).toBe('true')
+    expect(wrap?.getAttribute('data-recording')).toBe('true')
+    expect(wrap?.getAttribute('data-see-through')).toBe('true')
+    expect(iframe?.style.background).toBe('transparent')
+    expect(overlayCmd).toHaveBeenCalledWith({ op: 'dock', on: false })
+    Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
+  })
+
+  it('keeps an existing board and turns recording on without remounting', () => {
+    const overlayCmd = vi.fn()
+    ;(window as Window & { __tbxRecorderOverlayCmd?: (cmd: unknown) => void }).__tbxRecorderOverlayCmd =
+      overlayCmd
+    runInject({ enabled: true, src: 'page-draw.html' })
+    const host = document.getElementById('one-panel-page-draw-host')
+    runInject({ enabled: true, recording: true, seeThrough: true, src: 'page-draw.html?recording=1' })
+    expect(document.getElementById('one-panel-page-draw-host')).toBe(host)
+    expect(host?.getAttribute('data-recording')).toBe('true')
+    expect(host?.shadowRoot?.querySelector('[data-see-through]')?.getAttribute('data-see-through')).toBe(
+      'true',
+    )
+    expect(overlayCmd).toHaveBeenCalledWith({ op: 'dock', on: false })
+    overlayCmd.mockClear()
+    runInject({ enabled: false, recordingEnd: true })
+    expect(document.getElementById('one-panel-page-draw-host')).toBe(host)
+    expect(host?.getAttribute('data-recording')).toBeNull()
+    expect(overlayCmd).toHaveBeenCalledWith({ op: 'dock', on: true })
+    Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
+  })
+
+  it('removes a recording-owned board when recording ends', () => {
+    runInject({
+      enabled: true,
+      recording: true,
+      ownedByRecording: true,
+      seeThrough: true,
+      src: 'page-draw.html?recording=1',
+    })
+    expect(document.getElementById('one-panel-page-draw-host')).toBeTruthy()
+    runInject({ enabled: false, recordingEnd: true })
     expect(document.getElementById('one-panel-page-draw-host')).toBeNull()
   })
 })
