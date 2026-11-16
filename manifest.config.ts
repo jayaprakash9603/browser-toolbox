@@ -180,6 +180,7 @@ export default defineManifest({
         'content/msim-identity.js',
         'simulator.html',
         'draw.html',
+        'page-draw.html',
       ],
     },
   ],

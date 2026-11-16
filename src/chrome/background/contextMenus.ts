@@ -11,6 +11,7 @@ import { buildRecorderMenus } from './recorder/contextMenus'
 import { buildScreenshotMenus } from './screenshot/contextMenus'
 import { buildClipboardPanelMenus } from './clipboardPanel/menus'
 import { buildColorPickerMenus } from './colorPicker/menus'
+import { buildPageDrawMenus } from './pageDraw/menus'
 import { buildSiteQuickActionMenus } from './siteQuickActions'
 import { buildTaskMenus } from './tasks'
 import { buildReadingListMenus } from './readingList'
@@ -50,6 +51,7 @@ async function rebuildContextMenusOnce(): Promise<void> {
     })
   }
   if (menu.mobileSimulator) buildSimulatorMenus(createContextMenu)
+  if (menu.draw) buildPageDrawMenus(createContextMenu)
   if (menu.siteQuickActions) buildSiteQuickActionMenus(createContextMenu)
   if (menu.colorPicker) buildColorPickerMenus(createContextMenu)
   if (menu.clipboardHistory && settings.clipboardHistoryEnabled) {

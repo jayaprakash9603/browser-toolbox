@@ -207,6 +207,9 @@ export type ExtensionMessage =
   | { type: 'FONT_INSPECTOR_PANEL_GET' }
   | { type: 'FONT_INSPECTOR_PANEL_SET'; enabled: boolean }
   | { type: 'FONT_INSPECTOR_TAB_STATE'; enabled: boolean }
+  | { type: 'PAGE_DRAW_PANEL_GET' }
+  | { type: 'PAGE_DRAW_PANEL_SET'; enabled: boolean }
+  | { type: 'PAGE_DRAW_TAB_STATE'; enabled: boolean }
   | {
       type: 'FONT_INSPECTOR_SHOW'
       clientX: number
@@ -573,6 +576,9 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'FONT_INSPECTOR_PANEL_GET',
   'FONT_INSPECTOR_PANEL_SET',
   'FONT_INSPECTOR_TAB_STATE',
+  'PAGE_DRAW_PANEL_GET',
+  'PAGE_DRAW_PANEL_SET',
+  'PAGE_DRAW_TAB_STATE',
   'FONT_INSPECTOR_SHOW',
   'FONT_INSPECTOR_HIDE',
   'INSPECTOR_POINTER_ACTIVE',

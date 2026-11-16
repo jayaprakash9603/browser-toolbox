@@ -345,6 +345,9 @@ const en = {
     'Opens the on-page clipboard overlay with your recent copies.',
   'settings.contextMenu.colorPicker': 'Color picker',
   'settings.contextMenu.colorPickerDescription': 'Start picking a color from the page via the right-click menu.',
+  'settings.contextMenu.draw': 'Draw on this page',
+  'settings.contextMenu.drawDescription':
+    'Cover the current website with Excalidraw so you can sketch on it. The page stays visible underneath.',
   'settings.contextMenu.screenshot': 'Capture',
   'settings.contextMenu.screenshotDescription': 'Screenshots of the page, selection, or tabs.',
   'settings.contextMenu.screenRecorder': 'Record screen',

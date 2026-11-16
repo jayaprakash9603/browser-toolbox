@@ -30,3 +30,45 @@
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 1rem;
 }
+
+html.one-panel-page-draw,
+html.one-panel-page-draw body,
+html.one-panel-page-draw #root {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+.one-panel-draw-overlay {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+.one-panel-draw-overlay-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  transform: translateX(-50%);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(15 23 42 / 16%);
+}
+
+.one-panel-draw-canvas--overlay,
+.one-panel-draw-canvas--overlay .excalidraw,
+.one-panel-draw-canvas--overlay .excalidraw .App,
+.one-panel-draw-canvas--overlay .excalidraw .layer-ui__wrapper,
+.one-panel-draw-canvas--overlay .excalidraw .App-bottom-bar,
+.one-panel-draw-canvas--overlay canvas {
+  background: transparent !important;
+}
+
+.one-panel-draw-canvas--overlay .excalidraw {
+  --color-surface-lowest: transparent;
+  --color-surface-low: transparent;
+}

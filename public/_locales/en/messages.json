@@ -137,6 +137,15 @@
   "contextMenuColorPicker": {
     "message": "Color picker"
   },
+  "contextMenuDraw": {
+    "message": "Draw on this page"
+  },
+  "pageDrawResume": {
+    "message": "Resume drawing"
+  },
+  "pageDrawClose": {
+    "message": "Close"
+  },
   "contextMenuPickColorPage": {
     "message": "Pick from page"
   },

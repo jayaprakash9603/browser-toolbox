@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { buildPageDrawMenus, isPageDrawMenuItem, PAGE_DRAW_MENU_ID } from '@/chrome/background/pageDraw/menus'
+
+const PAGE_DRAW_JS = resolve(process.cwd(), 'public/inject/page-draw.js')
+const source = readFileSync(PAGE_DRAW_JS, 'utf8')
+
+function runInject(opts: Record<string, unknown>) {
+  const sendMessage = vi.fn(() => Promise.resolve({ ok: true }))
+  vi.stubGlobal('chrome', { runtime: { sendMessage } })
+  ;(window as Window & { __TBX_PAGE_DRAW__?: unknown }).__TBX_PAGE_DRAW__ = {
+    text: { resume: 'Resume drawing', close: 'Close', drawing: 'Draw on this page' },
+    ...opts,
+  }
+  window.eval(source)
+  return sendMessage
+}
+
+afterEach(() => {
+  document.getElementById('one-panel-page-draw-host')?.remove()
+  Reflect.deleteProperty(window, '__TBX_PAGE_DRAW__')
+  vi.unstubAllGlobals()
+})
+
+describe('page draw overlay inject', () => {
+  it('covers the page with a transparent drawing iframe', () => {
+    runInject({ enabled: true, src: 'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2F' })
+    const host = document.getElementById('one-panel-page-draw-host')
+    expect(host).toBeTruthy()
+    const iframe = host?.shadowRoot?.querySelector('iframe')
+    expect(iframe?.getAttribute('src')).toBe('page-draw.html?pageKey=https%3A%2F%2Fexample.com%2F')
+    expect(iframe?.getAttribute('allowtransparency')).toBe('true')
+    expect(source).toMatch(/background:transparent/)
+  })
+
+  it('lets the website receive clicks until drawing is resumed', () => {
+    const sendMessage = runInject({ enabled: true, src: 'page-draw.html' })
+    const host = document.getElementById('one-panel-page-draw-host')
+    const iframe = host?.shadowRoot?.querySelector('iframe')
+    const chip = host?.shadowRoot?.querySelector('[role="toolbar"]') as HTMLElement | null
+    expect(iframe).toBeTruthy()
+    const clickThrough = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'clickThrough', on: true },
+    })
+    Object.defineProperty(clickThrough, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(clickThrough)
+    expect(iframe?.style.pointerEvents).toBe('none')
+    expect(chip?.style.display).toBe('flex')
+
+    const close = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'close' },
+    })
+    Object.defineProperty(close, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(close)
+    expect(document.getElementById('one-panel-page-draw-host')).toBeNull()
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'PAGE_DRAW_TAB_STATE', enabled: false })
+  })
+
+  it('unmounts when disabled', () => {
+    runInject({ enabled: true, src: 'page-draw.html' })
+    expect(document.getElementById('one-panel-page-draw-host')).toBeTruthy()
+    runInject({ enabled: false })
+    expect(document.getElementById('one-panel-page-draw-host')).toBeNull()
+  })
+})
+
+describe('page draw context menu', () => {
+  it('adds a top-level Draw on this page item', () => {
+    const created: chrome.contextMenus.CreateProperties[] = []
+    buildPageDrawMenus((properties) => created.push(properties))
+    expect(created[0]?.id).toBe(PAGE_DRAW_MENU_ID)
+    expect(created[0]?.title).toBe('Draw on this page')
+    expect(isPageDrawMenuItem(PAGE_DRAW_MENU_ID)).toBe(true)
+    expect(isPageDrawMenuItem('toolbox.color.pick-page')).toBe(false)
+  })
+})

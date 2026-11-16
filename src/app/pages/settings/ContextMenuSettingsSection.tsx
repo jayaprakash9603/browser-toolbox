@@ -29,6 +29,12 @@ const ROWS: { key: ContextMenuVisibilityKey; labelKey: string; descKey: string; 
     searchId: 'contextMenuColorPicker',
   },
   {
+    key: 'draw',
+    labelKey: 'settings.contextMenu.draw',
+    descKey: 'settings.contextMenu.drawDescription',
+    searchId: 'contextMenuDraw',
+  },
+  {
     key: 'screenshot',
     labelKey: 'settings.contextMenu.screenshot',
     descKey: 'settings.contextMenu.screenshotDescription',

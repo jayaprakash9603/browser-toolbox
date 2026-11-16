@@ -16,7 +16,7 @@ export const toolRegistryStrings = {
     'Extract tables and lists from any site with heuristics, point-and-click selectors, pagination, and CSV/Excel export.',
   'tools.design.draw.name': 'Draw',
   'tools.design.draw.description':
-    'Sketch diagrams and whiteboards with Excalidraw. Everything stays on this device.',
+    'Sketch on a whiteboard or on any web page with Excalidraw. Everything stays on this device.',
   'tools.design.font-inspector.name': 'Font Inspector',
   'tools.design.font-inspector.description':
     'Hover any text on the page to see font family, size, weight, and line height.',

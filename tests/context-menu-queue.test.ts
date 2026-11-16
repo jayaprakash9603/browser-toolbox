@@ -49,6 +49,8 @@ describe('context menu rebuild queue', () => {
     const ids = created.map((item) => item?.id)
     expect(ids).toContain('toolbox.simulator')
     expect(ids.indexOf('toolbox.simulator')).toBe(ids.indexOf('toolbox.open') + 1)
+    expect(ids).toContain('toolbox.draw')
+    expect(ids.indexOf('toolbox.draw')).toBe(ids.indexOf('toolbox.simulator') + 1)
     expect(created.find((item) => item?.id === 'toolbox.simulator')?.contexts).toEqual(['all'])
     expect(ids).not.toContain('toolbox.download')
     expect(ids).not.toContain('toolbox.history')

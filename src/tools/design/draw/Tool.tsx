@@ -5,6 +5,7 @@ import {
   DownloadIcon,
   EllipsisVerticalIcon,
   ExternalLinkIcon,
+  PenLineIcon,
   PlusIcon,
   StarIcon,
   Trash2Icon,
@@ -35,6 +36,8 @@ import {
   type DrawDrawing,
   type DrawFolder,
 } from '@/core/draw'
+import { PAGE_DRAW_SESSION_KEY } from '@/core/draw/pageDrawState'
+import { sendMessage } from '@/core/messaging/messageService'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ToolPage } from '@/shared/components/ToolPage'
@@ -88,6 +91,8 @@ export default function DrawTool() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [onPage, setOnPage] = useState(false)
+  const [pageError, setPageError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     const [nextDrawings, nextFolders] = await Promise.all([listDrawings(), listFolders()])
@@ -108,6 +113,36 @@ export default function DrawTool() {
       live = false
     }
   }, [drawingId])
+
+  useEffect(() => {
+    let live = true
+    const refresh = () => {
+      void sendMessage<{ enabled: boolean; tabId: number | null }>({ type: 'PAGE_DRAW_PANEL_GET' })
+        .then((data) => {
+          if (live) setOnPage(Boolean(data?.enabled))
+        })
+        .catch(() => {
+          if (live) setOnPage(false)
+        })
+    }
+    refresh()
+    const tabs = chrome.tabs
+    tabs?.onActivated?.addListener(refresh)
+    tabs?.onUpdated?.addListener(refresh)
+    const onSession = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      area: 'sync' | 'local' | 'managed' | 'session',
+    ) => {
+      if (area === 'session' && changes[PAGE_DRAW_SESSION_KEY]) refresh()
+    }
+    chrome.storage.onChanged.addListener(onSession)
+    return () => {
+      live = false
+      tabs?.onActivated?.removeListener(refresh)
+      tabs?.onUpdated?.removeListener(refresh)
+      chrome.storage.onChanged.removeListener(onSession)
+    }
+  }, [])
 
   useEffect(() => {
     if (drawingId) return
@@ -240,6 +275,22 @@ export default function DrawTool() {
         ? nameDialog.folder.name
         : ''
 
+  const toggleOnPage = async (enabled: boolean) => {
+    setOnPage(enabled)
+    setPageError(null)
+    try {
+      const data = await sendMessage<{ enabled: boolean; error?: string }>({
+        type: 'PAGE_DRAW_PANEL_SET',
+        enabled,
+      })
+      setOnPage(Boolean(data?.enabled))
+      if (data?.error) setPageError(t('draw.onPageUnavailable'))
+    } catch {
+      setOnPage(false)
+      setPageError(t('draw.onPageUnavailable'))
+    }
+  }
+
   return (
     <ToolPage
       tool={tool}
@@ -259,6 +310,23 @@ export default function DrawTool() {
         ) : null
       }
     >
+      <div className="flex shrink-0 items-center gap-3 border-b px-3 py-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{t('draw.onPage')}</p>
+          <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.onPageHint')}</p>
+        </div>
+        <Button
+          type="button"
+          size="xs"
+          className="min-h-8"
+          variant={onPage ? 'outline' : 'default'}
+          onClick={() => void toggleOnPage(!onPage)}
+        >
+          <PenLineIcon />
+          {onPage ? t('draw.stopOnPage') : t('draw.startOnPage')}
+        </Button>
+      </div>
+      {pageError ? <p className="px-3 pt-2 text-xs text-destructive">{pageError}</p> : null}
       <input
         ref={fileRef}
         type="file"

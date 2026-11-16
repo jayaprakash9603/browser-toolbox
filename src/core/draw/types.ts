@@ -37,6 +37,8 @@ export interface DrawMetaRow {
   id: 'meta'
   lastDrawingId: string | null
   samplesSeeded?: boolean
+  /** Page URL key → drawing id for on-page overlays. */
+  pageDrawings?: Record<string, string>
 }
 
 export interface DrawScenePayload {

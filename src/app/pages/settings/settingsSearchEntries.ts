@@ -37,6 +37,12 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['context menu', 'right click', 'color', 'eyedropper'],
   },
   {
+    id: 'contextMenuDraw',
+    labelKey: 'settings.contextMenu.draw',
+    fallbackLabel: 'Draw on this page in right-click menu',
+    keywords: ['context menu', 'right click', 'draw', 'excalidraw', 'annotate'],
+  },
+  {
     id: 'contextMenuOpenPanel',
     labelKey: 'settings.contextMenu.openPanel',
     fallbackLabel: 'Open panel in right-click menu',

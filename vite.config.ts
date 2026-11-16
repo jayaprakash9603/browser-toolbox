@@ -104,6 +104,7 @@ export default defineVitestConfig({
         'script-sandbox': 'script-sandbox.html',
         simulator: 'simulator.html',
         draw: 'draw.html',
+        'page-draw': 'page-draw.html',
       },
       output: {
         manualChunks(id) {

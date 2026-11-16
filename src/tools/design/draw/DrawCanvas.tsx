@@ -7,7 +7,7 @@ import type {
   ExcalidrawInitialDataState,
   LibraryItems,
 } from '@excalidraw/excalidraw/types'
-import { ExternalLinkIcon, LayoutGridIcon, PanelLeftIcon } from 'lucide-react'
+import { ExternalLinkIcon, LayoutGridIcon, MousePointerClickIcon, PanelLeftIcon, XIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -44,13 +44,19 @@ function useHtmlTheme(): 'light' | 'dark' {
 export function DrawCanvas({
   drawingId,
   readOnly = false,
+  overlay = false,
   onOpenDrawings,
   onOpenTab,
+  onClickPage,
+  onCloseOverlay,
 }: {
   drawingId: string
   readOnly?: boolean
+  overlay?: boolean
   onOpenDrawings?: () => void
   onOpenTab?: () => void
+  onClickPage?: () => void
+  onCloseOverlay?: () => void
 }) {
   const { t } = useTranslation()
   const theme = useHtmlTheme()
@@ -85,15 +91,19 @@ export function DrawCanvas({
       if (cancelled) return
       setStoredFileIds(new Set(files.map((file) => file.fileId)))
       setIsDataCorrupt(scene.isDataCorrupt)
+      const initial = scene.initialData
       setInitialData({
-        ...scene.initialData,
+        ...initial,
+        appState: overlay
+          ? { ...initial.appState, viewBackgroundColor: 'transparent' }
+          : initial.appState,
         libraryItems: libraryItems as LibraryItems,
       })
     })()
     return () => {
       cancelled = true
     }
-  }, [drawingId, fitTo])
+  }, [drawingId, fitTo, overlay])
 
   const autoSavePaused = readOnly || (isDataCorrupt && !corruptAcknowledged)
 
@@ -127,9 +137,13 @@ export function DrawCanvas({
 
   const handleSceneChange = useCallback(
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
-      handleChange({ elements, appState, files })
+      handleChange({
+        elements,
+        appState: overlay ? { ...appState, viewBackgroundColor: 'transparent' } : appState,
+        files,
+      })
     },
-    [handleChange],
+    [handleChange, overlay],
   )
 
   const handleLibraryChange = useCallback((items: LibraryItems) => {
@@ -144,14 +158,14 @@ export function DrawCanvas({
   }, [saveError, saving, saved, t])
 
   return (
-    <div ref={measureCanvas} className="one-panel-draw-canvas">
+    <div ref={measureCanvas} className={cn('one-panel-draw-canvas', overlay && 'one-panel-draw-canvas--overlay')}>
       {!fitTo || !initialData ? (
         <div className="grid h-full place-items-center text-xs text-muted-foreground">{t('nav.loading')}</div>
       ) : (
       <Excalidraw
         key={drawingId}
         initialData={initialData}
-        theme={theme}
+        theme={overlay ? 'light' : theme}
         name={drawingId}
         viewModeEnabled={readOnly}
         aiEnabled={false}
@@ -177,6 +191,16 @@ export function DrawCanvas({
               {t('draw.openTab')}
             </MainMenu.Item>
           ) : null}
+          {onClickPage ? (
+            <MainMenu.Item icon={<MousePointerClickIcon />} onSelect={onClickPage}>
+              {t('draw.clickPage')}
+            </MainMenu.Item>
+          ) : null}
+          {onCloseOverlay ? (
+            <MainMenu.Item icon={<XIcon />} onSelect={onCloseOverlay}>
+              {t('draw.closeOverlay')}
+            </MainMenu.Item>
+          ) : null}
           <MainMenu.Separator />
           <MainMenu.DefaultItems.LoadScene />
           <MainMenu.DefaultItems.SaveToActiveFile />
@@ -185,8 +209,12 @@ export function DrawCanvas({
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.Help />
           <MainMenu.DefaultItems.ClearCanvas />
-          <MainMenu.Separator />
-          <MainMenu.DefaultItems.ChangeCanvasBackground />
+          {overlay ? null : (
+            <>
+              <MainMenu.Separator />
+              <MainMenu.DefaultItems.ChangeCanvasBackground />
+            </>
+          )}
         </MainMenu>
       </Excalidraw>
       )}

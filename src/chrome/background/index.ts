@@ -72,6 +72,8 @@ import { registerElementInspector } from './elementInspector'
 import { registerFontInspector } from './fontInspector'
 import { registerInspectorFrameFocus } from './inspectorFrameFocus'
 import { pickColorFromScreen, pickColorOnPage, registerColorPicker } from './colorPicker'
+import { registerPageDraw, togglePageDrawOnTab } from './pageDraw'
+import { isPageDrawMenuItem } from './pageDraw/menus'
 import { openClipboardPanelOnTab, registerClipboardPanel } from './clipboardPanel'
 import { isClipboardPanelMenuItem } from './clipboardPanel/menus'
 import { colorPickerMenuAction, isColorPickerMenuItem } from './colorPicker/menus'
@@ -184,6 +186,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     else if (action === 'screen') void pickColorFromScreen(tab)
     return
   }
+  if (isPageDrawMenuItem(menuItemId)) {
+    void togglePageDrawOnTab(tab)
+    return
+  }
   if (isClipboardPanelMenuItem(menuItemId)) {
     void openClipboardPanelOnTab(tab)
     return
@@ -257,6 +263,7 @@ safeRegister('elementInspector', registerElementInspector)
 safeRegister('fontInspector', registerFontInspector)
 safeRegister('inspectorFrameFocus', registerInspectorFrameFocus)
 safeRegister('colorPicker', registerColorPicker)
+safeRegister('pageDraw', registerPageDraw)
 safeRegister('clipboardPanel', registerClipboardPanel)
 safeRegister('formMemory', registerFormMemory)
 safeRegister('reactDevtools', registerReactDevtools)

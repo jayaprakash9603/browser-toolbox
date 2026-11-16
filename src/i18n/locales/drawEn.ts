@@ -1,7 +1,7 @@
 export const drawStrings = {
   'tools.design.draw.name': 'Draw',
   'tools.design.draw.description':
-    'Sketch diagrams and whiteboards with Excalidraw. Everything stays on this device.',
+    'Sketch on a whiteboard or on any web page with Excalidraw. Everything stays on this device.',
   'draw.search': 'Search',
   'draw.new': 'New drawing',
   'draw.newFolder': 'New folder',
@@ -63,4 +63,12 @@ export const drawStrings = {
   'draw.count_other': '{{count}} drawings',
   'draw.readOnly': 'In trash — view only',
   'draw.drop': 'Drop .excalidraw, .png or .svg files to import',
+  'draw.onPage': 'Draw on this page',
+  'draw.onPageHint': 'The current website stays visible underneath. All drawing tools stay available.',
+  'draw.startOnPage': 'Draw on this page',
+  'draw.stopOnPage': 'Stop drawing',
+  'draw.onPageUnavailable': 'This page can’t be drawn on.',
+  'draw.clickPage': 'Click page',
+  'draw.closeOverlay': 'Close',
+  'draw.resumeOnPage': 'Resume drawing',
 } as const

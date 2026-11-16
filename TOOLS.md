@@ -179,7 +179,7 @@ Engines: `src/core/engines/` (`json`, `xml`, `yaml`, `sql`, `regex`, `id`, `date
 
 | Tool | Route | Highlights |
 | ---- | ----- | ---------- |
-| Draw | `/tools/design/draw` | Excalidraw whiteboard stored on this device |
+| Draw | `/tools/design/draw` | Excalidraw whiteboard, or draw on the current page |
 | Color Converter | `/tools/design/color-converter` | HEX/RGB/HSL/HSV/HWB/CMYK |
 | Color Picker | `/tools/design/color-picker` | Eyedropper + swatch |
 | Palette Generator | `/tools/design/palette-generator` | Harmonies + CSS export |

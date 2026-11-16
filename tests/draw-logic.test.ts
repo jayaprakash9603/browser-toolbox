@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { extractSceneText, findInScene, sceneText } from '@excaliself/features/drawings/search'
 
-import { drawPageUrl, toolboxDrawUrl, type DrawDrawing } from '@/core/draw'
+import { drawPageUrl, pageDrawKeyFromUrl, pageDrawOverlayUrl, toolboxDrawUrl, type DrawDrawing } from '@/core/draw'
 import { createDrawingRecord, createFolderRecord, descendantFolderIds } from '@/core/draw/store'
 import {
   childFolders,
@@ -234,5 +234,14 @@ describe('draw library filters', () => {
     expect(drawPageUrl('abc')).toBe('draw.html?id=abc')
     expect(toolboxDrawUrl('abc')).toBe('index.html#/tools/design/draw?id=abc')
     expect(toolboxDrawUrl()).toBe('index.html#/tools/design/draw')
+  })
+
+  it('keys on-page drawings by origin and path', () => {
+    expect(pageDrawKeyFromUrl('https://example.com/docs/intro?x=1#hash')).toBe(
+      'https://example.com/docs/intro',
+    )
+    expect(pageDrawOverlayUrl('https://example.com/docs', 'Intro')).toBe(
+      'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2Fdocs&title=Intro',
+    )
   })
 })

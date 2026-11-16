@@ -17,6 +17,14 @@ export const EMPTY_SCENE = JSON.stringify({
   appState: { viewBackgroundColor: '#ffffff' },
 })
 
+export const EMPTY_PAGE_SCENE = JSON.stringify({
+  type: 'excalidraw',
+  version: 2,
+  source: 'https://excalidraw.com',
+  elements: [],
+  appState: { viewBackgroundColor: 'transparent' },
+})
+
 let dbPromise: Promise<IDBDatabase> | null = null
 
 function hasIndexedDb(): boolean {
@@ -314,6 +322,36 @@ export async function isSamplesSeeded(): Promise<boolean> {
 
 export async function markSamplesSeeded(): Promise<void> {
   await writeMeta({ samplesSeeded: true })
+}
+
+function drawingNameFromPageKey(pageKey: string, name: string): string {
+  const trimmed = name.trim()
+  if (trimmed) return trimmed
+  try {
+    return new URL(pageKey).hostname || 'Page drawing'
+  } catch {
+    return pageKey || 'Page drawing'
+  }
+}
+
+export async function getOrCreatePageDrawing(pageKey: string, name = ''): Promise<DrawDrawing> {
+  const key = pageKey.trim()
+  const meta = await readMeta()
+  const mapped = key ? meta.pageDrawings?.[key] : undefined
+  if (mapped) {
+    const existing = await getDrawing(mapped)
+    if (existing) return existing
+  }
+  const drawing = createDrawingRecord({
+    name: drawingNameFromPageKey(key, name),
+    data: EMPTY_PAGE_SCENE,
+  })
+  await putDrawing(drawing)
+  await writeMeta({
+    pageDrawings: { ...(meta.pageDrawings ?? {}), ...(key ? { [key]: drawing.id } : {}) },
+    lastDrawingId: drawing.id,
+  })
+  return drawing
 }
 
 export function descendantFolderIds(folders: DrawFolder[], id: string): string[] {

@@ -14,6 +14,7 @@ export type ContextMenuVisibilityKey =
   | 'downloadManager'
   | 'historyManager'
   | 'mobileSimulator'
+  | 'draw'
 
 export type ContextMenuVisibility = Record<ContextMenuVisibilityKey, boolean>
 
@@ -33,6 +34,7 @@ export const DEFAULT_CONTEXT_MENU_VISIBILITY: ContextMenuVisibility = {
   downloadManager: false,
   historyManager: false,
   mobileSimulator: true,
+  draw: true,
 }
 
 export function resolveContextMenuVisibility(
