@@ -23,6 +23,8 @@ describe('real public-page snapshots', () => {
     expect(candidates.length).toBeGreaterThan(0)
     expect(candidates.some((c) => c.kind === 'table')).toBe(true)
     const table = candidates.find((c) => c.kind === 'table') ?? candidates[0]
+    expect(table.sampleColumns.some((c) => c.attr === 'href')).toBe(true)
+    expect(table.sampleColumns.some((c) => /element|name/i.test(c.label))).toBe(true)
     const rows = extractAllRows(table.rowSelector, [
       { key: 'z', label: 'Z', relativeSelector: 'td:nth-child(1)', attr: 'text' },
       { key: 'symbol', label: 'Symbol', relativeSelector: 'td:nth-child(2)', attr: 'text' },

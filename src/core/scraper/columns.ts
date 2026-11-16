@@ -42,8 +42,11 @@ interface FieldHit {
 function collectFieldsInRow(row: Element): FieldHit[] {
   const hits: FieldHit[] = []
   const seen = new Set<string>()
+  let visited = 0
 
   const walk = (node: Element) => {
+    if (visited > 80) return
+    visited += 1
     if (node !== row) {
       const tag = node.tagName
       if (tag === 'A' && node.hasAttribute('href')) {
@@ -136,6 +139,64 @@ export function inferColumnsFromRows(rowElements: Element[], _rowSelector?: stri
       order: order++,
     })
   }
+  return columns.slice(0, 24)
+}
+
+function headerLabel(el: Element | undefined, fallback: string): string {
+  if (!el) return fallback
+  const text = (el.textContent ?? '').replace(/\[[^\]]+\]/g, ' ').replace(/\s+/g, ' ').trim()
+  return text.slice(0, 48) || fallback
+}
+
+export function inferColumnsFromTable(rows: Element[]): ScrapeColumn[] {
+  const sample = rows.find((r) => [...r.children].some((c) => c.tagName === 'TD')) ?? rows[0]
+  if (!sample) return []
+  const table = sample.closest('table')
+  const headRow = table?.tHead?.rows[0]
+  const headerRow =
+    headRow ??
+    rows.find((r) => {
+      const kids = [...r.children]
+      return kids.filter((c) => c.tagName === 'TH').length >= 2 && !kids.some((c) => c.tagName === 'TD')
+    }) ??
+    table?.querySelector('tr')
+  const cells = [...sample.children].filter((c) => c.tagName === 'TD' || c.tagName === 'TH')
+  const headers = headerRow
+    ? [...headerRow.children].filter((c) => c.tagName === 'TH' || c.tagName === 'TD')
+    : []
+  const columns: ScrapeColumn[] = []
+  let order = 0
+  cells.slice(0, 16).forEach((cell, i) => {
+    const nth = i + 1
+    const label = headerLabel(headers[i], `Column ${nth}`)
+    columns.push({
+      key: `col${nth}`,
+      label,
+      relativeSelector: `td:nth-child(${nth}), th:nth-child(${nth})`,
+      attr: 'text',
+      order: order++,
+    })
+    if (cell.querySelector('a[href]')) {
+      columns.push({
+        key: `col${nth}_url`,
+        label: `${label} URL`,
+        relativeSelector: `td:nth-child(${nth}) a, th:nth-child(${nth}) a`,
+        attr: 'href',
+        dataType: 'url',
+        order: order++,
+      })
+    }
+    if (cell.querySelector('img')) {
+      columns.push({
+        key: `col${nth}_img`,
+        label: `${label} image`,
+        relativeSelector: `td:nth-child(${nth}) img, th:nth-child(${nth}) img`,
+        attr: 'src',
+        dataType: 'image',
+        order: order++,
+      })
+    }
+  })
   return columns.slice(0, 24)
 }
 

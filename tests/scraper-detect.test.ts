@@ -22,6 +22,8 @@ describe('scraper detect', () => {
     expect(list[0].kind).toBe('table')
     expect(list[0].name).toMatch(/Prices|Name/)
     expect(list[0].columnCount).toBeGreaterThan(0)
+    expect(list[0].sampleColumns.some((c) => /name/i.test(c.label))).toBe(true)
+    expect(list[0].sampleColumns.some((c) => c.relativeSelector.includes('td:nth-child'))).toBe(true)
     expect(list[0].confidence).toBeGreaterThan(0)
     expect(list[0].confidence).toBeLessThanOrEqual(99)
   })

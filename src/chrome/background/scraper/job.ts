@@ -1,10 +1,6 @@
-import {
-  runScrapeJobLoop,
-  SCRAPER_JOB_KEY_PREFIX,
-  scraperJobKey,
-  type ScrapeJobState,
-  type ScrapeRow,
-} from '@/core/scraper'
+import { runScrapeJobLoop } from '@/core/scraper/jobRunner'
+import { SCRAPER_JOB_KEY_PREFIX, scraperJobKey } from '@/core/scraper/keys'
+import type { ScrapeJobState, ScrapeRow } from '@/core/scraper/types'
 import { registerMessageHandler } from '@/core/messaging'
 import type { ExtensionMessage } from '@/core/messaging/types'
 import { ensureContentScriptInTab } from '@/chrome/contentScriptClient'

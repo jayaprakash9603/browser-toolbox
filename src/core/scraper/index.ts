@@ -22,10 +22,4 @@ export * from './export/csv'
 export * from './export/tsv'
 export * from './export/json'
 export * from './export/xlsx'
-
-export const SCRAPER_PICK_KEY = 'toolbox.scraperPick'
-export const SCRAPER_JOB_KEY_PREFIX = 'toolbox.scraperJob.'
-
-export function scraperJobKey(tabId: number): string {
-  return `${SCRAPER_JOB_KEY_PREFIX}${tabId}`
-}
+export { SCRAPER_PICK_KEY, SCRAPER_JOB_KEY_PREFIX, scraperJobKey } from './keys'

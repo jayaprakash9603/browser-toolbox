@@ -491,9 +491,20 @@ export default function DataScraperTool() {
       ? t('dataScraper.resumeCrawl')
       : t('dataScraper.startCrawl')
 
-  const tabs: { id: WorkspaceTab; label: string }[] = [
+  const phaseTone =
+    crawling || phase === 'resuming'
+      ? 'run'
+      : phase === 'paused'
+        ? 'pause'
+        : phase === 'error'
+          ? 'error'
+          : phase === 'idle'
+            ? 'idle'
+            : 'done'
+
+  const tabs: { id: WorkspaceTab; label: string; count?: number }[] = [
     { id: 'scraper', label: t('dataScraper.tabExtractor') },
-    { id: 'templates', label: `${t('dataScraper.tabTemplates')} ${templates.length ? templates.length : ''}`.trim() },
+    { id: 'templates', label: t('dataScraper.tabTemplates'), count: templates.length || undefined },
     { id: 'history', label: t('dataScraper.tabHistory') },
   ]
 
@@ -516,6 +527,9 @@ export default function DataScraperTool() {
                 }}
               >
                 {tab.label}
+                {tab.count != null && (
+                  <span className="ml-1 rounded-full bg-muted-foreground/20 px-1 text-[9px]">{tab.count}</span>
+                )}
               </button>
             ))}
           </div>
@@ -582,6 +596,7 @@ export default function DataScraperTool() {
                       candidateIndex: index,
                       candidateCount: candidates.length,
                     })
+                    setShowCandidates(false)
                   }}
                 />
               )}
@@ -609,7 +624,8 @@ export default function DataScraperTool() {
                 crawling={crawling || phase === 'paused'}
                 canStart={Boolean(rowSelector)}
                 phaseLabel={`${t('dataScraper.phase')}: ${phase}`}
-                metrics={`${job?.pages ?? 1} ${t('dataScraper.pages')} · ${displayRows.length} ${t('dataScraper.rows')} · ${elapsed}`}
+                phaseTone={phaseTone}
+                metrics={`${job?.pages ?? 1} ${t('dataScraper.pages')} · ${displayRows.length} ${t('dataScraper.rows')}${job?.duplicatesSkipped ? ` · ${job.duplicatesSkipped} dupes skipped` : ''} · ${elapsed}${job?.error ? ` · ${job.error}` : ''}`}
                 extractLabel={extractLabel}
                 onRowSelector={setRowSelector}
                 onTestRow={() => {

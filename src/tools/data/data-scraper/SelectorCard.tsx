@@ -38,6 +38,7 @@ interface Props {
   crawling: boolean
   canStart: boolean
   phaseLabel: string
+  phaseTone?: 'idle' | 'run' | 'pause' | 'error' | 'done'
   metrics: string
   extractLabel: string
   onRowSelector: (v: string) => void
@@ -312,8 +313,27 @@ export function SelectorCard(props: Props) {
           </Button>
         </div>
         <div className="text-right">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
-            <span className="size-2 rounded-full bg-emerald-500" />
+          <div
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
+              props.phaseTone === 'run' &&
+                'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200',
+              props.phaseTone === 'pause' &&
+                'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
+              props.phaseTone === 'error' && 'border-destructive/40 bg-destructive/10 text-destructive',
+              (props.phaseTone === 'done' || props.phaseTone === 'idle' || !props.phaseTone) &&
+                'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+            )}
+          >
+            <span
+              className={cn(
+                'size-2 rounded-full',
+                props.phaseTone === 'run' && 'bg-amber-500',
+                props.phaseTone === 'pause' && 'bg-slate-400',
+                props.phaseTone === 'error' && 'bg-destructive',
+                (props.phaseTone === 'done' || props.phaseTone === 'idle' || !props.phaseTone) && 'bg-emerald-500',
+              )}
+            />
             {props.phaseLabel}
           </div>
           <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{props.metrics}</div>

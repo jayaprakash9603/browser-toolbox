@@ -41,6 +41,7 @@ scripts/react-devtools/build-log.txt
 *.sw?
 
 # Local scratch files
+.vitest-full.json
 .tmp/
 .reference-repos/
 **/__pycache__/

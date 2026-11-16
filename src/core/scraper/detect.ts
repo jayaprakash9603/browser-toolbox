@@ -1,8 +1,24 @@
-import { extractRow, inferColumnsFromRows } from './columns'
+import { extractRow, inferColumnsFromRows, inferColumnsFromTable } from './columns'
 import type { DetectCandidate, DetectKind } from './types'
 import { cssPathFromRoot, generalizeRowSelector, stableClasses } from './selector'
 
 const SKIP_ANCESTORS = new Set(['NAV', 'HEADER', 'FOOTER', 'ASIDE', 'SCRIPT', 'STYLE', 'NOSCRIPT'])
+const SKIP_CHILDREN = new Set([
+  ...SKIP_ANCESTORS,
+  'TABLE',
+  'THEAD',
+  'TBODY',
+  'TFOOT',
+  'TR',
+  'SVG',
+  'HEAD',
+  'SELECT',
+  'TEMPLATE',
+  'CANVAS',
+  'VIDEO',
+  'AUDIO',
+  'IFRAME',
+])
 
 function childSignature(el: Element): string {
   const tag = el.tagName.toLowerCase()
@@ -69,12 +85,13 @@ function scoreContainer(container: Element, children: Element[]): number {
 }
 
 function rowsFromTable(table: HTMLTableElement): Element[] {
-  const body = table.tBodies[0] ?? table
-  return [...body.querySelectorAll('tr')].filter((tr) => {
+  const all = [...table.querySelectorAll('tr')].filter((tr) => {
     const owner = tr.closest('table')
     if (owner && owner !== table) return false
-    return tr.querySelectorAll('td, th').length > 0
+    return Boolean(tr.querySelector('td, th'))
   })
+  const data = all.filter((tr) => tr.querySelector('td'))
+  return data.length >= 2 ? data : all
 }
 
 function nearbyHeading(el: Element): string | undefined {
@@ -130,42 +147,39 @@ function detectName(kind: DetectKind, container: Element, rows: Element[]): stri
   return 'Repeated content cards'
 }
 
-function countSelector(sel: string): number {
-  try {
-    return document.querySelectorAll(sel).length
-  } catch {
-    return 0
-  }
+interface DraftCandidate {
+  rowSelector: string
+  containerSelector: string
+  score: number
+  rowCount: number
+  kind: DetectKind
+  name: string
+  rows: Element[]
 }
 
-function enrich(raw: Omit<DetectCandidate, 'confidence' | 'kind' | 'name' | 'columnCount' | 'preview'> & {
-  kind?: DetectKind
-  name?: string
-  rows?: Element[]
-}): DetectCandidate {
-  const rows = raw.rows ?? []
-  const kind = raw.kind ?? detectKind(document.querySelector(raw.containerSelector) ?? document.body, rows)
-  const name = raw.name ?? detectName(kind, document.querySelector(raw.containerSelector) ?? document.body, rows)
+function enrich(draft: DraftCandidate): DetectCandidate {
+  const sampleColumns =
+    draft.kind === 'table' ? inferColumnsFromTable(draft.rows) : inferColumnsFromRows(draft.rows.slice(0, 5), draft.rowSelector)
   const preview =
-    rows.length && raw.sampleColumns.length
-      ? rows.slice(0, 3).map((el) => extractRow(el, raw.sampleColumns.slice(0, 6)))
+    draft.rows.length && sampleColumns.length
+      ? draft.rows.slice(0, 3).map((el) => extractRow(el, sampleColumns.slice(0, 6)))
       : undefined
   return {
-    rowSelector: raw.rowSelector,
-    containerSelector: raw.containerSelector,
-    score: raw.score,
-    rowCount: raw.rowCount,
-    sampleColumns: raw.sampleColumns,
-    kind,
-    name,
-    columnCount: raw.sampleColumns.length,
+    rowSelector: draft.rowSelector,
+    containerSelector: draft.containerSelector,
+    score: draft.score,
+    rowCount: draft.rowCount,
+    sampleColumns,
+    kind: draft.kind,
+    name: draft.name,
+    columnCount: sampleColumns.length,
     confidence: 1,
     preview,
   }
 }
 
 export function detectCandidates(root: ParentNode = document): DetectCandidate[] {
-  const candidates: DetectCandidate[] = []
+  const drafts: DraftCandidate[] = []
   const seen = new Set<string>()
 
   const tables = root.querySelectorAll('table')
@@ -179,24 +193,20 @@ export function detectCandidates(root: ParentNode = document): DetectCandidate[]
     const key = `${sel}|${containerSelector}`
     if (seen.has(key)) return
     seen.add(key)
-    const sampleColumns = inferColumnsFromRows(rows.slice(0, 5), sel)
-    candidates.push(
-      enrich({
-        rowSelector: sel,
-        containerSelector,
-        score: scoreContainer(table, rows) + 30,
-        rowCount: countSelector(sel) || rows.length,
-        sampleColumns,
-        kind: 'table',
-        name: detectName('table', table, rows),
-        rows,
-      }),
-    )
+    drafts.push({
+      rowSelector: sel,
+      containerSelector,
+      score: scoreContainer(table, rows) + 30,
+      rowCount: generalized.count >= 2 ? generalized.count : rows.length,
+      kind: 'table',
+      name: detectName('table', table, rows),
+      rows,
+    })
   })
 
   const walk = root instanceof Document ? root.body : root
   if (!walk || !(walk instanceof Element)) {
-    return finalize(candidates)
+    return finalize(drafts)
   }
 
   const stack: Element[] = [walk]
@@ -221,35 +231,36 @@ export function detectCandidates(root: ParentNode = document): DetectCandidate[]
         const key = `${rowSelector}|${containerSelector}`
         if (seen.has(key)) continue
         seen.add(key)
-        const sampleColumns = inferColumnsFromRows(group.slice(0, 5), rowSelector)
         const kind = detectKind(el, group)
-        candidates.push(
-          enrich({
-            rowSelector,
-            containerSelector,
-            score,
-            rowCount: count,
-            sampleColumns,
-            kind,
-            name: detectName(kind, el, group),
-            rows: group,
-          }),
-        )
+        drafts.push({
+          rowSelector,
+          containerSelector,
+          score,
+          rowCount: count,
+          kind,
+          name: detectName(kind, el, group),
+          rows: group,
+        })
       }
     }
-    for (const child of el.children) stack.push(child)
+    for (const child of el.children) {
+      if (!SKIP_CHILDREN.has(child.tagName)) stack.push(child)
+    }
   }
 
-  return finalize(candidates)
+  return finalize(drafts)
 }
 
-function finalize(candidates: DetectCandidate[]): DetectCandidate[] {
-  const sorted = candidates.sort((a, b) => b.score - a.score).slice(0, 12)
+function finalize(drafts: DraftCandidate[]): DetectCandidate[] {
+  const sorted = drafts.sort((a, b) => b.score - a.score).slice(0, 12)
   const max = sorted[0]?.score || 1
-  return sorted.map((c) => ({
-    ...c,
-    confidence: Math.max(1, Math.min(99, Math.round((c.score / max) * 100))),
-  }))
+  return sorted.map((draft) => {
+    const candidate = enrich(draft)
+    return {
+      ...candidate,
+      confidence: Math.max(1, Math.min(99, Math.round((candidate.score / max) * 100))),
+    }
+  })
 }
 
 export function detectAtIndex(index: number, root: ParentNode = document): DetectCandidate | null {

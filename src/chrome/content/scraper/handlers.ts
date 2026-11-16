@@ -1,6 +1,5 @@
 import type { ExtensionMessage } from '@/core/messaging/types'
 import {
-  detectAtIndex,
   detectCandidates,
   extractAllRowsDetailed,
   sampleColumnValue,
@@ -32,7 +31,7 @@ export function handleScraperMessage(
       try {
         const index = (raw as { candidateIndex?: number }).candidateIndex ?? 0
         const candidates = detectCandidates()
-        const candidate = candidates[index] ?? detectAtIndex(index)
+        const candidate = candidates[index]
         if (!candidate) {
           sendResponse({
             ok: false,
