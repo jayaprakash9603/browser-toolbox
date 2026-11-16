@@ -1,32 +1,54 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import {
+  readPageDrawMovableToolbar,
   readPageDrawSeeThrough,
+  subscribePageDrawMovableToolbar,
   subscribePageDrawSeeThrough,
+  writePageDrawMovableToolbar,
   writePageDrawSeeThrough,
 } from '@/core/draw/pageDrawSettings'
 
-export function usePageDrawSeeThrough() {
-  const [seeThrough, setSeeThrough] = useState(false)
+function usePageDrawFlag(
+  read: () => Promise<boolean>,
+  write: (value: boolean) => Promise<void>,
+  subscribe: (onChange: (value: boolean) => void) => () => void,
+) {
+  const [value, setValue] = useState(false)
 
   useEffect(() => {
     let live = true
-    void readPageDrawSeeThrough().then((value) => {
-      if (live) setSeeThrough(value)
+    void read().then((next) => {
+      if (live) setValue(next)
     })
-    const unsubscribe = subscribePageDrawSeeThrough((value) => {
-      if (live) setSeeThrough(value)
+    const unsubscribe = subscribe((next) => {
+      if (live) setValue(next)
     })
     return () => {
       live = false
       unsubscribe()
     }
-  }, [])
+  }, [read, subscribe, write])
 
-  const update = useCallback(async (value: boolean) => {
-    setSeeThrough(value)
-    await writePageDrawSeeThrough(value)
-  }, [])
+  const update = useCallback(
+    async (next: boolean) => {
+      setValue(next)
+      await write(next)
+    },
+    [write],
+  )
 
-  return [seeThrough, update] as const
+  return [value, update] as const
+}
+
+export function usePageDrawSeeThrough() {
+  return usePageDrawFlag(readPageDrawSeeThrough, writePageDrawSeeThrough, subscribePageDrawSeeThrough)
+}
+
+export function usePageDrawMovableToolbar() {
+  return usePageDrawFlag(
+    readPageDrawMovableToolbar,
+    writePageDrawMovableToolbar,
+    subscribePageDrawMovableToolbar,
+  )
 }

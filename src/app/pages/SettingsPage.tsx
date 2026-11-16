@@ -48,6 +48,7 @@ import { RecorderSettingsSection } from '@/app/pages/settings/RecorderSettingsSe
 import { ProtectionSettingsSection } from '@/app/pages/settings/ProtectionSettingsSection'
 import { KeyboardShortcutsSettingsCard } from '@/app/pages/settings/KeyboardShortcutsSettingsCard'
 import { NetMonitorSettingsSection } from '@/app/pages/settings/NetMonitorSettingsSection'
+import { DrawSettingsSection } from '@/app/pages/settings/DrawSettingsSection'
 import { PipSettingsSection } from '@/app/pages/settings/PipSettingsSection'
 import { ReactDevtoolsSettingsSection } from '@/app/pages/settings/ReactDevtoolsSettingsSection'
 import { ContextMenuSettingsSection } from '@/app/pages/settings/ContextMenuSettingsSection'
@@ -246,6 +247,7 @@ export default function SettingsPage() {
           <KeyboardShortcutsSettingsCard />
           <SaveImageAsSettingsSection />
           <PipSettingsSection />
+          <DrawSettingsSection />
           <ReactDevtoolsSettingsSection />
           <NetMonitorSettingsSection />
         </SettingsGroup>

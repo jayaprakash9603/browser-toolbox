@@ -23,6 +23,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { pageDrawToolbarIsMovable } from '@/core/draw/pageDrawSettings'
 import { sendMessage } from '@/core/messaging'
 import { formatClock } from '@/core/recorder/format'
 import { countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
@@ -38,9 +39,12 @@ import {
   readToolbarCollapsed,
   readToolbarIslandPos,
   removeRecorderHitMount,
+  removeToolbarGripMount,
+  restoreToolbarIslandLayout,
   writeToolbarCollapsed,
 } from './overlayToolbarMount'
 import { postToPageDrawHost, type RecorderOverlayCommand } from './pageDrawHost'
+import { usePageDrawMovableToolbar } from './usePageDrawSeeThrough'
 import { useRecorderSession } from './useRecorderSession'
 
 export type RecordingPageTool = 'pointer' | 'blur' | 'spotlight' | 'click' | 'trail'
@@ -68,7 +72,10 @@ function ToolbarGrip() {
     resolve()
     const observer = new MutationObserver(resolve)
     observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      removeToolbarGripMount()
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -319,7 +326,9 @@ export function OverlayToolbar({
   const { t } = useTranslation()
   const { session, now } = useRecorderSession(recording)
   const recordingActive = recording
-  const [collapsed, setCollapsed] = useState(() => readToolbarCollapsed())
+  const [movableToolbar] = usePageDrawMovableToolbar()
+  const movable = pageDrawToolbarIsMovable(recordingActive, movableToolbar)
+  const [collapsed, setCollapsed] = useState(() => recordingActive && readToolbarCollapsed())
 
   useEffect(() => {
     if (!recordingActive) return
@@ -335,7 +344,20 @@ export function OverlayToolbar({
   }, [recordingActive])
 
   useLayoutEffect(() => {
+    if (movable) {
+      setCollapsed(readToolbarCollapsed())
+      return
+    }
+    setCollapsed(false)
+  }, [movable])
+
+  useLayoutEffect(() => {
     const canvas = document.querySelector('.one-panel-draw-canvas')
+    if (!movable) {
+      canvas?.classList.remove('one-panel-draw-canvas--toolbar-collapsed')
+      restoreToolbarIslandLayout()
+      return
+    }
     canvas?.classList.toggle('one-panel-draw-canvas--toolbar-collapsed', collapsed)
     writeToolbarCollapsed(collapsed)
     const island = findToolbarIsland()
@@ -349,7 +371,7 @@ export function OverlayToolbar({
       const rect = island.getBoundingClientRect()
       applyToolbarIslandPosition(island, { left: rect.left, top: rect.top })
     }
-  }, [collapsed])
+  }, [collapsed, movable])
 
   if (
     !onClickPage &&
@@ -366,7 +388,7 @@ export function OverlayToolbar({
   return (
     <>
       {showHit ? <RecorderHitLayer mode={pageTool} /> : null}
-      <ToolbarGrip />
+      {movable ? <ToolbarGrip /> : null}
       <OverlayToolbarPortal>
         {recordingActive && onPageTool ? (
           <RecordingControls session={session} now={now} pageTool={pageTool} onPageTool={onPageTool} />
@@ -400,14 +422,16 @@ export function OverlayToolbar({
               <XIcon />
             </ToolbarIconButton>
           ) : null}
-          <ToolbarIconButton
-            label={collapsed ? t('draw.expandToolbar') : t('draw.collapseToolbar')}
-            pressed={collapsed}
-            keepCollapsed
-            onClick={() => setCollapsed((on) => !on)}
-          >
-            {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
-          </ToolbarIconButton>
+          {movable ? (
+            <ToolbarIconButton
+              label={collapsed ? t('draw.expandToolbar') : t('draw.collapseToolbar')}
+              pressed={collapsed}
+              keepCollapsed
+              onClick={() => setCollapsed((on) => !on)}
+            >
+              {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
+            </ToolbarIconButton>
+          ) : null}
         </div>
       </OverlayToolbarPortal>
     </>

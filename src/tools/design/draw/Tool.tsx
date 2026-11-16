@@ -68,7 +68,7 @@ import {
   type DrawView,
 } from './logic'
 import { seedSampleLibrary } from './samples'
-import { usePageDrawSeeThrough } from './usePageDrawSeeThrough'
+import { usePageDrawMovableToolbar, usePageDrawSeeThrough } from './usePageDrawSeeThrough'
 import { usePendingDrawLibrary } from './usePendingLibrary'
 
 const DrawCanvas = lazy(async () => {
@@ -106,6 +106,7 @@ export default function DrawTool() {
   const [onPage, setOnPage] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
   const [seeThrough, setSeeThrough] = usePageDrawSeeThrough()
+  const [movableToolbar, setMovableToolbar] = usePageDrawMovableToolbar()
   usePendingDrawLibrary((result) => {
     setNotice(
       result.added === 0
@@ -375,6 +376,17 @@ export default function DrawTool() {
             checked={seeThrough}
             onCheckedChange={(value) => void setSeeThrough(value)}
             aria-label={t('draw.showWebsite')}
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">{t('draw.movableToolbar')}</p>
+            <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.movableToolbarHint')}</p>
+          </div>
+          <Switch
+            checked={movableToolbar}
+            onCheckedChange={(value) => void setMovableToolbar(value)}
+            aria-label={t('draw.movableToolbar')}
           />
         </div>
       </div>

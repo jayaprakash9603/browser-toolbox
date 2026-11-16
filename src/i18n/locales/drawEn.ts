@@ -75,6 +75,10 @@ export const drawStrings = {
   'draw.onPageHint': 'Opens a full drawing board over this tab, like the sidebar canvas.',
   'draw.showWebsite': 'Show website underneath',
   'draw.showWebsiteHint': 'Keep the current page visible and draw on top of it.',
+  'draw.movableToolbar': 'Move the on-page toolbar',
+  'draw.movableToolbarHint':
+    'Drag and fold the Draw toolbar on the page. Off by default so it stays in Excalidraw’s usual place. Recording can always move it.',
+  'draw.settingsLink': 'Open Draw',
   'draw.coverPage': 'Cover the page',
   'draw.startOnPage': 'Draw on this page',
   'draw.stopOnPage': 'Stop drawing',

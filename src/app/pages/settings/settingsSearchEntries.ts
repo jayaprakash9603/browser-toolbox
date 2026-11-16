@@ -153,6 +153,12 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['pip', 'video', 'float', 'alt+p', 'picture in picture'],
   },
   {
+    id: 'drawMovableToolbar',
+    labelKey: 'draw.movableToolbar',
+    fallbackLabel: 'Move the on-page Draw toolbar',
+    keywords: ['draw', 'toolbar', 'movable', 'fold', 'excalidraw', 'on page', 'overlay'],
+  },
+  {
     id: 'formMemoryEnabled',
     labelKey: 'formMemory.settings.enabled',
     fallbackLabel: 'Form autofill',

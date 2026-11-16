@@ -273,7 +273,7 @@ const en = {
   'settings.screenRecorderSectionDescription':
     'Tab, window, region and screen capture, floating toolbar, and a local video library.',
   'settings.groupFeatures': 'Browser features',
-  'settings.groupFeaturesDescription': 'Shortcuts, image saving and Picture-in-Picture.',
+  'settings.groupFeaturesDescription': 'Shortcuts, image saving, Picture-in-Picture and Draw.',
   'settings.groupData': 'Data & reset',
   'settings.groupDataDescription': 'Clear stored data or restore defaults.',
   'settings.jumpTo': 'Jump to section',

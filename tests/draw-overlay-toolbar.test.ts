@@ -4,15 +4,26 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  DRAW_PAGE_MOVABLE_TOOLBAR_KEY,
+  pageDrawToolbarIsMovable,
+  readPageDrawMovableToolbar,
+  writePageDrawMovableToolbar,
+} from '@/core/draw/pageDrawSettings'
+import {
   applyToolbarIslandPosition,
   clampToolbarIslandPos,
+  clearToolbarIslandPosition,
   ensureOverlayToolbarMount,
   ensureRecorderHitMount,
   ensureToolbarGripMount,
   findToolbarIsland,
   findToolbarToolsRow,
   removeRecorderHitMount,
+  removeToolbarGripMount,
+  restoreToolbarIslandLayout,
 } from '@/tools/design/draw/overlayToolbarMount'
+
+import { resetChromeMockStorage } from './setup'
 
 function mountToolbar() {
   document.body.innerHTML = `
@@ -86,5 +97,43 @@ describe('on-page Draw overlay toolbar', () => {
     expect(island?.style.left).toBe('24px')
     expect(island?.style.top).toBe('40px')
     expect(clampToolbarIslandPos(island!, -40, -20)).toEqual({ left: 8, top: 8 })
+  })
+
+  it('restores Excalidraw’s default toolbar layout when the island is not movable', () => {
+    mountToolbar()
+    const island = findToolbarIsland()
+    ensureToolbarGripMount()
+    applyToolbarIslandPosition(island!, { left: 24, top: 40 })
+    restoreToolbarIslandLayout()
+    expect(island?.hasAttribute('data-one-panel-toolbar-island')).toBe(false)
+    expect(island?.style.position).toBe('')
+    expect(island?.style.left).toBe('')
+    expect(document.querySelector('.one-panel-draw-toolbar-grip')).toBeNull()
+    clearToolbarIslandPosition()
+    removeToolbarGripMount()
+  })
+
+  it('keeps on-page Draw fixed unless recording or the movable setting is on', () => {
+    expect(pageDrawToolbarIsMovable(false, false)).toBe(false)
+    expect(pageDrawToolbarIsMovable(true, false)).toBe(true)
+    expect(pageDrawToolbarIsMovable(false, true)).toBe(true)
+    const overlay = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/OverlayToolbar.tsx'), 'utf8')
+    expect(overlay).toContain('usePageDrawMovableToolbar')
+    expect(overlay).toContain('pageDrawToolbarIsMovable')
+    expect(overlay).toContain('{movable ? <ToolbarGrip /> : null}')
+    const tool = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/Tool.tsx'), 'utf8')
+    expect(tool).toContain('draw.movableToolbar')
+    const settings = readFileSync(resolve(process.cwd(), 'src/app/pages/settings/DrawSettingsSection.tsx'), 'utf8')
+    expect(settings).toContain('drawMovableToolbar')
+  })
+
+  it('stores the movable toolbar setting off by default', async () => {
+    resetChromeMockStorage()
+    expect(DRAW_PAGE_MOVABLE_TOOLBAR_KEY).toBe('drawPageMovableToolbar')
+    expect(await readPageDrawMovableToolbar()).toBe(false)
+    await writePageDrawMovableToolbar(true)
+    expect(await readPageDrawMovableToolbar()).toBe(true)
+    await writePageDrawMovableToolbar(false)
+    expect(await readPageDrawMovableToolbar()).toBe(false)
   })
 })

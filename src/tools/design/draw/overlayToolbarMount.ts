@@ -63,6 +63,33 @@ export function ensureToolbarGripMount(root: ParentNode = document): HTMLElement
   return grip
 }
 
+export function removeToolbarGripMount(root: ParentNode = document): void {
+  root.querySelectorAll(`.${GRIP_CLASS}`).forEach((node) => node.remove())
+}
+
+const TOOLBAR_ISLAND_STYLE_PROPS = [
+  'position',
+  'left',
+  'top',
+  'right',
+  'bottom',
+  'transform',
+  'margin',
+  'z-index',
+] as const
+
+export function clearToolbarIslandPosition(root: ParentNode = document): void {
+  const island = findToolbarIsland(root)
+  if (!island) return
+  island.removeAttribute('data-one-panel-toolbar-island')
+  for (const prop of TOOLBAR_ISLAND_STYLE_PROPS) island.style.removeProperty(prop)
+}
+
+export function restoreToolbarIslandLayout(root: ParentNode = document): void {
+  clearToolbarIslandPosition(root)
+  removeToolbarGripMount(root)
+}
+
 export function readToolbarIslandPos(): ToolbarIslandPos | null {
   try {
     const raw = sessionStorage.getItem(POS_KEY)
