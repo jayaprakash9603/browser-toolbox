@@ -38,16 +38,33 @@ describe('page draw overlay inject', () => {
   it('lets the website receive clicks until drawing is resumed', () => {
     const sendMessage = runInject({ enabled: true, src: 'page-draw.html' })
     const host = document.getElementById('one-panel-page-draw-host')
+    const wrap = host?.shadowRoot?.querySelector('[data-click-through]') as HTMLElement | null
     const iframe = host?.shadowRoot?.querySelector('iframe')
     const chip = host?.shadowRoot?.querySelector('[role="toolbar"]') as HTMLElement | null
     expect(iframe).toBeTruthy()
+    expect(chip?.style.top).toBe('16px')
+    expect(chip?.style.right).toBe('16px')
+    expect(chip?.style.left).toBe('auto')
     const clickThrough = new MessageEvent('message', {
       data: { source: 'one-panel-page-draw', action: 'clickThrough', on: true },
     })
     Object.defineProperty(clickThrough, 'source', { value: iframe?.contentWindow })
     window.dispatchEvent(clickThrough)
+    expect(wrap?.getAttribute('data-click-through')).toBe('true')
     expect(iframe?.style.pointerEvents).toBe('none')
+    expect(iframe?.style.visibility).toBe('hidden')
+    expect(iframe?.getAttribute('aria-hidden')).toBe('true')
     expect(chip?.style.display).toBe('flex')
+    expect(source).toMatch(/top:16px;right:16px/)
+    expect(source).not.toMatch(/left:50%/)
+
+    const resume = chip?.querySelector('button')
+    expect(resume?.textContent).toBe('Resume drawing')
+    resume?.click()
+    expect(wrap?.getAttribute('data-click-through')).toBe('false')
+    expect(iframe?.style.pointerEvents).toBe('auto')
+    expect(iframe?.style.visibility).toBe('visible')
+    expect(chip?.style.display).toBe('none')
 
     const close = new MessageEvent('message', {
       data: { source: 'one-panel-page-draw', action: 'close' },

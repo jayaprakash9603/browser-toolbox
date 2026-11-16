@@ -20,8 +20,14 @@
   host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none'
   var shadow = host.attachShadow({ mode: 'open' })
 
+  var style = document.createElement('style')
+  style.textContent =
+    '[data-chip] button:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}' +
+    '[data-chip] button{min-height:36px}'
+
   var wrap = document.createElement('div')
   wrap.setAttribute('part', 'root')
+  wrap.setAttribute('data-click-through', 'false')
   wrap.style.cssText = 'position:fixed;inset:0;pointer-events:none'
 
   var iframe = document.createElement('iframe')
@@ -33,19 +39,19 @@
     'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color-scheme:none;pointer-events:auto'
 
   var chip = document.createElement('div')
-  chip.style.cssText =
-    'display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);pointer-events:auto;z-index:2;align-items:center;gap:6px;padding:4px;border-radius:999px;background:#fff;box-shadow:0 8px 28px rgba(15,23,42,.18);font:12px/1.2 system-ui,sans-serif;color:#0f172a'
+  chip.setAttribute('data-chip', '')
   chip.setAttribute('role', 'toolbar')
+  chip.setAttribute('aria-label', text.drawing || 'Draw')
+  chip.style.cssText =
+    'display:none;position:fixed;top:16px;right:16px;left:auto;bottom:auto;transform:none;pointer-events:auto;z-index:2;align-items:center;gap:8px;padding:4px;border-radius:999px;background:#fff;box-shadow:0 8px 28px rgba(15,23,42,.18);font:12px/1.2 system-ui,sans-serif;color:#0f172a'
 
   function makeBtn(label, primary) {
     var btn = document.createElement('button')
     btn.type = 'button'
     btn.textContent = label
     btn.style.cssText =
-      'appearance:none;border:0;cursor:pointer;border-radius:999px;padding:7px 12px;font:600 12px/1.2 system-ui,sans-serif;' +
-      (primary
-        ? 'background:#0f172a;color:#fff'
-        : 'background:#f1f5f9;color:#0f172a')
+      'appearance:none;border:0;cursor:pointer;border-radius:999px;padding:8px 14px;font:600 12px/1.2 system-ui,sans-serif;' +
+      (primary ? 'background:#0f172a;color:#fff' : 'background:#f1f5f9;color:#0f172a')
     return btn
   }
 
@@ -56,11 +62,15 @@
 
   wrap.appendChild(iframe)
   wrap.appendChild(chip)
+  shadow.appendChild(style)
   shadow.appendChild(wrap)
   ;(document.documentElement || document.body).appendChild(host)
 
   function setClickThrough(on) {
+    wrap.setAttribute('data-click-through', on ? 'true' : 'false')
     iframe.style.pointerEvents = on ? 'none' : 'auto'
+    iframe.style.visibility = on ? 'hidden' : 'visible'
+    iframe.setAttribute('aria-hidden', on ? 'true' : 'false')
     chip.style.display = on ? 'flex' : 'none'
   }
 
