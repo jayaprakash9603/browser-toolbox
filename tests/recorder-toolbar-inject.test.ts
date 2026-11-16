@@ -60,6 +60,10 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('beginLiveStroke')
     expect(pill).toContain('commitPendingText')
     expect(pill).toContain("event.target.tagName === 'TEXTAREA'")
+    expect(pill).toContain('onClickHighlightPointer')
+    expect(pill).toContain('showClickRipple')
+    expect(pill).toContain("cursorMode === 'click'")
+    expect(pill).toContain("|| cursorMode === 'click'")
   })
 
   it('cleans the toolbar and overlay on unmount', () => {

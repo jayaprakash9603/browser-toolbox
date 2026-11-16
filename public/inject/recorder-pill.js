@@ -94,8 +94,8 @@
   const overlayStyle = document.createElement('style')
   overlayStyle.textContent =
     'svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
-    '.ripple{position:absolute;border:2px solid #3b82f6;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:rip 0.7s ease-out forwards}' +
-    '@keyframes rip{from{width:8px;height:8px;opacity:0.9}to{width:64px;height:64px;opacity:0}}' +
+    '.ripple{position:absolute;width:28px;height:28px;border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:9;box-shadow:0 0 0 2px #2563eb,0 0 18px rgba(37,99,235,.55);animation:rip .9s ease-out forwards}' +
+    '@keyframes rip{from{width:24px;height:24px;opacity:1}to{width:108px;height:108px;opacity:0}}' +
     '.trail{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border:2px solid rgba(37,99,235,.85);border-radius:50%;box-shadow:0 0 18px rgba(37,99,235,.35);pointer-events:none}' +
     '.blur{position:absolute;border-radius:10px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(255,255,255,.08);border:1px dashed rgba(15,23,42,.35);pointer-events:none}' +
     '.note{position:absolute;font:700 14px/1.2 cursive,sans-serif;white-space:pre;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.35)}' +
@@ -380,7 +380,7 @@
   }
 
   const overlayTracksPointer = function () {
-    return overlayCaptures() || cursorMode === 'trail' || cursorMode === 'spotlight'
+    return overlayCaptures() || cursorMode === 'trail' || cursorMode === 'spotlight' || cursorMode === 'click'
   }
 
   const pushUndo = function () {
@@ -740,7 +740,14 @@
     if (tool === 'stamp') stampBtn.classList.add('active')
     if (tool === 'eraser') eraserBtn.classList.add('active')
     overlayHost.style.pointerEvents = overlayTracksPointer() ? 'auto' : 'none'
-    overlayHost.style.cursor = overlayCaptures() ? (tool === 'eraser' ? 'none' : 'crosshair') : 'none'
+    overlayHost.style.cursor = overlayCaptures()
+      ? tool === 'eraser'
+        ? 'none'
+        : 'crosshair'
+      : cursorMode === 'click'
+        ? 'default'
+        : 'none'
+    overlayHost.style.display = prefs.showAnnotations === false && !overlayTracksPointer() ? 'none' : ''
     if (tool !== 'eraser') eraserBrush.style.display = 'none'
     if (cursorMode === 'spotlight' || cursorMode === 'trail') {
       syncCursorHighlights(lastPointer.x, lastPointer.y)
@@ -771,11 +778,7 @@
     camBtn.style.display = prefs.showWebcam === false ? 'none' : ''
     timerWrap.style.display = prefs.showTimer === false ? 'none' : ''
     recDot.style.display = prefs.showIndicator === false ? 'none' : ''
-    if (prefs.showAnnotations === false) {
-      overlayHost.style.display = 'none'
-    } else {
-      overlayHost.style.display = ''
-    }
+    overlayHost.style.display = prefs.showAnnotations === false && !overlayTracksPointer() ? 'none' : ''
     if (prefs.position) {
       host.style.left = prefs.position.left + 'px'
       host.style.top = prefs.position.top + 'px'
@@ -1032,6 +1035,10 @@
   })
 
   overlayRoot.addEventListener('pointerdown', function (event) {
+    if (cursorMode === 'click' && !overlayCaptures()) {
+      onClickHighlightPointer(event)
+      return
+    }
     if (!overlayCaptures()) return
     if (event.target && event.target.tagName === 'TEXTAREA') return
     const x = event.clientX
@@ -1140,17 +1147,75 @@
   overlayHost.addEventListener('pointercancel', endPointer)
   overlayRoot.addEventListener('pointercancel', endPointer)
 
-  window.addEventListener(
-    'click',
+  const fromRecorderChrome = function (event) {
+    try {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target]
+      for (let i = 0; i < path.length; i += 1) {
+        const n = path[i]
+        if (n === host || n === wrap || (n && n.id === HOST_ID)) return true
+      }
+      const t = event.target
+      if (t && t.nodeType === 1 && t.closest && t.closest('#' + HOST_ID)) return true
+    } catch (e) {}
+    return false
+  }
+
+  let lastRippleAt = 0
+  const showClickRipple = function (x, y) {
+    const now = Date.now()
+    if (now - lastRippleAt < 40) return
+    lastRippleAt = now
+    const ripple = document.createElement('div')
+    ripple.className = 'ripple'
+    ripple.style.left = x + 'px'
+    ripple.style.top = y + 'px'
+    overlayRoot.appendChild(ripple)
+    window.setTimeout(function () {
+      ripple.remove()
+    }, 1000)
+  }
+
+  let clickPass = null
+  const finishClickPass = function () {
+    window.removeEventListener('pointerup', finishClickPass, true)
+    window.removeEventListener('pointercancel', finishClickPass, true)
+    overlayHost.style.pointerEvents = overlayTracksPointer() ? 'auto' : 'none'
+    const el = clickPass && clickPass.under
+    clickPass = null
+    if (!el || el === overlayHost || el === host) return
+    if (host.contains(el) || overlayHost.contains(el)) return
+    if (typeof el.click === 'function') {
+      try {
+        el.click()
+      } catch (e) {}
+    }
+  }
+
+  const onClickHighlightPointer = function (event) {
+    if (cursorMode !== 'click' || event.button) return
+    if (fromRecorderChrome(event)) return
+    event.preventDefault()
+    showClickRipple(event.clientX, event.clientY)
+    if (clickPass) return
+    overlayHost.style.pointerEvents = 'none'
+    const under = document.elementFromPoint(event.clientX, event.clientY)
+    overlayHost.style.pointerEvents = 'auto'
+    clickPass = { under: under }
+    window.addEventListener('pointerup', finishClickPass, true)
+    window.addEventListener('pointercancel', finishClickPass, true)
+  }
+
+  overlayHost.addEventListener('pointerdown', function (event) {
+    if (cursorMode === 'click' && !overlayCaptures()) onClickHighlightPointer(event)
+  })
+  document.addEventListener(
+    'pointerdown',
     function (event) {
-      if (cursorMode !== 'click') return
-      if (event.target.closest && (event.target.closest('#' + HOST_ID) || host.contains(event.composedPath?.()[0]))) return
-      const ripple = document.createElement('div')
-      ripple.className = 'ripple'
-      ripple.style.left = event.clientX + 'px'
-      ripple.style.top = event.clientY + 'px'
-      overlayRoot.appendChild(ripple)
-      window.setTimeout(function () { ripple.remove() }, 700)
+      if (cursorMode !== 'click' || overlayCaptures()) return
+      if (fromRecorderChrome(event)) return
+      if (event.button) return
+      if (overlayHost.style.pointerEvents === 'auto') return
+      showClickRipple(event.clientX, event.clientY)
     },
     true,
   )
