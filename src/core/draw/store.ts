@@ -1,4 +1,5 @@
-import { mergeDrawLibraryItems, notifyLibraryChanged } from './library'
+import { mergeDrawLibraryItems, notifyLibraryChanged, parseLibraryJson } from './library'
+import { clearPendingLibrary, readPendingLibrary } from './pendingLibrary'
 import type { DrawDrawing, DrawFile, DrawFolder, DrawLibraryRow, DrawMetaRow, DrawScenePayload } from './types'
 
 const DB_NAME = 'one-panel-draw'
@@ -303,6 +304,13 @@ export async function addLibraryItems(
   const added = Math.max(0, merged.length - existing.length)
   await saveLibraryItems(merged)
   return { added, total: merged.length }
+}
+
+export async function installPendingLibrary(): Promise<{ added: number; total: number } | null> {
+  const pending = await readPendingLibrary()
+  if (!pending) return null
+  await clearPendingLibrary()
+  return addLibraryItems(parseLibraryJson(pending.json))
 }
 
 async function readMeta(): Promise<DrawMetaRow> {

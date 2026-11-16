@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { queuePendingLibrary } from '@/core/draw/pendingLibrary'
 import {
   createDrawingRecord,
   createFolderRecord,
@@ -14,6 +15,7 @@ import {
   addLibraryItems,
   getLibraryItems,
   getOrCreatePageDrawing,
+  installPendingLibrary,
   isSamplesSeeded,
   markSamplesSeeded,
   listDrawings,
@@ -165,6 +167,26 @@ describe('draw IndexedDB store', () => {
     expect(second.added).toBe(1)
     expect(second.total).toBe(2)
     expect(await getLibraryItems()).toHaveLength(2)
+  })
+
+  it('installs a library queued from the libraries site', async () => {
+    await queuePendingLibrary(
+      JSON.stringify({
+        type: 'excalidrawlib',
+        version: 2,
+        libraryItems: [
+          {
+            id: 'queued',
+            status: 'published',
+            created: 1,
+            elements: [{ id: 'el', type: 'rectangle', versionNonce: 1 }],
+          },
+        ],
+      }),
+    )
+    await expect(installPendingLibrary()).resolves.toEqual({ added: 1, total: 1 })
+    await expect(installPendingLibrary()).resolves.toBeNull()
+    expect(await getLibraryItems()).toHaveLength(1)
   })
 
   it('keeps the sample-library flag when remembering the last drawing', async () => {

@@ -60,6 +60,7 @@ import { NameDialog } from './NameDialog'
 import { DrawingRow, PreviewCard } from './PreviewCard'
 import { drawingIdFromSearch, folderById, galleryDrawings, stripExtension, type DrawView } from './logic'
 import { seedSampleLibrary } from './samples'
+import { usePendingDrawLibrary } from './usePendingLibrary'
 
 const DrawCanvas = lazy(async () => {
   const mod = await import('./DrawCanvas')
@@ -94,6 +95,7 @@ export default function DrawTool() {
   const [dragging, setDragging] = useState(false)
   const [onPage, setOnPage] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
+  usePendingDrawLibrary()
 
   const reload = useCallback(async () => {
     const [nextDrawings, nextFolders] = await Promise.all([listDrawings(), listFolders()])

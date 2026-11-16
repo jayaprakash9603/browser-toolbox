@@ -15,10 +15,12 @@ import {
 } from '@/core/draw'
 import { Button } from '@/shared/components/ui/button'
 import { DrawCanvas } from '@/tools/design/draw/DrawCanvas'
+import { usePendingDrawLibrary } from '@/tools/design/draw/usePendingLibrary'
 
 export function DrawPage({ drawingId }: { drawingId: string | null }) {
   const { t } = useTranslation()
   const [drawing, setDrawing] = useState<DrawDrawing | null | undefined>(undefined)
+  usePendingDrawLibrary()
 
   useEffect(() => {
     const libraryUrl = takeAddLibraryUrlFromLocation(window.location, (next) => {
