@@ -81,6 +81,7 @@
   let drawing = null
   let hideTimer = 0
   let lastActivity = Date.now()
+  let lastPointer = { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 2) }
 
   const svgNs = 'http://www.w3.org/2000/svg'
   const overlayHost = document.createElement('div')
@@ -108,7 +109,7 @@
   const spotlight = document.createElement('div')
   spotlight.id = SPOT_ID
   spotlight.style.cssText =
-    'display:none;position:fixed;inset:0;z-index:2147483644;pointer-events:none;' +
+    'display:none;position:fixed;inset:0;z-index:2147483646;pointer-events:none;' +
     'background:radial-gradient(circle 110px at 50% 50%, transparent 0 90px, rgba(0,0,0,.55) 130px);'
 
   const host = document.createElement('div')
@@ -369,6 +370,10 @@
     return ['pen', 'rect', 'ellipse', 'arrow', 'line', 'text', 'number', 'blur', 'eraser', 'stamp', 'region'].indexOf(tool) >= 0
   }
 
+  const overlayTracksPointer = function () {
+    return overlayCaptures() || cursorMode === 'trail' || cursorMode === 'spotlight'
+  }
+
   const pushUndo = function () {
     undo.push(shapes.map(function (s) {
       return Object.assign({}, s, { points: s.points.map(function (p) { return { x: p.x, y: p.y } }) })
@@ -493,6 +498,7 @@
   }
 
   const syncCursorHighlights = function (x, y) {
+    lastPointer = { x: x, y: y }
     if (cursorMode === 'trail') {
       trail.style.display = 'block'
       trail.style.left = x + 'px'
@@ -531,9 +537,11 @@
     if (tool === 'blur') blurBtn.classList.add('active')
     if (tool === 'stamp') stampBtn.classList.add('active')
     if (tool === 'eraser') eraserBtn.classList.add('active')
-    overlayHost.style.pointerEvents = overlayCaptures() ? 'auto' : 'none'
+    overlayHost.style.pointerEvents = overlayTracksPointer() ? 'auto' : 'none'
     overlayHost.style.cursor = overlayCaptures() ? (tool === 'eraser' ? 'cell' : 'crosshair') : 'none'
-    if (cursorMode !== 'trail' && cursorMode !== 'spotlight') {
+    if (cursorMode === 'spotlight' || cursorMode === 'trail') {
+      syncCursorHighlights(lastPointer.x, lastPointer.y)
+    } else {
       trail.style.display = 'none'
       spotlight.style.display = 'none'
     }

@@ -43,6 +43,7 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('startDragFrom')
     expect(pill).toContain('click again to turn off')
     expect(pill).toContain('syncCursorHighlights')
+    expect(pill).toContain('overlayTracksPointer')
     expect(pill).toContain("event.key === 'Escape' && cursorMode !== 'pointer'")
   })
 
