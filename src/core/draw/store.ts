@@ -393,7 +393,7 @@ export async function getOrCreatePageDrawing(pageKey: string, name = ''): Promis
   }
   const drawing = createDrawingRecord({
     name: drawingNameFromPageKey(key, name),
-    data: EMPTY_PAGE_SCENE,
+    data: EMPTY_SCENE,
   })
   await putDrawing(drawing)
   await writeMeta({

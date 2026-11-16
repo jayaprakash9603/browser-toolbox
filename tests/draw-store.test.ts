@@ -10,7 +10,7 @@ import {
   duplicateDrawing,
   getDrawing,
   getDrawingFiles,
-  EMPTY_PAGE_SCENE,
+  EMPTY_SCENE,
   getLastDrawingId,
   addLibraryItems,
   getLibraryItems,
@@ -221,17 +221,17 @@ describe('draw IndexedDB store', () => {
     expect(await getLastDrawingId()).toBe('d1')
   })
 
-  it('reuses one transparent drawing per page key', async () => {
+  it('reuses one drawing per page key', async () => {
     const first = await getOrCreatePageDrawing('https://example.com/app', 'Example')
     const second = await getOrCreatePageDrawing('https://example.com/app', 'Ignored')
     expect(second.id).toBe(first.id)
     expect(first.name).toBe('Example')
-    expect(first.data).toBe(EMPTY_PAGE_SCENE)
+    expect(first.data).toBe(EMPTY_SCENE)
     expect(await getLastDrawingId()).toBe(first.id)
 
     await deleteDrawingForever(first.id)
     const third = await getOrCreatePageDrawing('https://example.com/app', 'Example')
     expect(third.id).not.toBe(first.id)
-    expect(third.data).toBe(EMPTY_PAGE_SCENE)
+    expect(third.data).toBe(EMPTY_SCENE)
   })
 })

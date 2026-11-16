@@ -17,6 +17,7 @@ import {
   getDrawing,
   getDrawingFiles,
   getLibraryItems,
+  pageDrawCanvasBackground,
   saveLibraryItems,
   saveScene,
   subscribeLibraryChanges,
@@ -53,22 +54,26 @@ export function DrawCanvas({
   drawingId,
   readOnly = false,
   overlay = false,
+  seeThrough = false,
   openLibrary = false,
   libraryNotice = null,
   onOpenDrawings,
   onOpenTab,
   onClickPage,
   onCloseOverlay,
+  onToggleSeeThrough,
 }: {
   drawingId: string
   readOnly?: boolean
   overlay?: boolean
+  seeThrough?: boolean
   openLibrary?: boolean
   libraryNotice?: InstalledDrawLibrary | null
   onOpenDrawings?: () => void
   onOpenTab?: () => void
   onClickPage?: () => void
   onCloseOverlay?: () => void
+  onToggleSeeThrough?: () => void
 }) {
   const { t } = useTranslation()
   const theme = useHtmlTheme()
@@ -80,6 +85,7 @@ export function DrawCanvas({
   const [saveError, setSaveError] = useState(false)
   const [imageWarning, setImageWarning] = useState(false)
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+  const opaqueColorRef = useRef('#ffffff')
   const libraryReturnUrl = useMemo(() => drawPageUrl(drawingId), [drawingId])
 
   const measureCanvas = useCallback((node: HTMLDivElement | null) => {
@@ -106,10 +112,18 @@ export function DrawCanvas({
       setStoredFileIds(new Set(files.map((file) => file.fileId)))
       setIsDataCorrupt(scene.isDataCorrupt)
       const initial = scene.initialData
+      const storedColor =
+        typeof initial.appState?.viewBackgroundColor === 'string'
+          ? initial.appState.viewBackgroundColor
+          : null
+      opaqueColorRef.current = pageDrawCanvasBackground(false, storedColor, theme === 'dark')
       setInitialData({
         ...initial,
         appState: overlay
-          ? { ...initial.appState, viewBackgroundColor: 'transparent' }
+          ? {
+              ...initial.appState,
+              viewBackgroundColor: pageDrawCanvasBackground(false, storedColor, theme === 'dark'),
+            }
           : initial.appState,
         libraryItems: libraryItems as LibraryItems,
       })
@@ -117,7 +131,7 @@ export function DrawCanvas({
     return () => {
       cancelled = true
     }
-  }, [drawingId, fitTo, overlay])
+  }, [drawingId, fitTo, overlay, theme])
 
   const autoSavePaused = readOnly || (isDataCorrupt && !corruptAcknowledged)
 
@@ -151,14 +165,36 @@ export function DrawCanvas({
 
   const handleSceneChange = useCallback(
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
+      const color = appState.viewBackgroundColor
+      if (color && color !== 'transparent') opaqueColorRef.current = color
       handleChange({
         elements,
-        appState: overlay ? { ...appState, viewBackgroundColor: 'transparent' } : appState,
+        appState:
+          overlay && seeThrough
+            ? { ...appState, viewBackgroundColor: opaqueColorRef.current }
+            : overlay && (!color || color === 'transparent')
+              ? { ...appState, viewBackgroundColor: opaqueColorRef.current }
+              : appState,
         files,
       })
     },
-    [handleChange, overlay],
+    [handleChange, overlay, seeThrough],
   )
+
+  useEffect(() => {
+    if (!overlay || !initialData) return
+    const api = apiRef.current
+    if (!api) return
+    api.updateScene({
+      appState: {
+        viewBackgroundColor: pageDrawCanvasBackground(
+          seeThrough,
+          opaqueColorRef.current,
+          theme === 'dark',
+        ),
+      },
+    })
+  }, [overlay, seeThrough, initialData, theme])
 
   const handleLibraryChange = useCallback((items: LibraryItems) => {
     void saveLibraryItems(items, { notify: false })
@@ -275,14 +311,21 @@ export function DrawCanvas({
   }, [saveError, saving, saved, t])
 
   return (
-    <div ref={measureCanvas} className={cn('one-panel-draw-canvas', overlay && 'one-panel-draw-canvas--overlay')}>
+    <div
+      ref={measureCanvas}
+      className={cn(
+        'one-panel-draw-canvas',
+        overlay && 'one-panel-draw-canvas--overlay',
+        overlay && seeThrough && 'one-panel-draw-canvas--see-through',
+      )}
+    >
       {!fitTo || !initialData ? (
         <div className="grid h-full place-items-center text-xs text-muted-foreground">{t('nav.loading')}</div>
       ) : (
       <Excalidraw
         key={drawingId}
         initialData={initialData}
-        theme={overlay ? 'light' : theme}
+        theme={overlay && seeThrough ? 'light' : theme}
         name={drawingId}
         viewModeEnabled={readOnly}
         aiEnabled={false}
@@ -334,7 +377,7 @@ export function DrawCanvas({
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.Help />
           <MainMenu.DefaultItems.ClearCanvas />
-          {overlay ? null : (
+          {overlay && seeThrough ? null : (
             <>
               <MainMenu.Separator />
               <MainMenu.DefaultItems.ChangeCanvasBackground />
@@ -344,7 +387,13 @@ export function DrawCanvas({
       </Excalidraw>
       )}
       {overlay ? (
-        <OverlayToolbar onClickPage={onClickPage} onOpenTab={onOpenTab} onCloseOverlay={onCloseOverlay} />
+        <OverlayToolbar
+          onClickPage={onClickPage}
+          onOpenTab={onOpenTab}
+          onCloseOverlay={onCloseOverlay}
+          seeThrough={seeThrough}
+          onToggleSeeThrough={onToggleSeeThrough}
+        />
       ) : null}
       {onOpenDrawings ? (
         <TopLeftPortal>

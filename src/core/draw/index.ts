@@ -1,5 +1,6 @@
 export * from './library'
 export * from './page'
+export * from './pageDrawSettings'
 export * from './pendingLibrary'
 export * from './store'
 export * from './types'

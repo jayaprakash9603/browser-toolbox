@@ -14,6 +14,9 @@
   if (existing) return
 
   var text = opts.text || {}
+  var opaqueFill = String(opts.fill || '#ffffff')
+  var seeThrough = opts.seeThrough === true
+  var clickThrough = false
   var host = document.createElement('div')
   host.id = HOST_ID
   host.setAttribute('data-one-panel', 'page-draw')
@@ -28,6 +31,7 @@
   var wrap = document.createElement('div')
   wrap.setAttribute('part', 'root')
   wrap.setAttribute('data-click-through', 'false')
+  wrap.setAttribute('data-see-through', seeThrough ? 'true' : 'false')
   wrap.style.cssText = 'position:fixed;inset:0;pointer-events:none'
 
   var iframe = document.createElement('iframe')
@@ -36,7 +40,7 @@
   iframe.setAttribute('allow', 'clipboard-read; clipboard-write')
   iframe.title = text.drawing || 'Draw'
   iframe.style.cssText =
-    'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color-scheme:none;pointer-events:auto'
+    'position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:none;pointer-events:auto'
 
   var chip = document.createElement('div')
   chip.setAttribute('data-chip', '')
@@ -55,6 +59,13 @@
     return btn
   }
 
+  function paintFill() {
+    var fill = seeThrough || clickThrough ? 'transparent' : opaqueFill
+    host.style.background = fill
+    wrap.style.background = fill
+    iframe.style.background = fill
+  }
+
   var resumeBtn = makeBtn(text.resume || 'Resume drawing', true)
   var closeBtn = makeBtn(text.close || 'Close', false)
   chip.appendChild(resumeBtn)
@@ -65,13 +76,22 @@
   shadow.appendChild(style)
   shadow.appendChild(wrap)
   ;(document.documentElement || document.body).appendChild(host)
+  paintFill()
 
   function setClickThrough(on) {
+    clickThrough = on
     wrap.setAttribute('data-click-through', on ? 'true' : 'false')
     iframe.style.pointerEvents = on ? 'none' : 'auto'
     iframe.style.visibility = on ? 'hidden' : 'visible'
     iframe.setAttribute('aria-hidden', on ? 'true' : 'false')
     chip.style.display = on ? 'flex' : 'none'
+    paintFill()
+  }
+
+  function setSeeThrough(on) {
+    seeThrough = on
+    wrap.setAttribute('data-see-through', on ? 'true' : 'false')
+    paintFill()
   }
 
   function unmount() {
@@ -88,6 +108,7 @@
     if (!data || data.source !== 'one-panel-page-draw') return
     if (data.action === 'close') unmount()
     if (data.action === 'clickThrough') setClickThrough(data.on !== false)
+    if (data.action === 'seeThrough') setSeeThrough(data.on === true)
   }
 
   resumeBtn.addEventListener('click', function () {

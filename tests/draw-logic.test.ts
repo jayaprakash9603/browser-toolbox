@@ -5,12 +5,16 @@ import { extractSceneText, findInScene, sceneText } from '@excaliself/features/d
 import {
   drawPageUrl,
   openDrawForLibrary,
+  pageDrawCanvasBackground,
   pageDrawKeyFromUrl,
   pageDrawOverlayUrl,
+  readPageDrawSeeThrough,
   toolboxDrawUrl,
   withOpenLibraryQuery,
+  writePageDrawSeeThrough,
   type DrawDrawing,
 } from '@/core/draw'
+import { resetChromeMockStorage } from './setup'
 import { createDrawingRecord, createFolderRecord, descendantFolderIds } from '@/core/draw/store'
 import {
   childFolders,
@@ -252,6 +256,17 @@ describe('draw library filters', () => {
     expect(withOpenLibraryQuery('draw.html?id=abc')).toBe('draw.html?id=abc&openLibrary=1')
     expect(openLibraryFromSearch('?id=abc&openLibrary=1')).toBe(true)
     expect(openLibraryFromSearch('?id=abc')).toBe(false)
+  })
+
+  it('uses an opaque canvas unless the website should show through', async () => {
+    expect(pageDrawCanvasBackground(true, '#ffffff')).toBe('transparent')
+    expect(pageDrawCanvasBackground(false, 'transparent')).toBe('#ffffff')
+    expect(pageDrawCanvasBackground(false, '#abc123')).toBe('#abc123')
+    expect(pageDrawCanvasBackground(false, undefined, true)).toBe('#121212')
+    resetChromeMockStorage()
+    expect(await readPageDrawSeeThrough()).toBe(false)
+    await writePageDrawSeeThrough(true)
+    expect(await readPageDrawSeeThrough()).toBe(true)
   })
 
   it('opens a drawing tab with the library panel instead of Draw home', async () => {

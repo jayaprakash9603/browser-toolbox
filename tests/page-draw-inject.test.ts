@@ -7,6 +7,10 @@ import { buildPageDrawMenus, isPageDrawMenuItem, PAGE_DRAW_MENU_ID } from '@/chr
 const PAGE_DRAW_JS = resolve(process.cwd(), 'public/inject/page-draw.js')
 const source = readFileSync(PAGE_DRAW_JS, 'utf8')
 
+function isOpaqueWhite(value: string | undefined) {
+  return Boolean(value && /^(#fff(?:fff)?|rgb\(\s*255,\s*255,\s*255\s*\))$/i.test(value))
+}
+
 function runInject(opts: Record<string, unknown>) {
   const sendMessage = vi.fn(() => Promise.resolve({ ok: true }))
   vi.stubGlobal('chrome', { runtime: { sendMessage } })
@@ -25,14 +29,33 @@ afterEach(() => {
 })
 
 describe('page draw overlay inject', () => {
-  it('covers the page with a transparent drawing iframe', () => {
+  it('covers the page with an opaque drawing canvas by default', () => {
     runInject({ enabled: true, src: 'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2F' })
     const host = document.getElementById('one-panel-page-draw-host')
     expect(host).toBeTruthy()
+    const wrap = host?.shadowRoot?.querySelector('[data-see-through]') as HTMLElement | null
     const iframe = host?.shadowRoot?.querySelector('iframe')
     expect(iframe?.getAttribute('src')).toBe('page-draw.html?pageKey=https%3A%2F%2Fexample.com%2F')
     expect(iframe?.getAttribute('allowtransparency')).toBe('true')
-    expect(source).toMatch(/background:transparent/)
+    expect(wrap?.getAttribute('data-see-through')).toBe('false')
+    expect(isOpaqueWhite(iframe?.style.background)).toBe(true)
+  })
+
+  it('lets the website show through when that option is on', () => {
+    runInject({ enabled: true, seeThrough: true, src: 'page-draw.html' })
+    const host = document.getElementById('one-panel-page-draw-host')
+    const wrap = host?.shadowRoot?.querySelector('[data-see-through]') as HTMLElement | null
+    const iframe = host?.shadowRoot?.querySelector('iframe')
+    expect(wrap?.getAttribute('data-see-through')).toBe('true')
+    expect(iframe?.style.background).toBe('transparent')
+
+    const opaque = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'seeThrough', on: false },
+    })
+    Object.defineProperty(opaque, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(opaque)
+    expect(wrap?.getAttribute('data-see-through')).toBe('false')
+    expect(isOpaqueWhite(iframe?.style.background)).toBe(true)
   })
 
   it('lets the website receive clicks until drawing is resumed', () => {
@@ -54,6 +77,7 @@ describe('page draw overlay inject', () => {
     expect(iframe?.style.pointerEvents).toBe('none')
     expect(iframe?.style.visibility).toBe('hidden')
     expect(iframe?.getAttribute('aria-hidden')).toBe('true')
+    expect(iframe?.style.background).toBe('transparent')
     expect(chip?.style.display).toBe('flex')
     expect(source).toMatch(/top:16px;right:16px/)
     expect(source).not.toMatch(/left:50%/)

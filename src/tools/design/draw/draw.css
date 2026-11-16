@@ -34,14 +34,39 @@
 html.one-panel-page-draw,
 html.one-panel-page-draw body,
 html.one-panel-page-draw #root {
-  background: transparent !important;
   overflow: hidden;
+}
+
+html.one-panel-page-draw:not(.one-panel-page-draw-see-through),
+html.one-panel-page-draw:not(.one-panel-page-draw-see-through) body,
+html.one-panel-page-draw:not(.one-panel-page-draw-see-through) #root {
+  background: #fff !important;
+}
+
+html.one-panel-page-draw.dark:not(.one-panel-page-draw-see-through),
+html.one-panel-page-draw.dark:not(.one-panel-page-draw-see-through) body,
+html.one-panel-page-draw.dark:not(.one-panel-page-draw-see-through) #root {
+  background: #121212 !important;
+}
+
+html.one-panel-page-draw-see-through,
+html.one-panel-page-draw-see-through body,
+html.one-panel-page-draw-see-through #root {
+  background: transparent !important;
 }
 
 .one-panel-draw-overlay {
   position: relative;
   width: 100%;
   height: 100%;
+  background: #fff;
+}
+
+html.dark .one-panel-draw-overlay {
+  background: #121212;
+}
+
+.one-panel-draw-overlay--see-through {
   background: transparent;
 }
 
@@ -71,7 +96,8 @@ html.one-panel-page-draw #root {
   cursor: pointer;
 }
 
-.one-panel-draw-toolbar-end button:hover {
+.one-panel-draw-toolbar-end button:hover,
+.one-panel-draw-toolbar-end button[aria-pressed='true'] {
   background: var(--button-hover-bg, rgb(0 0 0 / 6%));
 }
 
@@ -85,16 +111,16 @@ html.one-panel-page-draw #root {
   height: var(--lg-icon-size, 1rem);
 }
 
-.one-panel-draw-canvas--overlay,
-.one-panel-draw-canvas--overlay .excalidraw,
-.one-panel-draw-canvas--overlay .excalidraw .App,
-.one-panel-draw-canvas--overlay .excalidraw .layer-ui__wrapper,
-.one-panel-draw-canvas--overlay .excalidraw .App-bottom-bar,
-.one-panel-draw-canvas--overlay canvas {
+.one-panel-draw-canvas--see-through,
+.one-panel-draw-canvas--see-through .excalidraw,
+.one-panel-draw-canvas--see-through .excalidraw .App,
+.one-panel-draw-canvas--see-through .excalidraw .layer-ui__wrapper,
+.one-panel-draw-canvas--see-through .excalidraw .App-bottom-bar,
+.one-panel-draw-canvas--see-through canvas {
   background: transparent !important;
 }
 
-.one-panel-draw-canvas--overlay .excalidraw {
+.one-panel-draw-canvas--see-through .excalidraw {
   --color-surface-lowest: transparent;
   --color-surface-low: transparent;
 }

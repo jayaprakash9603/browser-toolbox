@@ -1,4 +1,4 @@
-import { ExternalLinkIcon, MousePointerClickIcon, XIcon } from 'lucide-react'
+import { AppWindowIcon, ExternalLinkIcon, GlobeIcon, MousePointerClickIcon, XIcon } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -21,15 +21,23 @@ function OverlayToolbarPortal({ children }: { children: ReactNode }) {
 
 function ToolbarIconButton({
   label,
+  pressed,
   onClick,
   children,
 }: {
   label: string
+  pressed?: boolean
   onClick: () => void
   children: ReactNode
 }) {
   return (
-    <button type="button" title={label} aria-label={label} onClick={onClick}>
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
       {children}
     </button>
   )
@@ -39,16 +47,29 @@ export function OverlayToolbar({
   onClickPage,
   onOpenTab,
   onCloseOverlay,
+  seeThrough = false,
+  onToggleSeeThrough,
 }: {
   onClickPage?: () => void
   onOpenTab?: () => void
   onCloseOverlay?: () => void
+  seeThrough?: boolean
+  onToggleSeeThrough?: () => void
 }) {
   const { t } = useTranslation()
-  if (!onClickPage && !onOpenTab && !onCloseOverlay) return null
+  if (!onClickPage && !onOpenTab && !onCloseOverlay && !onToggleSeeThrough) return null
 
   return (
     <OverlayToolbarPortal>
+      {onToggleSeeThrough ? (
+        <ToolbarIconButton
+          label={seeThrough ? t('draw.coverPage') : t('draw.showWebsite')}
+          pressed={seeThrough}
+          onClick={onToggleSeeThrough}
+        >
+          {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
+        </ToolbarIconButton>
+      ) : null}
       {onClickPage ? (
         <ToolbarIconButton label={t('draw.clickPage')} onClick={onClickPage}>
           <MousePointerClickIcon />

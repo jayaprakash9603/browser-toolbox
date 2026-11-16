@@ -1,5 +1,6 @@
 import { getActiveWebTab } from '@/chrome/contentScriptClient'
 import { pageDrawKeyFromUrl, pageDrawOverlayUrl } from '@/core/draw/page'
+import { readPageDrawSeeThrough } from '@/core/draw/pageDrawSettings'
 import {
   clearPageDrawTab,
   readPageDrawTab,
@@ -45,7 +46,7 @@ async function overlayPresent(tabId: number): Promise<boolean> {
 
 async function injectPageDraw(
   tabId: number,
-  payload: { enabled: boolean; src?: string },
+  payload: { enabled: boolean; src?: string; seeThrough?: boolean },
 ): Promise<void> {
   await chrome.scripting.executeScript({
     target: { tabId },
@@ -74,6 +75,7 @@ export async function setPageDrawOnTab(
       await injectPageDraw(target.id, {
         enabled: true,
         src: pageDrawOverlayUrl(pageKey, target.title),
+        seeThrough: await readPageDrawSeeThrough(),
       })
     } else {
       await injectPageDraw(target.id, { enabled: false })

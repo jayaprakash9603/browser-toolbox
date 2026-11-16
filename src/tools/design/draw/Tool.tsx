@@ -43,6 +43,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ToolPage } from '@/shared/components/ToolPage'
 import { Button } from '@/shared/components/ui/button'
+import { Switch } from '@/shared/components/ui/switch'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,6 +68,7 @@ import {
   type DrawView,
 } from './logic'
 import { seedSampleLibrary } from './samples'
+import { usePageDrawSeeThrough } from './usePageDrawSeeThrough'
 import { usePendingDrawLibrary } from './usePendingLibrary'
 
 const DrawCanvas = lazy(async () => {
@@ -103,6 +105,7 @@ export default function DrawTool() {
   const [dragging, setDragging] = useState(false)
   const [onPage, setOnPage] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
+  const [seeThrough, setSeeThrough] = usePageDrawSeeThrough()
   usePendingDrawLibrary((result) => {
     setNotice(
       result.added === 0
@@ -346,21 +349,34 @@ export default function DrawTool() {
         ) : null
       }
     >
-      <div className="flex shrink-0 items-center gap-3 border-b px-3 py-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{t('draw.onPage')}</p>
-          <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.onPageHint')}</p>
+      <div className="flex shrink-0 flex-col gap-2 border-b px-3 py-2">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{t('draw.onPage')}</p>
+            <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.onPageHint')}</p>
+          </div>
+          <Button
+            type="button"
+            size="xs"
+            className="min-h-8"
+            variant={onPage ? 'outline' : 'default'}
+            onClick={() => void toggleOnPage(!onPage)}
+          >
+            <PenLineIcon />
+            {onPage ? t('draw.stopOnPage') : t('draw.startOnPage')}
+          </Button>
         </div>
-        <Button
-          type="button"
-          size="xs"
-          className="min-h-8"
-          variant={onPage ? 'outline' : 'default'}
-          onClick={() => void toggleOnPage(!onPage)}
-        >
-          <PenLineIcon />
-          {onPage ? t('draw.stopOnPage') : t('draw.startOnPage')}
-        </Button>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">{t('draw.showWebsite')}</p>
+            <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.showWebsiteHint')}</p>
+          </div>
+          <Switch
+            checked={seeThrough}
+            onCheckedChange={(value) => void setSeeThrough(value)}
+            aria-label={t('draw.showWebsite')}
+          />
+        </div>
       </div>
       {pageError ? <p className="px-3 pt-2 text-xs text-destructive">{pageError}</p> : null}
       <input
