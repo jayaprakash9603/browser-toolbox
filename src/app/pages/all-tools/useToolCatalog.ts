@@ -1,3 +1,5 @@
+import '@/app/pages/all-tools/i18n'
+
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LayoutGridIcon } from 'lucide-react'

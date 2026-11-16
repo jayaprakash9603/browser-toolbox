@@ -4,6 +4,7 @@ import { join, relative, resolve } from 'node:path'
 import * as ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { SETTINGS_SEARCH_ENTRIES } from '@/app/pages/settings/settingsSearchEntries'
 import { CATEGORIES } from '@/core/registry/categories'
 import { toolRegistry } from '@/core/registry'
 import i18n from '@/i18n'
@@ -131,6 +132,12 @@ describe('English localization', () => {
     expect(i18n.t('netmon.popover.open')).toBe('Open monitor')
   })
 
+  it('registers All tools viewer copy when the catalog hook loads', async () => {
+    await import('@/app/pages/all-tools/useToolCatalog')
+    expect(i18n.t('allTools.viewer.allDescription')).toBe('Every tool in the toolbox, A to Z.')
+    expect(i18n.t('allTools.viewer.open')).toBe('Open full view')
+  })
+
   it('registers Settings copy used by site, form, recorder, and React DevTools rows', async () => {
     await Promise.all([
       import('@/tools/sites/youtube/i18n'),
@@ -155,6 +162,27 @@ describe('English localization', () => {
     expect(i18n.t('reactDevtools.enabledHint')).toMatch(/Injects the React DevTools hook/)
     expect(i18n.t('reactDevtools.settingsLink')).toBe('Open React DevTools tool')
     expect(i18n.t('recorder.settings.enabled')).toBe('Screen recording')
+  })
+
+  it('provides English catalog entries for settings and tool search label keys', () => {
+    registerModules()
+    const translations = englishCatalog()
+    const missingKeys: string[] = []
+
+    for (const entry of SETTINGS_SEARCH_ENTRIES) {
+      if (!hasEnglishKey(translations, entry.labelKey, false)) missingKeys.push(entry.labelKey)
+    }
+
+    for (const tool of toolRegistry.getAll()) {
+      for (const entry of tool.searchEntries ?? []) {
+        if (entry.labelKey.includes('${')) continue
+        if (!hasEnglishKey(translations, entry.labelKey, false)) {
+          missingKeys.push(`${tool.id}/${entry.id}: ${entry.labelKey}`)
+        }
+      }
+    }
+
+    expect(missingKeys).toEqual([])
   })
 
   it('provides English names and descriptions for every registered item', () => {
