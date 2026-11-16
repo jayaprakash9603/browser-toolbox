@@ -11,6 +11,7 @@ import {
   getDrawingFiles,
   EMPTY_PAGE_SCENE,
   getLastDrawingId,
+  addLibraryItems,
   getLibraryItems,
   getOrCreatePageDrawing,
   isSamplesSeeded,
@@ -139,8 +140,31 @@ describe('draw IndexedDB store', () => {
   })
 
   it('persists the local shape library', async () => {
-    await saveLibraryItems([{ id: 'lib-1' }])
+    await saveLibraryItems([{ id: 'lib-1' }], { notify: false })
     expect(await getLibraryItems()).toEqual([{ id: 'lib-1' }])
+  })
+
+  it('merges unique library items and skips duplicates', async () => {
+    const microservice = {
+      id: 'svc',
+      status: 'published' as const,
+      created: 1,
+      elements: [{ id: 'el-1', type: 'rectangle', versionNonce: 11 }],
+    }
+    const first = await addLibraryItems([microservice])
+    const second = await addLibraryItems([
+      microservice,
+      {
+        id: 'db',
+        status: 'published' as const,
+        created: 2,
+        elements: [{ id: 'el-2', type: 'ellipse', versionNonce: 22 }],
+      },
+    ])
+    expect(first.added).toBe(1)
+    expect(second.added).toBe(1)
+    expect(second.total).toBe(2)
+    expect(await getLibraryItems()).toHaveLength(2)
   })
 
   it('keeps the sample-library flag when remembering the last drawing', async () => {

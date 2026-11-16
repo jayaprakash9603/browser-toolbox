@@ -237,7 +237,7 @@ export function sanitizeFileName(name: string): string {
 }
 
 export function stripExtension(name: string): string {
-  return name.replace(/\.(excalidraw|json|png|svg)$/i, '')
+  return name.replace(/\.(excalidrawlib|excalidraw|json|png|svg)$/i, '')
 }
 
 export function distinctFileNames(names: string[]): string[] {

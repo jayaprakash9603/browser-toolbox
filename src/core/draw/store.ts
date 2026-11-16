@@ -1,3 +1,4 @@
+import { mergeDrawLibraryItems, notifyLibraryChanged } from './library'
 import type { DrawDrawing, DrawFile, DrawFolder, DrawLibraryRow, DrawMetaRow, DrawScenePayload } from './types'
 
 const DB_NAME = 'one-panel-draw'
@@ -279,7 +280,10 @@ export async function getLibraryItems(): Promise<unknown[]> {
   return Array.isArray(row?.items) ? row.items : []
 }
 
-export async function saveLibraryItems(items: readonly unknown[]): Promise<void> {
+export async function saveLibraryItems(
+  items: readonly unknown[],
+  options?: { notify?: boolean },
+): Promise<void> {
   const db = await openDb()
   const tx = db.transaction(LIBRARY, 'readwrite')
   tx.objectStore(LIBRARY).put({
@@ -288,6 +292,17 @@ export async function saveLibraryItems(items: readonly unknown[]): Promise<void>
     updatedAt: Date.now(),
   } satisfies DrawLibraryRow)
   await done(tx)
+  if (options?.notify !== false) notifyLibraryChanged()
+}
+
+export async function addLibraryItems(
+  incoming: readonly unknown[],
+): Promise<{ added: number; total: number }> {
+  const existing = await getLibraryItems()
+  const merged = mergeDrawLibraryItems(existing, incoming)
+  const added = Math.max(0, merged.length - existing.length)
+  await saveLibraryItems(merged)
+  return { added, total: merged.length }
 }
 
 async function readMeta(): Promise<DrawMetaRow> {

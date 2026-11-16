@@ -1,25 +1,31 @@
-import { Excalidraw, MainMenu } from '@excalidraw/excalidraw'
+import { Excalidraw, loadFromBlob, MainMenu } from '@excalidraw/excalidraw'
 import { FooterRightPortal, TopLeftPortal } from '@excaliself/components/excalidraw-portal'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type {
   AppState,
   BinaryFiles,
+  ExcalidrawImperativeAPI,
   ExcalidrawInitialDataState,
   LibraryItems,
 } from '@excalidraw/excalidraw/types'
-import { ExternalLinkIcon, LayoutGridIcon, MousePointerClickIcon, PanelLeftIcon, XIcon } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ExternalLinkIcon, FolderOpenIcon, LayoutGridIcon, MousePointerClickIcon, PanelLeftIcon, XIcon } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  drawPageUrl,
   getDrawing,
   getDrawingFiles,
   getLibraryItems,
   saveLibraryItems,
   saveScene,
+  subscribeLibraryChanges,
 } from '@/core/draw'
+import { fileOpen } from '@/shims/browser-fs-access'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
+
+import { inspectDrawFile } from './importFile'
 
 import './draw.css'
 import '@excalidraw/excalidraw/index.css'
@@ -67,6 +73,8 @@ export function DrawCanvas({
   const [storedFileIds, setStoredFileIds] = useState<Set<string>>(new Set())
   const [saveError, setSaveError] = useState(false)
   const [imageWarning, setImageWarning] = useState(false)
+  const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+  const libraryReturnUrl = useMemo(() => drawPageUrl(drawingId), [drawingId])
 
   const measureCanvas = useCallback((node: HTMLDivElement | null) => {
     if (!node) return
@@ -147,8 +155,58 @@ export function DrawCanvas({
   )
 
   const handleLibraryChange = useCallback((items: LibraryItems) => {
-    void saveLibraryItems(items)
+    void saveLibraryItems(items, { notify: false })
   }, [])
+
+  useEffect(() => {
+    if (readOnly) return
+    return subscribeLibraryChanges(() => {
+      const api = apiRef.current
+      if (!api) return
+      void getLibraryItems().then((items) => {
+        void api.updateLibrary({
+          libraryItems: items as LibraryItems,
+          merge: false,
+          openLibraryMenu: true,
+        })
+      })
+    })
+  }, [readOnly])
+
+  const handleLoadFromFile = useCallback(async () => {
+    const api = apiRef.current
+    if (!api || readOnly) return
+    try {
+      const picked = await fileOpen({
+        description: 'Excalidraw files',
+        extensions: ['.excalidraw', '.excalidrawlib', '.json', '.png', '.svg'],
+      })
+      const file = Array.isArray(picked) ? picked[0] : picked
+      if (!file) return
+      const imported = await inspectDrawFile(file)
+      if (imported.kind === 'library') {
+        await api.updateLibrary({
+          libraryItems: imported.items as LibraryItems,
+          merge: true,
+          defaultStatus: 'published',
+          openLibraryMenu: true,
+        })
+        api.setToast({ message: t('draw.libraryReady') })
+        return
+      }
+      if (api.getSceneElements().length > 0 && !window.confirm(t('draw.replaceScene'))) return
+      const restored = await loadFromBlob(file, api.getAppState(), api.getSceneElements())
+      api.updateScene({
+        elements: restored.elements,
+        appState: restored.appState,
+      })
+      const files = Object.values(restored.files ?? {})
+      if (files.length > 0) api.addFiles(files)
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') return
+      api.setToast({ message: t('draw.invalidFile') })
+    }
+  }, [readOnly, t])
 
   const status = useMemo(() => {
     if (saveError) return t('draw.saveError')
@@ -170,9 +228,13 @@ export function DrawCanvas({
         viewModeEnabled={readOnly}
         aiEnabled={false}
         isCollaborating={false}
+        libraryReturnUrl={libraryReturnUrl}
+        excalidrawAPI={(api) => {
+          apiRef.current = api
+        }}
         UIOptions={{
           canvasActions: {
-            loadScene: true,
+            loadScene: false,
             saveToActiveFile: true,
             toggleTheme: false,
           },
@@ -202,7 +264,11 @@ export function DrawCanvas({
             </MainMenu.Item>
           ) : null}
           <MainMenu.Separator />
-          <MainMenu.DefaultItems.LoadScene />
+          {readOnly ? null : (
+            <MainMenu.Item icon={<FolderOpenIcon />} onSelect={() => void handleLoadFromFile()}>
+              {t('draw.loadFromFile')}
+            </MainMenu.Item>
+          )}
           <MainMenu.DefaultItems.SaveToActiveFile />
           <MainMenu.DefaultItems.Export />
           <MainMenu.DefaultItems.SaveAsImage />

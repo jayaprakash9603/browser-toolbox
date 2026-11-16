@@ -146,6 +146,15 @@
   "pageDrawClose": {
     "message": "Close"
   },
+  "drawLibraryAdded": {
+    "message": "Added to Draw. Open the library panel to use these shapes."
+  },
+  "drawLibraryOpen": {
+    "message": "Open Draw"
+  },
+  "drawLibraryFailed": {
+    "message": "Could not add this library to Draw."
+  },
   "contextMenuPickColorPage": {
     "message": "Pick from page"
   },

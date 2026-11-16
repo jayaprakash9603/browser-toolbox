@@ -205,6 +205,7 @@ describe('draw library filters', () => {
     expect(descendantFolderIds(folders, 'root')).toEqual(['root', 'child'])
     expect(sanitizeFileName('a/b:c')).toBe('a-b-c')
     expect(stripExtension('Map.excalidraw')).toBe('Map')
+    expect(stripExtension('software-architecture.excalidrawlib')).toBe('software-architecture')
     expect(distinctFileNames(['Plan.excalidraw', 'plan.excalidraw'])).toEqual([
       'Plan.excalidraw',
       'plan (2).excalidraw',

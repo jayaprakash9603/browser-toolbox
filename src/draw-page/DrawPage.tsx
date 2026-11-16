@@ -2,13 +2,44 @@ import { ArrowLeftIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { getDrawing, putDrawing, toolboxDrawUrl, type DrawDrawing } from '@/core/draw'
+import {
+  addLibraryItems,
+  drawPageUrl,
+  fetchLibraryItems,
+  getDrawing,
+  getLastDrawingId,
+  putDrawing,
+  takeAddLibraryUrlFromLocation,
+  toolboxDrawUrl,
+  type DrawDrawing,
+} from '@/core/draw'
 import { Button } from '@/shared/components/ui/button'
 import { DrawCanvas } from '@/tools/design/draw/DrawCanvas'
 
 export function DrawPage({ drawingId }: { drawingId: string | null }) {
   const { t } = useTranslation()
   const [drawing, setDrawing] = useState<DrawDrawing | null | undefined>(undefined)
+
+  useEffect(() => {
+    const libraryUrl = takeAddLibraryUrlFromLocation(window.location, (next) => {
+      window.history.replaceState({}, document.title, next)
+    })
+    if (!libraryUrl) return
+    let cancelled = false
+    void (async () => {
+      try {
+        await addLibraryItems(await fetchLibraryItems(libraryUrl))
+      } catch {
+        // The libraries.excalidraw.com content script is the primary installer.
+      }
+      if (cancelled || drawingId) return
+      const lastId = await getLastDrawingId()
+      window.location.replace(lastId ? drawPageUrl(lastId) : toolboxDrawUrl())
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [drawingId])
 
   useEffect(() => {
     if (!drawingId) return

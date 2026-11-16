@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useRouter } from '@/app/router'
 import {
+  addLibraryItems,
   createDrawingRecord,
   createFolderRecord,
   deleteDrawingForever,
@@ -198,12 +199,19 @@ export default function DrawTool() {
   }
 
   const importFiles = async (files: File[]) => {
-    const { prepareImportedFile } = await import('./importFile')
+    const { inspectDrawFile } = await import('./importFile')
     let imported = 0
+    let libraryAdded = 0
     let failed = 0
     for (const file of files) {
       try {
-        const prepared = await prepareImportedFile(file)
+        const result = await inspectDrawFile(file)
+        if (result.kind === 'library') {
+          const { added } = await addLibraryItems(result.items)
+          libraryAdded += added
+          continue
+        }
+        const prepared = result.scene
         const drawing = createDrawingRecord({
           name: stripExtension(file.name),
           folderId: folderForCreate,
@@ -224,8 +232,10 @@ export default function DrawTool() {
       }
     }
     await reload()
-    if (imported && failed) setNotice(t('draw.importPartial', { count: imported, failed }))
+    if (imported && libraryAdded) setNotice(t('draw.importMixed', { drawings: imported, library: libraryAdded }))
+    else if (imported && failed) setNotice(t('draw.importPartial', { count: imported, failed }))
     else if (imported) setNotice(t('draw.imported', { count: imported }))
+    else if (libraryAdded) setNotice(t('draw.importedLibrary', { count: libraryAdded }))
     else setNotice(t('draw.importNone'))
   }
 
@@ -330,7 +340,7 @@ export default function DrawTool() {
       <input
         ref={fileRef}
         type="file"
-        accept=".excalidraw,.json,.png,.svg,application/json,image/png,image/svg+xml"
+        accept=".excalidraw,.excalidrawlib,.json,.png,.svg,application/json,application/vnd.excalidrawlib+json,image/png,image/svg+xml"
         multiple
         className="hidden"
         onChange={(event) => {

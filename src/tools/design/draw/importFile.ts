@@ -1,6 +1,17 @@
 import { loadFromBlob } from '@excalidraw/excalidraw'
 
-import { parseSceneJson, prepareScene, type SceneContent } from './logic'
+import {
+  isJsonLikeDrawFile,
+  isLibraryDocument,
+  parseLibraryDocument,
+  type DrawLibraryItem,
+} from '@/core/draw'
+
+import { parseSceneJson, prepareScene, type PreparedScene, type SceneContent } from './logic'
+
+export type ImportedDrawFile =
+  | { kind: 'scene'; scene: PreparedScene }
+  | { kind: 'library'; items: DrawLibraryItem[] }
 
 export async function sceneFromFile(file: File): Promise<SceneContent> {
   try {
@@ -22,6 +33,23 @@ export async function sceneFromFile(file: File): Promise<SceneContent> {
   }
 }
 
+export async function inspectDrawFile(file: File): Promise<ImportedDrawFile> {
+  if (isJsonLikeDrawFile(file)) {
+    const text = await file.text()
+    try {
+      const parsed = JSON.parse(text) as unknown
+      if (isLibraryDocument(parsed)) {
+        return { kind: 'library', items: parseLibraryDocument(parsed) }
+      }
+    } catch {
+      // PNG/SVG with a .json-like name still go through loadFromBlob below.
+    }
+  }
+  return { kind: 'scene', scene: prepareScene(await sceneFromFile(file)) }
+}
+
 export async function prepareImportedFile(file: File) {
-  return prepareScene(await sceneFromFile(file))
+  const imported = await inspectDrawFile(file)
+  if (imported.kind !== 'scene') throw new Error('Not an Excalidraw scene')
+  return imported.scene
 }

@@ -210,6 +210,8 @@ export type ExtensionMessage =
   | { type: 'PAGE_DRAW_PANEL_GET' }
   | { type: 'PAGE_DRAW_PANEL_SET'; enabled: boolean }
   | { type: 'PAGE_DRAW_TAB_STATE'; enabled: boolean }
+  | { type: 'DRAW_ADD_LIBRARY'; json: string; sourceUrl?: string }
+  | { type: 'DRAW_OPEN_PAGE' }
   | {
       type: 'FONT_INSPECTOR_SHOW'
       clientX: number
@@ -579,6 +581,8 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'PAGE_DRAW_PANEL_GET',
   'PAGE_DRAW_PANEL_SET',
   'PAGE_DRAW_TAB_STATE',
+  'DRAW_ADD_LIBRARY',
+  'DRAW_OPEN_PAGE',
   'FONT_INSPECTOR_SHOW',
   'FONT_INSPECTOR_HIDE',
   'INSPECTOR_POINTER_ACTIVE',
