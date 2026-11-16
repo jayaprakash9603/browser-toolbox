@@ -1,5 +1,5 @@
 import { getActiveWebTab } from '@/chrome/contentScriptClient'
-import { pageDrawKeyFromUrl, pageDrawOverlayUrl } from '@/core/draw'
+import { pageDrawKeyFromUrl, pageDrawOverlayUrl } from '@/core/draw/page'
 import {
   clearPageDrawTab,
   readPageDrawTab,
