@@ -1,3 +1,5 @@
+import '@/features/netmon/i18n'
+
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Suspense, lazy, useState } from 'react'

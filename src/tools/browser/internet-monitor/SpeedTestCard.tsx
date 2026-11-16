@@ -35,7 +35,7 @@ export function SpeedTestCard() {
                     minute: '2-digit',
                   }),
                 })
-              : t('speedtest.monitor.description')}
+              : t('speedtest.monitor.never')}
           </p>
         </div>
         {last && (

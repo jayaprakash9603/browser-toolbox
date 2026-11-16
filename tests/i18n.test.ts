@@ -124,6 +124,13 @@ describe('English localization', () => {
     )
   })
 
+  it('registers Internet Monitor and Speed Test card copy when the monitor locale loads', async () => {
+    await import('@/features/netmon/i18n')
+    expect(i18n.t('speedtest.monitor.title')).toBe('Speed test')
+    expect(i18n.t('speedtest.monitor.never')).toBe('No tests run yet')
+    expect(i18n.t('netmon.popover.open')).toBe('Open monitor')
+  })
+
   it('registers Settings copy used by site, form, recorder, and React DevTools rows', async () => {
     await Promise.all([
       import('@/tools/sites/youtube/i18n'),
