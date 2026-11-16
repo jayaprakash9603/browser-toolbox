@@ -38,6 +38,21 @@ const protectionThreatsGenerated = (
 
 /** jsPDF optional deps are unused in this extension (no .html() / SVG pipeline). */
 const jspdfOptionalStub = fileURLToPath(new URL('./src/shims/jspdf-optional-stub.ts', import.meta.url))
+const browserFsAccessShim = fileURLToPath(new URL('./src/shims/browser-fs-access.ts', import.meta.url))
+const JSPDF_OPTIONAL = new Set(['dompurify', 'html2canvas', 'canvg'])
+
+/** Stub jsPDF-only optional imports. Mermaid needs the real DOMPurify `addHook`. */
+function jspdfOptionalDeps(): Plugin {
+  return {
+    name: 'jspdf-optional-deps',
+    resolveId(source, importer) {
+      if (!JSPDF_OPTIONAL.has(source) || !importer) return null
+      const from = importer.replace(/\\/g, '/')
+      if (!from.includes('/node_modules/jspdf/')) return null
+      return jspdfOptionalStub
+    },
+  }
+}
 
 // The content script is injected on demand via chrome.scripting, but the CRXJS loader
 // dynamically imports its chunks, which Chrome only allows on pages listed in
@@ -68,6 +83,7 @@ export default defineVitestConfig({
     crx({ manifest, browser: buildTarget === 'firefox' ? 'firefox' : 'chrome' }),
     exposeContentScriptChunks(),
     serviceWorkerPreloadHelper(),
+    jspdfOptionalDeps(),
   ],
   define: {
     __PROTECTION_THREATS_GENERATED__: JSON.stringify(protectionThreatsGenerated),
@@ -83,9 +99,7 @@ export default defineVitestConfig({
         find: /^@excaliself\//,
         replacement: `${fileURLToPath(new URL('./vendor/excaliself/src', import.meta.url))}/`,
       },
-      { find: /^html2canvas$/, replacement: jspdfOptionalStub },
-      { find: /^dompurify$/, replacement: jspdfOptionalStub },
-      { find: /^canvg$/, replacement: jspdfOptionalStub },
+      { find: /^browser-fs-access$/, replacement: browserFsAccessShim },
     ],
   },
   build: {
@@ -123,7 +137,8 @@ export default defineVitestConfig({
     },
   },
   optimizeDeps: {
-    include: ['postman-lite', '@excalidraw/excalidraw'],
+    include: ['postman-lite', '@excalidraw/excalidraw', 'dompurify', 'mermaid'],
+    exclude: ['browser-fs-access'],
   },
   test: {
     environment: 'jsdom',
