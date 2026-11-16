@@ -227,9 +227,9 @@
   const cursorGroup = document.createElement('div')
   cursorGroup.className = 'cursors extra'
   const pointerBtn = btn('Standard cursor', icon('<path d="M3 3l7 18 3-7 7-3L3 3z" fill="currentColor" stroke="none"/>'), 'active')
-  const clickBtn = btn('Click highlight', icon('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2"/>'))
-  const trailBtn = btn('Cursor focus trail', icon('<path d="M10 14a5 5 0 100-10 5 5 0 000 10z"/><path d="M21 21l-7.35-7.35"/>'))
-  const spotBtn = btn('Spotlight glow', icon('<path d="M12 2l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z" fill="currentColor" stroke="none"/>'))
+  const clickBtn = btn('Click highlight (click again to turn off)', icon('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2"/>'))
+  const trailBtn = btn('Cursor focus trail (click again to turn off)', icon('<path d="M10 14a5 5 0 100-10 5 5 0 000 10z"/><path d="M21 21l-7.35-7.35"/>'))
+  const spotBtn = btn('Spotlight glow (click again to turn off)', icon('<path d="M12 2l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z" fill="currentColor" stroke="none"/>'))
   cursorGroup.append(pointerBtn, clickBtn, trailBtn, spotBtn)
 
   const regionBtn = btn('Region highlight / box', icon('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 2"/><path d="M15 15l4 4"/>'))
@@ -492,6 +492,28 @@
     return -1
   }
 
+  const syncCursorHighlights = function (x, y) {
+    if (cursorMode === 'trail') {
+      trail.style.display = 'block'
+      trail.style.left = x + 'px'
+      trail.style.top = y + 'px'
+      return
+    }
+    trail.style.display = 'none'
+    if (cursorMode === 'spotlight') {
+      if (!spotlight.isConnected) document.documentElement.appendChild(spotlight)
+      spotlight.style.display = 'block'
+      spotlight.style.background =
+        'radial-gradient(circle 110px at ' +
+        x +
+        'px ' +
+        y +
+        'px, transparent 0 90px, rgba(0,0,0,.55) 130px)'
+      return
+    }
+    spotlight.style.display = 'none'
+  }
+
   const setActiveToolButtons = function () {
     ;[pointerBtn, clickBtn, trailBtn, spotBtn].forEach(function (el) {
       el.classList.toggle('active', false)
@@ -511,9 +533,10 @@
     if (tool === 'eraser') eraserBtn.classList.add('active')
     overlayHost.style.pointerEvents = overlayCaptures() ? 'auto' : 'none'
     overlayHost.style.cursor = overlayCaptures() ? (tool === 'eraser' ? 'cell' : 'crosshair') : 'none'
-    trail.style.display = cursorMode === 'trail' ? 'block' : 'none'
-    spotlight.style.display = cursorMode === 'spotlight' ? 'block' : 'none'
-    if (cursorMode === 'spotlight' && !spotlight.isConnected) document.documentElement.appendChild(spotlight)
+    if (cursorMode !== 'trail' && cursorMode !== 'spotlight') {
+      trail.style.display = 'none'
+      spotlight.style.display = 'none'
+    }
     paletteOpen = tool === 'pen'
     palette.style.display = paletteOpen && !collapsed ? 'flex' : 'none'
   }
@@ -737,8 +760,11 @@
   })
 
   const setCursor = function (mode) {
+    if (mode !== 'pointer' && cursorMode === mode) mode = 'pointer'
     cursorMode = mode
     tool = 'pointer'
+    emojiOpen = false
+    emoji.style.display = 'none'
     setActiveToolButtons()
   }
   pointerBtn.addEventListener('click', function () { setCursor('pointer') })
@@ -846,18 +872,7 @@
     overlayHost.setPointerCapture(event.pointerId)
   })
   overlayHost.addEventListener('pointermove', function (event) {
-    if (cursorMode === 'trail') {
-      trail.style.left = event.clientX + 'px'
-      trail.style.top = event.clientY + 'px'
-    }
-    if (cursorMode === 'spotlight') {
-      spotlight.style.background =
-        'radial-gradient(circle 110px at ' +
-        event.clientX +
-        'px ' +
-        event.clientY +
-        'px, transparent 0 90px, rgba(0,0,0,.55) 130px)'
-    }
+    syncCursorHighlights(event.clientX, event.clientY)
     if (!drawing) return
     const x = event.clientX
     const y = event.clientY
@@ -916,24 +931,16 @@
     function (event) {
       lastActivity = Date.now()
       host.style.opacity = '1'
-      if (cursorMode === 'trail') {
-        trail.style.left = event.clientX + 'px'
-        trail.style.top = event.clientY + 'px'
-      }
-      if (cursorMode === 'spotlight') {
-        if (!spotlight.isConnected) document.documentElement.appendChild(spotlight)
-        spotlight.style.display = 'block'
-        spotlight.style.background =
-          'radial-gradient(circle 110px at ' +
-          event.clientX +
-          'px ' +
-          event.clientY +
-          'px, transparent 0 90px, rgba(0,0,0,.55) 130px)'
-      }
+      syncCursorHighlights(event.clientX, event.clientY)
     },
     true,
   )
   window.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && cursorMode !== 'pointer') {
+      event.preventDefault()
+      setCursor('pointer')
+      return
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault()
       if (event.shiftKey) {

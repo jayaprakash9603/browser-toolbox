@@ -41,6 +41,9 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).not.toContain('miniTime')
     expect(pill).toContain("dock.title = collapsed ? 'Drag to reposition' : ''")
     expect(pill).toContain('startDragFrom')
+    expect(pill).toContain('click again to turn off')
+    expect(pill).toContain('syncCursorHighlights')
+    expect(pill).toContain("event.key === 'Escape' && cursorMode !== 'pointer'")
   })
 
   it('cleans the toolbar and overlay on unmount', () => {
