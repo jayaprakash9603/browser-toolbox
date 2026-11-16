@@ -49,6 +49,10 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('.wrap{opacity:.42;transition:opacity .18s ease}')
     expect(pill).toContain('.wrap.idle{opacity:.28}')
     expect(pill).toContain('.wrap:hover,.wrap:focus-within,.wrap.dragging{opacity:1}')
+    expect(pill).toContain('updateLiveStroke')
+    expect(pill).toContain('beginLiveStroke')
+    expect(pill).toContain('commitPendingText')
+    expect(pill).toContain("event.target.tagName === 'TEXTAREA'")
   })
 
   it('cleans the toolbar and overlay on unmount', () => {

@@ -86,7 +86,8 @@
   const svgNs = 'http://www.w3.org/2000/svg'
   const overlayHost = document.createElement('div')
   overlayHost.id = OVERLAY_ID
-  overlayHost.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;'
+  overlayHost.style.cssText =
+    'all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;touch-action:none;'
   const overlayRoot = overlayHost.attachShadow({ mode: 'closed' })
   const overlayStyle = document.createElement('style')
   overlayStyle.textContent =
@@ -98,7 +99,7 @@
     '.note{position:absolute;font:700 14px/1.2 cursive,sans-serif;white-space:pre;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.35)}' +
     '.badge{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;color:#fff;font:700 11px/22px system-ui;text-align:center;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}' +
     '.stamp{position:absolute;font-size:22px;transform:translate(-50%,-50%);pointer-events:none}' +
-    'textarea{position:absolute;min-width:120px;font:700 14px cursive,sans-serif;background:rgba(255,255,255,.92);border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;color:#111}'
+    'textarea{position:absolute;z-index:5;min-width:160px;min-height:28px;font:700 14px/1.2 cursive,sans-serif;background:rgba(255,255,255,.96);border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;color:#111;pointer-events:auto;resize:both}'
   const drawSvg = document.createElementNS(svgNs, 'svg')
   const trail = document.createElement('div')
   trail.className = 'trail'
@@ -378,11 +379,138 @@
   }
 
   const pushUndo = function () {
-    undo.push(shapes.map(function (s) {
-      return Object.assign({}, s, { points: s.points.map(function (p) { return { x: p.x, y: p.y } }) })
-    }))
+    undo.push(
+      shapes.map(function (s) {
+        return Object.assign({}, s, {
+          points: (s.points || []).map(function (p) {
+            return { x: p.x, y: p.y }
+          }),
+        })
+      }),
+    )
     if (undo.length > 40) undo.shift()
     redo = []
+  }
+
+  const pointsToPath = function (points) {
+    let d = ''
+    for (let i = 0; i < points.length; i += 1) {
+      d += (i ? 'L' : 'M') + points[i].x + ',' + points[i].y
+    }
+    return d
+  }
+
+  const strokeLiveEl = function (el, shape) {
+    el.setAttribute('fill', 'none')
+    el.setAttribute('stroke', shape.color)
+    el.setAttribute('stroke-width', String(shape.width))
+    el.setAttribute('stroke-linecap', 'round')
+    el.setAttribute('stroke-linejoin', 'round')
+  }
+
+  const beginLiveStroke = function (shape) {
+    drawing.shape = shape
+    shapes.push(shape)
+    if (shape.kind === 'pen' || shape.kind === 'line' || shape.kind === 'arrow') {
+      const path = document.createElementNS(svgNs, 'path')
+      strokeLiveEl(path, shape)
+      path.setAttribute('d', pointsToPath(shape.points))
+      drawSvg.appendChild(path)
+      drawing.el = path
+      return
+    }
+    if (shape.kind === 'rect' || shape.kind === 'region') {
+      const rect = document.createElementNS(svgNs, 'rect')
+      strokeLiveEl(rect, shape)
+      rect.setAttribute('x', String(shape.x))
+      rect.setAttribute('y', String(shape.y))
+      rect.setAttribute('width', String(shape.w || 0))
+      rect.setAttribute('height', String(shape.h || 0))
+      rect.setAttribute('rx', '10')
+      if (shape.kind === 'region') rect.setAttribute('stroke-dasharray', '6 4')
+      drawSvg.appendChild(rect)
+      drawing.el = rect
+      return
+    }
+    if (shape.kind === 'ellipse') {
+      const el = document.createElementNS(svgNs, 'ellipse')
+      strokeLiveEl(el, shape)
+      el.setAttribute('cx', String(shape.x))
+      el.setAttribute('cy', String(shape.y))
+      el.setAttribute('rx', '0')
+      el.setAttribute('ry', '0')
+      drawSvg.appendChild(el)
+      drawing.el = el
+      return
+    }
+    if (shape.kind === 'blur') {
+      const el = document.createElement('div')
+      el.className = 'blur'
+      overlayRoot.appendChild(el)
+      drawing.el = el
+    }
+  }
+
+  const updateLiveStroke = function (x, y) {
+    if (!drawing || !drawing.shape) return
+    const shape = drawing.shape
+    if (drawing.tool === 'pen') {
+      drawing.points.push({ x: x, y: y })
+      shape.points = drawing.points
+      if (drawing.el) drawing.el.setAttribute('d', pointsToPath(drawing.points))
+      return
+    }
+    const x0 = Math.min(drawing.x, x)
+    const y0 = Math.min(drawing.y, y)
+    const wdt = Math.abs(x - drawing.x)
+    const hgt = Math.abs(y - drawing.y)
+    if (drawing.tool === 'line' || drawing.tool === 'arrow') {
+      shape.points = [
+        { x: drawing.x, y: drawing.y },
+        { x: x, y: y },
+      ]
+      if (drawing.el) drawing.el.setAttribute('d', pointsToPath(shape.points))
+      return
+    }
+    shape.x = x0
+    shape.y = y0
+    shape.w = wdt
+    shape.h = hgt
+    if (drawing.tool === 'blur') {
+      if (!drawing.el) return
+      drawing.el.style.left = x0 + 'px'
+      drawing.el.style.top = y0 + 'px'
+      drawing.el.style.width = wdt + 'px'
+      drawing.el.style.height = hgt + 'px'
+      return
+    }
+    if (drawing.tool === 'ellipse') {
+      if (!drawing.el) return
+      drawing.el.setAttribute('cx', String(x0 + wdt / 2))
+      drawing.el.setAttribute('cy', String(y0 + hgt / 2))
+      drawing.el.setAttribute('rx', String(Math.abs(wdt / 2)))
+      drawing.el.setAttribute('ry', String(Math.abs(hgt / 2)))
+      return
+    }
+    if (!drawing.el) return
+    drawing.el.setAttribute('x', String(x0))
+    drawing.el.setAttribute('y', String(y0))
+    drawing.el.setAttribute('width', String(wdt))
+    drawing.el.setAttribute('height', String(hgt))
+  }
+
+  const commitPendingText = function () {
+    if (!pendingText) return
+    const area = pendingText
+    const value = area.value.trim()
+    const x = parseFloat(area.style.left) || 0
+    const y = parseFloat(area.style.top) || 0
+    pendingText = null
+    area.remove()
+    if (!value) return
+    pushUndo()
+    shapes.push({ kind: 'text', x: x, y: y, color: color, text: value })
+    redraw()
   }
 
   const redraw = function () {
@@ -827,8 +955,9 @@
     liveDot.style.display = webcamOn ? 'block' : 'none'
   })
 
-  overlayHost.addEventListener('pointerdown', function (event) {
+  overlayRoot.addEventListener('pointerdown', function (event) {
     if (!overlayCaptures()) return
+    if (event.target && event.target.tagName === 'TEXTAREA') return
     const x = event.clientX
     const y = event.clientY
     if (tool === 'eraser') {
@@ -853,75 +982,81 @@
       return
     }
     if (tool === 'text') {
-      if (pendingText) pendingText.remove()
+      if (pendingText) commitPendingText()
       const area = document.createElement('textarea')
       area.style.left = x + 'px'
       area.style.top = y + 'px'
+      area.style.color = color
       area.placeholder = 'Type, then Enter'
       overlayRoot.appendChild(area)
-      area.focus()
       pendingText = area
       area.addEventListener('keydown', function (keyEvent) {
+        keyEvent.stopPropagation()
         if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
           keyEvent.preventDefault()
-          const value = area.value.trim()
-          area.remove()
-          pendingText = null
-          if (!value) return
-          pushUndo()
-          shapes.push({ kind: 'text', x: x, y: y, color: color, text: value })
-          redraw()
+          commitPendingText()
         }
         if (keyEvent.key === 'Escape') {
+          keyEvent.preventDefault()
           area.remove()
           pendingText = null
         }
       })
+      area.addEventListener('blur', function () {
+        window.setTimeout(function () {
+          if (pendingText === area) commitPendingText()
+        }, 0)
+      })
+      window.setTimeout(function () {
+        area.focus()
+      }, 0)
       return
     }
     pushUndo()
     drawing = { tool: tool, x: x, y: y, points: [{ x: x, y: y }] }
+    const width = strokeWidth()
+    if (tool === 'pen' || tool === 'line' || tool === 'arrow') {
+      beginLiveStroke({
+        kind: tool,
+        color: color,
+        width: width,
+        points: drawing.points,
+      })
+    } else if (tool === 'blur') {
+      beginLiveStroke({ kind: 'blur', x: x, y: y, w: 0, h: 0 })
+    } else {
+      beginLiveStroke({
+        kind: tool === 'ellipse' ? 'ellipse' : tool,
+        x: x,
+        y: y,
+        w: 0,
+        h: 0,
+        color: color,
+        width: width,
+      })
+    }
     overlayHost.setPointerCapture(event.pointerId)
   })
-  overlayHost.addEventListener('pointermove', function (event) {
+  overlayRoot.addEventListener('pointermove', function (event) {
     syncCursorHighlights(event.clientX, event.clientY)
     if (!drawing) return
-    const x = event.clientX
-    const y = event.clientY
-    if (drawing.tool === 'pen') {
-      drawing.points.push({ x: x, y: y })
-      const live = shapes.filter(function (s) { return s !== drawing.shape })
-      drawing.shape = { kind: 'pen', color: color, width: strokeWidth(), points: drawing.points }
-      shapes = live.concat([drawing.shape])
-      redraw()
-      return
-    }
-    const x0 = Math.min(drawing.x, x)
-    const y0 = Math.min(drawing.y, y)
-    const wdt = Math.abs(x - drawing.x)
-    const hgt = Math.abs(y - drawing.y)
-    const kind = drawing.tool === 'line' || drawing.tool === 'arrow' ? drawing.tool : drawing.tool
-    const live = shapes.filter(function (s) { return s !== drawing.shape })
-    if (kind === 'line' || kind === 'arrow') {
-      drawing.shape = {
-        kind: kind,
-        color: color,
-        width: strokeWidth(),
-        points: [
-          { x: drawing.x, y: drawing.y },
-          { x: x, y: y },
-        ],
-      }
-    } else if (kind === 'blur') {
-      drawing.shape = { kind: 'blur', x: x0, y: y0, w: wdt, h: hgt }
-    } else {
-      drawing.shape = { kind: kind === 'ellipse' ? 'ellipse' : kind, x: x0, y: y0, w: wdt, h: hgt, color: color, width: strokeWidth() }
-    }
-    shapes = live.concat([drawing.shape])
-    redraw()
+    updateLiveStroke(event.clientX, event.clientY)
+  })
+  overlayHost.addEventListener('pointermove', function (event) {
+    if (!drawing) return
+    updateLiveStroke(event.clientX, event.clientY)
   })
   overlayHost.addEventListener('pointerup', function () {
-    drawing = null
+    if (drawing) {
+      drawing = null
+      redraw()
+    }
+  })
+  overlayRoot.addEventListener('pointerup', function () {
+    if (drawing) {
+      drawing = null
+      redraw()
+    }
   })
 
   window.addEventListener(
@@ -947,6 +1082,9 @@
     true,
   )
   window.addEventListener('keydown', function (event) {
+    if (pendingText || (overlayRoot.activeElement && overlayRoot.activeElement.tagName === 'TEXTAREA')) {
+      return
+    }
     if (event.key === 'Escape' && cursorMode !== 'pointer') {
       event.preventDefault()
       setCursor('pointer')
