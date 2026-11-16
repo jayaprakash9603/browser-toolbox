@@ -82,7 +82,7 @@
   }
 
   function paintFill() {
-    var fill = seeThrough || clickThrough || recording ? 'transparent' : opaqueFill
+    var fill = seeThrough || clickThrough ? 'transparent' : opaqueFill
     host.style.background = fill
     wrap.style.background = fill
     iframe.style.background = fill

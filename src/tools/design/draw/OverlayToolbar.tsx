@@ -1,9 +1,12 @@
 import {
   AppWindowIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
   ExternalLinkIcon,
   FocusIcon,
   GlobeIcon,
   Grid3x3Icon,
+  GripIcon,
   MicIcon,
   MicOffIcon,
   MousePointer2Icon,
@@ -25,7 +28,18 @@ import { formatClock } from '@/core/recorder/format'
 import { countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
 import type { RecorderSession } from '@/core/recorder/types'
 
-import { ensureOverlayToolbarMount, ensureRecorderHitMount, removeRecorderHitMount } from './overlayToolbarMount'
+import {
+  applyToolbarIslandPosition,
+  attachToolbarDrag,
+  ensureOverlayToolbarMount,
+  ensureRecorderHitMount,
+  ensureToolbarGripMount,
+  findToolbarIsland,
+  readToolbarCollapsed,
+  readToolbarIslandPos,
+  removeRecorderHitMount,
+  writeToolbarCollapsed,
+} from './overlayToolbarMount'
 import { postToPageDrawHost, type RecorderOverlayCommand } from './pageDrawHost'
 import { useRecorderSession } from './useRecorderSession'
 
@@ -45,16 +59,48 @@ function OverlayToolbarPortal({ children }: { children: ReactNode }) {
   return target ? createPortal(children, target) : null
 }
 
+function ToolbarGrip() {
+  const { t } = useTranslation()
+  const [target, setTarget] = useState<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    const resolve = () => setTarget(ensureToolbarGripMount())
+    resolve()
+    const observer = new MutationObserver(resolve)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    const island = findToolbarIsland()
+    const handle = target?.querySelector('button')
+    if (!target || !island || !(handle instanceof HTMLElement)) return
+    const saved = readToolbarIslandPos()
+    if (saved) applyToolbarIslandPosition(island, saved)
+    return attachToolbarDrag(handle, island)
+  }, [target])
+
+  if (!target) return null
+  return createPortal(
+    <button type="button" title={t('draw.moveToolbar')} aria-label={t('draw.moveToolbar')}>
+      <GripIcon />
+    </button>,
+    target,
+  )
+}
+
 function ToolbarIconButton({
   label,
   pressed,
   danger,
+  keepCollapsed,
   onClick,
   children,
 }: {
   label: string
   pressed?: boolean
   danger?: boolean
+  keepCollapsed?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -65,6 +111,7 @@ function ToolbarIconButton({
       aria-label={label}
       aria-pressed={pressed}
       data-danger={danger ? 'true' : undefined}
+      data-keep-collapsed={keepCollapsed ? '' : undefined}
       onClick={onClick}
     >
       {children}
@@ -164,7 +211,7 @@ function RecordingControls({
 
   return (
     <div className="one-panel-draw-toolbar-rec">
-      <div className="one-panel-draw-toolbar-timer" title={t('draw.rec.time')}>
+      <div className="one-panel-draw-toolbar-timer" data-keep-collapsed="" title={t('draw.rec.time')}>
         <span className="one-panel-draw-toolbar-dot" data-paused={paused || stopping ? 'true' : undefined} />
         <span aria-live="polite">{clock}</span>
       </div>
@@ -172,6 +219,7 @@ function RecordingControls({
         <>
           <ToolbarIconButton
             label={paused ? t('draw.rec.resume') : t('draw.rec.pause')}
+            keepCollapsed
             onClick={() => void sendMessage({ type: paused ? 'RECORDER_RESUME' : 'RECORDER_PAUSE' })}
           >
             {paused ? <PlayIcon /> : <PauseIcon />}
@@ -179,6 +227,7 @@ function RecordingControls({
           <ToolbarIconButton
             label={t('draw.rec.stop')}
             danger
+            keepCollapsed
             onClick={() => void sendMessage({ type: 'RECORDER_STOP' })}
           >
             <SquareIcon />
@@ -270,6 +319,7 @@ export function OverlayToolbar({
   const { t } = useTranslation()
   const { session, now } = useRecorderSession(recording)
   const recordingActive = recording
+  const [collapsed, setCollapsed] = useState(() => readToolbarCollapsed())
 
   useEffect(() => {
     if (!recordingActive) return
@@ -283,6 +333,23 @@ export function OverlayToolbar({
       sendOverlay({ op: 'cursor', mode: 'pointer' })
     }
   }, [recordingActive])
+
+  useLayoutEffect(() => {
+    const canvas = document.querySelector('.one-panel-draw-canvas')
+    canvas?.classList.toggle('one-panel-draw-canvas--toolbar-collapsed', collapsed)
+    writeToolbarCollapsed(collapsed)
+    const island = findToolbarIsland()
+    if (!island) return
+    const saved = readToolbarIslandPos()
+    if (saved) {
+      applyToolbarIslandPosition(island, saved)
+      return
+    }
+    if (island.hasAttribute('data-one-panel-toolbar-island')) {
+      const rect = island.getBoundingClientRect()
+      applyToolbarIslandPosition(island, { left: rect.left, top: rect.top })
+    }
+  }, [collapsed])
 
   if (
     !onClickPage &&
@@ -299,12 +366,13 @@ export function OverlayToolbar({
   return (
     <>
       {showHit ? <RecorderHitLayer mode={pageTool} /> : null}
+      <ToolbarGrip />
       <OverlayToolbarPortal>
         {recordingActive && onPageTool ? (
           <RecordingControls session={session} now={now} pageTool={pageTool} onPageTool={onPageTool} />
         ) : null}
         <div className="one-panel-draw-toolbar-page">
-          {!recordingActive && onToggleSeeThrough ? (
+          {onToggleSeeThrough ? (
             <ToolbarIconButton
               label={seeThrough ? t('draw.coverPage') : t('draw.showWebsite')}
               pressed={seeThrough}
@@ -324,10 +392,22 @@ export function OverlayToolbar({
             </ToolbarIconButton>
           ) : null}
           {onCloseOverlay ? (
-            <ToolbarIconButton label={t('draw.closeOverlay')} onClick={onCloseOverlay}>
+            <ToolbarIconButton
+              label={t('draw.closeOverlay')}
+              keepCollapsed
+              onClick={onCloseOverlay}
+            >
               <XIcon />
             </ToolbarIconButton>
           ) : null}
+          <ToolbarIconButton
+            label={collapsed ? t('draw.expandToolbar') : t('draw.collapseToolbar')}
+            pressed={collapsed}
+            keepCollapsed
+            onClick={() => setCollapsed((on) => !on)}
+          >
+            {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
+          </ToolbarIconButton>
         </div>
       </OverlayToolbarPortal>
     </>

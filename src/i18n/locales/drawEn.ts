@@ -96,4 +96,7 @@ export const drawStrings = {
   'draw.rec.micMute': 'Mute microphone',
   'draw.rec.micUnmute': 'Unmute microphone',
   'draw.rec.camera': 'Toggle webcam overlay',
+  'draw.moveToolbar': 'Move toolbar',
+  'draw.collapseToolbar': 'Fold toolbar',
+  'draw.expandToolbar': 'Unfold toolbar',
 } as const

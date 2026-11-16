@@ -15,6 +15,7 @@ export function PageDrawOverlay() {
   const [drawing, setDrawing] = useState<DrawDrawing | null | undefined>(undefined)
   const [seeThrough, setSeeThrough] = usePageDrawSeeThrough()
   const [recording, setRecording] = useState(params.get('recording') === '1')
+  const [recordingCover, setRecordingCover] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -30,27 +31,38 @@ export function PageDrawOverlay() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { source?: string; action?: string; on?: boolean } | null
       if (!data || data.source !== PAGE_DRAW_HOST_MESSAGE) return
-      if (data.action === 'recording') setRecording(data.on === true)
+      if (data.action === 'recording') {
+        setRecording(data.on === true)
+        if (data.on) setRecordingCover(false)
+      }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [])
 
-  const effectiveSeeThrough = recording || seeThrough
+  const effectiveSeeThrough = recording ? !recordingCover : seeThrough
 
   useEffect(() => {
-    document.documentElement.classList.toggle('one-panel-page-draw-see-through', effectiveSeeThrough)
+    const root = document.documentElement
+    root.classList.toggle('one-panel-page-draw-see-through', effectiveSeeThrough)
+    root.classList.toggle('one-panel-page-draw-recording', recording)
+    root.style.colorScheme = effectiveSeeThrough ? 'none' : ''
     postToPageDrawHost('seeThrough', { on: effectiveSeeThrough })
-    document.documentElement.classList.toggle('one-panel-page-draw-recording', recording)
     return () => {
-      document.documentElement.classList.remove('one-panel-page-draw-see-through')
-      document.documentElement.classList.remove('one-panel-page-draw-recording')
+      root.classList.remove('one-panel-page-draw-see-through')
+      root.classList.remove('one-panel-page-draw-recording')
+      root.style.colorScheme = ''
     }
   }, [effectiveSeeThrough, recording])
 
   if (drawing === undefined) {
     return (
-      <div className="one-panel-draw-overlay grid h-full place-items-center text-xs text-muted-foreground">
+      <div
+        className={cn(
+          'one-panel-draw-overlay grid h-full place-items-center text-xs text-muted-foreground',
+          effectiveSeeThrough && 'one-panel-draw-overlay--see-through',
+        )}
+      >
         {t('nav.loading')}
       </div>
     )
@@ -81,7 +93,9 @@ export function PageDrawOverlay() {
         onClickPage={() => postToPageDrawHost('clickThrough', { on: true })}
         onCloseOverlay={() => postToPageDrawHost('close')}
         onOpenTab={() => void openDrawPage(drawing.id)}
-        onToggleSeeThrough={recording ? undefined : () => void setSeeThrough(!seeThrough)}
+        onToggleSeeThrough={
+          recording ? () => setRecordingCover((cover) => !cover) : () => void setSeeThrough(!seeThrough)
+        }
       />
     </div>
   )

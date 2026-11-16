@@ -4,8 +4,12 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyToolbarIslandPosition,
+  clampToolbarIslandPos,
   ensureOverlayToolbarMount,
   ensureRecorderHitMount,
+  ensureToolbarGripMount,
+  findToolbarIsland,
   findToolbarToolsRow,
   removeRecorderHitMount,
 } from '@/tools/design/draw/overlayToolbarMount'
@@ -58,5 +62,29 @@ describe('on-page Draw overlay toolbar', () => {
     expect(css).toContain('.one-panel-draw-canvas--recording .zoom-actions')
     expect(css).toContain('.one-panel-draw-canvas--recording .help-icon')
     expect(css).toContain('.one-panel-draw-canvas--recording .HintViewer')
+    expect(css).toContain('color-scheme: none !important')
+    expect(css).toContain('.one-panel-draw-canvas--toolbar-collapsed')
+    expect(css).toContain('width: max-content !important')
+    expect(css).toContain('min-width: 0 !important')
+    const entry = readFileSync(resolve(process.cwd(), 'src/draw-page/overlay-entry.tsx'), 'utf8')
+    expect(entry).toContain("get('recording') === '1'")
+    expect(entry).toContain('one-panel-page-draw-see-through')
+    expect(entry).toContain("colorScheme = 'none'")
+  })
+
+  it('prepends a move handle on the Excalidraw island', () => {
+    mountToolbar()
+    const grip = ensureToolbarGripMount()
+    const row = findToolbarToolsRow()
+    const island = findToolbarIsland()
+    expect(grip).toBeTruthy()
+    expect(row?.firstElementChild).toBe(grip)
+    expect(island?.classList.contains('App-toolbar')).toBe(true)
+    expect(ensureToolbarGripMount()).toBe(grip)
+    applyToolbarIslandPosition(island!, { left: 24, top: 40 })
+    expect(island?.style.position).toBe('fixed')
+    expect(island?.style.left).toBe('24px')
+    expect(island?.style.top).toBe('40px')
+    expect(clampToolbarIslandPos(island!, -40, -20)).toEqual({ left: 8, top: 8 })
   })
 })

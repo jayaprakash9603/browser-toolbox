@@ -87,6 +87,7 @@ export function DrawCanvas({
   const [saveError, setSaveError] = useState(false)
   const [imageWarning, setImageWarning] = useState(false)
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+  const [apiReady, setApiReady] = useState(false)
   const opaqueColorRef = useRef('#ffffff')
   const lockingZoomRef = useRef(false)
   const [pageTool, setPageTool] = useState<RecordingPageTool>('pointer')
@@ -130,7 +131,11 @@ export function DrawCanvas({
         appState: overlay
           ? {
               ...initial.appState,
-              viewBackgroundColor: pageDrawCanvasBackground(false, storedColor, theme === 'dark'),
+              viewBackgroundColor: pageDrawCanvasBackground(
+                seeThrough,
+                storedColor,
+                theme === 'dark',
+              ),
             }
           : initial.appState,
         libraryItems: libraryItems as LibraryItems,
@@ -139,7 +144,7 @@ export function DrawCanvas({
     return () => {
       cancelled = true
     }
-  }, [drawingId, fitTo, overlay, theme, recording])
+  }, [drawingId, fitTo, overlay, theme])
 
   const autoSavePaused = readOnly || (isDataCorrupt && !corruptAcknowledged)
 
@@ -211,7 +216,7 @@ export function DrawCanvas({
   )
 
   useEffect(() => {
-    if (!overlay || !initialData) return
+    if (!overlay || !initialData || !apiReady) return
     const api = apiRef.current
     if (!api) return
     api.updateScene({
@@ -228,7 +233,7 @@ export function DrawCanvas({
         appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
       })
     }
-  }, [overlay, seeThrough, initialData, theme, recording])
+  }, [overlay, seeThrough, initialData, theme, recording, apiReady])
 
   useEffect(() => {
     if (recording) return
@@ -373,6 +378,7 @@ export function DrawCanvas({
         libraryReturnUrl={libraryReturnUrl}
         excalidrawAPI={(api) => {
           apiRef.current = api
+          setApiReady(true)
         }}
         UIOptions={{
           canvasActions: {

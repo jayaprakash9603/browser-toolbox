@@ -84,6 +84,8 @@ describe('page draw overlay inject', () => {
     expect(source).toContain('__tbxRecorderOverlayCmd')
     expect(source).toContain('one-panel-page-draw-update')
     expect(source).toContain('recorderOverlay')
+    expect(source).toContain('seeThrough || clickThrough ?')
+    expect(source).not.toContain('seeThrough || clickThrough || recording')
 
     const resume = chip?.querySelector('button')
     expect(resume?.textContent).toBe('Resume drawing')
@@ -129,6 +131,14 @@ describe('page draw overlay inject', () => {
     expect(wrap?.getAttribute('data-see-through')).toBe('true')
     expect(iframe?.style.background).toBe('transparent')
     expect(overlayCmd).toHaveBeenCalledWith({ op: 'dock', on: false })
+
+    const cover = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'seeThrough', on: false },
+    })
+    Object.defineProperty(cover, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(cover)
+    expect(wrap?.getAttribute('data-see-through')).toBe('false')
+    expect(isOpaqueWhite(iframe?.style.background)).toBe(true)
     Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
   })
 
