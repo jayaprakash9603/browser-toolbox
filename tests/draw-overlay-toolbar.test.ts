@@ -68,11 +68,13 @@ describe('on-page Draw overlay toolbar', () => {
     expect(document.querySelector('.one-panel-draw-recorder-hit')).toBeNull()
   })
 
-  it('keeps zoom, undo, redo and help on the overlay board', () => {
+  it('hides zoom and help on the see-through overlay, and keeps shortcuts in the menu', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
     expect(css).not.toContain('.one-panel-draw-canvas--overlay .undo-redo-buttons')
     expect(css).not.toContain('.one-panel-draw-canvas--recording .zoom-actions')
     expect(css).not.toContain('.one-panel-draw-canvas--recording .help-icon')
+    expect(css).toContain('.one-panel-draw-canvas--see-through .zoom-actions')
+    expect(css).toContain('.one-panel-draw-canvas--see-through .help-icon')
     expect(css).toContain('.one-panel-draw-canvas--page-pinned .zoom-actions')
     expect(css).toContain('color-scheme: none !important')
     expect(css).toContain('.one-panel-draw-canvas--toolbar-collapsed')
