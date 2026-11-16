@@ -95,7 +95,7 @@ export function DrawCanvas({
   const pinToPage = shouldPinDrawingsToPage(recording, overlay && seeThrough)
   const { snapCamera } = useRecordingPageScroll({
     enabled: pinToPage,
-    lockWheelZoom: Boolean(recording && overlay),
+    lockWheelZoom: pinToPage,
     api: apiReady ? apiRef.current : null,
   })
   const [pageTool, setPageTool] = useState<RecordingPageTool>('pointer')
@@ -189,17 +189,19 @@ export function DrawCanvas({
       const color = appState.viewBackgroundColor
       if (color && color !== 'transparent') opaqueColorRef.current = color
       if (recording) {
-        const zoom = appState.zoom?.value
-        if (typeof zoom === 'number' && zoom !== 1 && !lockingZoomRef.current) {
-          lockingZoomRef.current = true
-          apiRef.current?.updateScene({
-            appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
-          })
-          queueMicrotask(() => {
-            lockingZoomRef.current = false
-          })
+        if (pinToPage) {
+          const zoom = appState.zoom?.value
+          if (typeof zoom === 'number' && zoom !== 1 && !lockingZoomRef.current) {
+            lockingZoomRef.current = true
+            apiRef.current?.updateScene({
+              appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
+            })
+            queueMicrotask(() => {
+              lockingZoomRef.current = false
+            })
+          }
+          snapCamera(appState)
         }
-        if (pinToPage) snapCamera(appState)
         const toolType = appState.activeTool?.type
         if (
           pageToolRef.current !== 'pointer' &&
@@ -237,12 +239,12 @@ export function DrawCanvas({
         ),
       },
     })
-    if (recording) {
+    if (pinToPage) {
       api.updateScene({
         appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
       })
     }
-  }, [overlay, seeThrough, initialData, theme, recording, apiReady])
+  }, [overlay, seeThrough, initialData, theme, recording, apiReady, pinToPage])
 
   useEffect(() => {
     if (recording) return
@@ -431,7 +433,7 @@ export function DrawCanvas({
           <MainMenu.DefaultItems.Export />
           <MainMenu.DefaultItems.SaveAsImage />
           <MainMenu.DefaultItems.SearchMenu />
-          {recording ? null : <MainMenu.DefaultItems.Help />}
+          <MainMenu.DefaultItems.Help />
           <MainMenu.DefaultItems.ClearCanvas />
           {overlay && seeThrough ? null : (
             <>

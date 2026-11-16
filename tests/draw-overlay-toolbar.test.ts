@@ -68,21 +68,19 @@ describe('on-page Draw overlay toolbar', () => {
     expect(document.querySelector('.one-panel-draw-recorder-hit')).toBeNull()
   })
 
-  it('hides on-page undo and redo buttons so shortcuts remain the control', () => {
+  it('keeps zoom, undo, redo and help on the overlay board', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
-    expect(css).toContain('.one-panel-draw-canvas--overlay .undo-redo-buttons')
-    expect(css).toContain('display: none !important')
-  })
-
-  it('hides Excalidraw zoom and help while recording at 100%', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
-    expect(css).toContain('.one-panel-draw-canvas--recording .zoom-actions')
-    expect(css).toContain('.one-panel-draw-canvas--recording .help-icon')
-    expect(css).toContain('.one-panel-draw-canvas--recording .HintViewer')
+    expect(css).not.toContain('.one-panel-draw-canvas--overlay .undo-redo-buttons')
+    expect(css).not.toContain('.one-panel-draw-canvas--recording .zoom-actions')
+    expect(css).not.toContain('.one-panel-draw-canvas--recording .help-icon')
+    expect(css).toContain('.one-panel-draw-canvas--page-pinned .zoom-actions')
     expect(css).toContain('color-scheme: none !important')
     expect(css).toContain('.one-panel-draw-canvas--toolbar-collapsed')
     expect(css).toContain('width: max-content !important')
     expect(css).toContain('min-width: 0 !important')
+    const canvas = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/DrawCanvas.tsx'), 'utf8')
+    expect(canvas).toContain('<MainMenu.DefaultItems.Help />')
+    expect(canvas).not.toContain('{recording ? null : <MainMenu.DefaultItems.Help />}')
     const entry = readFileSync(resolve(process.cwd(), 'src/draw-page/overlay-entry.tsx'), 'utf8')
     expect(entry).toContain("get('recording') === '1'")
     expect(entry).toContain('one-panel-page-draw-see-through')

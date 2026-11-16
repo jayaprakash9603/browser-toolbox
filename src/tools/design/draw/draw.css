@@ -211,14 +211,8 @@ html.dark .one-panel-draw-overlay {
   cursor: none;
 }
 
-.one-panel-draw-canvas--recording .zoom-actions,
-.one-panel-draw-canvas--recording .help-icon,
-.one-panel-draw-canvas--recording .HintViewer,
-.one-panel-draw-canvas--recording .reset-zoom-button {
-  display: none !important;
-}
-
-.one-panel-draw-canvas--overlay .undo-redo-buttons {
+.one-panel-draw-canvas--page-pinned .zoom-actions,
+.one-panel-draw-canvas--page-pinned .reset-zoom-button {
   display: none !important;
 }
 
