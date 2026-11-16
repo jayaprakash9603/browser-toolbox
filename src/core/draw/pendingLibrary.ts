@@ -4,14 +4,20 @@ export interface PendingDrawLibrary {
   json: string
   sourceUrl?: string
   at: number
+  incoming?: number
 }
 
-export async function queuePendingLibrary(json: string, sourceUrl?: string): Promise<void> {
+export async function queuePendingLibrary(
+  json: string,
+  sourceUrl?: string,
+  incoming?: number,
+): Promise<void> {
   await chrome.storage.local.set({
     [DRAW_PENDING_LIBRARY_KEY]: {
       json,
       sourceUrl,
       at: Date.now(),
+      incoming,
     } satisfies PendingDrawLibrary,
   })
 }

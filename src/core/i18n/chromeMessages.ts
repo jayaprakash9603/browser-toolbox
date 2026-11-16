@@ -54,6 +54,8 @@ const CHROME_UI_FALLBACKS: Record<string, string> = {
   pageDrawResume: 'Resume drawing',
   pageDrawClose: 'Close',
   drawLibraryAdded: 'Added to Draw. Open the library panel to use these shapes.',
+  drawLibraryAddedOne: 'Added 1 item to Draw. Open the library panel to use this shape.',
+  drawLibraryAddedOther: 'Added {count} items to Draw. Open the library panel to use these shapes.',
   drawLibraryOpen: 'Open Draw',
   drawLibraryFailed: 'Could not add this library to Draw.',
   contextMenuPickColorPage: 'Pick from page',

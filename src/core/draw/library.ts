@@ -110,6 +110,14 @@ export function mergeDrawLibraryItems(
   return [...added, ...local]
 }
 
+export function formatLibraryAddedToast(
+  count: number,
+  messages: { one: string; other: string },
+): string {
+  if (count === 1) return messages.one
+  return messages.other.replaceAll('{count}', String(Math.max(0, count)))
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

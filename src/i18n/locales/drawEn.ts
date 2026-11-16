@@ -47,6 +47,7 @@ export const drawStrings = {
   'draw.imported_other': 'Imported {{count}} drawings.',
   'draw.importedLibrary_one': 'Added {{count}} item to your Draw library.',
   'draw.importedLibrary_other': 'Added {{count}} items to your Draw library.',
+  'draw.libraryAlready': 'Those shapes are already in your Draw library. Open the library panel to use them.',
   'draw.importMixed': 'Imported {{drawings}} drawing(s) and added {{library}} library item(s).',
   'draw.importPartial': 'Imported {{count}}; {{failed}} file(s) could not be read.',
   'draw.importNone': 'None of those files could be opened as drawings or libraries.',

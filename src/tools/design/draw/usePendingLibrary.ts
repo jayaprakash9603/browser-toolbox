@@ -1,12 +1,21 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
-import { installPendingLibrary, subscribePendingLibrary } from '@/core/draw'
+import { installPendingLibrary, subscribePendingLibrary, type InstalledDrawLibrary } from '@/core/draw'
 
-export function usePendingDrawLibrary() {
+export type { InstalledDrawLibrary }
+
+export function usePendingDrawLibrary(onInstalled?: (result: InstalledDrawLibrary) => void) {
+  const onInstalledRef = useRef(onInstalled)
+  onInstalledRef.current = onInstalled
+
   useEffect(() => {
     let live = true
     const apply = () => {
-      void installPendingLibrary().catch(() => undefined)
+      void installPendingLibrary()
+        .then((result) => {
+          if (live && result) onInstalledRef.current?.(result)
+        })
+        .catch(() => undefined)
     }
     apply()
     const unsubscribe = subscribePendingLibrary(() => {

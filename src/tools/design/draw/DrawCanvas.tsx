@@ -20,6 +20,7 @@ import {
   saveLibraryItems,
   saveScene,
   subscribeLibraryChanges,
+  type InstalledDrawLibrary,
 } from '@/core/draw'
 import { fileOpen } from '@/shims/browser-fs-access'
 import { Button } from '@/shared/components/ui/button'
@@ -52,6 +53,8 @@ export function DrawCanvas({
   drawingId,
   readOnly = false,
   overlay = false,
+  openLibrary = false,
+  libraryNotice = null,
   onOpenDrawings,
   onOpenTab,
   onClickPage,
@@ -60,6 +63,8 @@ export function DrawCanvas({
   drawingId: string
   readOnly?: boolean
   overlay?: boolean
+  openLibrary?: boolean
+  libraryNotice?: InstalledDrawLibrary | null
   onOpenDrawings?: () => void
   onOpenTab?: () => void
   onClickPage?: () => void
@@ -174,6 +179,59 @@ export function DrawCanvas({
     })
   }, [readOnly])
 
+  useEffect(() => {
+    if (!openLibrary || !initialData || readOnly) return
+    let cancelled = false
+    const tryOpen = () => {
+      const api = apiRef.current
+      if (!api) return false
+      void getLibraryItems().then((items) => {
+        if (cancelled) return
+        void api.updateLibrary({
+          libraryItems: items as LibraryItems,
+          merge: false,
+          openLibraryMenu: true,
+        })
+      })
+      return true
+    }
+    if (tryOpen()) return () => {
+      cancelled = true
+    }
+    const timer = window.setInterval(() => {
+      if (tryOpen()) window.clearInterval(timer)
+    }, 50)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [openLibrary, initialData, drawingId, readOnly])
+
+  useEffect(() => {
+    if (!libraryNotice || !initialData) return
+    let cancelled = false
+    const tryToast = () => {
+      const api = apiRef.current
+      if (!api) return false
+      const count = libraryNotice.added > 0 ? libraryNotice.added : libraryNotice.incoming
+      api.setToast({
+        message:
+          libraryNotice.added === 0
+            ? t('draw.libraryAlready')
+            : t('draw.importedLibrary', { count }),
+      })
+      return true
+    }
+    if (tryToast()) return
+    const timer = window.setInterval(() => {
+      if (cancelled || tryToast()) window.clearInterval(timer)
+    }, 50)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [libraryNotice, initialData, t])
+
   const handleLoadFromFile = useCallback(async () => {
     const api = apiRef.current
     if (!api || readOnly) return
@@ -192,7 +250,7 @@ export function DrawCanvas({
           defaultStatus: 'published',
           openLibraryMenu: true,
         })
-        api.setToast({ message: t('draw.libraryReady') })
+        api.setToast({ message: t('draw.importedLibrary', { count: imported.items.length }) })
         return
       }
       if (api.getSceneElements().length > 0 && !window.confirm(t('draw.replaceScene'))) return

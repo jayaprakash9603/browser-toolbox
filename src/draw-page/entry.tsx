@@ -7,10 +7,12 @@ import '@/tools/design/draw/i18n'
 
 import { DrawPage } from './DrawPage'
 
-const drawingId = new URLSearchParams(window.location.search).get('id')
+const params = new URLSearchParams(window.location.search)
+const drawingId = params.get('id')
+const openLibrary = params.get('openLibrary') === '1'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DrawPage drawingId={drawingId} />
+    <DrawPage drawingId={drawingId} openLibrary={openLibrary} />
   </StrictMode>,
 )

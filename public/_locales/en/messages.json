@@ -149,6 +149,12 @@
   "drawLibraryAdded": {
     "message": "Added to Draw. Open the library panel to use these shapes."
   },
+  "drawLibraryAddedOne": {
+    "message": "Added 1 item to Draw. Open the library panel to use this shape."
+  },
+  "drawLibraryAddedOther": {
+    "message": "Added {count} items to Draw. Open the library panel to use these shapes."
+  },
   "drawLibraryOpen": {
     "message": "Open Draw"
   },

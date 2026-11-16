@@ -306,11 +306,37 @@ export async function addLibraryItems(
   return { added, total: merged.length }
 }
 
-export async function installPendingLibrary(): Promise<{ added: number; total: number } | null> {
+export interface InstalledDrawLibrary {
+  added: number
+  total: number
+  incoming: number
+}
+
+export async function installPendingLibrary(): Promise<InstalledDrawLibrary | null> {
   const pending = await readPendingLibrary()
   if (!pending) return null
+  const items = parseLibraryJson(pending.json)
   await clearPendingLibrary()
-  return addLibraryItems(parseLibraryJson(pending.json))
+  const result = await addLibraryItems(items)
+  return { ...result, incoming: pending.incoming ?? items.length }
+}
+
+export async function resolveOpenDrawTarget(preferredId?: string | null): Promise<string> {
+  if (preferredId) {
+    const preferred = await getDrawing(preferredId)
+    if (preferred && preferred.trashedAt == null) return preferred.id
+  }
+  const lastId = await getLastDrawingId()
+  if (lastId) {
+    const last = await getDrawing(lastId)
+    if (last && last.trashedAt == null) return last.id
+  }
+  const recent = (await listDrawings()).find((drawing) => drawing.trashedAt == null)
+  if (recent) return recent.id
+  const created = createDrawingRecord()
+  await putDrawing(created)
+  await setLastDrawingId(created.id)
+  return created.id
 }
 
 async function readMeta(): Promise<DrawMetaRow> {

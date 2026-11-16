@@ -210,7 +210,7 @@ export type ExtensionMessage =
   | { type: 'PAGE_DRAW_PANEL_GET' }
   | { type: 'PAGE_DRAW_PANEL_SET'; enabled: boolean }
   | { type: 'PAGE_DRAW_TAB_STATE'; enabled: boolean }
-  | { type: 'DRAW_ADD_LIBRARY'; json: string; sourceUrl?: string }
+  | { type: 'DRAW_ADD_LIBRARY'; json: string; sourceUrl?: string; count?: number }
   | { type: 'DRAW_OPEN_PAGE' }
   | {
       type: 'FONT_INSPECTOR_SHOW'

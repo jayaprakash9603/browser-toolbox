@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { extractSceneText, findInScene, sceneText } from '@excaliself/features/drawings/search'
 
-import { drawPageUrl, pageDrawKeyFromUrl, pageDrawOverlayUrl, toolboxDrawUrl, type DrawDrawing } from '@/core/draw'
+import {
+  drawPageUrl,
+  openDrawForLibrary,
+  pageDrawKeyFromUrl,
+  pageDrawOverlayUrl,
+  toolboxDrawUrl,
+  withOpenLibraryQuery,
+  type DrawDrawing,
+} from '@/core/draw'
 import { createDrawingRecord, createFolderRecord, descendantFolderIds } from '@/core/draw/store'
 import {
   childFolders,
@@ -10,6 +18,7 @@ import {
   distinctFileNames,
   drawingIdFromSearch,
   drawingMatches,
+  openLibraryFromSearch,
   formatAgo,
   galleryDrawings,
   hashString,
@@ -233,8 +242,25 @@ describe('draw library filters', () => {
 
   it('builds panel and tab URLs for a drawing', () => {
     expect(drawPageUrl('abc')).toBe('draw.html?id=abc')
+    expect(drawPageUrl('abc', { openLibrary: true })).toBe('draw.html?id=abc&openLibrary=1')
+    expect(drawPageUrl(undefined, { openLibrary: true })).toBe('draw.html?openLibrary=1')
     expect(toolboxDrawUrl('abc')).toBe('index.html#/tools/design/draw?id=abc')
+    expect(toolboxDrawUrl('abc', { openLibrary: true })).toBe(
+      'index.html#/tools/design/draw?id=abc&openLibrary=1',
+    )
     expect(toolboxDrawUrl()).toBe('index.html#/tools/design/draw')
+    expect(withOpenLibraryQuery('draw.html?id=abc')).toBe('draw.html?id=abc&openLibrary=1')
+    expect(openLibraryFromSearch('?id=abc&openLibrary=1')).toBe(true)
+    expect(openLibraryFromSearch('?id=abc')).toBe(false)
+  })
+
+  it('opens a drawing tab with the library panel instead of Draw home', async () => {
+    vi.mocked(chrome.tabs.create).mockClear()
+    await openDrawForLibrary()
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      url: 'draw.html?openLibrary=1',
+      active: true,
+    })
   })
 
   it('keys on-page drawings by origin and path', () => {

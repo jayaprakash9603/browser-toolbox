@@ -58,7 +58,14 @@ import { useDesignTool } from '../_shared'
 import { DrawSidebar } from './DrawSidebar'
 import { NameDialog } from './NameDialog'
 import { DrawingRow, PreviewCard } from './PreviewCard'
-import { drawingIdFromSearch, folderById, galleryDrawings, stripExtension, type DrawView } from './logic'
+import {
+  drawingIdFromSearch,
+  folderById,
+  galleryDrawings,
+  openLibraryFromSearch,
+  stripExtension,
+  type DrawView,
+} from './logic'
 import { seedSampleLibrary } from './samples'
 import { usePendingDrawLibrary } from './usePendingLibrary'
 
@@ -84,6 +91,7 @@ export default function DrawTool() {
   const tool = useDesignTool('design.draw')
   const { search, navigate } = useRouter()
   const drawingId = drawingIdFromSearch(search)
+  const openLibrary = openLibraryFromSearch(search)
   const fileRef = useRef<HTMLInputElement>(null)
   const [drawings, setDrawings] = useState<DrawDrawing[]>([])
   const [folders, setFolders] = useState<DrawFolder[]>([])
@@ -95,7 +103,13 @@ export default function DrawTool() {
   const [dragging, setDragging] = useState(false)
   const [onPage, setOnPage] = useState(false)
   const [pageError, setPageError] = useState<string | null>(null)
-  usePendingDrawLibrary()
+  usePendingDrawLibrary((result) => {
+    setNotice(
+      result.added === 0
+        ? t('draw.libraryAlready')
+        : t('draw.importedLibrary', { count: result.added }),
+    )
+  })
 
   const reload = useCallback(async () => {
     const [nextDrawings, nextFolders] = await Promise.all([listDrawings(), listFolders()])
@@ -162,12 +176,22 @@ export default function DrawTool() {
   }, [drawingId])
 
   const openDrawing = useCallback(
-    (drawing: DrawDrawing) => {
+    (drawing: DrawDrawing, options?: { openLibrary?: boolean }) => {
       void setLastDrawingId(drawing.id)
-      navigate(`${tool.route}?id=${encodeURIComponent(drawing.id)}`)
+      const params = new URLSearchParams()
+      params.set('id', drawing.id)
+      if (options?.openLibrary) params.set('openLibrary', '1')
+      navigate(`${tool.route}?${params.toString()}`)
     },
     [navigate, tool.route],
   )
+
+  useEffect(() => {
+    if (drawingId || !openLibrary) return
+    const recent = drawings.find((drawing) => drawing.trashedAt == null)
+    if (!recent) return
+    openDrawing(recent, { openLibrary: true })
+  }, [drawingId, openLibrary, drawings, openDrawing])
 
   const closeDrawing = useCallback(() => {
     navigate(tool.route)
@@ -439,6 +463,7 @@ export default function DrawTool() {
                 key={active.id}
                 drawingId={active.id}
                 readOnly={active.trashedAt != null}
+                openLibrary={openLibrary}
                 onOpenDrawings={closeDrawing}
                 onOpenTab={() => void openDrawPage(active.id)}
               />

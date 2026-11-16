@@ -7,20 +7,28 @@ import {
   drawPageUrl,
   fetchLibraryItems,
   getDrawing,
-  getLastDrawingId,
   putDrawing,
+  resolveOpenDrawTarget,
   takeAddLibraryUrlFromLocation,
   toolboxDrawUrl,
   type DrawDrawing,
+  type InstalledDrawLibrary,
 } from '@/core/draw'
 import { Button } from '@/shared/components/ui/button'
 import { DrawCanvas } from '@/tools/design/draw/DrawCanvas'
 import { usePendingDrawLibrary } from '@/tools/design/draw/usePendingLibrary'
 
-export function DrawPage({ drawingId }: { drawingId: string | null }) {
+export function DrawPage({
+  drawingId,
+  openLibrary = false,
+}: {
+  drawingId: string | null
+  openLibrary?: boolean
+}) {
   const { t } = useTranslation()
   const [drawing, setDrawing] = useState<DrawDrawing | null | undefined>(undefined)
-  usePendingDrawLibrary()
+  const [libraryNotice, setLibraryNotice] = useState<InstalledDrawLibrary | null>(null)
+  usePendingDrawLibrary((result) => setLibraryNotice(result))
 
   useEffect(() => {
     const libraryUrl = takeAddLibraryUrlFromLocation(window.location, (next) => {
@@ -30,13 +38,17 @@ export function DrawPage({ drawingId }: { drawingId: string | null }) {
     let cancelled = false
     void (async () => {
       try {
-        await addLibraryItems(await fetchLibraryItems(libraryUrl))
+        const items = await fetchLibraryItems(libraryUrl)
+        const installed = await addLibraryItems(items)
+        if (!cancelled) {
+          setLibraryNotice({ ...installed, incoming: items.length })
+        }
       } catch {
         // The libraries.excalidraw.com content script is the primary installer.
       }
       if (cancelled || drawingId) return
-      const lastId = await getLastDrawingId()
-      window.location.replace(lastId ? drawPageUrl(lastId) : toolboxDrawUrl())
+      const id = await resolveOpenDrawTarget()
+      window.location.replace(drawPageUrl(id, { openLibrary: true }))
     })()
     return () => {
       cancelled = true
@@ -44,19 +56,35 @@ export function DrawPage({ drawingId }: { drawingId: string | null }) {
   }, [drawingId])
 
   useEffect(() => {
-    if (!drawingId) return
     let cancelled = false
-    void getDrawing(drawingId).then((next) => {
-      if (!cancelled) setDrawing(next ?? null)
-    })
+    void (async () => {
+      if (drawingId) {
+        const next = await getDrawing(drawingId)
+        if (cancelled) return
+        if (next && next.trashedAt == null) {
+          setDrawing(next)
+          return
+        }
+        if (!openLibrary) {
+          setDrawing(null)
+          return
+        }
+      } else if (!openLibrary) {
+        setDrawing(null)
+        return
+      }
+      const id = await resolveOpenDrawTarget(drawingId)
+      if (cancelled) return
+      window.location.replace(drawPageUrl(id, { openLibrary: true }))
+    })()
     return () => {
       cancelled = true
     }
-  }, [drawingId])
+  }, [drawingId, openLibrary])
 
   const backHref = toolboxDrawUrl(drawingId)
 
-  if (!drawingId || drawing === null) {
+  if (drawing === null) {
     return (
       <div className="grid h-full place-items-center p-6 text-center">
         <div className="flex max-w-sm flex-col items-center gap-3">
@@ -101,6 +129,8 @@ export function DrawPage({ drawingId }: { drawingId: string | null }) {
           key={drawing.id}
           drawingId={drawing.id}
           readOnly={drawing.trashedAt != null}
+          openLibrary={openLibrary}
+          libraryNotice={libraryNotice}
           onOpenDrawings={() => {
             window.location.href = toolboxDrawUrl()
           }}

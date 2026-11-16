@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { queuePendingLibrary } from '@/core/draw/pendingLibrary'
+import { queuePendingLibrary, readPendingLibrary } from '@/core/draw/pendingLibrary'
 import {
   createDrawingRecord,
   createFolderRecord,
@@ -16,6 +16,7 @@ import {
   getLibraryItems,
   getOrCreatePageDrawing,
   installPendingLibrary,
+  resolveOpenDrawTarget,
   isSamplesSeeded,
   markSamplesSeeded,
   listDrawings,
@@ -183,10 +184,34 @@ describe('draw IndexedDB store', () => {
           },
         ],
       }),
+      'https://libraries.excalidraw.com/libraries/foo.excalidrawlib',
+      1,
     )
-    await expect(installPendingLibrary()).resolves.toEqual({ added: 1, total: 1 })
+    await expect(installPendingLibrary()).resolves.toEqual({ added: 1, total: 1, incoming: 1 })
     await expect(installPendingLibrary()).resolves.toBeNull()
     expect(await getLibraryItems()).toHaveLength(1)
+  })
+
+  it('keeps a queued library when the payload cannot be parsed', async () => {
+    await queuePendingLibrary('not-json', undefined, 3)
+    await expect(installPendingLibrary()).rejects.toThrow()
+    expect(await readPendingLibrary()).not.toBeNull()
+  })
+
+  it('opens the last live drawing, or creates one, for Add to Excalidraw', async () => {
+    const trashed = createDrawingRecord({ name: 'Gone', trashedAt: Date.now() })
+    const live = createDrawingRecord({ name: 'Live', updatedAt: Date.now() + 1 })
+    await putDrawing(trashed)
+    await putDrawing(live)
+    await setLastDrawingId(trashed.id)
+    await expect(resolveOpenDrawTarget()).resolves.toBe(live.id)
+
+    await resetDrawStoreForTests()
+    const created = await resolveOpenDrawTarget()
+    const listed = await listDrawings()
+    expect(listed).toHaveLength(1)
+    expect(created).toBe(listed[0]?.id)
+    expect(await getLastDrawingId()).toBe(created)
   })
 
   it('keeps the sample-library flag when remembering the last drawing', async () => {

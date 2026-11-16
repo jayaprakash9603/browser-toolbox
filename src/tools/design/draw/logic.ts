@@ -257,3 +257,8 @@ export function drawingIdFromSearch(search: string): string | null {
   const id = query.get('id')
   return id && id.trim() ? id.trim() : null
 }
+
+export function openLibraryFromSearch(search: string): boolean {
+  const query = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  return query.get('openLibrary') === '1'
+}

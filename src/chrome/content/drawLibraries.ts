@@ -1,11 +1,14 @@
 import {
   fetchLibraryItems,
+  formatLibraryAddedToast,
   isExtensionLibraryInstallHref,
   libraryUrlFromAddHref,
   referrerIsOurExtension,
 } from '@/core/draw/library'
 
 const TOAST_ID = 'one-panel-draw-library-toast'
+const TOAST_ONE = 'Added 1 item to Draw. Open the library panel to use this shape.'
+const TOAST_OTHER = 'Added {count} items to Draw. Open the library panel to use these shapes.'
 
 function searchParam(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name)
@@ -52,7 +55,14 @@ function toast(text: string, action?: { label: string; onClick: () => void }): v
     banner.append(button)
   }
   document.body.append(banner)
-  window.setTimeout(() => banner.remove(), 8_000)
+  window.setTimeout(() => banner.remove(), 10_000)
+}
+
+function addedToastText(count: number): string {
+  return formatLibraryAddedToast(count, {
+    one: chrome.i18n.getMessage('drawLibraryAddedOne') || TOAST_ONE,
+    other: chrome.i18n.getMessage('drawLibraryAddedOther') || TOAST_OTHER,
+  })
 }
 
 async function installFromHref(href: string): Promise<void> {
@@ -64,9 +74,10 @@ async function installFromHref(href: string): Promise<void> {
       type: 'DRAW_ADD_LIBRARY',
       json: JSON.stringify({ type: 'excalidrawlib', version: 2, libraryItems: items }),
       sourceUrl: libraryUrl,
+      count: items.length,
     })
     if (!response?.ok) throw new Error(response?.error || 'failed')
-    toast(chrome.i18n.getMessage('drawLibraryAdded') || 'Added to Draw. Open the library panel to use these shapes.', {
+    toast(addedToastText(items.length), {
       label: chrome.i18n.getMessage('drawLibraryOpen') || 'Open Draw',
       onClick: () => {
         void chrome.runtime.sendMessage({ type: 'DRAW_OPEN_PAGE' })

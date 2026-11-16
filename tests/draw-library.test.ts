@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatLibraryAddedToast,
   isAllowedLibraryUrl,
   isExtensionLibraryInstallHref,
   isLibraryDocument,
@@ -105,6 +106,21 @@ describe('Add to Excalidraw return URLs', () => {
     ).toBe(true)
     expect(isAllowedLibraryUrl('https://evil.example/payload.excalidrawlib')).toBe(false)
     expect(isAllowedLibraryUrl('http://libraries.excalidraw.com/libraries/foo.excalidrawlib')).toBe(false)
+  })
+
+  it('formats the added-to-Draw toast with the item count', () => {
+    expect(
+      formatLibraryAddedToast(1, {
+        one: 'Added 1 item to Draw. Open the library panel to use this shape.',
+        other: 'Added {count} items to Draw. Open the library panel to use these shapes.',
+      }),
+    ).toBe('Added 1 item to Draw. Open the library panel to use this shape.')
+    expect(
+      formatLibraryAddedToast(24, {
+        one: 'Added 1 item to Draw. Open the library panel to use this shape.',
+        other: 'Added {count} items to Draw. Open the library panel to use these shapes.',
+      }),
+    ).toBe('Added 24 items to Draw. Open the library panel to use these shapes.')
   })
 
   it('strips addLibrary from the Draw page hash after install', () => {
