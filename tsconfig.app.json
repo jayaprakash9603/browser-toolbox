@@ -9,7 +9,8 @@
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@excaliself/*": ["./vendor/excaliself/src/*"]
     },
     // @msim modules used by src/chrome are declared in src/msim-modules.d.ts.
     // Overlay + vendor path fallback lives in tsconfig.msim.json so app `@/` stays src/.

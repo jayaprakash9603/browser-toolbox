@@ -49,6 +49,7 @@ export const SECTIONS: SectionDefinition[] = [
     description: 'Colors, palettes, CSS, responsive previews and layout debugging.',
     icon: BrushIcon,
     toolIds: [
+      'design.draw',
       'design.color-picker',
       'design.palette-generator',
       'design.css-color-studio',

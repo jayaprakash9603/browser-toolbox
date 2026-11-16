@@ -1,0 +1,150 @@
+import 'fake-indexeddb/auto'
+
+import { afterEach, describe, expect, it } from 'vitest'
+
+import {
+  createDrawingRecord,
+  createFolderRecord,
+  deleteDrawingForever,
+  duplicateDrawing,
+  getDrawing,
+  getDrawingFiles,
+  getLastDrawingId,
+  getLibraryItems,
+  isSamplesSeeded,
+  markSamplesSeeded,
+  listDrawings,
+  listFolders,
+  putDrawing,
+  putFolder,
+  resetDrawStoreForTests,
+  restoreDrawing,
+  restoreFolder,
+  saveLibraryItems,
+  saveScene,
+  setLastDrawingId,
+  trashDrawing,
+  trashFolderTree,
+  TRASH_RETENTION_MS,
+} from '@/core/draw/store'
+
+afterEach(async () => {
+  await resetDrawStoreForTests()
+})
+
+describe('draw IndexedDB store', () => {
+  it('saves a drawing, scene files, and last-opened id', async () => {
+    const drawing = createDrawingRecord({ id: 'd1', name: 'Map', searchText: 'hello' })
+    await putDrawing(drawing)
+    await saveScene('d1', {
+      data: '{"elements":[]}',
+      searchText: 'hello',
+      files: [
+        {
+          drawingId: 'd1',
+          fileId: 'img1',
+          mimeType: 'image/png',
+          dataUrl: 'data:image/png;base64,abc',
+          createdAt: 1,
+        },
+      ],
+    })
+    await setLastDrawingId('d1')
+
+    const stored = await getDrawing('d1')
+    expect(stored).toEqual(expect.objectContaining({ id: 'd1', name: 'Map', searchText: 'hello' }))
+    expect(stored?.data).toBe('{"elements":[]}')
+    expect(await getDrawingFiles('d1')).toEqual([
+      expect.objectContaining({ fileId: 'img1', dataUrl: 'data:image/png;base64,abc' }),
+    ])
+    expect(await getLastDrawingId()).toBe('d1')
+  })
+
+  it('replaces files that are no longer referenced', async () => {
+    const drawing = createDrawingRecord({ id: 'd2', name: 'Files' })
+    await putDrawing(drawing)
+    await saveScene('d2', {
+      data: '{}',
+      searchText: '',
+      files: [
+        { drawingId: 'd2', fileId: 'keep', mimeType: 'image/png', dataUrl: 'data:keep', createdAt: 1 },
+        { drawingId: 'd2', fileId: 'drop', mimeType: 'image/png', dataUrl: 'data:drop', createdAt: 1 },
+      ],
+    })
+    await saveScene('d2', {
+      data: '{}',
+      searchText: '',
+      files: [{ drawingId: 'd2', fileId: 'keep', mimeType: 'image/png', dataUrl: 'data:keep', createdAt: 1 }],
+    })
+    expect((await getDrawingFiles('d2')).map((file) => file.fileId)).toEqual(['keep'])
+  })
+
+  it('trashes, restores, duplicates, and permanently deletes drawings', async () => {
+    const drawing = createDrawingRecord({ id: 'd3', name: 'Draft', starred: true })
+    await putDrawing(drawing)
+    await saveScene('d3', {
+      data: '{}',
+      searchText: '',
+      files: [{ drawingId: 'd3', fileId: 'img', mimeType: 'image/png', dataUrl: 'data:x', createdAt: 1 }],
+    })
+
+    await trashDrawing('d3')
+    expect((await getDrawing('d3'))?.trashedAt).toEqual(expect.any(Number))
+    expect((await getDrawing('d3'))?.starred).toBe(false)
+
+    await restoreDrawing('d3', [])
+    expect((await getDrawing('d3'))?.trashedAt).toBeNull()
+
+    const copy = await duplicateDrawing('d3')
+    expect(copy?.name).toBe('Draft (copy)')
+    expect(await getDrawingFiles(copy!.id)).toEqual([expect.objectContaining({ fileId: 'img' })])
+
+    await deleteDrawingForever('d3')
+    expect(await getDrawing('d3')).toBeUndefined()
+    expect(await getDrawingFiles('d3')).toEqual([])
+  })
+
+  it('trashes a folder tree and restores a folder to the root when its parent is gone', async () => {
+    const root = createFolderRecord({ id: 'root', name: 'Root' })
+    const child = createFolderRecord({ id: 'child', name: 'Child', parentId: 'root' })
+    const drawing = createDrawingRecord({ id: 'd4', name: 'Inside', folderId: 'child' })
+    await putFolder(root)
+    await putFolder(child)
+    await putDrawing(drawing)
+
+    await trashFolderTree('root', [root, child], [drawing])
+    expect((await listFolders()).every((folder) => folder.trashedAt != null)).toBe(true)
+    expect((await getDrawing('d4'))?.trashedAt).toEqual(expect.any(Number))
+
+    await restoreFolder('child', [
+      { ...root, trashedAt: Date.now() },
+      { ...child, trashedAt: Date.now() },
+    ])
+    const restored = (await listFolders()).find((folder) => folder.id === 'child')
+    expect(restored?.trashedAt).toBeNull()
+    expect(restored?.parentId).toBeNull()
+  })
+
+  it('drops drawings left in trash past the retention window', async () => {
+    const drawing = createDrawingRecord({
+      id: 'old',
+      name: 'Old',
+      trashedAt: Date.now() - TRASH_RETENTION_MS - 1,
+    })
+    await putDrawing(drawing)
+    expect(await listDrawings()).toEqual([])
+    expect(await getDrawing('old')).toBeUndefined()
+  })
+
+  it('persists the local shape library', async () => {
+    await saveLibraryItems([{ id: 'lib-1' }])
+    expect(await getLibraryItems()).toEqual([{ id: 'lib-1' }])
+  })
+
+  it('keeps the sample-library flag when remembering the last drawing', async () => {
+    await markSamplesSeeded()
+    await setLastDrawingId('d1')
+    expect(await isSamplesSeeded()).toBe(true)
+    expect(await getLastDrawingId()).toBe('d1')
+  })
+})

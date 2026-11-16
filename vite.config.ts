@@ -79,6 +79,10 @@ export default defineVitestConfig({
       { find: /^postman-lite\/style\.css(\?.*)?$/, replacement: `${postmanLiteDist}/style.css$1` },
       { find: /^postman-lite$/, replacement: `${postmanLiteDist}/index.js` },
       { find: /^@\//, replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/` },
+      {
+        find: /^@excaliself\//,
+        replacement: `${fileURLToPath(new URL('./vendor/excaliself/src', import.meta.url))}/`,
+      },
       { find: /^html2canvas$/, replacement: jspdfOptionalStub },
       { find: /^dompurify$/, replacement: jspdfOptionalStub },
       { find: /^canvg$/, replacement: jspdfOptionalStub },
@@ -99,12 +103,14 @@ export default defineVitestConfig({
         'react-devtools-panel': 'react-devtools-panel.html',
         'script-sandbox': 'script-sandbox.html',
         simulator: 'simulator.html',
+        draw: 'draw.html',
       },
       output: {
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/')
           if (norm.includes('/src/core/script-studio/')) return 'script-studio-core'
           if (norm.includes('node_modules/@codemirror/')) return 'codemirror'
+          if (norm.includes('node_modules/@excalidraw/')) return 'excalidraw'
         },
       },
     },
@@ -117,7 +123,7 @@ export default defineVitestConfig({
     },
   },
   optimizeDeps: {
-    include: ['postman-lite'],
+    include: ['postman-lite', '@excalidraw/excalidraw'],
   },
   test: {
     environment: 'jsdom',
@@ -130,6 +136,7 @@ export default defineVitestConfig({
       'website/**',
       'scripts/react-devtools/**',
       'vendor/mobile-simulator/**/*.spec.ts',
+      'vendor/excaliself/**',
     ],
     css: false,
     pool: 'threads',

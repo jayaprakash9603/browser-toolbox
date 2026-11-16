@@ -7,7 +7,7 @@ describe('tool registry', () => {
   registerModules()
 
   it('registers all tools across enabled categories', () => {
-    expect(toolRegistry.getAll()).toHaveLength(95)
+    expect(toolRegistry.getAll()).toHaveLength(96)
   })
 
   it('rejects duplicate tool ids', () => {

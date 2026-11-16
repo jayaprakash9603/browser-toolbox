@@ -1,6 +1,6 @@
 # Tools catalog & capability matrix
 
-One Panel ships **94 registry tools** (including one disabled legacy entry), shown to users as **48 primary tools in five sections**. Related tools are grouped into workspaces; every tool keeps its id, route and search entry. Search, favorites, the command palette (`Ctrl/Cmd+Shift+Space`), context menus, and clipboard insights surface the same capabilities.
+One Panel ships **96 registry tools** (including one disabled legacy entry), shown to users as **49 primary tools in five sections**. Related tools are grouped into workspaces; every tool keeps its id, route and search entry. Search, favorites, the command palette (`Ctrl/Cmd+Shift+Space`), context menus, and clipboard insights surface the same capabilities.
 
 See [ROADMAP.md](./ROADMAP.md) for what is planned next.
 
@@ -179,6 +179,7 @@ Engines: `src/core/engines/` (`json`, `xml`, `yaml`, `sql`, `regex`, `id`, `date
 
 | Tool | Route | Highlights |
 | ---- | ----- | ---------- |
+| Draw | `/tools/design/draw` | Excalidraw whiteboard stored on this device |
 | Color Converter | `/tools/design/color-converter` | HEX/RGB/HSL/HSV/HWB/CMYK |
 | Color Picker | `/tools/design/color-picker` | Eyedropper + swatch |
 | Palette Generator | `/tools/design/palette-generator` | Harmonies + CSS export |

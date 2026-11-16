@@ -1,0 +1,14 @@
+{
+  "repo": "https://github.com/maciekzygmunt/excaliself.git",
+  "ref": "main",
+  "commit": "83c7be455bd5063b208707e7582b10e9f07d3bdc",
+  "syncedAt": "2026-11-16T13:43:44.427Z",
+  "files": [
+    "LICENSE",
+    "src/components/excalidraw-portal.tsx",
+    "src/hooks/use-debounce-callback.ts",
+    "src/features/drawings/search.ts",
+    "src/features/drawings/export-file.ts",
+    "src/components/drawing-gallery/preview.ts"
+  ]
+}

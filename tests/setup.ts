@@ -65,6 +65,37 @@ vi.mock('postman-lite', () => ({
 
 vi.mock('postman-lite/style.css', () => ({}))
 
+vi.mock('@excalidraw/excalidraw/index.css', () => ({}))
+vi.mock('@excalidraw/excalidraw', () => {
+  function MainMenu() {
+    return null
+  }
+  MainMenu.Item = () => null
+  MainMenu.Separator = () => null
+  MainMenu.DefaultItems = {
+    LoadScene: () => null,
+    SaveToActiveFile: () => null,
+    Export: () => null,
+    SaveAsImage: () => null,
+    SearchMenu: () => null,
+    Help: () => null,
+    ClearCanvas: () => null,
+    ChangeCanvasBackground: () => null,
+  }
+  return {
+    Excalidraw: () => null,
+    MainMenu,
+    loadFromBlob: async () => ({ elements: [], appState: {}, files: {} }),
+    serializeAsJSON: () => '{}',
+    restore: () => ({ elements: [], appState: { collaborators: new Map() }, files: {} }),
+    getCommonBounds: () => [0, 0, 0, 0],
+    getNonDeletedElements: (elements: unknown[]) => elements,
+    zoomToFitBounds: ({ appState }: { appState: unknown }) => ({ appState }),
+    exportToSvg: async () => document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+    MIME_TYPES: { excalidraw: 'application/json' },
+  }
+})
+
 function makeEvent() {
   return {
     addListener: (_fn: (...args: unknown[]) => void) => undefined,

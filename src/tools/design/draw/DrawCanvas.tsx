@@ -1,0 +1,228 @@
+import { Excalidraw, MainMenu } from '@excalidraw/excalidraw'
+import { FooterRightPortal, TopLeftPortal } from '@excaliself/components/excalidraw-portal'
+import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import type {
+  AppState,
+  BinaryFiles,
+  ExcalidrawInitialDataState,
+  LibraryItems,
+} from '@excalidraw/excalidraw/types'
+import { ExternalLinkIcon, LayoutGridIcon, PanelLeftIcon } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import {
+  getDrawing,
+  getDrawingFiles,
+  getLibraryItems,
+  saveLibraryItems,
+  saveScene,
+} from '@/core/draw'
+import { Button } from '@/shared/components/ui/button'
+import { cn } from '@/shared/utils/cn'
+
+import './draw.css'
+import '@excalidraw/excalidraw/index.css'
+
+import { buildInitialSceneData, buildScenePayload, payloadSignature, type FitTo, type SceneData } from './scene'
+import { useAutoSave } from './useAutoSave'
+
+const FIT_OFFSETS = { top: 80, right: 16, bottom: 16, left: 16 }
+
+function useHtmlTheme(): 'light' | 'dark' {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setDark(document.documentElement.classList.contains('dark'))
+    })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+  return dark ? 'dark' : 'light'
+}
+
+export function DrawCanvas({
+  drawingId,
+  readOnly = false,
+  onOpenDrawings,
+  onOpenTab,
+}: {
+  drawingId: string
+  readOnly?: boolean
+  onOpenDrawings?: () => void
+  onOpenTab?: () => void
+}) {
+  const { t } = useTranslation()
+  const theme = useHtmlTheme()
+  const [fitTo, setFitTo] = useState<FitTo>()
+  const [initialData, setInitialData] = useState<ExcalidrawInitialDataState | null>(null)
+  const [isDataCorrupt, setIsDataCorrupt] = useState(false)
+  const [corruptAcknowledged, setCorruptAcknowledged] = useState(false)
+  const [storedFileIds, setStoredFileIds] = useState<Set<string>>(new Set())
+  const [saveError, setSaveError] = useState(false)
+  const [imageWarning, setImageWarning] = useState(false)
+
+  const measureCanvas = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    setFitTo({
+      width: node.clientWidth,
+      height: node.clientHeight,
+      offsets: FIT_OFFSETS,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!fitTo) return
+    let cancelled = false
+    void (async () => {
+      const [drawing, files, libraryItems] = await Promise.all([
+        getDrawing(drawingId),
+        getDrawingFiles(drawingId),
+        getLibraryItems(),
+      ])
+      if (cancelled || !drawing) return
+      const scene = buildInitialSceneData({ data: drawing.data, files }, fitTo)
+      if (cancelled) return
+      setStoredFileIds(new Set(files.map((file) => file.fileId)))
+      setIsDataCorrupt(scene.isDataCorrupt)
+      setInitialData({
+        ...scene.initialData,
+        libraryItems: libraryItems as LibraryItems,
+      })
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [drawingId, fitTo])
+
+  const autoSavePaused = readOnly || (isDataCorrupt && !corruptAcknowledged)
+
+  const saveScenePayload = useCallback(
+    async (payload: ReturnType<typeof buildScenePayload>) => {
+      if (payload.oversizedFileIds.length > 0) setImageWarning(true)
+      await saveScene(drawingId, {
+        data: payload.data,
+        searchText: payload.searchText,
+        files: payload.files.map((file) => ({ ...file, drawingId })),
+      })
+      setStoredFileIds(new Set(payload.files.map((file) => file.fileId)))
+      setSaveError(false)
+      return 'saved' as const
+    },
+    [drawingId],
+  )
+
+  const { saving, saved, handleChange, flush } = useAutoSave({
+    toPayload: (scene: SceneData) => buildScenePayload(scene, storedFileIds),
+    getSignature: payloadSignature,
+    onSave: saveScenePayload,
+    skipInitialChange: true,
+    paused: autoSavePaused,
+    onError: () => setSaveError(true),
+  })
+
+  useEffect(() => () => {
+    void flush()
+  }, [flush, drawingId])
+
+  const handleSceneChange = useCallback(
+    (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
+      handleChange({ elements, appState, files })
+    },
+    [handleChange],
+  )
+
+  const handleLibraryChange = useCallback((items: LibraryItems) => {
+    void saveLibraryItems(items)
+  }, [])
+
+  const status = useMemo(() => {
+    if (saveError) return t('draw.saveError')
+    if (saving) return t('draw.saving')
+    if (saved) return t('draw.saved')
+    return null
+  }, [saveError, saving, saved, t])
+
+  return (
+    <div ref={measureCanvas} className="one-panel-draw-canvas">
+      {!fitTo || !initialData ? (
+        <div className="grid h-full place-items-center text-xs text-muted-foreground">{t('nav.loading')}</div>
+      ) : (
+      <Excalidraw
+        key={drawingId}
+        initialData={initialData}
+        theme={theme}
+        name={drawingId}
+        viewModeEnabled={readOnly}
+        aiEnabled={false}
+        isCollaborating={false}
+        UIOptions={{
+          canvasActions: {
+            loadScene: true,
+            saveToActiveFile: true,
+            toggleTheme: false,
+          },
+        }}
+        onChange={readOnly ? undefined : handleSceneChange}
+        onLibraryChange={readOnly ? undefined : handleLibraryChange}
+      >
+        <MainMenu>
+          {onOpenDrawings ? (
+            <MainMenu.Item icon={<PanelLeftIcon />} onSelect={onOpenDrawings}>
+              {t('draw.drawings')}
+            </MainMenu.Item>
+          ) : null}
+          {onOpenTab ? (
+            <MainMenu.Item icon={<ExternalLinkIcon />} onSelect={onOpenTab}>
+              {t('draw.openTab')}
+            </MainMenu.Item>
+          ) : null}
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.LoadScene />
+          <MainMenu.DefaultItems.SaveToActiveFile />
+          <MainMenu.DefaultItems.Export />
+          <MainMenu.DefaultItems.SaveAsImage />
+          <MainMenu.DefaultItems.SearchMenu />
+          <MainMenu.DefaultItems.Help />
+          <MainMenu.DefaultItems.ClearCanvas />
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.ChangeCanvasBackground />
+        </MainMenu>
+      </Excalidraw>
+      )}
+      {onOpenDrawings ? (
+        <TopLeftPortal>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="ml-1"
+            aria-label={t('draw.drawings')}
+            title={t('draw.drawings')}
+            onClick={onOpenDrawings}
+          >
+            <LayoutGridIcon />
+          </Button>
+        </TopLeftPortal>
+      ) : null}
+      {!readOnly ? (
+        <FooterRightPortal>
+          <span className={cn('one-panel-draw-save', saveError && 'text-destructive')}>{status}</span>
+        </FooterRightPortal>
+      ) : null}
+      {isDataCorrupt && !corruptAcknowledged && !readOnly ? (
+        <div className="absolute inset-x-3 top-3 z-20 rounded-lg border bg-background/95 p-3 text-xs shadow-sm">
+          <p>{t('draw.corrupt')}</p>
+          <Button type="button" size="xs" className="mt-2" onClick={() => setCorruptAcknowledged(true)}>
+            {t('draw.editAnyway')}
+          </Button>
+        </div>
+      ) : null}
+      {imageWarning ? (
+        <p className="absolute bottom-10 left-3 z-20 max-w-xs rounded-md border bg-background/95 px-2 py-1 text-[11px] text-muted-foreground">
+          {t('draw.imageTooLarge')}
+        </p>
+      ) : null}
+    </div>
+  )
+}

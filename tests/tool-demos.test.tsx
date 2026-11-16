@@ -20,6 +20,7 @@ const WITHOUT_DEMO = [
   'text.studio',
   'developer.formatter-studio',
   'web.toolkit',
+  'design.draw',
   'design.css-color-studio',
   'security.toolkit',
   'security.cyber-center',
