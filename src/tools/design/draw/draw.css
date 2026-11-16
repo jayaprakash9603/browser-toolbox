@@ -45,18 +45,44 @@ html.one-panel-page-draw #root {
   background: transparent;
 }
 
-.one-panel-draw-overlay-bar {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  z-index: 20;
+.one-panel-draw-toolbar-end {
   display: flex;
-  transform: translateX(-50%);
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgb(15 23 42 / 16%);
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.one-panel-draw-toolbar-end::before {
+  content: '';
+  width: 1px;
+  height: 1.5rem;
+  margin: 0 0.25rem;
+  background: var(--default-border-color, rgb(0 0 0 / 12%));
+}
+
+.one-panel-draw-toolbar-end button {
+  display: grid;
+  width: var(--lg-button-size, 2.25rem);
+  height: var(--lg-button-size, 2.25rem);
+  place-items: center;
+  border: 0;
+  border-radius: var(--border-radius-lg, 0.5rem);
+  background: transparent;
+  color: var(--icon-fill-color, #1b1b1f);
+  cursor: pointer;
+}
+
+.one-panel-draw-toolbar-end button:hover {
+  background: var(--button-hover-bg, rgb(0 0 0 / 6%));
+}
+
+.one-panel-draw-toolbar-end button:focus-visible {
+  outline: 2px solid var(--color-primary, #6965db);
+  outline-offset: 1px;
+}
+
+.one-panel-draw-toolbar-end button svg {
+  width: var(--lg-icon-size, 1rem);
+  height: var(--lg-icon-size, 1rem);
 }
 
 .one-panel-draw-canvas--overlay,

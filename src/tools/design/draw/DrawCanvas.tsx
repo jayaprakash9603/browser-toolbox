@@ -26,6 +26,7 @@ import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
 
 import { inspectDrawFile } from './importFile'
+import { OverlayToolbar } from './OverlayToolbar'
 
 import './draw.css'
 import '@excalidraw/excalidraw/index.css'
@@ -284,6 +285,9 @@ export function DrawCanvas({
         </MainMenu>
       </Excalidraw>
       )}
+      {overlay ? (
+        <OverlayToolbar onClickPage={onClickPage} onOpenTab={onOpenTab} onCloseOverlay={onCloseOverlay} />
+      ) : null}
       {onOpenDrawings ? (
         <TopLeftPortal>
           <Button

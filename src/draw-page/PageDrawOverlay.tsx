@@ -1,9 +1,7 @@
-import { MousePointerClickIcon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getOrCreatePageDrawing, openDrawPage, type DrawDrawing } from '@/core/draw'
-import { Button } from '@/shared/components/ui/button'
 import { DrawCanvas } from '@/tools/design/draw/DrawCanvas'
 
 const PAGE_DRAW_MESSAGE = 'one-panel-page-draw'
@@ -47,37 +45,6 @@ export function PageDrawOverlay() {
 
   return (
     <div className="one-panel-draw-overlay">
-      <div className="one-panel-draw-overlay-bar">
-        <Button
-          type="button"
-          size="xs"
-          variant="secondary"
-          className="min-h-8 rounded-full"
-          onClick={() => postToPage('clickThrough', { on: true })}
-        >
-          <MousePointerClickIcon />
-          {t('draw.clickPage')}
-        </Button>
-        <Button
-          type="button"
-          size="xs"
-          variant="secondary"
-          className="min-h-8 rounded-full"
-          onClick={() => void openDrawPage(drawing.id)}
-        >
-          {t('draw.openTab')}
-        </Button>
-        <Button
-          type="button"
-          size="xs"
-          variant="secondary"
-          className="min-h-8 rounded-full"
-          onClick={() => postToPage('close')}
-        >
-          <XIcon />
-          {t('draw.closeOverlay')}
-        </Button>
-      </div>
       <DrawCanvas
         key={drawing.id}
         drawingId={drawing.id}
