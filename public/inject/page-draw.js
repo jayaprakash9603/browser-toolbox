@@ -54,6 +54,7 @@
   wrap.setAttribute('data-click-through', 'false')
   wrap.setAttribute('data-see-through', seeThrough ? 'true' : 'false')
   wrap.setAttribute('data-recording', recording ? 'true' : 'false')
+  wrap.setAttribute('data-page-pinned', recording && seeThrough ? 'true' : 'false')
   wrap.style.cssText = 'position:fixed;inset:0;pointer-events:none'
 
   var iframe = document.createElement('iframe')
@@ -86,6 +87,53 @@
     host.style.background = fill
     wrap.style.background = fill
     iframe.style.background = fill
+  }
+
+  function syncPinAttr() {
+    wrap.setAttribute('data-page-pinned', recording && seeThrough && !clickThrough ? 'true' : 'false')
+  }
+
+  function pageScrollOffset() {
+    var se = document.scrollingElement || document.documentElement
+    return {
+      left: se && se.scrollLeft != null ? se.scrollLeft : window.scrollX || 0,
+      top: se && se.scrollTop != null ? se.scrollTop : window.scrollY || 0,
+    }
+  }
+
+  function onPageScroll() {
+    var offset = pageScrollOffset()
+    notifyIframe('pageScroll', { left: offset.left, top: offset.top })
+  }
+
+  function normalizeDelta(delta, mode, pageSize) {
+    delta = Number(delta) || 0
+    if (mode === 1) return delta * 16
+    if (mode === 2) return delta * pageSize
+    return delta
+  }
+
+  function applyScrollBy(dx, dy, mode) {
+    var se = document.scrollingElement || document.documentElement
+    var pageH = window.innerHeight || (se && se.clientHeight) || 1
+    var pageW = window.innerWidth || (se && se.clientWidth) || 1
+    dx = normalizeDelta(dx, mode, pageW)
+    dy = normalizeDelta(dy, mode, pageH)
+    var offset = pageScrollOffset()
+    applyScrollTo(offset.left + dx, offset.top + dy)
+  }
+
+  function applyScrollTo(left, top) {
+    left = Number(left)
+    top = Number(top)
+    if (!Number.isFinite(left)) left = pageScrollOffset().left
+    if (!Number.isFinite(top)) top = pageScrollOffset().top
+    var se = document.scrollingElement || document.documentElement
+    if (se) {
+      se.scrollLeft = left
+      se.scrollTop = top
+    }
+    onPageScroll()
   }
 
   function notifyIframe(action, extra) {
@@ -125,13 +173,17 @@
     iframe.setAttribute('aria-hidden', on ? 'true' : 'false')
     chip.style.display = on ? 'flex' : 'none'
     paintFill()
+    syncPinAttr()
     if (recording) setRecorderDock(on)
+    if (!on) onPageScroll()
   }
 
   function setSeeThrough(on) {
     seeThrough = on
     wrap.setAttribute('data-see-through', on ? 'true' : 'false')
     paintFill()
+    syncPinAttr()
+    if (recording && on) onPageScroll()
   }
 
   function setRecording(on, owned) {
@@ -142,12 +194,16 @@
     if (owned) host.setAttribute('data-owned-by-recording', 'true')
     if (on) setSeeThrough(true)
     paintFill()
+    syncPinAttr()
     notifyIframe('recording', { on: on })
     if (!clickThrough) setRecorderDock(!on)
+    if (on) onPageScroll()
   }
 
   function unmount() {
     window.removeEventListener('message', onMessage)
+    window.removeEventListener('scroll', onPageScroll, true)
+    iframe.removeEventListener('load', onPageScroll)
     host.removeEventListener(UPDATE_EVENT, onUpdate)
     setRecorderDock(true)
     if (host.parentNode) host.parentNode.removeChild(host)
@@ -178,6 +234,9 @@
     if (data.action === 'recorderOverlay' && data.command) recorderCmd(data.command)
     if (data.action === 'recorderPointer') recorderCmd(Object.assign({ op: 'pointer' }, data))
     if (data.action === 'pageClick') pageClickAt(Number(data.x) || 0, Number(data.y) || 0)
+    if (data.action === 'scrollBy') applyScrollBy(data.dx, data.dy, data.deltaMode)
+    if (data.action === 'scrollTo') applyScrollTo(data.left, data.top)
+    if (data.action === 'requestScroll') onPageScroll()
   }
 
   function onUpdate(event) {
@@ -202,5 +261,9 @@
   })
   closeBtn.addEventListener('click', unmount)
   window.addEventListener('message', onMessage)
+  window.addEventListener('scroll', onPageScroll, true)
+  iframe.addEventListener('load', onPageScroll)
   host.addEventListener(UPDATE_EVENT, onUpdate)
+  syncPinAttr()
+  onPageScroll()
 })()

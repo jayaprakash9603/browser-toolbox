@@ -29,6 +29,8 @@ import { cn } from '@/shared/utils/cn'
 
 import { inspectDrawFile } from './importFile'
 import { OverlayToolbar, type RecordingPageTool } from './OverlayToolbar'
+import { shouldPinDrawingsToPage } from './pageScrollCamera'
+import { useRecordingPageScroll } from './useRecordingPageScroll'
 
 import './draw.css'
 import '@excalidraw/excalidraw/index.css'
@@ -90,6 +92,12 @@ export function DrawCanvas({
   const [apiReady, setApiReady] = useState(false)
   const opaqueColorRef = useRef('#ffffff')
   const lockingZoomRef = useRef(false)
+  const pinToPage = shouldPinDrawingsToPage(recording, overlay && seeThrough)
+  const { snapCamera } = useRecordingPageScroll({
+    enabled: pinToPage,
+    lockWheelZoom: Boolean(recording && overlay),
+    api: apiReady ? apiRef.current : null,
+  })
   const [pageTool, setPageTool] = useState<RecordingPageTool>('pointer')
   const pageToolRef = useRef<RecordingPageTool>('pointer')
   pageToolRef.current = pageTool
@@ -191,6 +199,7 @@ export function DrawCanvas({
             lockingZoomRef.current = false
           })
         }
+        if (pinToPage) snapCamera(appState)
         const toolType = appState.activeTool?.type
         if (
           pageToolRef.current !== 'pointer' &&
@@ -212,7 +221,7 @@ export function DrawCanvas({
         files,
       })
     },
-    [handleChange, overlay, seeThrough, recording],
+    [handleChange, overlay, seeThrough, recording, pinToPage, snapCamera],
   )
 
   useEffect(() => {
@@ -362,6 +371,7 @@ export function DrawCanvas({
         overlay && 'one-panel-draw-canvas--overlay',
         overlay && seeThrough && 'one-panel-draw-canvas--see-through',
         overlay && recording && 'one-panel-draw-canvas--recording',
+        pinToPage && 'one-panel-draw-canvas--page-pinned',
       )}
     >
       {!fitTo || !initialData ? (

@@ -68,6 +68,12 @@ describe('on-page Draw overlay toolbar', () => {
     expect(document.querySelector('.one-panel-draw-recorder-hit')).toBeNull()
   })
 
+  it('hides on-page undo and redo buttons so shortcuts remain the control', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
+    expect(css).toContain('.one-panel-draw-canvas--overlay .undo-redo-buttons')
+    expect(css).toContain('display: none !important')
+  })
+
   it('hides Excalidraw zoom and help while recording at 100%', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
     expect(css).toContain('.one-panel-draw-canvas--recording .zoom-actions')

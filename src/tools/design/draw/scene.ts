@@ -84,6 +84,8 @@ export function buildInitialSceneData(
     restored.appState = {
       ...restored.appState,
       zoom: { value: 1 as AppState['zoom']['value'] },
+      scrollX: 0,
+      scrollY: 0,
     }
     return { initialData: { ...restored, files }, isDataCorrupt: isCorrupt }
   }

@@ -8,6 +8,9 @@ export type PageDrawHostAction =
   | 'recorderOverlay'
   | 'recorderPointer'
   | 'pageClick'
+  | 'scrollBy'
+  | 'scrollTo'
+  | 'requestScroll'
 
 export type RecorderOverlayCommand = {
   op: 'dock' | 'cursor' | 'tool' | 'webcam' | 'ripple' | 'pointer'

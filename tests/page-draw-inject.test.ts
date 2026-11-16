@@ -48,6 +48,7 @@ describe('page draw overlay inject', () => {
     const iframe = host?.shadowRoot?.querySelector('iframe')
     expect(wrap?.getAttribute('data-see-through')).toBe('true')
     expect(iframe?.style.background).toBe('transparent')
+    expect(wrap?.getAttribute('data-page-pinned')).toBe('false')
 
     const opaque = new MessageEvent('message', {
       data: { source: 'one-panel-page-draw', action: 'seeThrough', on: false },
@@ -129,6 +130,7 @@ describe('page draw overlay inject', () => {
     expect(host?.getAttribute('data-owned-by-recording')).toBe('true')
     expect(wrap?.getAttribute('data-recording')).toBe('true')
     expect(wrap?.getAttribute('data-see-through')).toBe('true')
+    expect(wrap?.getAttribute('data-page-pinned')).toBe('true')
     expect(iframe?.style.background).toBe('transparent')
     expect(overlayCmd).toHaveBeenCalledWith({ op: 'dock', on: false })
 
@@ -138,8 +140,38 @@ describe('page draw overlay inject', () => {
     Object.defineProperty(cover, 'source', { value: iframe?.contentWindow })
     window.dispatchEvent(cover)
     expect(wrap?.getAttribute('data-see-through')).toBe('false')
+    expect(wrap?.getAttribute('data-page-pinned')).toBe('false')
     expect(isOpaqueWhite(iframe?.style.background)).toBe(true)
     Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
+  })
+
+  it('scrolls the live website and reports that offset while recording is see-through', () => {
+    runInject({
+      enabled: true,
+      recording: true,
+      seeThrough: true,
+      src: 'page-draw.html?recording=1',
+    })
+    const iframe = document.getElementById('one-panel-page-draw-host')?.shadowRoot?.querySelector('iframe')
+    expect(iframe).toBeTruthy()
+    const posted: { action?: string; top?: number }[] = []
+    if (iframe?.contentWindow) {
+      iframe.contentWindow.postMessage = ((data: { action?: string; top?: number }) => {
+        posted.push(data)
+      }) as typeof iframe.contentWindow.postMessage
+    }
+    const scroller = document.scrollingElement || document.documentElement
+    scroller.scrollTop = 0
+    const scrollBy = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'scrollBy', dx: 0, dy: 120, deltaMode: 0 },
+    })
+    Object.defineProperty(scrollBy, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(scrollBy)
+    expect(posted.some((message) => message.action === 'pageScroll')).toBe(true)
+    expect(source).toContain("data.action === 'scrollBy'")
+    expect(source).toContain("data.action === 'requestScroll'")
+    expect(source).toContain('pageScroll')
+    expect(source).toContain('data-page-pinned')
   })
 
   it('keeps an existing board and turns recording on without remounting', () => {

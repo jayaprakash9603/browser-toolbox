@@ -218,6 +218,15 @@ html.dark .one-panel-draw-overlay {
   display: none !important;
 }
 
+.one-panel-draw-canvas--overlay .undo-redo-buttons {
+  display: none !important;
+}
+
+.one-panel-draw-canvas--page-pinned,
+.one-panel-draw-canvas--page-pinned .excalidraw {
+  overscroll-behavior: none;
+}
+
 .one-panel-draw-canvas--recording .App-toolbar .Stack_horizontal {
   flex-wrap: wrap;
   row-gap: 0.15rem;
