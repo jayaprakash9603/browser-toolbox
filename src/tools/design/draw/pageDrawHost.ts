@@ -5,6 +5,7 @@ export type PageDrawHostAction =
   | 'close'
   | 'clickThrough'
   | 'seeThrough'
+  | 'ready'
   | 'recorderOverlay'
   | 'recorderPointer'
   | 'pageClick'

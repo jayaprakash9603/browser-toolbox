@@ -41,7 +41,11 @@ export function ThemeApplicator() {
       root.classList.toggle('dark', dark)
       root.dataset.palette = palette
       root.dataset.density = settings.density ?? 'comfortable'
-      root.style.colorScheme = dark ? 'dark' : 'light'
+      if (root.classList.contains('one-panel-page-draw-see-through')) {
+        root.style.colorScheme = 'none'
+      } else {
+        root.style.colorScheme = dark ? 'dark' : 'light'
+      }
 
       writeThemeBootCache({
         dark,

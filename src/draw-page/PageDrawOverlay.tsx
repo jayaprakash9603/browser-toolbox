@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getOrCreatePageDrawing, openDrawPage, type DrawDrawing } from '@/core/draw'
@@ -42,16 +42,18 @@ export function PageDrawOverlay() {
 
   const effectiveSeeThrough = recording ? !recordingCover : seeThrough
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement
     root.classList.toggle('one-panel-page-draw-see-through', effectiveSeeThrough)
     root.classList.toggle('one-panel-page-draw-recording', recording)
     root.style.colorScheme = effectiveSeeThrough ? 'none' : ''
     postToPageDrawHost('seeThrough', { on: effectiveSeeThrough })
     return () => {
-      root.classList.remove('one-panel-page-draw-see-through')
-      root.classList.remove('one-panel-page-draw-recording')
-      root.style.colorScheme = ''
+      if (!effectiveSeeThrough) {
+        root.classList.remove('one-panel-page-draw-see-through')
+        root.style.colorScheme = ''
+      }
+      if (!recording) root.classList.remove('one-panel-page-draw-recording')
     }
   }, [effectiveSeeThrough, recording])
 

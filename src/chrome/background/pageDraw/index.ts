@@ -76,7 +76,7 @@ export async function injectRecordingPageDraw(tabId: number): Promise<void> {
     const pageKey = pageDrawKeyFromUrl(tab.url ?? '')
     await injectPageDraw(tabId, {
       enabled: true,
-      src: pageDrawOverlayUrl(pageKey, tab.title, { recording: true }),
+      src: pageDrawOverlayUrl(pageKey, tab.title, { recording: true, seeThrough: true }),
       seeThrough: true,
       recording: true,
       ownedByRecording: !present,
@@ -106,10 +106,11 @@ export async function setPageDrawOnTab(
   try {
     if (enabled) {
       const pageKey = pageDrawKeyFromUrl(target.url ?? '')
+      const seeThrough = await readPageDrawSeeThrough()
       await injectPageDraw(target.id, {
         enabled: true,
-        src: pageDrawOverlayUrl(pageKey, target.title),
-        seeThrough: await readPageDrawSeeThrough(),
+        src: pageDrawOverlayUrl(pageKey, target.title, { seeThrough }),
+        seeThrough,
       })
     } else {
       await injectPageDraw(target.id, { enabled: false })

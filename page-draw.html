@@ -7,10 +7,14 @@
     <script>
       (function () {
         var html = document.documentElement
+        var search = location.search
         html.classList.add('one-panel-page-draw')
-        if (/[?&]recording=1(?:&|$)/.test(location.search)) {
-          html.classList.add('one-panel-page-draw-see-through', 'one-panel-page-draw-recording')
+        if (/[?&](?:recording|seeThrough)=1(?:&|$)/.test(search)) {
+          html.classList.add('one-panel-page-draw-see-through')
           html.style.colorScheme = 'none'
+        }
+        if (/[?&]recording=1(?:&|$)/.test(search)) {
+          html.classList.add('one-panel-page-draw-recording')
         }
       })()
     </script>

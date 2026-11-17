@@ -88,6 +88,20 @@ describe('page draw overlay inject', () => {
     const iframe = host?.shadowRoot?.querySelector('iframe')
     expect(wrap?.getAttribute('data-see-through')).toBe('true')
     expect(iframe?.style.background).toBe('transparent')
+    expect(iframe?.style.opacity).toBe('0')
+    iframe?.dispatchEvent(new Event('load'))
+    expect(iframe?.style.opacity).toBe('0')
+    const ready = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'ready' },
+    })
+    Object.defineProperty(ready, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(ready)
+    expect(iframe?.style.opacity).toBe('')
+    const appendAt = source.indexOf('appendChild(host)')
+    expect(source.lastIndexOf('paintFill()', appendAt)).toBeLessThan(appendAt)
+    expect(source.lastIndexOf('paintFill()', appendAt)).toBeGreaterThan(-1)
+    expect(source).toContain("seeThrough ? ';opacity:0' : ''")
+    expect(source).toContain("data.action === 'ready'")
     expect(wrap?.getAttribute('data-page-pinned')).toBe('false')
     expect(document.documentElement.classList.contains('one-panel-page-draw-cover')).toBe(false)
 

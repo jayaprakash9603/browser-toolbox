@@ -308,7 +308,10 @@ describe('draw library filters', () => {
       'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2Fdocs&title=Intro',
     )
     expect(pageDrawOverlayUrl('https://example.com/docs', 'Intro', { recording: true })).toBe(
-      'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2Fdocs&title=Intro&recording=1',
+      'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2Fdocs&title=Intro&recording=1&seeThrough=1',
+    )
+    expect(pageDrawOverlayUrl('https://example.com/docs', 'Intro', { seeThrough: true })).toBe(
+      'page-draw.html?pageKey=https%3A%2F%2Fexample.com%2Fdocs&title=Intro&seeThrough=1',
     )
   })
 })

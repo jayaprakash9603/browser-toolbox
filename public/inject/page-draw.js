@@ -48,7 +48,8 @@
   if (recording) host.setAttribute('data-recording', 'true')
   if (opts.ownedByRecording) host.setAttribute('data-owned-by-recording', 'true')
   host.style.cssText =
-    'all:initial;display:block;box-sizing:border-box;position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:2147483646;pointer-events:none;overflow:hidden'
+    'all:initial;display:block;box-sizing:border-box;position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:2147483646;pointer-events:none;overflow:hidden;background:' +
+    (seeThrough ? 'transparent' : opaqueFill)
   var shadow = host.attachShadow({ mode: 'open' })
 
   var style = document.createElement('style')
@@ -66,12 +67,16 @@
     'display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden'
 
   var iframe = document.createElement('iframe')
-  iframe.src = String(opts.src || '')
   iframe.setAttribute('allowtransparency', 'true')
   iframe.setAttribute('allow', 'clipboard-read; clipboard-write')
   iframe.title = text.drawing || 'Draw'
   iframe.style.cssText =
-    'position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:none;pointer-events:auto'
+    'position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:none;pointer-events:auto;background:' +
+    (seeThrough ? 'transparent' : opaqueFill) +
+    (seeThrough ? ';opacity:0' : '')
+  function revealSeeThroughIframe() {
+    iframe.style.opacity = ''
+  }
 
   var chip = document.createElement('div')
   chip.setAttribute('data-chip', '')
@@ -190,14 +195,9 @@
   wrap.appendChild(chip)
   shadow.appendChild(style)
   shadow.appendChild(wrap)
-  // #region agent log
-  fetch('http://127.0.0.1:7442/ingest/431a2140-485b-4268-bd11-631544157af6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'bf2fd5'},body:JSON.stringify({sessionId:'bf2fd5',runId:'pre-fix',hypothesisId:'C',location:'page-draw.js:before-append',message:'host before append/paintFill',data:{seeThrough:seeThrough,recording:recording,opaqueFill:opaqueFill,src:String(opts.src||''),iframeBg:iframe.style.background||'',hostBg:host.style.background||''},timestamp:Date.now()})}).catch(function(){});
-  // #endregion
-  ;(document.documentElement || document.body).appendChild(host)
   paintFill()
-  // #region agent log
-  fetch('http://127.0.0.1:7442/ingest/431a2140-485b-4268-bd11-631544157af6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'bf2fd5'},body:JSON.stringify({sessionId:'bf2fd5',runId:'pre-fix',hypothesisId:'C',location:'page-draw.js:after-paintFill',message:'host after paintFill',data:{seeThrough:seeThrough,recording:recording,fill:seeThrough||clickThrough?'transparent':opaqueFill,iframeBg:iframe.style.background||'',hostBg:host.style.background||''},timestamp:Date.now()})}).catch(function(){});
-  // #endregion
+  ;(document.documentElement || document.body).appendChild(host)
+  iframe.src = String(opts.src || '')
   if (recording) hideRecorderDock()
 
   function setClickThrough(on) {
@@ -215,6 +215,7 @@
   function setSeeThrough(on) {
     seeThrough = on
     wrap.setAttribute('data-see-through', on ? 'true' : 'false')
+    if (!on) iframe.style.opacity = ''
     paintFill()
     syncPinAttr()
     if (recording && on) onPageScroll()
@@ -270,6 +271,7 @@
     if (data.action === 'close') unmount()
     if (data.action === 'clickThrough') setClickThrough(data.on !== false)
     if (data.action === 'seeThrough') setSeeThrough(data.on === true)
+    if (data.action === 'ready') revealSeeThroughIframe()
     if (data.action === 'recorderOverlay' && data.command) recorderCmd(data.command)
     if (data.action === 'recorderPointer') recorderCmd(Object.assign({ op: 'pointer' }, data))
     if (data.action === 'pageClick') pageClickAt(Number(data.x) || 0, Number(data.y) || 0)

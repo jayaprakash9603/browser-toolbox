@@ -12,12 +12,19 @@ import {
   writePageDrawSeeThrough,
 } from '@/core/draw/pageDrawSettings'
 
+function overlayUrlSeeThrough(): boolean {
+  if (typeof window === 'undefined') return false
+  const params = new URLSearchParams(window.location.search)
+  return params.get('seeThrough') === '1' || params.get('recording') === '1'
+}
+
 function usePageDrawFlag(
   read: () => Promise<boolean>,
   write: (value: boolean) => Promise<void>,
   subscribe: (onChange: (value: boolean) => void) => () => void,
+  initial = false,
 ) {
-  const [value, setValue] = useState(false)
+  const [value, setValue] = useState(initial)
 
   useEffect(() => {
     let live = true
@@ -45,7 +52,12 @@ function usePageDrawFlag(
 }
 
 export function usePageDrawSeeThrough() {
-  return usePageDrawFlag(readPageDrawSeeThrough, writePageDrawSeeThrough, subscribePageDrawSeeThrough)
+  return usePageDrawFlag(
+    readPageDrawSeeThrough,
+    writePageDrawSeeThrough,
+    subscribePageDrawSeeThrough,
+    overlayUrlSeeThrough(),
+  )
 }
 
 export function usePageDrawMovableToolbar() {
