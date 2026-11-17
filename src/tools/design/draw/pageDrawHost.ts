@@ -13,10 +13,14 @@ export type PageDrawHostAction =
   | 'requestScroll'
 
 export type RecorderOverlayCommand = {
-  op: 'dock' | 'cursor' | 'tool' | 'webcam' | 'ripple' | 'pointer'
+  op: 'dock' | 'cursor' | 'tool' | 'webcam' | 'ripple' | 'pointer' | 'style' | 'addText'
   on?: boolean
   mode?: string
   tool?: string
+  color?: string
+  brush?: string
+  stamp?: string
+  text?: string
   phase?: 'down' | 'move' | 'up' | 'cancel'
   x?: number
   y?: number

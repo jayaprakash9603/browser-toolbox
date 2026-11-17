@@ -975,8 +975,8 @@
     send({ type: 'RECORDER_SET_MIC_MUTED', muted: !micMuted })
   })
 
-  const setCursor = function (mode) {
-    if (mode !== 'pointer' && cursorMode === mode) mode = 'pointer'
+  const setCursor = function (mode, force) {
+    if (!force && mode !== 'pointer' && cursorMode === mode) mode = 'pointer'
     cursorMode = mode
     tool = 'pointer'
     emojiOpen = false
@@ -992,8 +992,8 @@
     emoji.style.display = 'none'
     if (pendingText) commitPendingText()
   }
-  const setTool = function (next) {
-    if (tool === next) {
+  const setTool = function (next, force) {
+    if (!force && tool === next) {
       tool = 'pointer'
       cursorMode = 'pointer'
       clearTransientPanels()
@@ -1003,7 +1003,7 @@
     tool = next
     cursorMode = 'pointer'
     clearTransientPanels()
-    if (next === 'stamp') {
+    if (next === 'stamp' && !force) {
       emojiOpen = true
       emoji.style.display = 'flex'
     }
@@ -1035,19 +1035,47 @@
     liveDot.style.display = webcamOn ? 'block' : 'none'
   })
 
-  overlayRoot.addEventListener('pointerdown', function (event) {
+  const startTextAt = function (x, y) {
+    if (pendingText) commitPendingText()
+    const area = document.createElement('textarea')
+    area.style.left = x + 'px'
+    area.style.top = y + 'px'
+    area.style.color = color
+    area.placeholder = 'Type, then Enter'
+    overlayRoot.appendChild(area)
+    pendingText = area
+    area.addEventListener('keydown', function (keyEvent) {
+      keyEvent.stopPropagation()
+      if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
+        keyEvent.preventDefault()
+        commitPendingText()
+      }
+      if (keyEvent.key === 'Escape') {
+        keyEvent.preventDefault()
+        area.remove()
+        pendingText = null
+      }
+    })
+    area.addEventListener('blur', function () {
+      window.setTimeout(function () {
+        if (pendingText === area) commitPendingText()
+      }, 0)
+    })
+    window.setTimeout(function () {
+      area.focus()
+    }, 0)
+  }
+
+  const beginToolAt = function (x, y, captureId) {
     if (cursorMode === 'click' && !overlayCaptures()) {
-      onClickHighlightPointer(event)
+      showClickRipple(x, y)
       return
     }
     if (!overlayCaptures()) return
-    if (event.target && event.target.tagName === 'TEXTAREA') return
-    const x = event.clientX
-    const y = event.clientY
     if (tool === 'eraser') {
       erasing = true
       eraseAt(x, y)
-      overlayHost.setPointerCapture(event.pointerId)
+      if (captureId != null) overlayHost.setPointerCapture(captureId)
       return
     }
     if (tool === 'stamp') {
@@ -1063,34 +1091,7 @@
       return
     }
     if (tool === 'text') {
-      if (pendingText) commitPendingText()
-      const area = document.createElement('textarea')
-      area.style.left = x + 'px'
-      area.style.top = y + 'px'
-      area.style.color = color
-      area.placeholder = 'Type, then Enter'
-      overlayRoot.appendChild(area)
-      pendingText = area
-      area.addEventListener('keydown', function (keyEvent) {
-        keyEvent.stopPropagation()
-        if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
-          keyEvent.preventDefault()
-          commitPendingText()
-        }
-        if (keyEvent.key === 'Escape') {
-          keyEvent.preventDefault()
-          area.remove()
-          pendingText = null
-        }
-      })
-      area.addEventListener('blur', function () {
-        window.setTimeout(function () {
-          if (pendingText === area) commitPendingText()
-        }, 0)
-      })
-      window.setTimeout(function () {
-        area.focus()
-      }, 0)
+      startTextAt(x, y)
       return
     }
     pushUndo()
@@ -1116,7 +1117,16 @@
         width: width,
       })
     }
-    overlayHost.setPointerCapture(event.pointerId)
+    if (captureId != null) overlayHost.setPointerCapture(captureId)
+  }
+
+  overlayRoot.addEventListener('pointerdown', function (event) {
+    if (event.target && event.target.tagName === 'TEXTAREA') return
+    if (cursorMode === 'click' && !overlayCaptures()) {
+      onClickHighlightPointer(event)
+      return
+    }
+    beginToolAt(event.clientX, event.clientY, event.pointerId)
   })
   overlayRoot.addEventListener('pointermove', function (event) {
     syncCursorHighlights(event.clientX, event.clientY)
@@ -1264,6 +1274,13 @@
   setActiveToolButtons()
   render()
 
+  const applyStyleCmd = function (cmd) {
+    if (cmd.color) color = String(cmd.color)
+    if (cmd.brush) brush = String(cmd.brush)
+    if (cmd.stamp) pendingStamp = String(cmd.stamp)
+    syncPalette()
+  }
+
   const pointerFromCmd = function (cmd) {
     const x = Number(cmd.x) || 0
     const y = Number(cmd.y) || 0
@@ -1280,20 +1297,8 @@
       return
     }
     if (cmd.phase !== 'down') return
-    if (cursorMode === 'click' && !overlayCaptures()) {
-      showClickRipple(x, y)
-      return
-    }
-    if (!overlayCaptures()) return
-    if (tool === 'eraser') {
-      erasing = true
-      eraseAt(x, y)
-      return
-    }
-    if (tool !== 'blur') return
-    pushUndo()
-    drawing = { tool: tool, x: x, y: y, points: [{ x: x, y: y }] }
-    beginLiveStroke({ kind: 'blur', x: x, y: y, w: 0, h: 0 })
+    if (tool === 'text') return
+    beginToolAt(x, y)
   }
 
   w.__tbxRecorderOverlayCmd = function (cmd) {
@@ -1305,15 +1310,34 @@
       return
     }
     if (cmd.op === 'cursor') {
-      setCursor(String(cmd.mode || 'pointer'))
+      setCursor(String(cmd.mode || 'pointer'), true)
       return
     }
     if (cmd.op === 'tool') {
+      applyStyleCmd(cmd)
       if (!cmd.tool || cmd.tool === 'pointer') {
-        setCursor('pointer')
+        setCursor('pointer', true)
         return
       }
-      setTool(String(cmd.tool))
+      setTool(String(cmd.tool), true)
+      return
+    }
+    if (cmd.op === 'style') {
+      applyStyleCmd(cmd)
+      return
+    }
+    if (cmd.op === 'addText') {
+      const value = String(cmd.text || '').trim()
+      if (!value) return
+      pushUndo()
+      shapes.push({
+        kind: 'text',
+        x: Number(cmd.x) || 0,
+        y: Number(cmd.y) || 0,
+        color: cmd.color || color,
+        text: value,
+      })
+      redraw()
       return
     }
     if (cmd.op === 'webcam') {

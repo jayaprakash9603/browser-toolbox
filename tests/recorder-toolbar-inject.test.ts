@@ -47,7 +47,7 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain('overlayTracksPointer')
     expect(pill).toContain("event.key === 'Escape' && (cursorMode !== 'pointer' || tool !== 'pointer')")
     expect(pill).toContain("let tool = 'pointer'")
-    expect(pill).toContain('if (tool === next)')
+    expect(pill).toContain('if (!force && tool === next)')
     expect(pill).toContain('eraseAt')
     expect(pill).toContain('hitsShape')
     expect(pill).toContain('distToSegment')
@@ -70,7 +70,12 @@ describe('recorder floating toolbar inject', () => {
     expect(pill).toContain("cmd.op === 'pointer'")
     expect(pill).toContain("host.style.display = cmd.on ? '' : 'none'")
     expect(pill).toContain('pointerFromCmd')
-    expect(pill).toContain("tool !== 'blur'")
+    expect(pill).toContain('beginToolAt')
+    expect(pill).toContain("cmd.op === 'addText'")
+    expect(pill).toContain("cmd.op === 'style'")
+    expect(pill).toContain('setTool(String(cmd.tool), true)')
+    expect(pill).toContain("setCursor(String(cmd.mode || 'pointer'), true)")
+    expect(pill).toContain("if (tool === 'text') return")
   })
 
   it('opens on-page Draw as the recording UI instead of the Stitch dock', () => {
