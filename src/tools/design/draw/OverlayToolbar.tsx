@@ -145,12 +145,11 @@ function OverlayMoreMenu({
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
 
-  const actions = [
-    onOpenLibrary ? { id: 'library', label: t('draw.library'), icon: <LibraryIcon />, run: onOpenLibrary } : null,
-    onOpenTab ? { id: 'tab', label: t('draw.openTab'), icon: <ExternalLinkIcon />, run: onOpenTab } : null,
-    onClickPage ? { id: 'page', label: t('draw.clickPage'), icon: <MousePointerClickIcon />, run: onClickPage } : null,
-    onCloseOverlay ? { id: 'close', label: t('draw.closeOverlay'), icon: <XIcon />, run: onCloseOverlay } : null,
-  ].filter((action): action is { id: string; label: string; icon: ReactNode; run: () => void } => action != null)
+  const actions: { id: string; label: string; icon: ReactNode; run: () => void }[] = []
+  if (onOpenLibrary) actions.push({ id: 'library', label: t('draw.library'), icon: <LibraryIcon />, run: onOpenLibrary })
+  if (onOpenTab) actions.push({ id: 'tab', label: t('draw.openTab'), icon: <ExternalLinkIcon />, run: onOpenTab })
+  if (onClickPage) actions.push({ id: 'page', label: t('draw.clickPage'), icon: <MousePointerClickIcon />, run: onClickPage })
+  if (onCloseOverlay) actions.push({ id: 'close', label: t('draw.closeOverlay'), icon: <XIcon />, run: onCloseOverlay })
 
   useLayoutEffect(() => {
     if (!open) return
