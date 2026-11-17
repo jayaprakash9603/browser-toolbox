@@ -6,7 +6,6 @@ import {
   CircleDashedIcon,
   ExternalLinkIcon,
   CircleHelpIcon,
-  FaceSlightlySmilingIcon,
   FolderOpenIcon,
   GlobeIcon,
   Grid3x3Icon,
@@ -18,7 +17,6 @@ import {
   MoreVerticalIcon,
   MousePointerClickIcon,
   PauseIcon,
-  PenToolIcon,
   PlayIcon,
   RotateCcwIcon,
   SaveIcon,
@@ -29,7 +27,7 @@ import {
   VideoIcon,
   XIcon,
 } from 'lucide-react'
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -57,24 +55,7 @@ import { postToPageDrawHost, type RecorderOverlayCommand } from './pageDrawHost'
 import { usePageDrawMovableToolbar } from './usePageDrawSeeThrough'
 import { useRecorderSession } from './useRecorderSession'
 
-export const RECORDING_DRAW_TOOLS = ['blur', 'pen', 'stamp'] as const
-export type RecordingDrawTool = (typeof RECORDING_DRAW_TOOLS)[number]
-export type RecordingPageTool =
-  | 'pointer'
-  | 'click'
-  | 'trail'
-  | 'spotlight'
-  | RecordingDrawTool
-
-const RECORDING_COLORS = ['#ef4444', '#fbbf24', '#10b981', '#3b82f6', '#a855f7'] as const
-const RECORDING_STAMPS = ['✅', '⚠️', '⭐', '🔥', '💡', '👍', '❗', '🎯'] as const
-const RECORDING_BRUSHES = ['thin', 'medium', 'thick'] as const
-
-type RecordingBrush = (typeof RECORDING_BRUSHES)[number]
-
-function isRecordingDrawTool(tool: RecordingPageTool): tool is RecordingDrawTool {
-  return (RECORDING_DRAW_TOOLS as readonly string[]).includes(tool)
-}
+export type RecordingPageTool = 'pointer' | 'click' | 'trail' | 'spotlight'
 
 function OverlayToolbarPortal({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<HTMLElement | null>(null)
@@ -173,11 +154,18 @@ export type OverlayCanvasMenu = {
 
 function OverlayMoreMenu({
   canvasMenu,
+  recordingMenu,
   onOpenLibrary,
   onOpenTab,
   onCloseOverlay,
 }: {
   canvasMenu?: OverlayCanvasMenu
+  recordingMenu?: {
+    micMuted: boolean
+    onToggleMic: () => void
+    webcamOn: boolean
+    onToggleWebcam: () => void
+  }
   onOpenLibrary?: () => void
   onOpenTab?: () => void
   onCloseOverlay?: () => void
@@ -188,7 +176,36 @@ function OverlayMoreMenu({
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
 
-  const actions: { id: string; label: string; icon: ReactNode; run: () => void; ruleAfter?: boolean }[] = []
+  const actions: {
+    id: string
+    label: string
+    icon: ReactNode
+    run: () => void
+    ruleAfter?: boolean
+    pressed?: boolean
+    keepOpen?: boolean
+  }[] = []
+  if (recordingMenu) {
+    actions.push({
+      id: 'mic',
+      label: recordingMenu.micMuted ? t('draw.rec.micUnmute') : t('draw.rec.micMute'),
+      icon: recordingMenu.micMuted ? <MicOffIcon /> : <MicIcon />,
+      run: recordingMenu.onToggleMic,
+      pressed: recordingMenu.micMuted,
+      keepOpen: true,
+    })
+    actions.push({
+      id: 'camera',
+      label: t('draw.rec.camera'),
+      icon: <VideoIcon />,
+      run: recordingMenu.onToggleWebcam,
+      pressed: recordingMenu.webcamOn,
+      keepOpen: true,
+      ruleAfter: Boolean(
+        canvasMenu || onOpenLibrary || onOpenTab || onCloseOverlay,
+      ),
+    })
+  }
   if (canvasMenu?.onLoadFromFile) {
     actions.push({
       id: 'load',
@@ -318,8 +335,10 @@ function OverlayMoreMenu({
                     type="button"
                     role="menuitem"
                     className="one-panel-draw-overlay-menu__item"
+                    aria-pressed={action.pressed}
+                    data-on={action.pressed ? 'true' : undefined}
                     onClick={() => {
-                      setOpen(false)
+                      if (!action.keepOpen) setOpen(false)
                       action.run()
                     }}
                   >
@@ -339,37 +358,6 @@ function OverlayMoreMenu({
 
 function sendOverlay(command: RecorderOverlayCommand) {
   postToPageDrawHost('recorderOverlay', { command })
-}
-
-function RecFlyout({
-  open,
-  triggerRef,
-  children,
-}: {
-  open: boolean
-  triggerRef: RefObject<HTMLButtonElement | null>
-  children: ReactNode
-}) {
-  const [pos, setPos] = useState({ top: 0, left: 0 })
-
-  useLayoutEffect(() => {
-    if (!open) return
-    const rect = triggerRef.current?.getBoundingClientRect()
-    if (!rect) return
-    setPos({ top: rect.bottom + 6, left: Math.min(rect.left, window.innerWidth - 220) })
-  }, [open, triggerRef])
-
-  if (!open) return null
-  return createPortal(
-    <div
-      className="one-panel-draw-rec-flyout"
-      style={{ top: pos.top, left: Math.max(8, pos.left) }}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      {children}
-    </div>,
-    document.body,
-  )
 }
 
 function RecorderHitLayer({ mode }: { mode: RecordingPageTool }) {
@@ -432,42 +420,13 @@ function RecordingControls({
   now,
   pageTool,
   onPageTool,
-  ink,
-  brush,
-  stamp,
-  onInk,
-  onBrush,
-  onStamp,
 }: {
   session: RecorderSession | null
   now: number
   pageTool: RecordingPageTool
   onPageTool: (tool: RecordingPageTool) => void
-  ink: string
-  brush: RecordingBrush
-  stamp: string
-  onInk: (color: string) => void
-  onBrush: (brush: RecordingBrush) => void
-  onStamp: (stamp: string) => void
 }) {
   const { t } = useTranslation()
-  const [webcamOn, setWebcamOn] = useState(false)
-  const [stampOpen, setStampOpen] = useState(false)
-  const penRef = useRef<HTMLButtonElement>(null)
-  const stampRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!stampOpen) return
-    const onPointer = (event: PointerEvent) => {
-      const node = event.target
-      if (!(node instanceof Node)) return
-      if (stampRef.current?.contains(node)) return
-      if (node instanceof Element && node.closest('.one-panel-draw-rec-flyout')) return
-      setStampOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointer, true)
-    return () => document.removeEventListener('pointerdown', onPointer, true)
-  }, [stampOpen])
   const paused = session?.phase === 'paused'
   const stopping = session?.phase === 'stopping'
   const countdown = session ? countdownSecondsLeft(session, now) : 0
@@ -480,13 +439,9 @@ function RecordingControls({
         : stopping
           ? t('draw.rec.saving')
           : formatClock(elapsedMs(session, now))
-  const micMuted = Boolean(session?.micMuted)
-  const penOpen = pageTool === 'pen'
 
   const pickTool = (next: RecordingPageTool) => {
-    const off = pageTool === next && next !== 'pointer'
-    onPageTool(off ? 'pointer' : next)
-    setStampOpen(next === 'stamp' && !off)
+    onPageTool(pageTool === next && next !== 'pointer' ? 'pointer' : next)
   }
 
   return (
@@ -550,97 +505,6 @@ function RecordingControls({
           <SparklesIcon />
         </ToolbarIconButton>
       </div>
-      <ToolbarIconButton
-        label={t('draw.rec.blur')}
-        pressed={pageTool === 'blur'}
-        onClick={() => pickTool('blur')}
-      >
-        <Grid3x3Icon />
-      </ToolbarIconButton>
-      <ToolbarIconButton
-        label={t('draw.rec.pen')}
-        pressed={pageTool === 'pen'}
-        buttonRef={penRef}
-        badge={<span className="one-panel-draw-toolbar-badge" style={{ background: ink }} />}
-        onClick={() => pickTool('pen')}
-      >
-        <PenToolIcon />
-      </ToolbarIconButton>
-      <ToolbarIconButton
-        label={t('draw.rec.stamp')}
-        pressed={pageTool === 'stamp'}
-        buttonRef={stampRef}
-        onClick={() => pickTool('stamp')}
-      >
-        <FaceSlightlySmilingIcon />
-      </ToolbarIconButton>
-      <ToolbarIconButton
-        label={micMuted ? t('draw.rec.micUnmute') : t('draw.rec.micMute')}
-        pressed={micMuted}
-        onClick={() => void sendMessage({ type: 'RECORDER_SET_MIC_MUTED', muted: !micMuted })}
-      >
-        {micMuted ? <MicOffIcon /> : <MicIcon />}
-      </ToolbarIconButton>
-      <ToolbarIconButton
-        label={t('draw.rec.camera')}
-        pressed={webcamOn}
-        badge={webcamOn ? <span className="one-panel-draw-toolbar-live" /> : null}
-        onClick={() => {
-          setWebcamOn((on) => !on)
-          sendOverlay({ op: 'webcam' })
-        }}
-      >
-        <VideoIcon />
-      </ToolbarIconButton>
-      <RecFlyout open={penOpen} triggerRef={penRef}>
-        <span className="one-panel-draw-rec-flyout__label">{t('draw.rec.color')}</span>
-        {RECORDING_COLORS.map((hex) => (
-          <button
-            key={hex}
-            type="button"
-            className="one-panel-draw-rec-swatch"
-            data-on={ink === hex ? 'true' : undefined}
-            style={{ background: hex, color: hex }}
-            title={hex}
-            aria-label={hex}
-            onClick={() => onInk(hex)}
-          />
-        ))}
-        <div className="one-panel-draw-rec-sizes">
-          {RECORDING_BRUSHES.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className="one-panel-draw-rec-size"
-              data-on={brush === key ? 'true' : undefined}
-              title={key}
-              aria-label={key}
-              onClick={() => onBrush(key)}
-            >
-              <i data-size={key} />
-            </button>
-          ))}
-        </div>
-      </RecFlyout>
-      <RecFlyout open={stampOpen} triggerRef={stampRef}>
-        {RECORDING_STAMPS.map((mark) => (
-          <button
-            key={mark}
-            type="button"
-            className="one-panel-draw-rec-stamp"
-            data-on={stamp === mark ? 'true' : undefined}
-            title={mark}
-            aria-label={mark}
-            onClick={() => {
-              onStamp(mark)
-              setStampOpen(false)
-              onPageTool('stamp')
-            }}
-          >
-            {mark}
-          </button>
-        ))}
-      </RecFlyout>
     </div>
   )
 }
@@ -674,24 +538,12 @@ export function OverlayToolbar({
   const [movableToolbar] = usePageDrawMovableToolbar()
   const movable = pageDrawToolbarIsMovable(recordingActive, movableToolbar)
   const [collapsed, setCollapsed] = useState(() => recordingActive && readToolbarCollapsed())
-  const [recInk, setRecInk] = useState<string>(RECORDING_COLORS[0])
-  const [recBrush, setRecBrush] = useState<RecordingBrush>('medium')
-  const [recStamp, setRecStamp] = useState<string>(RECORDING_STAMPS[2])
+  const [webcamOn, setWebcamOn] = useState(false)
 
   useEffect(() => {
     if (!recordingActive) return
-    if (isRecordingDrawTool(pageTool)) {
-      sendOverlay({
-        op: 'tool',
-        tool: pageTool,
-        color: recInk,
-        brush: recBrush,
-        stamp: recStamp,
-      })
-      return
-    }
     sendOverlay({ op: 'cursor', mode: pageTool })
-  }, [pageTool, recordingActive, recInk, recBrush, recStamp])
+  }, [pageTool, recordingActive])
 
   useEffect(() => {
     if (!recordingActive) return
@@ -755,12 +607,6 @@ export function OverlayToolbar({
             now={now}
             pageTool={pageTool}
             onPageTool={onPageTool}
-            ink={recInk}
-            brush={recBrush}
-            stamp={recStamp}
-            onInk={setRecInk}
-            onBrush={setRecBrush}
-            onStamp={setRecStamp}
           />
         ) : null}
         <div className="one-panel-draw-toolbar-page">
@@ -778,9 +624,26 @@ export function OverlayToolbar({
               <MousePointerClickIcon />
             </ToolbarIconButton>
           ) : null}
-          {seeThrough && canvasMenu ? (
+          {recordingActive || (seeThrough && canvasMenu) ? (
             <OverlayMoreMenu
               canvasMenu={canvasMenu}
+              recordingMenu={
+                recordingActive
+                  ? {
+                      micMuted: Boolean(session?.micMuted),
+                      onToggleMic: () =>
+                        void sendMessage({
+                          type: 'RECORDER_SET_MIC_MUTED',
+                          muted: !session?.micMuted,
+                        }),
+                      webcamOn,
+                      onToggleWebcam: () => {
+                        setWebcamOn((on) => !on)
+                        sendOverlay({ op: 'webcam' })
+                      },
+                    }
+                  : undefined
+              }
               onOpenLibrary={onOpenLibrary}
               onOpenTab={onOpenTab}
               onCloseOverlay={onCloseOverlay}

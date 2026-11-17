@@ -211,7 +211,9 @@ html.dark .one-panel-draw-overlay-menu {
 }
 
 .one-panel-draw-overlay-menu__item:hover,
-.one-panel-draw-toolbar-end .one-panel-draw-overlay-menu__item:hover {
+.one-panel-draw-toolbar-end .one-panel-draw-overlay-menu__item:hover,
+.one-panel-draw-overlay-menu__item[data-on='true'],
+.one-panel-draw-toolbar-end .one-panel-draw-overlay-menu__item[data-on='true'] {
   background: var(--button-hover-bg, rgb(0 0 0 / 6%));
 }
 
