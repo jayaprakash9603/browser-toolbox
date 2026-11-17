@@ -283,6 +283,29 @@ html.dark .one-panel-draw-overlay {
   gap: 2px;
 }
 
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) {
+  --one-panel-dot-paper: #f7f4ee;
+  --one-panel-dot-ink: #cfc8ba;
+  background-color: var(--one-panel-dot-paper);
+}
+
+html.dark .one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) {
+  --one-panel-dot-paper: #191815;
+  --one-panel-dot-ink: #3d3a32;
+}
+
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) .excalidraw,
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) .excalidraw .App,
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) .excalidraw .canvas-container {
+  background-color: var(--one-panel-dot-paper) !important;
+  background-image: radial-gradient(circle at 1px 1px, var(--one-panel-dot-ink) 1px, transparent 1.4px) !important;
+  background-size: 18px 18px !important;
+}
+
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) .excalidraw .layer-ui__wrapper {
+  background: transparent !important;
+}
+
 .one-panel-draw-canvas--see-through,
 .one-panel-draw-canvas--see-through .excalidraw,
 .one-panel-draw-canvas--see-through .excalidraw .App,

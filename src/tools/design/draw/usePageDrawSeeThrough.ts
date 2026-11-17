@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import {
+  readDrawDottedCanvas,
   readPageDrawMovableToolbar,
   readPageDrawSeeThrough,
+  subscribeDrawDottedCanvas,
   subscribePageDrawMovableToolbar,
   subscribePageDrawSeeThrough,
+  writeDrawDottedCanvas,
   writePageDrawMovableToolbar,
   writePageDrawSeeThrough,
 } from '@/core/draw/pageDrawSettings'
@@ -51,4 +54,8 @@ export function usePageDrawMovableToolbar() {
     writePageDrawMovableToolbar,
     subscribePageDrawMovableToolbar,
   )
+}
+
+export function useDrawDottedCanvas() {
+  return usePageDrawFlag(readDrawDottedCanvas, writeDrawDottedCanvas, subscribeDrawDottedCanvas)
 }

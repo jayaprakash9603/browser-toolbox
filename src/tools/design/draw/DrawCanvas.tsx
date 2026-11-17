@@ -8,7 +8,16 @@ import type {
   ExcalidrawInitialDataState,
   LibraryItems,
 } from '@excalidraw/excalidraw/types'
-import { ExternalLinkIcon, FolderOpenIcon, LayoutGridIcon, MousePointerClickIcon, PanelLeftIcon, XIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ExternalLinkIcon,
+  FolderOpenIcon,
+  GripIcon,
+  LayoutGridIcon,
+  MousePointerClickIcon,
+  PanelLeftIcon,
+  XIcon,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -30,6 +39,7 @@ import { cn } from '@/shared/utils/cn'
 import { inspectDrawFile } from './importFile'
 import { OverlayToolbar, type RecordingPageTool } from './OverlayToolbar'
 import { shouldPinDrawingsToPage } from './pageScrollCamera'
+import { useDrawDottedCanvas } from './usePageDrawSeeThrough'
 import { useRecordingPageScroll } from './useRecordingPageScroll'
 
 import './draw.css'
@@ -101,6 +111,8 @@ export function DrawCanvas({
   const [pageTool, setPageTool] = useState<RecordingPageTool>('pointer')
   const pageToolRef = useRef<RecordingPageTool>('pointer')
   pageToolRef.current = pageTool
+  const [dottedCanvas, setDottedCanvas] = useDrawDottedCanvas()
+  const showDotted = dottedCanvas && !(overlay && seeThrough)
   const libraryReturnUrl = useMemo(() => drawPageUrl(drawingId), [drawingId])
 
   const measureCanvas = useCallback((node: HTMLDivElement | null) => {
@@ -215,19 +227,17 @@ export function DrawCanvas({
       handleChange({
         elements,
         appState:
-          overlay && seeThrough
+          seeThrough || showDotted || (overlay && (!color || color === 'transparent'))
             ? { ...appState, viewBackgroundColor: opaqueColorRef.current }
-            : overlay && (!color || color === 'transparent')
-              ? { ...appState, viewBackgroundColor: opaqueColorRef.current }
-              : appState,
+            : appState,
         files,
       })
     },
-    [handleChange, overlay, seeThrough, recording, pinToPage, snapCamera],
+    [handleChange, overlay, seeThrough, showDotted, recording, pinToPage, snapCamera],
   )
 
   useEffect(() => {
-    if (!overlay || !initialData || !apiReady) return
+    if (!initialData || !apiReady) return
     const api = apiRef.current
     if (!api) return
     api.updateScene({
@@ -236,6 +246,7 @@ export function DrawCanvas({
           seeThrough,
           opaqueColorRef.current,
           theme === 'dark',
+          showDotted,
         ),
       },
     })
@@ -244,7 +255,7 @@ export function DrawCanvas({
         appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
       })
     }
-  }, [overlay, seeThrough, initialData, theme, recording, apiReady, pinToPage])
+  }, [overlay, seeThrough, showDotted, initialData, theme, recording, apiReady, pinToPage])
 
   useEffect(() => {
     if (recording) return
@@ -374,6 +385,7 @@ export function DrawCanvas({
         overlay && seeThrough && 'one-panel-draw-canvas--see-through',
         overlay && recording && 'one-panel-draw-canvas--recording',
         pinToPage && 'one-panel-draw-canvas--page-pinned',
+        showDotted && 'one-panel-draw-canvas--dotted',
       )}
     >
       {!fitTo || !initialData ? (
@@ -438,6 +450,12 @@ export function DrawCanvas({
           {overlay && seeThrough ? null : (
             <>
               <MainMenu.Separator />
+              <MainMenu.Item
+                icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
+                onSelect={() => void setDottedCanvas(!dottedCanvas)}
+              >
+                {t('draw.dottedCanvas')}
+              </MainMenu.Item>
               <MainMenu.DefaultItems.ChangeCanvasBackground />
             </>
           )}

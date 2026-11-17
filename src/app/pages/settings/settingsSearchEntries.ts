@@ -159,6 +159,12 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['draw', 'toolbar', 'movable', 'fold', 'excalidraw', 'on page', 'overlay'],
   },
   {
+    id: 'drawDottedCanvas',
+    labelKey: 'draw.dottedCanvas',
+    fallbackLabel: 'Dotted canvas',
+    keywords: ['draw', 'canvas', 'dotted', 'dots', 'paper', 'grid', 'excaliself', 'excalidraw'],
+  },
+  {
     id: 'formMemoryEnabled',
     labelKey: 'formMemory.settings.enabled',
     fallbackLabel: 'Form autofill',

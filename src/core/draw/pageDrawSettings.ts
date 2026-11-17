@@ -1,5 +1,6 @@
 export const DRAW_PAGE_SEE_THROUGH_KEY = 'drawPageSeeThrough'
 export const DRAW_PAGE_MOVABLE_TOOLBAR_KEY = 'drawPageMovableToolbar'
+export const DRAW_DOTTED_CANVAS_KEY = 'drawDottedCanvas'
 
 /** Recording can always drag/fold. On-page Draw only does when the setting is on. */
 export function pageDrawToolbarIsMovable(recording: boolean, movableToolbar: boolean): boolean {
@@ -10,8 +11,9 @@ export function pageDrawCanvasBackground(
   seeThrough: boolean,
   stored?: string | null,
   dark = false,
+  dotted = false,
 ): string {
-  if (seeThrough) return 'transparent'
+  if (seeThrough || dotted) return 'transparent'
   if (stored && stored !== 'transparent') return stored
   return dark ? '#121212' : '#ffffff'
 }
@@ -38,6 +40,18 @@ export async function writePageDrawMovableToolbar(movable: boolean): Promise<voi
 
 export function subscribePageDrawMovableToolbar(onChange: (movable: boolean) => void): () => void {
   return subscribeFlag(DRAW_PAGE_MOVABLE_TOOLBAR_KEY, onChange)
+}
+
+export async function readDrawDottedCanvas(): Promise<boolean> {
+  return readFlag(DRAW_DOTTED_CANVAS_KEY)
+}
+
+export async function writeDrawDottedCanvas(dotted: boolean): Promise<void> {
+  await chrome.storage.local.set({ [DRAW_DOTTED_CANVAS_KEY]: dotted })
+}
+
+export function subscribeDrawDottedCanvas(onChange: (dotted: boolean) => void): () => void {
+  return subscribeFlag(DRAW_DOTTED_CANVAS_KEY, onChange)
 }
 
 async function readFlag(key: string): Promise<boolean> {

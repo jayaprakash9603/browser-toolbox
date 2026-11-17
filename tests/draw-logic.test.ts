@@ -8,9 +8,11 @@ import {
   pageDrawCanvasBackground,
   pageDrawKeyFromUrl,
   pageDrawOverlayUrl,
+  readDrawDottedCanvas,
   readPageDrawSeeThrough,
   toolboxDrawUrl,
   withOpenLibraryQuery,
+  writeDrawDottedCanvas,
   writePageDrawSeeThrough,
   type DrawDrawing,
 } from '@/core/draw'
@@ -263,10 +265,14 @@ describe('draw library filters', () => {
     expect(pageDrawCanvasBackground(false, 'transparent')).toBe('#ffffff')
     expect(pageDrawCanvasBackground(false, '#abc123')).toBe('#abc123')
     expect(pageDrawCanvasBackground(false, undefined, true)).toBe('#121212')
+    expect(pageDrawCanvasBackground(false, '#ffffff', false, true)).toBe('transparent')
     resetChromeMockStorage()
     expect(await readPageDrawSeeThrough()).toBe(false)
     await writePageDrawSeeThrough(true)
     expect(await readPageDrawSeeThrough()).toBe(true)
+    expect(await readDrawDottedCanvas()).toBe(false)
+    await writeDrawDottedCanvas(true)
+    expect(await readDrawDottedCanvas()).toBe(true)
   })
 
   it('opens a drawing tab with the library panel instead of Draw home', async () => {

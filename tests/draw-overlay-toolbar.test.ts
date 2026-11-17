@@ -4,9 +4,12 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  DRAW_DOTTED_CANVAS_KEY,
   DRAW_PAGE_MOVABLE_TOOLBAR_KEY,
   pageDrawToolbarIsMovable,
+  readDrawDottedCanvas,
   readPageDrawMovableToolbar,
+  writeDrawDottedCanvas,
   writePageDrawMovableToolbar,
 } from '@/core/draw/pageDrawSettings'
 import {
@@ -131,6 +134,22 @@ describe('on-page Draw overlay toolbar', () => {
     expect(tool).toContain('draw.movableToolbar')
     const settings = readFileSync(resolve(process.cwd(), 'src/app/pages/settings/DrawSettingsSection.tsx'), 'utf8')
     expect(settings).toContain('drawMovableToolbar')
+    expect(settings).toContain('drawDottedCanvas')
+  })
+
+  it('offers an optional Excaliself-style dotted canvas', async () => {
+    resetChromeMockStorage()
+    expect(DRAW_DOTTED_CANVAS_KEY).toBe('drawDottedCanvas')
+    expect(await readDrawDottedCanvas()).toBe(false)
+    await writeDrawDottedCanvas(true)
+    expect(await readDrawDottedCanvas()).toBe(true)
+    const css = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
+    expect(css).toContain('.one-panel-draw-canvas--dotted')
+    expect(css).toContain('#f7f4ee')
+    expect(css).toContain('radial-gradient')
+    const canvas = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/DrawCanvas.tsx'), 'utf8')
+    expect(canvas).toContain("t('draw.dottedCanvas')")
+    expect(canvas).toContain('one-panel-draw-canvas--dotted')
   })
 
   it('stores the movable toolbar setting off by default', async () => {
