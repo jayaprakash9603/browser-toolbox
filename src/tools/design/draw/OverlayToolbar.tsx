@@ -21,7 +21,7 @@ import {
   VideoIcon,
   XIcon,
 } from 'lucide-react'
-import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -30,13 +30,6 @@ import { sendMessage } from '@/core/messaging'
 import { formatClock } from '@/core/recorder/format'
 import { countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
 import type { RecorderSession } from '@/core/recorder/types'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu'
 
 import {
   applyToolbarIslandPosition,
@@ -147,52 +140,112 @@ function OverlayMoreMenu({
   onCloseOverlay?: () => void
 }) {
   const { t } = useTranslation()
-  if (!onOpenLibrary && !onOpenTab && !onClickPage && !onCloseOverlay) return null
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0 })
+
+  const actions = [
+    onOpenLibrary ? { id: 'library', label: t('draw.library'), icon: <LibraryIcon />, run: onOpenLibrary } : null,
+    onOpenTab ? { id: 'tab', label: t('draw.openTab'), icon: <ExternalLinkIcon />, run: onOpenTab } : null,
+    onClickPage ? { id: 'page', label: t('draw.clickPage'), icon: <MousePointerClickIcon />, run: onClickPage } : null,
+    onCloseOverlay ? { id: 'close', label: t('draw.closeOverlay'), icon: <XIcon />, run: onCloseOverlay } : null,
+  ].filter((action): action is { id: string; label: string; icon: ReactNode; run: () => void } => action != null)
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = () => {
+      const trigger = triggerRef.current
+      const menu = menuRef.current
+      if (!trigger) return
+      const rect = trigger.getBoundingClientRect()
+      const width = menu?.offsetWidth ?? 200
+      const height = menu?.offsetHeight ?? 168
+      const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8)
+      const below = rect.bottom + 6
+      const top =
+        below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 6) : below
+      setPos({ top, left })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open, actions.length])
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (event: PointerEvent) => {
+      const node = event.target
+      if (!(node instanceof Node)) return
+      if (triggerRef.current?.contains(node) || menuRef.current?.contains(node)) return
+      setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer, true)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (actions.length === 0) return null
 
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          title={t('nav.moreOptions')}
-          aria-label={t('nav.moreOptions')}
-          data-keep-collapsed=""
-        >
-          <MoreHorizontalIcon />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        sideOffset={6}
-        className="one-panel-draw-overlay-menu z-[2000] min-w-[12rem]"
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        title={t('nav.moreOptions')}
+        aria-label={t('nav.moreOptions')}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-keep-collapsed=""
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation()
+          const rect = triggerRef.current?.getBoundingClientRect()
+          if (rect) setPos({ top: rect.bottom + 6, left: Math.max(8, rect.right - 200) })
+          setOpen((on) => !on)
+        }}
       >
-        {onOpenLibrary ? (
-          <DropdownMenuItem onSelect={onOpenLibrary}>
-            <LibraryIcon className="size-4" />
-            {t('draw.library')}
-          </DropdownMenuItem>
-        ) : null}
-        {onOpenLibrary && (onOpenTab || onClickPage || onCloseOverlay) ? <DropdownMenuSeparator /> : null}
-        {onOpenTab ? (
-          <DropdownMenuItem onSelect={onOpenTab}>
-            <ExternalLinkIcon className="size-4" />
-            {t('draw.openTab')}
-          </DropdownMenuItem>
-        ) : null}
-        {onClickPage ? (
-          <DropdownMenuItem onSelect={onClickPage}>
-            <MousePointerClickIcon className="size-4" />
-            {t('draw.clickPage')}
-          </DropdownMenuItem>
-        ) : null}
-        {onCloseOverlay ? (
-          <DropdownMenuItem onSelect={onCloseOverlay}>
-            <XIcon className="size-4" />
-            {t('draw.closeOverlay')}
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <MoreHorizontalIcon />
+      </button>
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              className="one-panel-draw-overlay-menu"
+              role="menu"
+              style={{ top: pos.top, left: pos.left }}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              {actions.map((action) => (
+                <div key={action.id}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="one-panel-draw-overlay-menu__item"
+                    onClick={() => {
+                      setOpen(false)
+                      action.run()
+                    }}
+                  >
+                    {action.icon}
+                    {action.label}
+                  </button>
+                  {action.id === 'library' && actions.length > 1 ? (
+                    <div className="one-panel-draw-overlay-menu__rule" />
+                  ) : null}
+                </div>
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   )
 }
 
