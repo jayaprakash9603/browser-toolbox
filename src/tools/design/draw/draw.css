@@ -143,7 +143,8 @@ html.one-panel-page-draw-see-through .one-panel-draw-overlay {
   background: var(--button-hover-bg, rgb(0 0 0 / 6%));
 }
 
-.one-panel-draw-canvas--overlay.one-panel-draw-canvas--see-through .sidebar-trigger {
+.one-panel-draw-canvas--overlay.one-panel-draw-canvas--see-through .sidebar-trigger,
+.one-panel-draw-canvas--overlay.one-panel-draw-canvas--see-through .App-menu__left {
   display: none !important;
 }
 

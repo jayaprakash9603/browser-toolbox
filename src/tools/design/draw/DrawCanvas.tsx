@@ -1,4 +1,4 @@
-import { Excalidraw, loadFromBlob, MainMenu } from '@excalidraw/excalidraw'
+import { Excalidraw, loadFromBlob, MainMenu, MIME_TYPES, serializeAsJSON } from '@excalidraw/excalidraw'
 import { FooterRightPortal } from '@excaliself/components/excalidraw-portal'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type {
@@ -35,12 +35,13 @@ import {
   subscribeLibraryChanges,
   type InstalledDrawLibrary,
 } from '@/core/draw'
-import { fileOpen } from '@/shims/browser-fs-access'
+import { fileOpen, fileSave } from '@/shims/browser-fs-access'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
 
 import { inspectDrawFile } from './importFile'
-import { OverlayToolbar, type RecordingPageTool } from './OverlayToolbar'
+import { sanitizeFileName } from './logic'
+import { OverlayToolbar, type OverlayCanvasMenu, type RecordingPageTool } from './OverlayToolbar'
 import { shouldPinDrawingsToPage } from './pageScrollCamera'
 import { useDrawDottedCanvas } from './usePageDrawSeeThrough'
 import { useRecordingPageScroll } from './useRecordingPageScroll'
@@ -426,6 +427,64 @@ export function DrawCanvas({
     }
   }, [readOnly, t])
 
+  const handleSaveToFile = useCallback(async () => {
+    const api = apiRef.current
+    if (!api) return
+    try {
+      const json = serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), 'local')
+      const name = sanitizeFileName(api.getName() || t('draw.untitled'))
+      await fileSave(new Blob([json], { type: MIME_TYPES.excalidraw }), { fileName: `${name}.excalidraw` })
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') return
+      api.setToast({ message: t('draw.saveError') })
+    }
+  }, [t])
+
+  const handleExportImage = useCallback(() => {
+    apiRef.current?.updateScene({ appState: { openDialog: { name: 'imageExport' } } })
+  }, [])
+
+  const handleFindOnCanvas = useCallback(() => {
+    apiRef.current?.toggleSidebar({ name: 'default', tab: 'search' })
+  }, [])
+
+  const handleHelp = useCallback(() => {
+    apiRef.current?.updateScene({ appState: { openDialog: { name: 'help' } } })
+  }, [])
+
+  const handleResetCanvas = useCallback(() => {
+    const api = apiRef.current
+    if (!api || readOnly) return
+    if (!window.confirm(t('draw.resetCanvasConfirm'))) return
+    api.resetScene()
+    api.history.clear()
+    if (overlay && seeThrough) {
+      api.updateScene({ appState: { viewBackgroundColor: 'transparent' } })
+    }
+  }, [overlay, readOnly, seeThrough, t])
+
+  const overlayCanvasMenu = useMemo<OverlayCanvasMenu | undefined>(() => {
+    if (!(overlay && seeThrough)) return undefined
+    return {
+      onLoadFromFile: readOnly ? undefined : () => void handleLoadFromFile(),
+      onSaveTo: () => void handleSaveToFile(),
+      onExportImage: handleExportImage,
+      onFindOnCanvas: handleFindOnCanvas,
+      onHelp: handleHelp,
+      onResetCanvas: readOnly ? undefined : handleResetCanvas,
+    }
+  }, [
+    handleExportImage,
+    handleFindOnCanvas,
+    handleHelp,
+    handleLoadFromFile,
+    handleResetCanvas,
+    handleSaveToFile,
+    overlay,
+    readOnly,
+    seeThrough,
+  ])
+
   const status = useMemo(() => {
     if (saveError) return t('draw.saveError')
     if (saving) return t('draw.saving')
@@ -479,32 +538,31 @@ export function DrawCanvas({
         onChange={readOnly ? undefined : handleSceneChange}
         onLibraryChange={readOnly ? undefined : handleLibraryChange}
       >
+        {overlay && seeThrough ? (
+          <MainMenu />
+        ) : (
         <MainMenu>
-          {overlay && seeThrough ? null : onOpenDrawings ? (
+          {onOpenDrawings ? (
             <MainMenu.Item icon={<PanelLeftIcon />} onSelect={onOpenDrawings}>
               {t('draw.drawings')}
             </MainMenu.Item>
           ) : null}
-          {overlay && seeThrough ? null : onOpenTab ? (
+          {onOpenTab ? (
             <MainMenu.Item icon={<ExternalLinkIcon />} onSelect={onOpenTab}>
               {t('draw.openTab')}
             </MainMenu.Item>
           ) : null}
-          {overlay && (seeThrough || recording) ? null : onClickPage ? (
+          {overlay && recording ? null : onClickPage ? (
             <MainMenu.Item icon={<MousePointerClickIcon />} onSelect={onClickPage}>
               {t('draw.clickPage')}
             </MainMenu.Item>
           ) : null}
-          {overlay && seeThrough ? null : onCloseOverlay ? (
+          {onCloseOverlay ? (
             <MainMenu.Item icon={<XIcon />} onSelect={onCloseOverlay}>
               {t('draw.closeOverlay')}
             </MainMenu.Item>
           ) : null}
-          {overlay && seeThrough
-            ? null
-            : onOpenDrawings || onOpenTab || onClickPage || onCloseOverlay
-              ? <MainMenu.Separator />
-              : null}
+          {onOpenDrawings || onOpenTab || onClickPage || onCloseOverlay ? <MainMenu.Separator /> : null}
           {readOnly ? null : (
             <MainMenu.Item icon={<FolderOpenIcon />} onSelect={() => void handleLoadFromFile()}>
               {t('draw.loadFromFile')}
@@ -516,24 +574,23 @@ export function DrawCanvas({
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.Help />
           <MainMenu.DefaultItems.ClearCanvas />
-          {overlay && seeThrough ? null : (
-            <>
-              <MainMenu.Separator />
-              <MainMenu.Item
-                disabled={gridModeEnabled}
-                selected={dottedCanvas}
-                icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
-                onSelect={() => {
-                  if (gridModeEnabled) return
-                  void setDottedCanvas(!dottedCanvas)
-                }}
-              >
-                {t('draw.dottedCanvas')}
-              </MainMenu.Item>
-              <MainMenu.DefaultItems.ChangeCanvasBackground />
-            </>
-          )}
+          <>
+            <MainMenu.Separator />
+            <MainMenu.Item
+              disabled={gridModeEnabled}
+              selected={dottedCanvas}
+              icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
+              onSelect={() => {
+                if (gridModeEnabled) return
+                void setDottedCanvas(!dottedCanvas)
+              }}
+            >
+              {t('draw.dottedCanvas')}
+            </MainMenu.Item>
+            <MainMenu.DefaultItems.ChangeCanvasBackground />
+          </>
         </MainMenu>
+        )}
       </Excalidraw>
       )}
       {overlay ? (
@@ -541,6 +598,7 @@ export function DrawCanvas({
           onClickPage={onClickPage}
           onOpenTab={onOpenTab}
           onCloseOverlay={onCloseOverlay}
+          canvasMenu={overlayCanvasMenu}
           onOpenLibrary={
             readOnly
               ? undefined

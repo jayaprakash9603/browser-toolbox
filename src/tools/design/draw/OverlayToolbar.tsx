@@ -4,10 +4,13 @@ import {
   ChevronsRightIcon,
   CircleDashedIcon,
   ExternalLinkIcon,
+  CircleHelpIcon,
   FaceSlightlySmilingIcon,
+  FolderOpenIcon,
   GlobeIcon,
   Grid3x3Icon,
   GripIcon,
+  ImageIcon,
   LibraryIcon,
   MicIcon,
   MicOffIcon,
@@ -17,6 +20,7 @@ import {
   PenToolIcon,
   PlayIcon,
   RotateCcwIcon,
+  SaveIcon,
   SearchIcon,
   SparklesIcon,
   SquareIcon,
@@ -154,11 +158,22 @@ function ToolbarIconButton({
   )
 }
 
+export type OverlayCanvasMenu = {
+  onLoadFromFile?: () => void
+  onSaveTo?: () => void
+  onExportImage?: () => void
+  onFindOnCanvas?: () => void
+  onHelp?: () => void
+  onResetCanvas?: () => void
+}
+
 function OverlayMoreMenu({
+  canvasMenu,
   onOpenLibrary,
   onOpenTab,
   onCloseOverlay,
 }: {
+  canvasMenu?: OverlayCanvasMenu
   onOpenLibrary?: () => void
   onOpenTab?: () => void
   onCloseOverlay?: () => void
@@ -169,7 +184,48 @@ function OverlayMoreMenu({
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
 
-  const actions: { id: string; label: string; icon: ReactNode; run: () => void }[] = []
+  const actions: { id: string; label: string; icon: ReactNode; run: () => void; ruleAfter?: boolean }[] = []
+  if (canvasMenu?.onLoadFromFile) {
+    actions.push({
+      id: 'load',
+      label: t('draw.loadFromFile'),
+      icon: <FolderOpenIcon />,
+      run: canvasMenu.onLoadFromFile,
+    })
+  }
+  if (canvasMenu?.onSaveTo) {
+    actions.push({ id: 'save', label: t('draw.saveTo'), icon: <SaveIcon />, run: canvasMenu.onSaveTo })
+  }
+  if (canvasMenu?.onExportImage) {
+    actions.push({
+      id: 'image',
+      label: t('draw.exportImage'),
+      icon: <ImageIcon />,
+      run: canvasMenu.onExportImage,
+    })
+  }
+  if (canvasMenu?.onFindOnCanvas) {
+    actions.push({
+      id: 'find',
+      label: t('draw.findOnCanvas'),
+      icon: <SearchIcon />,
+      run: canvasMenu.onFindOnCanvas,
+    })
+  }
+  if (canvasMenu?.onHelp) {
+    actions.push({ id: 'help', label: t('draw.help'), icon: <CircleHelpIcon />, run: canvasMenu.onHelp })
+  }
+  if (canvasMenu?.onResetCanvas) {
+    actions.push({
+      id: 'reset',
+      label: t('draw.resetCanvas'),
+      icon: <Trash2Icon />,
+      run: canvasMenu.onResetCanvas,
+      ruleAfter: Boolean(onOpenLibrary || onOpenTab || onCloseOverlay),
+    })
+  } else if (actions.length > 0 && (onOpenLibrary || onOpenTab || onCloseOverlay)) {
+    actions[actions.length - 1]!.ruleAfter = true
+  }
   if (onOpenLibrary) actions.push({ id: 'library', label: t('draw.library'), icon: <LibraryIcon />, run: onOpenLibrary })
   if (onOpenTab) actions.push({ id: 'tab', label: t('draw.openTab'), icon: <ExternalLinkIcon />, run: onOpenTab })
   if (onCloseOverlay) actions.push({ id: 'close', label: t('draw.closeOverlay'), icon: <XIcon />, run: onCloseOverlay })
@@ -258,9 +314,7 @@ function OverlayMoreMenu({
                     {action.icon}
                     {action.label}
                   </button>
-                  {action.id === 'library' && actions.length > 1 ? (
-                    <div className="one-panel-draw-overlay-menu__rule" />
-                  ) : null}
+                  {action.ruleAfter ? <div className="one-panel-draw-overlay-menu__rule" /> : null}
                 </div>
               ))}
             </div>,
@@ -584,6 +638,7 @@ export function OverlayToolbar({
   onOpenTab,
   onCloseOverlay,
   onOpenLibrary,
+  canvasMenu,
   seeThrough = false,
   onToggleSeeThrough,
   recording = false,
@@ -594,6 +649,7 @@ export function OverlayToolbar({
   onOpenTab?: () => void
   onCloseOverlay?: () => void
   onOpenLibrary?: () => void
+  canvasMenu?: OverlayCanvasMenu
   seeThrough?: boolean
   onToggleSeeThrough?: () => void
   recording?: boolean
@@ -667,6 +723,7 @@ export function OverlayToolbar({
     !onOpenTab &&
     !onCloseOverlay &&
     !onOpenLibrary &&
+    !canvasMenu &&
     !onToggleSeeThrough &&
     !recordingActive
   ) {
@@ -711,6 +768,7 @@ export function OverlayToolbar({
           ) : null}
           {seeThrough ? (
             <OverlayMoreMenu
+              canvasMenu={canvasMenu}
               onOpenLibrary={onOpenLibrary}
               onOpenTab={onOpenTab}
               onCloseOverlay={onCloseOverlay}
