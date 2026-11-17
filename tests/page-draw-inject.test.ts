@@ -128,6 +128,8 @@ describe('page draw overlay inject', () => {
     expect(source).toContain('recorderOverlay')
     expect(source).toContain('seeThrough || clickThrough ?')
     expect(source).not.toContain('seeThrough || clickThrough || recording')
+    expect(source).toContain("type: 'RECORDER_STOP'")
+    expect(source).toContain('fromRecordingEnd')
 
     const resume = chip?.querySelector('button')
     expect(resume?.textContent).toBe('Resume drawing')
@@ -237,6 +239,9 @@ describe('page draw overlay inject', () => {
   })
 
   it('removes a recording-owned board when recording ends', () => {
+    const overlayCmd = vi.fn()
+    ;(window as Window & { __tbxRecorderOverlayCmd?: (cmd: unknown) => void }).__tbxRecorderOverlayCmd =
+      overlayCmd
     runInject({
       enabled: true,
       recording: true,
@@ -245,8 +250,36 @@ describe('page draw overlay inject', () => {
       src: 'page-draw.html?recording=1',
     })
     expect(document.getElementById('one-panel-page-draw-host')).toBeTruthy()
-    runInject({ enabled: false, recordingEnd: true })
+    overlayCmd.mockClear()
+    const sendMessage = runInject({ enabled: false, recordingEnd: true })
     expect(document.getElementById('one-panel-page-draw-host')).toBeNull()
+    expect(sendMessage).not.toHaveBeenCalledWith({ type: 'RECORDER_STOP' })
+    Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
+  })
+
+  it('stops recording when the overlay is closed instead of showing the leftover dock', () => {
+    const overlayCmd = vi.fn()
+    ;(window as Window & { __tbxRecorderOverlayCmd?: (cmd: unknown) => void }).__tbxRecorderOverlayCmd =
+      overlayCmd
+    const sendMessage = runInject({
+      enabled: true,
+      recording: true,
+      ownedByRecording: true,
+      seeThrough: true,
+      src: 'page-draw.html?recording=1',
+    })
+    overlayCmd.mockClear()
+    sendMessage.mockClear()
+    const iframe = document.getElementById('one-panel-page-draw-host')?.shadowRoot?.querySelector('iframe')
+    const close = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'close' },
+    })
+    Object.defineProperty(close, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(close)
+    expect(document.getElementById('one-panel-page-draw-host')).toBeNull()
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'RECORDER_STOP' })
+    expect(overlayCmd).not.toHaveBeenCalledWith({ op: 'dock', on: true })
+    Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
   })
 })
 

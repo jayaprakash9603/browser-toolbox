@@ -23,7 +23,11 @@
       existing.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: { recording: false } }))
       return
     }
-    existing.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: { unmount: true } }))
+    existing.dispatchEvent(
+      new CustomEvent(UPDATE_EVENT, {
+        detail: { unmount: true, fromRecordingEnd: opts.recordingEnd === true },
+      }),
+    )
     if (existing.parentNode) existing.parentNode.removeChild(existing)
     return
   }
@@ -225,12 +229,18 @@
     if (on) onPageScroll()
   }
 
-  function unmount() {
+  function unmount(fromRecordingEnd) {
     window.removeEventListener('message', onMessage)
     window.removeEventListener('scroll', onPageScroll, true)
     iframe.removeEventListener('load', onPageScroll)
     host.removeEventListener(UPDATE_EVENT, onUpdate)
-    setRecorderDock(true)
+    if (recording && !fromRecordingEnd) {
+      try {
+        chrome.runtime.sendMessage({ type: 'RECORDER_STOP' })
+      } catch (err) {}
+    } else {
+      setRecorderDock(true)
+    }
     setPageCover(false)
     if (host.parentNode) host.parentNode.removeChild(host)
     try {
@@ -268,7 +278,7 @@
   function onUpdate(event) {
     var next = (event && event.detail) || {}
     if (next.unmount) {
-      unmount()
+      unmount(next.fromRecordingEnd === true)
       return
     }
     if (next.recording === false) {
