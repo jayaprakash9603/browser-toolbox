@@ -182,7 +182,8 @@ function restartFromStart(): void {
     return
   }
   video.currentTime = 0
-  void video.play().catch(() => {})
+  const played = video.play()
+  if (played) void played.catch(() => {})
 }
 
 function applyVideoLoop(on: boolean): void {

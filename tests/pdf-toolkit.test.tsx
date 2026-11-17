@@ -8,6 +8,9 @@ import { protectPdf } from '@/core/engines/pdf/edit'
 import { registerModules } from '@/modules'
 import { bytesBlob } from '@/shared/components/files'
 import { TOOLS } from '@/tools/files/pdf-toolkit/toolList'
+import { clearPdfWorkspace } from '@/tools/files/pdf-toolkit/workspace'
+
+import { resetChromeMockStorage } from './setup'
 
 const PASSWORD = 'open-sesame'
 
@@ -35,7 +38,9 @@ vi.mock('@/core/engines/pdf/pdfjs', async (importOriginal) => {
 
 registerModules()
 afterEach(cleanup)
-beforeEach(() => {
+beforeEach(async () => {
+  resetChromeMockStorage()
+  await clearPdfWorkspace()
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     value: vi.fn().mockImplementation((media: string) => ({

@@ -157,6 +157,20 @@ export async function clearPdfWorkspaceDocument(): Promise<void> {
   await writeMeta(next)
 }
 
+/** Wipes persisted PDF toolkit state (meta + blobs) — for tests and "close document" flows. */
+export async function clearPdfWorkspace(): Promise<void> {
+  const meta = await readPdfWorkspaceMeta()
+  if (meta?.scan?.pages.length) {
+    await deleteScanBlobs(meta.scan.pages.map((page) => page.id))
+  }
+  await deleteBytes(DOC_ID)
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    await chrome.storage.local.remove(META_KEY)
+    return
+  }
+  localStorage.removeItem(META_KEY)
+}
+
 function scanBlobId(pageId: string): string {
   return `${SCAN_BLOB_PREFIX}${pageId}`
 }

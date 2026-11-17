@@ -453,7 +453,7 @@ describe('YouTube scriptlets at runtime', () => {
 
 describe('scriptlet registration', () => {
   it('registers the bootstrap and runner on every page with the enabled lists', () => {
-    const scripts = buildContentScripts({ ...DEFAULT_ADBLOCK_STATE, allowlist: ['shop.com'] })
+    const scripts = buildContentScripts({ ...DEFAULT_ADBLOCK_STATE, enabled: true, allowlist: ['shop.com'] })
     const isolated = scripts.find((s) => s.id === 'adblock-scriptlets-isolated')
     const main = scripts.find((s) => s.id === 'adblock-scriptlets-main')
     expect(isolated).toMatchObject({
@@ -466,14 +466,15 @@ describe('scriptlet registration', () => {
     expect(isolated?.world).toBeUndefined()
     expect(main).toMatchObject({ js: ['adblock/scripts/scriptlets-main.js'], world: 'MAIN', runAt: 'document_start' })
 
-    const withAnnoyances = buildContentScripts({ ...DEFAULT_ADBLOCK_STATE, cookieBanners: true })
+    const withAnnoyances = buildContentScripts({ ...DEFAULT_ADBLOCK_STATE, enabled: true, cookieBanners: true })
     expect(withAnnoyances.find((s) => s.id === 'adblock-scriptlets-isolated')?.js?.[0]).toBe(
       'adblock/scriptlets/cfg/ads-privacy-annoyances-youtube.js',
     )
-    const noYoutube = buildContentScripts({ ...DEFAULT_ADBLOCK_STATE, youtubeEnabled: false })
+    const noYoutube = buildContentScripts({ ...DEFAULT_ADBLOCK_STATE, enabled: true, youtubeEnabled: false })
     expect(noYoutube.find((s) => s.id === 'adblock-scriptlets-isolated')?.js?.[0]).toBe('adblock/scriptlets/cfg/ads-privacy.js')
     const none = buildContentScripts({
       ...DEFAULT_ADBLOCK_STATE,
+      enabled: true,
       youtubeEnabled: false,
       lists: { ...DEFAULT_ADBLOCK_STATE.lists, ads: false, privacy: false },
     })
