@@ -144,6 +144,7 @@ describe('on-page Draw overlay toolbar', () => {
     expect(overlay).toContain('one-panel-draw-overlay-menu')
     expect(overlay).toContain('createPortal')
     expect(overlay).not.toContain('<ToolbarIconButton label={t(\'draw.clickPage\')}')
+    expect(overlay).toContain("label={t('draw.closeOverlay')}")
     const tool = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/Tool.tsx'), 'utf8')
     expect(tool).toContain('draw.movableToolbar')
     const settings = readFileSync(resolve(process.cwd(), 'src/app/pages/settings/DrawSettingsSection.tsx'), 'utf8')

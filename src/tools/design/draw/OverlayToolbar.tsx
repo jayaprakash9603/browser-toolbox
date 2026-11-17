@@ -546,6 +546,15 @@ export function OverlayToolbar({
               {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
             </ToolbarIconButton>
           ) : null}
+          {onCloseOverlay ? (
+            <ToolbarIconButton
+              label={t('draw.closeOverlay')}
+              keepCollapsed
+              onClick={onCloseOverlay}
+            >
+              <XIcon />
+            </ToolbarIconButton>
+          ) : null}
         </div>
       </OverlayToolbarPortal>
     </>
