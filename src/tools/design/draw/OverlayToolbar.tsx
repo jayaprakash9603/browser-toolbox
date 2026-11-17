@@ -131,12 +131,10 @@ function ToolbarIconButton({
 function OverlayMoreMenu({
   onOpenLibrary,
   onOpenTab,
-  onClickPage,
   onCloseOverlay,
 }: {
   onOpenLibrary?: () => void
   onOpenTab?: () => void
-  onClickPage?: () => void
   onCloseOverlay?: () => void
 }) {
   const { t } = useTranslation()
@@ -148,7 +146,6 @@ function OverlayMoreMenu({
   const actions: { id: string; label: string; icon: ReactNode; run: () => void }[] = []
   if (onOpenLibrary) actions.push({ id: 'library', label: t('draw.library'), icon: <LibraryIcon />, run: onOpenLibrary })
   if (onOpenTab) actions.push({ id: 'tab', label: t('draw.openTab'), icon: <ExternalLinkIcon />, run: onOpenTab })
-  if (onClickPage) actions.push({ id: 'page', label: t('draw.clickPage'), icon: <MousePointerClickIcon />, run: onClickPage })
   if (onCloseOverlay) actions.push({ id: 'close', label: t('draw.closeOverlay'), icon: <XIcon />, run: onCloseOverlay })
 
   useLayoutEffect(() => {
@@ -532,7 +529,6 @@ export function OverlayToolbar({
             <OverlayMoreMenu
               onOpenLibrary={onOpenLibrary}
               onOpenTab={onOpenTab}
-              onClickPage={onClickPage}
               onCloseOverlay={onCloseOverlay}
             />
           ) : null}
@@ -544,6 +540,11 @@ export function OverlayToolbar({
               onClick={() => setCollapsed((on) => !on)}
             >
               {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
+            </ToolbarIconButton>
+          ) : null}
+          {seeThrough && onClickPage ? (
+            <ToolbarIconButton label={t('draw.clickPage')} keepCollapsed onClick={onClickPage}>
+              <MousePointerClickIcon />
             </ToolbarIconButton>
           ) : null}
           {onCloseOverlay ? (
