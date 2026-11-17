@@ -778,7 +778,7 @@ export function OverlayToolbar({
               <MousePointerClickIcon />
             </ToolbarIconButton>
           ) : null}
-          {canvasMenu ? (
+          {seeThrough && canvasMenu ? (
             <OverlayMoreMenu
               canvasMenu={canvasMenu}
               onOpenLibrary={onOpenLibrary}

@@ -13,7 +13,9 @@ import {
   ExternalLinkIcon,
   FolderOpenIcon,
   GripIcon,
+  MousePointerClickIcon,
   PanelLeftIcon,
+  XIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -462,7 +464,7 @@ export function DrawCanvas({
   }, [overlay, readOnly, seeThrough, t])
 
   const overlayCanvasMenu = useMemo<OverlayCanvasMenu | undefined>(() => {
-    if (!overlay) return undefined
+    if (!(overlay && seeThrough)) return undefined
     return {
       onLoadFromFile: readOnly ? undefined : () => void handleLoadFromFile(),
       onSaveTo: () => void handleSaveToFile(),
@@ -486,6 +488,7 @@ export function DrawCanvas({
     handleSaveToFile,
     overlay,
     readOnly,
+    seeThrough,
     setDottedCanvas,
   ])
 
@@ -542,7 +545,7 @@ export function DrawCanvas({
         onChange={readOnly ? undefined : handleSceneChange}
         onLibraryChange={readOnly ? undefined : handleLibraryChange}
       >
-        {overlay ? (
+        {overlay && seeThrough ? (
           <MainMenu />
         ) : (
           <MainMenu>
@@ -556,6 +559,17 @@ export function DrawCanvas({
                 {t('draw.openTab')}
               </MainMenu.Item>
             ) : null}
+            {overlay && recording ? null : onClickPage ? (
+              <MainMenu.Item icon={<MousePointerClickIcon />} onSelect={onClickPage}>
+                {t('draw.clickPage')}
+              </MainMenu.Item>
+            ) : null}
+            {onCloseOverlay ? (
+              <MainMenu.Item icon={<XIcon />} onSelect={onCloseOverlay}>
+                {t('draw.closeOverlay')}
+              </MainMenu.Item>
+            ) : null}
+            {onOpenDrawings || onOpenTab || onClickPage || onCloseOverlay ? <MainMenu.Separator /> : null}
             {readOnly ? null : (
               <MainMenu.Item icon={<FolderOpenIcon />} onSelect={() => void handleLoadFromFile()}>
                 {t('draw.loadFromFile')}

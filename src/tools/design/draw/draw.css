@@ -143,11 +143,6 @@ html.one-panel-page-draw-see-through .one-panel-draw-overlay {
   background: var(--button-hover-bg, rgb(0 0 0 / 6%));
 }
 
-.one-panel-draw-canvas--overlay .sidebar-trigger,
-.one-panel-draw-canvas--overlay .App-menu__left {
-  display: none !important;
-}
-
 /* Keep the overlay toolbar centered on the viewport when toggling see-through vs canvas. */
 .one-panel-draw-canvas--overlay:not(.one-panel-draw-canvas--toolbar-collapsed) .footer-center:not(:has(.App-toolbar[data-one-panel-toolbar-island])),
 .one-panel-draw-canvas--overlay:not(.one-panel-draw-canvas--toolbar-collapsed)
