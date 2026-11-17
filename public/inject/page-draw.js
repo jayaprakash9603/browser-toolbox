@@ -190,8 +190,14 @@
   wrap.appendChild(chip)
   shadow.appendChild(style)
   shadow.appendChild(wrap)
+  // #region agent log
+  fetch('http://127.0.0.1:7442/ingest/431a2140-485b-4268-bd11-631544157af6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'bf2fd5'},body:JSON.stringify({sessionId:'bf2fd5',runId:'pre-fix',hypothesisId:'C',location:'page-draw.js:before-append',message:'host before append/paintFill',data:{seeThrough:seeThrough,recording:recording,opaqueFill:opaqueFill,src:String(opts.src||''),iframeBg:iframe.style.background||'',hostBg:host.style.background||''},timestamp:Date.now()})}).catch(function(){});
+  // #endregion
   ;(document.documentElement || document.body).appendChild(host)
   paintFill()
+  // #region agent log
+  fetch('http://127.0.0.1:7442/ingest/431a2140-485b-4268-bd11-631544157af6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'bf2fd5'},body:JSON.stringify({sessionId:'bf2fd5',runId:'pre-fix',hypothesisId:'C',location:'page-draw.js:after-paintFill',message:'host after paintFill',data:{seeThrough:seeThrough,recording:recording,fill:seeThrough||clickThrough?'transparent':opaqueFill,iframeBg:iframe.style.background||'',hostBg:host.style.background||''},timestamp:Date.now()})}).catch(function(){});
+  // #endregion
   if (recording) hideRecorderDock()
 
   function setClickThrough(on) {

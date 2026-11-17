@@ -1,5 +1,6 @@
 import {
   AppWindowIcon,
+  CheckIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
   CircleDashedIcon,
@@ -165,6 +166,9 @@ export type OverlayCanvasMenu = {
   onFindOnCanvas?: () => void
   onHelp?: () => void
   onResetCanvas?: () => void
+  onToggleDottedCanvas?: () => void
+  dottedCanvas?: boolean
+  dottedCanvasDisabled?: boolean
 }
 
 function OverlayMoreMenu({
@@ -214,6 +218,14 @@ function OverlayMoreMenu({
   }
   if (canvasMenu?.onHelp) {
     actions.push({ id: 'help', label: t('draw.help'), icon: <CircleHelpIcon />, run: canvasMenu.onHelp })
+  }
+  if (canvasMenu?.onToggleDottedCanvas) {
+    actions.push({
+      id: 'dotted',
+      label: t('draw.dottedCanvas'),
+      icon: canvasMenu.dottedCanvas ? <CheckIcon /> : <Grid3x3Icon />,
+      run: canvasMenu.onToggleDottedCanvas,
+    })
   }
   if (canvasMenu?.onResetCanvas) {
     actions.push({
@@ -766,7 +778,7 @@ export function OverlayToolbar({
               <MousePointerClickIcon />
             </ToolbarIconButton>
           ) : null}
-          {seeThrough ? (
+          {canvasMenu ? (
             <OverlayMoreMenu
               canvasMenu={canvasMenu}
               onOpenLibrary={onOpenLibrary}

@@ -13,9 +13,7 @@ import {
   ExternalLinkIcon,
   FolderOpenIcon,
   GripIcon,
-  MousePointerClickIcon,
   PanelLeftIcon,
-  XIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -464,7 +462,7 @@ export function DrawCanvas({
   }, [overlay, readOnly, seeThrough, t])
 
   const overlayCanvasMenu = useMemo<OverlayCanvasMenu | undefined>(() => {
-    if (!(overlay && seeThrough)) return undefined
+    if (!overlay) return undefined
     return {
       onLoadFromFile: readOnly ? undefined : () => void handleLoadFromFile(),
       onSaveTo: () => void handleSaveToFile(),
@@ -472,17 +470,23 @@ export function DrawCanvas({
       onFindOnCanvas: handleFindOnCanvas,
       onHelp: handleHelp,
       onResetCanvas: readOnly ? undefined : handleResetCanvas,
+      onToggleDottedCanvas:
+        gridModeEnabled ? undefined : () => void setDottedCanvas(!dottedCanvas),
+      dottedCanvas,
+      dottedCanvasDisabled: gridModeEnabled,
     }
   }, [
     handleExportImage,
     handleFindOnCanvas,
     handleHelp,
+    dottedCanvas,
+    gridModeEnabled,
     handleLoadFromFile,
     handleResetCanvas,
     handleSaveToFile,
     overlay,
     readOnly,
-    seeThrough,
+    setDottedCanvas,
   ])
 
   const status = useMemo(() => {
@@ -538,58 +542,47 @@ export function DrawCanvas({
         onChange={readOnly ? undefined : handleSceneChange}
         onLibraryChange={readOnly ? undefined : handleLibraryChange}
       >
-        {overlay && seeThrough ? (
+        {overlay ? (
           <MainMenu />
         ) : (
-        <MainMenu>
-          {onOpenDrawings ? (
-            <MainMenu.Item icon={<PanelLeftIcon />} onSelect={onOpenDrawings}>
-              {t('draw.drawings')}
-            </MainMenu.Item>
-          ) : null}
-          {onOpenTab ? (
-            <MainMenu.Item icon={<ExternalLinkIcon />} onSelect={onOpenTab}>
-              {t('draw.openTab')}
-            </MainMenu.Item>
-          ) : null}
-          {overlay && recording ? null : onClickPage ? (
-            <MainMenu.Item icon={<MousePointerClickIcon />} onSelect={onClickPage}>
-              {t('draw.clickPage')}
-            </MainMenu.Item>
-          ) : null}
-          {onCloseOverlay ? (
-            <MainMenu.Item icon={<XIcon />} onSelect={onCloseOverlay}>
-              {t('draw.closeOverlay')}
-            </MainMenu.Item>
-          ) : null}
-          {onOpenDrawings || onOpenTab || onClickPage || onCloseOverlay ? <MainMenu.Separator /> : null}
-          {readOnly ? null : (
-            <MainMenu.Item icon={<FolderOpenIcon />} onSelect={() => void handleLoadFromFile()}>
-              {t('draw.loadFromFile')}
-            </MainMenu.Item>
-          )}
-          <MainMenu.DefaultItems.SaveToActiveFile />
-          <MainMenu.DefaultItems.Export />
-          <MainMenu.DefaultItems.SaveAsImage />
-          <MainMenu.DefaultItems.SearchMenu />
-          <MainMenu.DefaultItems.Help />
-          <MainMenu.DefaultItems.ClearCanvas />
-          <>
-            <MainMenu.Separator />
-            <MainMenu.Item
-              disabled={gridModeEnabled}
-              selected={dottedCanvas}
-              icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
-              onSelect={() => {
-                if (gridModeEnabled) return
-                void setDottedCanvas(!dottedCanvas)
-              }}
-            >
-              {t('draw.dottedCanvas')}
-            </MainMenu.Item>
-            <MainMenu.DefaultItems.ChangeCanvasBackground />
-          </>
-        </MainMenu>
+          <MainMenu>
+            {onOpenDrawings ? (
+              <MainMenu.Item icon={<PanelLeftIcon />} onSelect={onOpenDrawings}>
+                {t('draw.drawings')}
+              </MainMenu.Item>
+            ) : null}
+            {onOpenTab ? (
+              <MainMenu.Item icon={<ExternalLinkIcon />} onSelect={onOpenTab}>
+                {t('draw.openTab')}
+              </MainMenu.Item>
+            ) : null}
+            {readOnly ? null : (
+              <MainMenu.Item icon={<FolderOpenIcon />} onSelect={() => void handleLoadFromFile()}>
+                {t('draw.loadFromFile')}
+              </MainMenu.Item>
+            )}
+            <MainMenu.DefaultItems.SaveToActiveFile />
+            <MainMenu.DefaultItems.Export />
+            <MainMenu.DefaultItems.SaveAsImage />
+            <MainMenu.DefaultItems.SearchMenu />
+            <MainMenu.DefaultItems.Help />
+            <MainMenu.DefaultItems.ClearCanvas />
+            <>
+              <MainMenu.Separator />
+              <MainMenu.Item
+                disabled={gridModeEnabled}
+                selected={dottedCanvas}
+                icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
+                onSelect={() => {
+                  if (gridModeEnabled) return
+                  void setDottedCanvas(!dottedCanvas)
+                }}
+              >
+                {t('draw.dottedCanvas')}
+              </MainMenu.Item>
+              <MainMenu.DefaultItems.ChangeCanvasBackground />
+            </>
+          </MainMenu>
         )}
       </Excalidraw>
       )}
