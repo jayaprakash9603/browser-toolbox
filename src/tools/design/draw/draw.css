@@ -214,9 +214,9 @@ html.dark .one-panel-draw-overlay {
 .one-panel-draw-canvas--see-through .zoom-actions,
 .one-panel-draw-canvas--see-through .reset-zoom-button,
 .one-panel-draw-canvas--see-through .help-icon,
+.one-panel-draw-canvas--see-through .undo-redo-buttons,
 .one-panel-draw-canvas--page-pinned .zoom-actions,
-.one-panel-draw-canvas--page-pinned .reset-zoom-button,
-.one-panel-draw-canvas--recording.one-panel-draw-canvas--see-through .undo-redo-buttons {
+.one-panel-draw-canvas--page-pinned .reset-zoom-button {
   display: none !important;
 }
 
