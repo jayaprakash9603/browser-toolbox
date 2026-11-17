@@ -10,7 +10,7 @@ import {
   LibraryIcon,
   MicIcon,
   MicOffIcon,
-  MoreHorizontalIcon,
+  MoreVerticalIcon,
   MousePointer2Icon,
   MousePointerClickIcon,
   PauseIcon,
@@ -207,7 +207,7 @@ function OverlayMoreMenu({
           setOpen((on) => !on)
         }}
       >
-        <MoreHorizontalIcon />
+        <MoreVerticalIcon />
       </button>
       {open
         ? createPortal(
@@ -525,6 +525,11 @@ export function OverlayToolbar({
               {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
             </ToolbarIconButton>
           ) : null}
+          {seeThrough && onClickPage ? (
+            <ToolbarIconButton label={t('draw.clickPage')} keepCollapsed onClick={onClickPage}>
+              <MousePointerClickIcon />
+            </ToolbarIconButton>
+          ) : null}
           {seeThrough ? (
             <OverlayMoreMenu
               onOpenLibrary={onOpenLibrary}
@@ -540,11 +545,6 @@ export function OverlayToolbar({
               onClick={() => setCollapsed((on) => !on)}
             >
               {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
-            </ToolbarIconButton>
-          ) : null}
-          {seeThrough && onClickPage ? (
-            <ToolbarIconButton label={t('draw.clickPage')} keepCollapsed onClick={onClickPage}>
-              <MousePointerClickIcon />
             </ToolbarIconButton>
           ) : null}
           {onCloseOverlay ? (

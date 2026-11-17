@@ -140,7 +140,7 @@ describe('on-page Draw overlay toolbar', () => {
     expect(overlay).toContain("t('draw.openTab')")
     expect(overlay).toContain("t('draw.clickPage')")
     expect(overlay).toContain("t('draw.closeOverlay')")
-    expect(overlay).toContain('MoreHorizontalIcon')
+    expect(overlay).toContain('MoreVerticalIcon')
     expect(overlay).toContain('one-panel-draw-overlay-menu')
     expect(overlay).toContain('createPortal')
     expect(overlay).toContain('{seeThrough && onClickPage ? (')
