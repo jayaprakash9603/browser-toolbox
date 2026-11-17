@@ -130,6 +130,9 @@ describe('page draw overlay inject', () => {
     expect(source).not.toContain('seeThrough || clickThrough || recording')
     expect(source).toContain("type: 'RECORDER_STOP'")
     expect(source).toContain('fromRecordingEnd')
+    expect(source).toContain('hideRecorderDock')
+    expect(source).not.toContain("op: 'dock', on: true")
+    expect(source).not.toContain('if (recording) setRecorderDock(on)')
 
     const resume = chip?.querySelector('button')
     expect(resume?.textContent).toBe('Resume drawing')
@@ -234,7 +237,30 @@ describe('page draw overlay inject', () => {
     runInject({ enabled: false, recordingEnd: true })
     expect(document.getElementById('one-panel-page-draw-host')).toBe(host)
     expect(host?.getAttribute('data-recording')).toBeNull()
-    expect(overlayCmd).toHaveBeenCalledWith({ op: 'dock', on: true })
+    expect(overlayCmd).not.toHaveBeenCalledWith({ op: 'dock', on: true })
+    Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
+  })
+
+  it('does not bring back the leftover recording dock when Click page is on', () => {
+    const overlayCmd = vi.fn()
+    ;(window as Window & { __tbxRecorderOverlayCmd?: (cmd: unknown) => void }).__tbxRecorderOverlayCmd =
+      overlayCmd
+    runInject({
+      enabled: true,
+      recording: true,
+      ownedByRecording: true,
+      seeThrough: true,
+      src: 'page-draw.html?recording=1',
+    })
+    overlayCmd.mockClear()
+    const iframe = document.getElementById('one-panel-page-draw-host')?.shadowRoot?.querySelector('iframe')
+    const clickThrough = new MessageEvent('message', {
+      data: { source: 'one-panel-page-draw', action: 'clickThrough', on: true },
+    })
+    Object.defineProperty(clickThrough, 'source', { value: iframe?.contentWindow })
+    window.dispatchEvent(clickThrough)
+    expect(overlayCmd).not.toHaveBeenCalledWith({ op: 'dock', on: true })
+    expect(overlayCmd).not.toHaveBeenCalled()
     Reflect.deleteProperty(window, '__tbxRecorderOverlayCmd')
   })
 

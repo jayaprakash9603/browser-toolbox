@@ -177,8 +177,8 @@
     } catch (err) {}
   }
 
-  function setRecorderDock(on) {
-    recorderCmd({ op: 'dock', on: on })
+  function hideRecorderDock() {
+    recorderCmd({ op: 'dock', on: false })
   }
 
   var resumeBtn = makeBtn(text.resume || 'Resume drawing', true)
@@ -192,7 +192,7 @@
   shadow.appendChild(wrap)
   ;(document.documentElement || document.body).appendChild(host)
   paintFill()
-  if (recording) setRecorderDock(false)
+  if (recording) hideRecorderDock()
 
   function setClickThrough(on) {
     clickThrough = on
@@ -203,7 +203,6 @@
     chip.style.display = on ? 'flex' : 'none'
     paintFill()
     syncPinAttr()
-    if (recording) setRecorderDock(on)
     if (!on) onPageScroll()
   }
 
@@ -225,7 +224,7 @@
     paintFill()
     syncPinAttr()
     notifyIframe('recording', { on: on })
-    if (!clickThrough) setRecorderDock(!on)
+    if (on) hideRecorderDock()
     if (on) onPageScroll()
   }
 
@@ -238,8 +237,6 @@
       try {
         chrome.runtime.sendMessage({ type: 'RECORDER_STOP' })
       } catch (err) {}
-    } else {
-      setRecorderDock(true)
     }
     setPageCover(false)
     if (host.parentNode) host.parentNode.removeChild(host)
