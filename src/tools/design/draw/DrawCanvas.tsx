@@ -490,7 +490,7 @@ export function DrawCanvas({
               {t('draw.openTab')}
             </MainMenu.Item>
           ) : null}
-          {overlay && seeThrough ? null : onClickPage ? (
+          {overlay && (seeThrough || recording) ? null : onClickPage ? (
             <MainMenu.Item icon={<MousePointerClickIcon />} onSelect={onClickPage}>
               {t('draw.clickPage')}
             </MainMenu.Item>

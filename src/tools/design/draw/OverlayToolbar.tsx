@@ -3,7 +3,6 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
   CircleDashedIcon,
-  EraserIcon,
   ExternalLinkIcon,
   FaceSlightlySmilingIcon,
   GlobeIcon,
@@ -13,7 +12,6 @@ import {
   MicIcon,
   MicOffIcon,
   MoreVerticalIcon,
-  MousePointer2Icon,
   MousePointerClickIcon,
   PauseIcon,
   PenToolIcon,
@@ -21,7 +19,6 @@ import {
   RotateCcwIcon,
   SearchIcon,
   SparklesIcon,
-  SquareDashedIcon,
   SquareIcon,
   Trash2Icon,
   VideoIcon,
@@ -55,7 +52,7 @@ import { postToPageDrawHost, type RecorderOverlayCommand } from './pageDrawHost'
 import { usePageDrawMovableToolbar } from './usePageDrawSeeThrough'
 import { useRecorderSession } from './useRecorderSession'
 
-export const RECORDING_DRAW_TOOLS = ['region', 'text', 'blur', 'pen', 'stamp', 'eraser'] as const
+export const RECORDING_DRAW_TOOLS = ['blur', 'pen', 'stamp'] as const
 export type RecordingDrawTool = (typeof RECORDING_DRAW_TOOLS)[number]
 export type RecordingPageTool =
   | 'pointer'
@@ -309,13 +306,7 @@ function RecFlyout({
   )
 }
 
-function RecorderHitLayer({
-  mode,
-  onPlaceText,
-}: {
-  mode: RecordingPageTool
-  onPlaceText?: (x: number, y: number) => void
-}) {
+function RecorderHitLayer({ mode }: { mode: RecordingPageTool }) {
   const [target, setTarget] = useState<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
@@ -335,10 +326,6 @@ function RecorderHitLayer({
     const send = (phase: RecorderOverlayCommand['phase'], event: PointerEvent) => {
       event.preventDefault()
       event.stopPropagation()
-      if (phase === 'down' && mode === 'text') {
-        onPlaceText?.(event.clientX, event.clientY)
-        return
-      }
       postToPageDrawHost('recorderPointer', {
         phase,
         x: event.clientX,
@@ -369,7 +356,7 @@ function RecorderHitLayer({
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
     }
-  }, [target, mode, onPlaceText])
+  }, [target, mode])
 
   return null
 }
@@ -476,13 +463,6 @@ function RecordingControls({
       )}
       <div className="one-panel-draw-toolbar-cursors">
         <ToolbarIconButton
-          label={t('draw.rec.pointer')}
-          pressed={pageTool === 'pointer'}
-          onClick={() => pickTool('pointer')}
-        >
-          <MousePointer2Icon />
-        </ToolbarIconButton>
-        <ToolbarIconButton
           label={t('draw.rec.click')}
           pressed={pageTool === 'click'}
           onClick={() => pickTool('click')}
@@ -504,22 +484,6 @@ function RecordingControls({
           <SparklesIcon />
         </ToolbarIconButton>
       </div>
-      <ToolbarIconButton
-        label={t('draw.rec.region')}
-        pressed={pageTool === 'region'}
-        onClick={() => pickTool('region')}
-      >
-        <SquareDashedIcon />
-      </ToolbarIconButton>
-      <ToolbarIconButton
-        label={t('draw.rec.text')}
-        pressed={pageTool === 'text'}
-        onClick={() => pickTool('text')}
-      >
-        <span className="one-panel-draw-toolbar-tt" aria-hidden>
-          T<span>t</span>
-        </span>
-      </ToolbarIconButton>
       <ToolbarIconButton
         label={t('draw.rec.blur')}
         pressed={pageTool === 'blur'}
@@ -543,13 +507,6 @@ function RecordingControls({
         onClick={() => pickTool('stamp')}
       >
         <FaceSlightlySmilingIcon />
-      </ToolbarIconButton>
-      <ToolbarIconButton
-        label={t('draw.rec.eraser')}
-        pressed={pageTool === 'eraser'}
-        onClick={() => pickTool('eraser')}
-      >
-        <EraserIcon />
       </ToolbarIconButton>
       <ToolbarIconButton
         label={micMuted ? t('draw.rec.micUnmute') : t('draw.rec.micMute')}
@@ -652,8 +609,6 @@ export function OverlayToolbar({
   const [recInk, setRecInk] = useState<string>(RECORDING_COLORS[0])
   const [recBrush, setRecBrush] = useState<RecordingBrush>('medium')
   const [recStamp, setRecStamp] = useState<string>(RECORDING_STAMPS[2])
-  const [textDraft, setTextDraft] = useState<{ x: number; y: number } | null>(null)
-  const textRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (!recordingActive) return
@@ -669,14 +624,6 @@ export function OverlayToolbar({
     }
     sendOverlay({ op: 'cursor', mode: pageTool })
   }, [pageTool, recordingActive, recInk, recBrush, recStamp])
-
-  useEffect(() => {
-    if (pageTool !== 'text') setTextDraft(null)
-  }, [pageTool])
-
-  useLayoutEffect(() => {
-    if (textDraft) textRef.current?.focus()
-  }, [textDraft])
 
   useEffect(() => {
     if (!recordingActive) return
@@ -728,39 +675,9 @@ export function OverlayToolbar({
 
   const showHit = recordingActive && pageTool !== 'pointer'
 
-  const commitText = (value: string) => {
-    const draft = textDraft
-    setTextDraft(null)
-    const text = value.trim()
-    if (!draft || !text) return
-    sendOverlay({ op: 'addText', x: draft.x, y: draft.y, text, color: recInk })
-  }
-
   return (
     <>
-      {showHit ? (
-        <RecorderHitLayer mode={pageTool} onPlaceText={(x, y) => setTextDraft({ x, y })} />
-      ) : null}
-      {textDraft ? (
-        <textarea
-          ref={textRef}
-          className="one-panel-draw-rec-note"
-          style={{ left: textDraft.x, top: textDraft.y, color: recInk }}
-          placeholder={t('draw.rec.textHint')}
-          onPointerDown={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault()
-              commitText(event.currentTarget.value)
-            }
-            if (event.key === 'Escape') {
-              event.preventDefault()
-              setTextDraft(null)
-            }
-          }}
-          onBlur={(event) => commitText(event.currentTarget.value)}
-        />
-      ) : null}
+      {showHit ? <RecorderHitLayer mode={pageTool} /> : null}
       {movable ? <ToolbarGrip /> : null}
       <OverlayToolbarPortal>
         {recordingActive && onPageTool ? (
@@ -787,7 +704,7 @@ export function OverlayToolbar({
               {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
             </ToolbarIconButton>
           ) : null}
-          {seeThrough && onClickPage ? (
+          {seeThrough && onClickPage && !recordingActive ? (
             <ToolbarIconButton label={t('draw.clickPage')} keepCollapsed onClick={onClickPage}>
               <MousePointerClickIcon />
             </ToolbarIconButton>

@@ -90,7 +90,7 @@ export function PageDrawOverlay() {
         overlay
         recording={recording}
         seeThrough={effectiveSeeThrough}
-        onClickPage={() => postToPageDrawHost('clickThrough', { on: true })}
+        onClickPage={recording ? undefined : () => postToPageDrawHost('clickThrough', { on: true })}
         onCloseOverlay={() => postToPageDrawHost('close')}
         onOpenTab={() => void openDrawPage(drawing.id)}
         onToggleSeeThrough={
