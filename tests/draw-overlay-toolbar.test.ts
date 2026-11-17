@@ -135,6 +135,7 @@ describe('on-page Draw overlay toolbar', () => {
     expect(overlay).toContain('pageDrawToolbarIsMovable')
     expect(overlay).toContain('{movable ? <ToolbarGrip /> : null}')
     expect(overlay).toContain('OverlayMoreMenu')
+    expect(overlay).toContain('{seeThrough ? (')
     expect(overlay).toContain("t('draw.library')")
     expect(overlay).toContain("t('draw.openTab')")
     expect(overlay).toContain("t('draw.clickPage')")
@@ -174,7 +175,9 @@ describe('on-page Draw overlay toolbar', () => {
     expect(canvas).toContain('overlay && seeThrough')
     expect(canvas).not.toContain('TopLeftPortal')
     const cssHide = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/draw.css'), 'utf8')
-    expect(cssHide).toContain('.one-panel-draw-canvas--overlay .sidebar-trigger')
+    expect(cssHide).toContain(
+      '.one-panel-draw-canvas--overlay.one-panel-draw-canvas--see-through .sidebar-trigger',
+    )
     expect(cssHide).toContain('.one-panel-draw-overlay-menu')
     expect(cssHide).toContain('.one-panel-draw-overlay-menu__item')
   })

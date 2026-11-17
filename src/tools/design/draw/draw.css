@@ -142,7 +142,7 @@ html.dark .one-panel-draw-overlay {
   background: var(--button-hover-bg, rgb(0 0 0 / 6%));
 }
 
-.one-panel-draw-canvas--overlay .sidebar-trigger {
+.one-panel-draw-canvas--overlay.one-panel-draw-canvas--see-through .sidebar-trigger {
   display: none !important;
 }
 

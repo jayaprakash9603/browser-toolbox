@@ -528,12 +528,14 @@ export function OverlayToolbar({
               {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
             </ToolbarIconButton>
           ) : null}
-          <OverlayMoreMenu
-            onOpenLibrary={onOpenLibrary}
-            onOpenTab={onOpenTab}
-            onClickPage={onClickPage}
-            onCloseOverlay={onCloseOverlay}
-          />
+          {seeThrough ? (
+            <OverlayMoreMenu
+              onOpenLibrary={onOpenLibrary}
+              onOpenTab={onOpenTab}
+              onClickPage={onClickPage}
+              onCloseOverlay={onCloseOverlay}
+            />
+          ) : null}
           {movable ? (
             <ToolbarIconButton
               label={collapsed ? t('draw.expandToolbar') : t('draw.collapseToolbar')}
