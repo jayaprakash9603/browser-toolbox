@@ -12,6 +12,7 @@ export const drawStrings = {
   'draw.export': 'Export',
   'draw.exportOne': 'Export drawing',
   'draw.openTab': 'Open in tab',
+  'draw.library': 'Library',
   'draw.drawings': 'Drawings',
   'draw.all': 'All drawings',
   'draw.starred': 'Starred',

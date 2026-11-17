@@ -137,8 +137,13 @@ html.dark .one-panel-draw-overlay {
 }
 
 .one-panel-draw-toolbar-end button:hover,
-.one-panel-draw-toolbar-end button[aria-pressed='true'] {
+.one-panel-draw-toolbar-end button[aria-pressed='true'],
+.one-panel-draw-toolbar-end button[aria-expanded='true'] {
   background: var(--button-hover-bg, rgb(0 0 0 / 6%));
+}
+
+.one-panel-draw-canvas--overlay .sidebar-trigger {
+  display: none !important;
 }
 
 .one-panel-draw-toolbar-end button:focus-visible {

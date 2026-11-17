@@ -29,7 +29,7 @@ export function isPagePinWheelTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false
   if (
     target.closest(
-      'input, textarea, select, [contenteditable="true"], button, .Dialog, .context-menu, .dropdown-menu, .App-menu_top, .App-toolbar, .sidebar, .library-menu, .layer-ui__wrapper__footer-right, .one-panel-draw-toolbar-end, .one-panel-draw-toolbar-grip',
+      'input, textarea, select, [contenteditable="true"], button, .Dialog, .context-menu, .dropdown-menu, .App-menu_top, .App-toolbar, .sidebar, .library-menu, .layer-ui__wrapper__footer-right, .one-panel-draw-toolbar-end, .one-panel-draw-toolbar-grip, .one-panel-draw-overlay-menu',
     )
   ) {
     return false

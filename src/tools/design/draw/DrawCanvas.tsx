@@ -1,5 +1,5 @@
 import { Excalidraw, loadFromBlob, MainMenu } from '@excalidraw/excalidraw'
-import { FooterRightPortal, TopLeftPortal } from '@excaliself/components/excalidraw-portal'
+import { FooterRightPortal } from '@excaliself/components/excalidraw-portal'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type {
   AppState,
@@ -13,10 +13,7 @@ import {
   ExternalLinkIcon,
   FolderOpenIcon,
   GripIcon,
-  LayoutGridIcon,
-  MousePointerClickIcon,
   PanelLeftIcon,
-  XIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -467,27 +464,17 @@ export function DrawCanvas({
         onLibraryChange={readOnly ? undefined : handleLibraryChange}
       >
         <MainMenu>
-          {onOpenDrawings ? (
+          {overlay ? null : onOpenDrawings ? (
             <MainMenu.Item icon={<PanelLeftIcon />} onSelect={onOpenDrawings}>
               {t('draw.drawings')}
             </MainMenu.Item>
           ) : null}
-          {onOpenTab ? (
+          {overlay ? null : onOpenTab ? (
             <MainMenu.Item icon={<ExternalLinkIcon />} onSelect={onOpenTab}>
               {t('draw.openTab')}
             </MainMenu.Item>
           ) : null}
-          {onClickPage ? (
-            <MainMenu.Item icon={<MousePointerClickIcon />} onSelect={onClickPage}>
-              {t('draw.clickPage')}
-            </MainMenu.Item>
-          ) : null}
-          {onCloseOverlay ? (
-            <MainMenu.Item icon={<XIcon />} onSelect={onCloseOverlay}>
-              {t('draw.closeOverlay')}
-            </MainMenu.Item>
-          ) : null}
-          <MainMenu.Separator />
+          {overlay ? null : onOpenDrawings || onOpenTab ? <MainMenu.Separator /> : null}
           {readOnly ? null : (
             <MainMenu.Item icon={<FolderOpenIcon />} onSelect={() => void handleLoadFromFile()}>
               {t('draw.loadFromFile')}
@@ -524,6 +511,21 @@ export function DrawCanvas({
           onClickPage={onClickPage}
           onOpenTab={onOpenTab}
           onCloseOverlay={onCloseOverlay}
+          onOpenLibrary={
+            readOnly
+              ? undefined
+              : () => {
+                  const api = apiRef.current
+                  if (!api) return
+                  void getLibraryItems().then((items) => {
+                    void api.updateLibrary({
+                      libraryItems: items as LibraryItems,
+                      merge: false,
+                      openLibraryMenu: true,
+                    })
+                  })
+                }
+          }
           seeThrough={seeThrough}
           onToggleSeeThrough={onToggleSeeThrough}
           recording={recording}
@@ -533,21 +535,6 @@ export function DrawCanvas({
             if (tool !== 'pointer') apiRef.current?.setActiveTool({ type: 'selection' })
           }}
         />
-      ) : null}
-      {onOpenDrawings ? (
-        <TopLeftPortal>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="ml-1"
-            aria-label={t('draw.drawings')}
-            title={t('draw.drawings')}
-            onClick={onOpenDrawings}
-          >
-            <LayoutGridIcon />
-          </Button>
-        </TopLeftPortal>
       ) : null}
       {!readOnly ? (
         <FooterRightPortal>

@@ -7,8 +7,10 @@ import {
   GlobeIcon,
   Grid3x3Icon,
   GripIcon,
+  LibraryIcon,
   MicIcon,
   MicOffIcon,
+  MoreHorizontalIcon,
   MousePointer2Icon,
   MousePointerClickIcon,
   PauseIcon,
@@ -28,6 +30,13 @@ import { sendMessage } from '@/core/messaging'
 import { formatClock } from '@/core/recorder/format'
 import { countdownSecondsLeft, elapsedMs } from '@/core/recorder/session'
 import type { RecorderSession } from '@/core/recorder/types'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu'
 
 import {
   applyToolbarIslandPosition,
@@ -108,7 +117,7 @@ function ToolbarIconButton({
   pressed?: boolean
   danger?: boolean
   keepCollapsed?: boolean
-  onClick: () => void
+  onClick?: () => void
   children: ReactNode
 }) {
   return (
@@ -123,6 +132,67 @@ function ToolbarIconButton({
     >
       {children}
     </button>
+  )
+}
+
+function OverlayMoreMenu({
+  onOpenLibrary,
+  onOpenTab,
+  onClickPage,
+  onCloseOverlay,
+}: {
+  onOpenLibrary?: () => void
+  onOpenTab?: () => void
+  onClickPage?: () => void
+  onCloseOverlay?: () => void
+}) {
+  const { t } = useTranslation()
+  if (!onOpenLibrary && !onOpenTab && !onClickPage && !onCloseOverlay) return null
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title={t('nav.moreOptions')}
+          aria-label={t('nav.moreOptions')}
+          data-keep-collapsed=""
+        >
+          <MoreHorizontalIcon />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        className="one-panel-draw-overlay-menu z-[2000] min-w-[12rem]"
+      >
+        {onOpenLibrary ? (
+          <DropdownMenuItem onSelect={onOpenLibrary}>
+            <LibraryIcon className="size-4" />
+            {t('draw.library')}
+          </DropdownMenuItem>
+        ) : null}
+        {onOpenLibrary && (onOpenTab || onClickPage || onCloseOverlay) ? <DropdownMenuSeparator /> : null}
+        {onOpenTab ? (
+          <DropdownMenuItem onSelect={onOpenTab}>
+            <ExternalLinkIcon className="size-4" />
+            {t('draw.openTab')}
+          </DropdownMenuItem>
+        ) : null}
+        {onClickPage ? (
+          <DropdownMenuItem onSelect={onClickPage}>
+            <MousePointerClickIcon className="size-4" />
+            {t('draw.clickPage')}
+          </DropdownMenuItem>
+        ) : null}
+        {onCloseOverlay ? (
+          <DropdownMenuItem onSelect={onCloseOverlay}>
+            <XIcon className="size-4" />
+            {t('draw.closeOverlay')}
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -308,6 +378,7 @@ export function OverlayToolbar({
   onClickPage,
   onOpenTab,
   onCloseOverlay,
+  onOpenLibrary,
   seeThrough = false,
   onToggleSeeThrough,
   recording = false,
@@ -317,6 +388,7 @@ export function OverlayToolbar({
   onClickPage?: () => void
   onOpenTab?: () => void
   onCloseOverlay?: () => void
+  onOpenLibrary?: () => void
   seeThrough?: boolean
   onToggleSeeThrough?: () => void
   recording?: boolean
@@ -377,6 +449,7 @@ export function OverlayToolbar({
     !onClickPage &&
     !onOpenTab &&
     !onCloseOverlay &&
+    !onOpenLibrary &&
     !onToggleSeeThrough &&
     !recordingActive
   ) {
@@ -403,25 +476,12 @@ export function OverlayToolbar({
               {seeThrough ? <AppWindowIcon /> : <GlobeIcon />}
             </ToolbarIconButton>
           ) : null}
-          {onClickPage ? (
-            <ToolbarIconButton label={t('draw.clickPage')} onClick={onClickPage}>
-              <MousePointerClickIcon />
-            </ToolbarIconButton>
-          ) : null}
-          {onOpenTab ? (
-            <ToolbarIconButton label={t('draw.openTab')} onClick={onOpenTab}>
-              <ExternalLinkIcon />
-            </ToolbarIconButton>
-          ) : null}
-          {onCloseOverlay ? (
-            <ToolbarIconButton
-              label={t('draw.closeOverlay')}
-              keepCollapsed
-              onClick={onCloseOverlay}
-            >
-              <XIcon />
-            </ToolbarIconButton>
-          ) : null}
+          <OverlayMoreMenu
+            onOpenLibrary={onOpenLibrary}
+            onOpenTab={onOpenTab}
+            onClickPage={onClickPage}
+            onCloseOverlay={onCloseOverlay}
+          />
           {movable ? (
             <ToolbarIconButton
               label={collapsed ? t('draw.expandToolbar') : t('draw.collapseToolbar')}
