@@ -169,6 +169,8 @@ describe('on-page Draw overlay toolbar', () => {
     expect(canvas).toContain('--one-panel-dot-paper')
     expect(canvas).toContain('gridModeEnabled')
     expect(canvas).toContain('disabled={gridModeEnabled}')
+    expect(canvas).toContain('pageDrawGridModeEnabled')
+    expect(canvas).toContain('lockingGridRef')
     expect(canvas).toContain('onOpenLibrary=')
     expect(canvas).toContain('openLibraryMenu: true')
     expect(canvas).toContain('onSelect={onClickPage}')

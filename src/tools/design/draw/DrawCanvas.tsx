@@ -28,6 +28,7 @@ import {
   getDrawingFiles,
   getLibraryItems,
   pageDrawCanvasBackground,
+  pageDrawGridModeEnabled,
   pageDrawShowsDottedCanvas,
   saveLibraryItems,
   saveScene,
@@ -106,6 +107,7 @@ export function DrawCanvas({
   const [paperColor, setPaperColor] = useState('#ffffff')
   const lockingZoomRef = useRef(false)
   const lockingFillRef = useRef(false)
+  const lockingGridRef = useRef(false)
   const pinToPage = shouldPinDrawingsToPage(recording, overlay && seeThrough)
   const { snapCamera } = useRecordingPageScroll({
     enabled: pinToPage,
@@ -176,6 +178,7 @@ export function DrawCanvas({
               gridModeEnabled: gridOn,
             }),
           ),
+          gridModeEnabled: pageDrawGridModeEnabled(gridOn, overlay && seeThrough),
         },
         libraryItems: libraryItems as LibraryItems,
       })
@@ -219,7 +222,17 @@ export function DrawCanvas({
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
       const color = appState.viewBackgroundColor
       const gridOn = Boolean(appState.gridModeEnabled)
-      if (gridModeRef.current !== gridOn) {
+      if (seeThrough && gridOn && !lockingGridRef.current) {
+        lockingGridRef.current = true
+        gridModeRef.current = false
+        setGridModeEnabled(false)
+        apiRef.current?.updateScene({
+          appState: { gridModeEnabled: false },
+        })
+        queueMicrotask(() => {
+          lockingGridRef.current = false
+        })
+      } else if (gridModeRef.current !== gridOn) {
         gridModeRef.current = gridOn
         setGridModeEnabled(gridOn)
       }
@@ -262,12 +275,13 @@ export function DrawCanvas({
           setPageTool('pointer')
         }
       }
+      const persistApp =
+        seeThrough || showDotted || (overlay && (!color || color === 'transparent'))
+          ? { ...appState, viewBackgroundColor: opaqueColorRef.current }
+          : appState
       handleChange({
         elements,
-        appState:
-          seeThrough || showDotted || (overlay && (!color || color === 'transparent'))
-            ? { ...appState, viewBackgroundColor: opaqueColorRef.current }
-            : appState,
+        appState: seeThrough ? { ...persistApp, gridModeEnabled: false } : persistApp,
         files,
       })
     },
@@ -286,8 +300,13 @@ export function DrawCanvas({
           theme === 'dark',
           showDotted,
         ),
+        gridModeEnabled: pageDrawGridModeEnabled(gridModeRef.current, seeThrough),
       },
     })
+    if (seeThrough) {
+      gridModeRef.current = false
+      setGridModeEnabled(false)
+    }
     if (pinToPage) {
       api.updateScene({
         appState: { zoom: { value: 1 as AppState['zoom']['value'] } },

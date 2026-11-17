@@ -26,6 +26,11 @@ export function pageDrawShowsDottedCanvas(
   return dotted && !options.seeThroughOverlay && !options.gridModeEnabled
 }
 
+/** Line grid stays off while Draw is see-through over the website. */
+export function pageDrawGridModeEnabled(gridOn: boolean, seeThroughOverlay = false): boolean {
+  return gridOn && !seeThroughOverlay
+}
+
 function parseCanvasRgb(color: string): { r: number; g: number; b: number } | null {
   const value = color.trim()
   const short = /^#([\da-f]{3})$/i.exec(value)
