@@ -651,7 +651,7 @@ export function OverlayToolbar({
   const [collapsed, setCollapsed] = useState(() => recordingActive && readToolbarCollapsed())
   const [recInk, setRecInk] = useState<string>(RECORDING_COLORS[0])
   const [recBrush, setRecBrush] = useState<RecordingBrush>('medium')
-  const [recStamp, setRecStamp] = useState(RECORDING_STAMPS[2])
+  const [recStamp, setRecStamp] = useState<string>(RECORDING_STAMPS[2])
   const [textDraft, setTextDraft] = useState<{ x: number; y: number } | null>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
 
