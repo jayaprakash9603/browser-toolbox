@@ -81,7 +81,7 @@ export const drawStrings = {
     'Drag and fold the Draw toolbar on the page. Off by default so it stays in Excalidraw’s usual place. Recording can always move it.',
   'draw.dottedCanvas': 'Dotted canvas',
   'draw.dottedCanvasHint':
-    'Cream paper with a faint dot grid, like Excaliself. Off by default. Excalidraw’s Toggle grid turns this off while the line grid is on.',
+    'Cream paper with a faint dot grid, like Excaliself. Off by default. Toggle grid hides the dots while the line grid is on; turning the grid off brings them back.',
   'draw.settingsLink': 'Open Draw',
   'draw.coverPage': 'Cover the page',
   'draw.startOnPage': 'Draw on this page',

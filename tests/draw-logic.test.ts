@@ -272,6 +272,7 @@ describe('draw library filters', () => {
     expect(pageDrawCanvasBackground(false, '#ffffff', false, true)).toBe('transparent')
     expect(pageDrawShowsDottedCanvas(true)).toBe(true)
     expect(pageDrawShowsDottedCanvas(true, { gridModeEnabled: true })).toBe(false)
+    expect(pageDrawShowsDottedCanvas(true, { gridModeEnabled: false })).toBe(true)
     expect(pageDrawShowsDottedCanvas(true, { seeThroughOverlay: true })).toBe(false)
     expect(pageDrawShowsDottedCanvas(false, { gridModeEnabled: false })).toBe(false)
     expect(pageDrawGridModeEnabled(true, false)).toBe(true)

@@ -315,11 +315,6 @@ export function DrawCanvas({
   }, [overlay, seeThrough, showDotted, paperColor, initialData, theme, recording, apiReady, pinToPage])
 
   useEffect(() => {
-    if (!gridModeEnabled || !dottedCanvas) return
-    void setDottedCanvas(false)
-  }, [gridModeEnabled, dottedCanvas, setDottedCanvas])
-
-  useEffect(() => {
     if (recording) return
     setPageTool('pointer')
   }, [recording])
@@ -526,8 +521,8 @@ export function DrawCanvas({
               <MainMenu.Separator />
               <MainMenu.Item
                 disabled={gridModeEnabled}
-                selected={showDotted}
-                icon={showDotted ? <CheckIcon /> : <GripIcon />}
+                selected={dottedCanvas}
+                icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
                 onSelect={() => {
                   if (gridModeEnabled) return
                   void setDottedCanvas(!dottedCanvas)
