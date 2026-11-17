@@ -29,6 +29,7 @@ import {
   getDrawingFiles,
   getLibraryItems,
   pageDrawCanvasBackground,
+  pageDrawShowsDottedCanvas,
   saveLibraryItems,
   saveScene,
   subscribeLibraryChanges,
@@ -116,7 +117,12 @@ export function DrawCanvas({
   const pageToolRef = useRef<RecordingPageTool>('pointer')
   pageToolRef.current = pageTool
   const [dottedCanvas, setDottedCanvas] = useDrawDottedCanvas()
-  const showDotted = dottedCanvas && !(overlay && seeThrough)
+  const [gridModeEnabled, setGridModeEnabled] = useState(false)
+  const gridModeRef = useRef(false)
+  const showDotted = pageDrawShowsDottedCanvas(dottedCanvas, {
+    seeThroughOverlay: overlay && seeThrough,
+    gridModeEnabled,
+  })
   const showDottedRef = useRef(showDotted)
   showDottedRef.current = showDotted
   const dottedPaper = dottedPaperFill(paperColor, theme === 'dark')
@@ -155,6 +161,9 @@ export function DrawCanvas({
           : null
       opaqueColorRef.current = pageDrawCanvasBackground(false, storedColor, theme === 'dark')
       setPaperColor(opaqueColorRef.current)
+      const gridOn = Boolean(initial.appState?.gridModeEnabled)
+      gridModeRef.current = gridOn
+      setGridModeEnabled(gridOn)
       setInitialData({
         ...initial,
         appState: {
@@ -163,7 +172,10 @@ export function DrawCanvas({
             overlay && seeThrough,
             storedColor,
             theme === 'dark',
-            showDotted,
+            pageDrawShowsDottedCanvas(dottedCanvas, {
+              seeThroughOverlay: overlay && seeThrough,
+              gridModeEnabled: gridOn,
+            }),
           ),
         },
         libraryItems: libraryItems as LibraryItems,
@@ -207,6 +219,11 @@ export function DrawCanvas({
   const handleSceneChange = useCallback(
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
       const color = appState.viewBackgroundColor
+      const gridOn = Boolean(appState.gridModeEnabled)
+      if (gridModeRef.current !== gridOn) {
+        gridModeRef.current = gridOn
+        setGridModeEnabled(gridOn)
+      }
       if (color && color !== 'transparent') {
         if (opaqueColorRef.current !== color) {
           opaqueColorRef.current = color
@@ -278,6 +295,11 @@ export function DrawCanvas({
       })
     }
   }, [overlay, seeThrough, showDotted, paperColor, initialData, theme, recording, apiReady, pinToPage])
+
+  useEffect(() => {
+    if (!gridModeEnabled || !dottedCanvas) return
+    void setDottedCanvas(false)
+  }, [gridModeEnabled, dottedCanvas, setDottedCanvas])
 
   useEffect(() => {
     if (recording) return
@@ -481,8 +503,13 @@ export function DrawCanvas({
             <>
               <MainMenu.Separator />
               <MainMenu.Item
-                icon={dottedCanvas ? <CheckIcon /> : <GripIcon />}
-                onSelect={() => void setDottedCanvas(!dottedCanvas)}
+                disabled={gridModeEnabled}
+                selected={showDotted}
+                icon={showDotted ? <CheckIcon /> : <GripIcon />}
+                onSelect={() => {
+                  if (gridModeEnabled) return
+                  void setDottedCanvas(!dottedCanvas)
+                }}
               >
                 {t('draw.dottedCanvas')}
               </MainMenu.Item>

@@ -155,6 +155,8 @@ describe('on-page Draw overlay toolbar', () => {
     expect(canvas).toContain('one-panel-draw-canvas--dotted')
     expect(canvas).toContain("viewBackgroundColor: 'transparent'")
     expect(canvas).toContain('--one-panel-dot-paper')
+    expect(canvas).toContain('gridModeEnabled')
+    expect(canvas).toContain('disabled={gridModeEnabled}')
   })
 
   it('stores the movable toolbar setting off by default', async () => {

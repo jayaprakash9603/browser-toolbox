@@ -8,6 +8,7 @@ import {
   dottedInkForPaper,
   dottedPaperFill,
   pageDrawCanvasBackground,
+  pageDrawShowsDottedCanvas,
   pageDrawKeyFromUrl,
   pageDrawOverlayUrl,
   readDrawDottedCanvas,
@@ -268,6 +269,10 @@ describe('draw library filters', () => {
     expect(pageDrawCanvasBackground(false, '#abc123')).toBe('#abc123')
     expect(pageDrawCanvasBackground(false, undefined, true)).toBe('#121212')
     expect(pageDrawCanvasBackground(false, '#ffffff', false, true)).toBe('transparent')
+    expect(pageDrawShowsDottedCanvas(true)).toBe(true)
+    expect(pageDrawShowsDottedCanvas(true, { gridModeEnabled: true })).toBe(false)
+    expect(pageDrawShowsDottedCanvas(true, { seeThroughOverlay: true })).toBe(false)
+    expect(pageDrawShowsDottedCanvas(false, { gridModeEnabled: false })).toBe(false)
     expect(dottedPaperFill('#5b57d1')).toBe('#5b57d1')
     expect(dottedPaperFill(null)).toBe('#f7f4ee')
     expect(dottedInkForPaper('#f7f4ee')).toBe('rgb(0 0 0 / 16%)')

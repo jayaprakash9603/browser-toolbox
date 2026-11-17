@@ -18,6 +18,14 @@ export function pageDrawCanvasBackground(
   return dark ? '#121212' : '#ffffff'
 }
 
+/** CSS dots stay off while Excalidraw’s Toggle grid is painting the line grid. */
+export function pageDrawShowsDottedCanvas(
+  dotted: boolean,
+  options: { seeThroughOverlay?: boolean; gridModeEnabled?: boolean } = {},
+): boolean {
+  return dotted && !options.seeThroughOverlay && !options.gridModeEnabled
+}
+
 function parseCanvasRgb(color: string): { r: number; g: number; b: number } | null {
   const value = color.trim()
   const short = /^#([\da-f]{3})$/i.exec(value)
