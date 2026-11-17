@@ -5,6 +5,8 @@ import { extractSceneText, findInScene, sceneText } from '@excaliself/features/d
 import {
   drawPageUrl,
   openDrawForLibrary,
+  dottedInkForPaper,
+  dottedPaperFill,
   pageDrawCanvasBackground,
   pageDrawKeyFromUrl,
   pageDrawOverlayUrl,
@@ -266,6 +268,10 @@ describe('draw library filters', () => {
     expect(pageDrawCanvasBackground(false, '#abc123')).toBe('#abc123')
     expect(pageDrawCanvasBackground(false, undefined, true)).toBe('#121212')
     expect(pageDrawCanvasBackground(false, '#ffffff', false, true)).toBe('transparent')
+    expect(dottedPaperFill('#5b57d1')).toBe('#5b57d1')
+    expect(dottedPaperFill(null)).toBe('#f7f4ee')
+    expect(dottedInkForPaper('#f7f4ee')).toBe('rgb(0 0 0 / 16%)')
+    expect(dottedInkForPaper('#1a1916')).toBe('rgb(255 255 255 / 18%)')
     resetChromeMockStorage()
     expect(await readPageDrawSeeThrough()).toBe(false)
     await writePageDrawSeeThrough(true)

@@ -18,6 +18,39 @@ export function pageDrawCanvasBackground(
   return dark ? '#121212' : '#ffffff'
 }
 
+function parseCanvasRgb(color: string): { r: number; g: number; b: number } | null {
+  const value = color.trim()
+  const short = /^#([\da-f]{3})$/i.exec(value)
+  if (short) {
+    const [r, g, b] = [...short[1]].map((digit) => Number.parseInt(digit + digit, 16))
+    return { r, g, b }
+  }
+  const hex = /^#([\da-f]{6})/i.exec(value)
+  if (hex) {
+    return {
+      r: Number.parseInt(hex[1].slice(0, 2), 16),
+      g: Number.parseInt(hex[1].slice(2, 4), 16),
+      b: Number.parseInt(hex[1].slice(4, 6), 16),
+    }
+  }
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(value)
+  if (rgb) return { r: Number(rgb[1]), g: Number(rgb[2]), b: Number(rgb[3]) }
+  return null
+}
+
+/** Paper behind the dots. Keeps a picked canvas color, or Excaliself cream. */
+export function dottedPaperFill(stored?: string | null, dark = false): string {
+  if (stored && stored !== 'transparent') return stored
+  return dark ? '#191815' : '#f7f4ee'
+}
+
+export function dottedInkForPaper(paper: string): string {
+  const rgb = parseCanvasRgb(paper)
+  if (!rgb) return 'rgb(0 0 0 / 16%)'
+  const luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255
+  return luminance < 0.45 ? 'rgb(255 255 255 / 18%)' : 'rgb(0 0 0 / 16%)'
+}
+
 export async function readPageDrawSeeThrough(): Promise<boolean> {
   return readFlag(DRAW_PAGE_SEE_THROUGH_KEY)
 }

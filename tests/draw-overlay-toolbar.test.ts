@@ -153,6 +153,8 @@ describe('on-page Draw overlay toolbar', () => {
     const canvas = readFileSync(resolve(process.cwd(), 'src/tools/design/draw/DrawCanvas.tsx'), 'utf8')
     expect(canvas).toContain("t('draw.dottedCanvas')")
     expect(canvas).toContain('one-panel-draw-canvas--dotted')
+    expect(canvas).toContain("viewBackgroundColor: 'transparent'")
+    expect(canvas).toContain('--one-panel-dot-paper')
   })
 
   it('stores the movable toolbar setting off by default', async () => {

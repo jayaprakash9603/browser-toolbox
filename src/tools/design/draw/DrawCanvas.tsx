@@ -18,10 +18,12 @@ import {
   PanelLeftIcon,
   XIcon,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  dottedInkForPaper,
+  dottedPaperFill,
   drawPageUrl,
   getDrawing,
   getDrawingFiles,
@@ -101,7 +103,9 @@ export function DrawCanvas({
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const [apiReady, setApiReady] = useState(false)
   const opaqueColorRef = useRef('#ffffff')
+  const [paperColor, setPaperColor] = useState('#ffffff')
   const lockingZoomRef = useRef(false)
+  const lockingFillRef = useRef(false)
   const pinToPage = shouldPinDrawingsToPage(recording, overlay && seeThrough)
   const { snapCamera } = useRecordingPageScroll({
     enabled: pinToPage,
@@ -113,6 +117,10 @@ export function DrawCanvas({
   pageToolRef.current = pageTool
   const [dottedCanvas, setDottedCanvas] = useDrawDottedCanvas()
   const showDotted = dottedCanvas && !(overlay && seeThrough)
+  const showDottedRef = useRef(showDotted)
+  showDottedRef.current = showDotted
+  const dottedPaper = dottedPaperFill(paperColor, theme === 'dark')
+  const dottedInk = dottedInkForPaper(dottedPaper)
   const libraryReturnUrl = useMemo(() => drawPageUrl(drawingId), [drawingId])
 
   const measureCanvas = useCallback((node: HTMLDivElement | null) => {
@@ -146,18 +154,18 @@ export function DrawCanvas({
           ? initial.appState.viewBackgroundColor
           : null
       opaqueColorRef.current = pageDrawCanvasBackground(false, storedColor, theme === 'dark')
+      setPaperColor(opaqueColorRef.current)
       setInitialData({
         ...initial,
-        appState: overlay
-          ? {
-              ...initial.appState,
-              viewBackgroundColor: pageDrawCanvasBackground(
-                seeThrough,
-                storedColor,
-                theme === 'dark',
-              ),
-            }
-          : initial.appState,
+        appState: {
+          ...initial.appState,
+          viewBackgroundColor: pageDrawCanvasBackground(
+            overlay && seeThrough,
+            storedColor,
+            theme === 'dark',
+            showDotted,
+          ),
+        },
         libraryItems: libraryItems as LibraryItems,
       })
     })()
@@ -199,7 +207,21 @@ export function DrawCanvas({
   const handleSceneChange = useCallback(
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
       const color = appState.viewBackgroundColor
-      if (color && color !== 'transparent') opaqueColorRef.current = color
+      if (color && color !== 'transparent') {
+        if (opaqueColorRef.current !== color) {
+          opaqueColorRef.current = color
+          setPaperColor(color)
+        }
+        if (showDottedRef.current && !lockingFillRef.current) {
+          lockingFillRef.current = true
+          apiRef.current?.updateScene({
+            appState: { viewBackgroundColor: 'transparent' },
+          })
+          queueMicrotask(() => {
+            lockingFillRef.current = false
+          })
+        }
+      }
       if (recording) {
         if (pinToPage) {
           const zoom = appState.zoom?.value
@@ -255,7 +277,7 @@ export function DrawCanvas({
         appState: { zoom: { value: 1 as AppState['zoom']['value'] } },
       })
     }
-  }, [overlay, seeThrough, showDotted, initialData, theme, recording, apiReady, pinToPage])
+  }, [overlay, seeThrough, showDotted, paperColor, initialData, theme, recording, apiReady, pinToPage])
 
   useEffect(() => {
     if (recording) return
@@ -387,6 +409,14 @@ export function DrawCanvas({
         pinToPage && 'one-panel-draw-canvas--page-pinned',
         showDotted && 'one-panel-draw-canvas--dotted',
       )}
+      style={
+        showDotted
+          ? ({
+              '--one-panel-dot-paper': dottedPaper,
+              '--one-panel-dot-ink': dottedInk,
+            } as CSSProperties)
+          : undefined
+      }
     >
       {!fitTo || !initialData ? (
         <div className="grid h-full place-items-center text-xs text-muted-foreground">{t('nav.loading')}</div>

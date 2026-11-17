@@ -303,7 +303,8 @@ html.dark .one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through
   background-size: 18px 18px !important;
 }
 
-.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) .excalidraw .layer-ui__wrapper {
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) .excalidraw .layer-ui__wrapper,
+.one-panel-draw-canvas--dotted:not(.one-panel-draw-canvas--see-through) canvas {
   background: transparent !important;
 }
 
