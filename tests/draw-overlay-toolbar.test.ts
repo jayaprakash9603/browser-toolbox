@@ -94,6 +94,11 @@ describe('on-page Draw overlay toolbar', () => {
     expect(entry).toContain("get('recording') === '1'")
     expect(entry).toContain('one-panel-page-draw-see-through')
     expect(entry).toContain("colorScheme = 'none'")
+    const overlayHtml = readFileSync(resolve(process.cwd(), 'page-draw.html'), 'utf8')
+    expect(overlayHtml).toContain('recording=1')
+    expect(overlayHtml).toContain('one-panel-page-draw-see-through')
+    expect(overlayHtml.indexOf('one-panel-page-draw-see-through')).toBeLessThan(overlayHtml.indexOf('background: transparent'))
+    expect(css).toContain('html.one-panel-page-draw-see-through .one-panel-draw-overlay')
   })
 
   it('prepends a move handle on the Excalidraw island', () => {

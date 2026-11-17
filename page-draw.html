@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Draw on this page</title>
+    <script>
+      (function () {
+        var html = document.documentElement
+        html.classList.add('one-panel-page-draw')
+        if (/[?&]recording=1(?:&|$)/.test(location.search)) {
+          html.classList.add('one-panel-page-draw-see-through', 'one-panel-page-draw-recording')
+          html.style.colorScheme = 'none'
+        }
+      })()
+    </script>
     <style>
       html,
       body,

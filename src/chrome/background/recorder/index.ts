@@ -37,7 +37,6 @@ import {
   COUNTDOWN_SEC_KEY,
   clearRecorderPageOverlays,
   injectRecorderCountdown,
-  injectRecorderPill,
   injectRecorderRegion,
   injectRecorderRegionLive,
   measureTabViewport,
@@ -200,7 +199,6 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
   const caption = chrome.i18n.getMessage('recorderCountdownCaption') || 'Recording starts…'
   const until = Date.now() + RECORDER_COUNTDOWN_MS
   const next = markCountdown(session, until)
-  await setSession(next)
   let targetTabId = tabId ?? next.tabId ?? next.returnTabId
   if (targetTabId == null) {
     const resolved = await resolveRecorderTargetTab()
@@ -213,7 +211,7 @@ async function beginCountdown(session: RecorderSession, tabId?: number): Promise
   if (!next.crop?.exact) {
     await injectRecorderCountdown(targetTabId, RECORDER_COUNTDOWN_SECONDS, caption)
   }
-  await injectRecorderPill(targetTabId, next).catch((error) => logger.warn('toolbar inject failed', error))
+  await setSession(next)
   if (next.crop && !next.crop.exact) {
     await injectRecorderRegionLive(targetTabId, next.crop).catch((error) => logger.warn('region overlay failed', error))
   }
@@ -281,12 +279,15 @@ async function startTabCapture(
 ) {
   const tabId = tab.id!
   clearCaptureTargets()
-  await setSession(createSession(id, source, 'offscreen', Date.now(), { tabId, windowId: tab.windowId, crop }))
+  const session = createSession(id, source, 'offscreen', Date.now(), { tabId, windowId: tab.windowId, crop })
   try {
     if (settings.countdown) {
-      await beginCountdown(current!, tabId)
-    } else if (crop && !crop.exact) {
-      await injectRecorderRegionLive(tabId, crop).catch((error) => logger.warn('region overlay failed', error))
+      await beginCountdown(session, tabId)
+    } else {
+      await setSession(session)
+      if (crop && !crop.exact) {
+        await injectRecorderRegionLive(tabId, crop).catch((error) => logger.warn('region overlay failed', error))
+      }
     }
     if (crop && !crop.exact) await waitForCaptureTargets(CAPTURE_TARGET_WAIT_MS)
     await acquireOffscreen(OFFSCREEN_OWNER)

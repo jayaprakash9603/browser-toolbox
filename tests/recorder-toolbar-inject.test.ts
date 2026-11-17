@@ -84,6 +84,21 @@ describe('recorder floating toolbar inject', () => {
     expect(injectPage).toContain('endRecordingPageDraw')
   })
 
+  it('paints the 3-2-1 countdown before the Draw overlay can cover the tab', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/chrome/background/recorder/index.ts'), 'utf8')
+    const begin = source.slice(
+      source.indexOf('async function beginCountdown'),
+      source.indexOf('const CAPTURE_TARGET_WAIT_MS'),
+    )
+    const countdownAt = begin.indexOf('injectRecorderCountdown')
+    const sessionAt = begin.indexOf('await setSession(next)')
+    expect(countdownAt).toBeGreaterThan(-1)
+    expect(sessionAt).toBeGreaterThan(countdownAt)
+    const start = source.slice(source.indexOf('async function startTabCapture'), source.indexOf('async function startPageCapture'))
+    expect(start).toContain('await beginCountdown(session, tabId)')
+    expect(start).not.toContain('await setSession(createSession')
+  })
+
   it('cleans the toolbar and overlay on unmount', () => {
     expect(unmount).toContain('toolbox-recorder-toolbar')
     expect(unmount).toContain('toolbox-recorder-overlay')

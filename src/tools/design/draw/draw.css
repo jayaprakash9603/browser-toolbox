@@ -67,8 +67,9 @@ html.dark .one-panel-draw-overlay {
   background: #121212;
 }
 
-.one-panel-draw-overlay--see-through {
-  background: transparent;
+.one-panel-draw-overlay--see-through,
+html.one-panel-page-draw-see-through .one-panel-draw-overlay {
+  background: transparent !important;
 }
 
 .one-panel-draw-toolbar-grip {
