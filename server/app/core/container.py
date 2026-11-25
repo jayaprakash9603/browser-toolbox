@@ -39,6 +39,11 @@ class Container:
     def has(self, key: ServiceKey[Any]) -> bool:
         return key in self._instances or key in self._factories
 
+    def remove(self, key: ServiceKey[Any]) -> None:
+        """Drops a service (used when a module is disabled at runtime)."""
+        self._factories.pop(key, None)
+        self._instances.pop(key, None)
+
     def resolve[T](self, key: ServiceKey[T]) -> T:
         if key in self._instances:
             return cast(T, self._instances[key])

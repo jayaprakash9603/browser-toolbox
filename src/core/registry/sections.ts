@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { toolRegistry } from './toolRegistry'
 import type { ToolDefinition } from './types'
 import { isWorkspaceChild } from './workspaces'
 
@@ -139,7 +140,17 @@ export function isPrimaryTool(tool: ToolDefinition): boolean {
   return (tool.status ?? 'active') !== 'disabled' && !isWorkspaceChild(tool.id)
 }
 
+export const HOME_SECTION_IDS = ['career'] as const
+
+export function getToolsForHomeSection(homeSection: string): ToolDefinition[] {
+  return toolRegistry
+    .getAll()
+    .filter((tool) => tool.homeSection === homeSection && isPrimaryTool(tool))
+}
+
 export const CATEGORY_TO_SECTION: Record<string, string> = {
+  career: 'productivity-browser',
+  ai: 'productivity-browser',
   clipboard: 'productivity-browser',
   text: 'develop-qa',
   developer: 'develop-qa',

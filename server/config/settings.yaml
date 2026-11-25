@@ -11,8 +11,74 @@ http:
   # Exact extension origins allowed to call the API, e.g. chrome-extension://<extension-id>.
   cors_origins: []
   docs_enabled: true
+  # Reverse proxies whose X-Forwarded-For is trusted (rate limits and audit fingerprints).
+  trusted_proxies: []
 
-# Modules are dormant unless enabled here or through BT__MODULES__<ID>__ENABLED=true.
+database:
+  # none: deployments run `python -m app.cli migrate` as a release step.
+  auto_schema: none
+
+security:
+  jwt_issuer: browser-toolbox
+  access_token_ttl_s: 900
+  refresh_token_ttl_days: 30
+  session_refresh_ttl_h: 24
+  step_up_ttl_s: 300
+  password_min_length: 10
+  hsts: false
+
+redaction:
+  enabled: true
+  on_detect: redact
+
+rate_limit:
+  backend: memory
+
+mail:
+  provider: console
+  from_address: "One Panel <no-reply@localhost>"
+
+queue:
+  backend: inprocess
+  run_in_api: true
+
+runtime:
+  manifest_ttl_s: 300
+  poll_interval_s: 5
+
+observability:
+  log_level: INFO
+  log_format: json
+  metrics_enabled: true
+
+# Core modules (meta, events, users, auth, audit, flags) are always on. Everything else is
+# dormant unless enabled here or through BT__MODULES__<ID>__ENABLED=true; admins can also
+# switch modules at runtime from the admin console.
 modules:
+  auth:
+    registration_enabled: true
+    require_email_verification: true
+  admin:
+    enabled: true
   example:
+    enabled: false
+  job_assistant:
+    enabled: false
+  ai:
+    enabled: false
+  example_classifier:
+    enabled: false
+  rag:
+    enabled: false
+  chat:
+    enabled: false
+  export:
+    enabled: false
+  notifications:
+    enabled: false
+  files:
+    enabled: false
+  discovery:
+    enabled: false
+  email:
     enabled: false

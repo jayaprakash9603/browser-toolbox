@@ -17,6 +17,7 @@ const CHROME_UI_FALLBACKS: Record<string, string> = {
   contextMenuTaskLink: 'Add link to To Do',
   contextMenuTaskSelection: 'Add “%s” to To Do',
   contextMenuReadingListSelection: 'Save to Reading List',
+  contextMenuJobAssistantCapture: 'Save to Job Assistant',
   contextMenuBookmarksParent: 'Bookmarks',
   contextMenuBookmarksPage: 'Save page as bookmark',
   contextMenuBookmarksLink: 'Save link as bookmark',

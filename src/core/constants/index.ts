@@ -2,6 +2,8 @@ export const STORAGE_VERSION = 1
 
 export const STORAGE_KEYS = {
   settings: 'settings',
+  /** Optional pluggable backend URL and encrypted refresh token payload (never the access token). */
+  backend: 'backend',
   favorites: 'favorites',
   recentTools: 'recentTools',
   clipboardHistory: 'clipboardHistory',

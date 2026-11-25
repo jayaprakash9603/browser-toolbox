@@ -230,6 +230,9 @@
   "contextMenuReadingListSelection": {
     "message": "Save to Reading List"
   },
+  "contextMenuJobAssistantCapture": {
+    "message": "Save to Job Assistant"
+  },
   "contextMenuBookmarksParent": {
     "message": "Bookmarks"
   },

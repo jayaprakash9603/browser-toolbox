@@ -1,0 +1,1 @@
+export { extractGenericDom, type CaptureDomField, type GenericDomCapture } from './generic'

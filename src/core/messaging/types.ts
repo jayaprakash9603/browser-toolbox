@@ -467,6 +467,38 @@ export type ExtensionMessage =
   | { type: 'SECURITY_RESUME_PROTECTION' }
   | { type: 'SECURITY_GET_PAUSE' }
   | { type: 'SECURITY_SYNC_RULES' }
+  | {
+      type: 'BACKEND_REQUEST'
+      requestId?: string
+      path: string
+      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+      headers?: Record<string, string>
+      body?: string
+      json?: unknown
+      idempotencyKey?: string
+    }
+  | {
+      type: 'BACKEND_STREAM_OPEN'
+      streamId: string
+      path: string
+      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+      headers?: Record<string, string>
+      body?: string
+    }
+  | { type: 'BACKEND_STREAM_ABORT'; streamId: string }
+  | { type: 'BACKEND_GET_STATE' }
+  | { type: 'BACKEND_CONFIGURE'; baseUrl: string; requestPermission?: boolean }
+  | { type: 'BACKEND_CLEAR' }
+  | { type: 'BACKEND_RETRY' }
+  | { type: 'BACKEND_TEST_CONNECTION'; baseUrl: string }
+  | { type: 'BACKEND_LOGIN'; email: string; password: string; remember?: boolean }
+  | { type: 'BACKEND_REGISTER'; email: string; password: string; displayName?: string }
+  | { type: 'BACKEND_LOGOUT' }
+  | { type: 'BACKEND_FORGOT_PASSWORD'; email: string }
+  | { type: 'BACKEND_RESET_PASSWORD'; token: string; password: string }
+  | { type: 'BACKEND_VERIFY_EMAIL'; token: string }
+  | { type: 'BACKEND_SET_DISABLED_MODULES'; modules: string[] }
+  | { type: 'BACKEND_TOKEN_REFRESH' }
 
 export type ExtensionMessageType = ExtensionMessage['type']
 
@@ -699,6 +731,22 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'SECURITY_RESUME_PROTECTION',
   'SECURITY_GET_PAUSE',
   'SECURITY_SYNC_RULES',
+  'BACKEND_REQUEST',
+  'BACKEND_STREAM_OPEN',
+  'BACKEND_STREAM_ABORT',
+  'BACKEND_GET_STATE',
+  'BACKEND_CONFIGURE',
+  'BACKEND_CLEAR',
+  'BACKEND_RETRY',
+  'BACKEND_TEST_CONNECTION',
+  'BACKEND_LOGIN',
+  'BACKEND_REGISTER',
+  'BACKEND_LOGOUT',
+  'BACKEND_FORGOT_PASSWORD',
+  'BACKEND_RESET_PASSWORD',
+  'BACKEND_VERIFY_EMAIL',
+  'BACKEND_SET_DISABLED_MODULES',
+  'BACKEND_TOKEN_REFRESH',
 ])
 
 export function isExtensionMessage(value: unknown): value is ExtensionMessage {

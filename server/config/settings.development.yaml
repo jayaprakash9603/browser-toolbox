@@ -1,3 +1,37 @@
-# Local development on one machine. Everything stays on localhost.
+# Local development on one machine. Everything stays on localhost: SQLite under server/var
+# unless BT_DATABASE_URL points at MySQL, generated secrets, console mail and in-process jobs.
 http:
   docs_enabled: true
+
+database:
+  auto_schema: migrate
+
+mail:
+  provider: console
+
+observability:
+  log_format: console
+
+# Opt into Job Assistant locally (still off in test/production YAML).
+modules:
+  auth:
+    require_email_verification: false
+  job_assistant:
+    enabled: true
+  ai:
+    enabled: true
+    provider: ollama
+  discovery:
+    enabled: true
+  email:
+    enabled: true
+  rag:
+    enabled: true
+  chat:
+    enabled: true
+  notifications:
+    enabled: true
+  export:
+    enabled: true
+  files:
+    enabled: true

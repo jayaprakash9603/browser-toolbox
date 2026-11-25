@@ -58,6 +58,24 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
 
+  worker:
+    profiles: ["worker"]
+    build: .
+    command: ["uv", "run", "python", "-m", "app.worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BT_ENV: ${BT_ENV:-development}
+      BT__QUEUE__BACKEND: arq
+      BT__QUEUE__RUN_IN_API: "false"
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: false
+      redis:
+        condition: service_started
+
 volumes:
   mysql-data:
   ollama-data:

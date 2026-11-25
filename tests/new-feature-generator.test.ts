@@ -54,7 +54,8 @@ describe('scripts/new-feature', () => {
     const generatedPython = [
       'server/app/modules/interview_prep/__init__.py',
       'server/app/modules/interview_prep/api.py',
-      'server/app/modules/interview_prep/adapters/http.py',
+      'server/app/modules/interview_prep/adapters/inbound/http.py',
+      'server/app/modules/interview_prep/adapters/outbound/memory.py',
       'server/tests/modules/interview_prep/test_interview_prep_module.py',
     ]
     for (const path of generatedPython) expect(read(path)).not.toMatch(/example/i)

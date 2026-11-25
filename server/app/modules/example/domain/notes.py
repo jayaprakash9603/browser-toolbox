@@ -14,12 +14,13 @@ class NoteRejected(ValueError):
 @dataclass(frozen=True, slots=True)
 class Note:
     id: str
+    owner_id: str
     title: str
     body: str
     created_at: datetime
 
 
-def new_note(note_id: str, title: str, body: str, now: datetime) -> Note:
+def new_note(note_id: str, owner_id: str, title: str, body: str, now: datetime) -> Note:
     clean_title = title.strip()
     if not clean_title:
         raise NoteRejected("title is required")
@@ -27,4 +28,4 @@ def new_note(note_id: str, title: str, body: str, now: datetime) -> Note:
         raise NoteRejected(f"title must be at most {TITLE_MAX} characters")
     if len(body) > BODY_MAX:
         raise NoteRejected(f"body must be at most {BODY_MAX} characters")
-    return Note(id=note_id, title=clean_title, body=body, created_at=now)
+    return Note(id=note_id, owner_id=owner_id, title=clean_title, body=body, created_at=now)

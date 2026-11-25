@@ -9,6 +9,7 @@ import {
   GlobeLockIcon,
   KeyboardIcon,
   MousePointerClickIcon,
+  PlugIcon,
   ShieldCheckIcon,
   ShieldIcon,
   Trash2Icon,
@@ -55,6 +56,7 @@ import { ContextMenuSettingsSection } from '@/app/pages/settings/ContextMenuSett
 import { SaveImageAsSettingsSection } from '@/app/pages/settings/SaveImageAsSettingsSection'
 import { SiteAccessSettingsSection } from '@/app/pages/settings/SiteAccessSettingsSection'
 import { SitesSettingsSection } from '@/app/pages/settings/SitesSettingsSection'
+import { BackendIntegrationsSection } from '@/features/backend/settings/IntegrationsSection'
 import { SettingsGroup, SettingsRow } from '@/app/pages/settings/ui'
 import { useFocusTarget } from '@/shared/hooks/useFocusTarget'
 import { useSettings } from '@/shared/hooks/useSettings'
@@ -81,6 +83,7 @@ export default function SettingsPage() {
     { id: 'appearance', icon: BrushIcon, label: t('settings.groupAppearance') },
     { id: 'adblock', icon: ShieldCheckIcon, label: t('settings.adblockSection') },
     { id: 'protection', icon: ShieldIcon, label: t('settings.protectionSection') },
+    { id: 'integrations', icon: PlugIcon, label: 'Integrations' },
     { id: 'siteAccess', icon: GlobeLockIcon, label: t('settings.siteAccess') },
     { id: 'sites', icon: GlobeIcon, label: t('settings.groupSites') },
     { id: 'features', icon: KeyboardIcon, label: t('settings.groupFeatures') },
@@ -201,6 +204,8 @@ export default function SettingsPage() {
         >
           <ProtectionSettingsSection />
         </SettingsGroup>
+
+        <BackendIntegrationsSection />
 
         <SettingsGroup
           id="siteAccess"

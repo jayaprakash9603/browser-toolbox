@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import Field
 
-from app.core.config import ModuleSection, Settings
+from app.core.config import Settings
 from app.core.plugins import (
     Module,
     ModuleGraphError,
@@ -16,6 +16,7 @@ from app.core.plugins import (
     plan_modules,
 )
 from app.main import create_app
+from tests.support import make_settings
 
 
 class FakeModule(Module):
@@ -44,9 +45,11 @@ def info(module_id: str, **kwargs: object) -> ModuleInfo:
 
 
 def enabled(*module_ids: str, **sections: dict[str, object]) -> Settings:
-    modules = {module_id: ModuleSection(enabled=True) for module_id in module_ids}
-    modules.update({key: ModuleSection.model_validate(value) for key, value in sections.items()})
-    return Settings(modules=modules)
+    modules: dict[str, dict[str, object]] = {
+        module_id: {"enabled": True} for module_id in module_ids
+    }
+    modules.update(sections)
+    return make_settings(modules)
 
 
 def test_starts_dependencies_first() -> None:

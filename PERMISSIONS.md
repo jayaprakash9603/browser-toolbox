@@ -65,6 +65,10 @@ There is no analytics, no account and no server operated by the developer. Web p
 
 The extension's own code and filter lists ship in the package. Script Studio and HTTP Interceptor "Insert script" rules run user-installed or user-written scripts only through `chrome.userScripts`, which Chrome gates behind the optional permission and the "Allow user scripts" toggle. No other user-written or downloaded code runs: HTTP Interceptor body rules apply static text only, and nothing is fetched from a URL and executed.
 
+## Optional backend (self-hosted API)
+
+See [docs/backend/PERMISSIONS.md](docs/backend/PERMISSIONS.md) for host permission on your API origin and when `identity` is requested for Google sign-in.
+
 ## Deliberately not requested
 
-`identity`, `geolocation`.
+`identity` is not in the install manifest; it is requested only for Google sign-in against a configured backend. `geolocation` is not requested.

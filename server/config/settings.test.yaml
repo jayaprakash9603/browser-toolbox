@@ -1,3 +1,14 @@
-# Automated tests. Tests build their own settings; this only pins safe defaults.
+# Automated tests. Tests build their own settings (tests/support.py); this only pins safe
+# defaults for `BT_ENV=test` runs.
 http:
   docs_enabled: true
+
+database:
+  auto_schema: create_all
+
+mail:
+  provider: memory
+
+observability:
+  log_level: WARNING
+  log_format: console

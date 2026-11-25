@@ -5,10 +5,12 @@ import pkgutil
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib.metadata import entry_points
+from typing import Any
 
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import Settings, secrets_in
+from app.core.config.sources import deep_merge
 from app.core.plugins.module import ModuleInfo, ModulePlugin, ModuleSettings
 
 ENTRY_POINT_GROUP = "browser_toolbox.modules"
@@ -63,7 +65,7 @@ def discover_modules(package: str = IN_TREE_PACKAGE) -> list[ModulePlugin]:
     return plugins
 
 
-def _topological_order(
+def topological_order(
     active: Mapping[str, ModulePlugin], problems: list[str]
 ) -> list[ModulePlugin]:
     edges: dict[str, set[str]] = {}
@@ -87,7 +89,21 @@ def _topological_order(
     return ordered
 
 
-def plan_modules(installed: Iterable[ModulePlugin], settings: Settings) -> ModulePlan:
+def module_settings_raw(
+    settings: Settings, module_id: str, overrides: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    raw = settings.module_section(module_id).model_dump()
+    return deep_merge(raw, overrides or {})
+
+
+def plan_modules(
+    installed: Iterable[ModulePlugin],
+    settings: Settings,
+    overrides: Mapping[str, Mapping[str, Any]] | None = None,
+) -> ModulePlan:
+    """Validates the module graph and settings. `overrides` are runtime changes per module
+    (`{"job_assistant": {"enabled": True, "features": {"kanban": False}}}`)."""
+    overrides = overrides or {}
     problems: list[str] = []
     by_id: dict[str, ModulePlugin] = {}
     owners: dict[tuple[str, str], str] = {}
@@ -97,12 +113,12 @@ def plan_modules(installed: Iterable[ModulePlugin], settings: Settings) -> Modul
             problems.append(f"module id {info.id!r} is installed twice")
             continue
         by_id[info.id] = plugin
-        claims: dict[str, str | None] = {
-            "manifest key": info.key,
-            "table prefix": info.table_prefix,
-            "api prefix": info.api_prefix,
-        }
-        for kind, value in claims.items():
+        claims: list[tuple[str, str | None]] = [
+            ("manifest key", info.key),
+            ("table prefix", info.table_prefix),
+            *(("api prefix", prefix) for prefix in info.api_prefixes),
+        ]
+        for kind, value in claims:
             if value is None:
                 continue
             owner = owners.setdefault((kind, value), info.id)
@@ -113,13 +129,25 @@ def plan_modules(installed: Iterable[ModulePlugin], settings: Settings) -> Modul
         if section.enabled and module_id not in by_id:
             problems.append(f"module {module_id!r} is enabled in configuration but not installed")
 
-    active = {
-        module_id: plugin
-        for module_id, plugin in by_id.items()
-        if plugin.info.core or settings.module_section(module_id).enabled
-    }
+    def wanted(module_id: str, plugin: ModulePlugin) -> bool:
+        if plugin.info.core:
+            return True
+        override = overrides.get(module_id, {}).get("enabled")
+        return (
+            bool(override) if override is not None else settings.module_section(module_id).enabled
+        )
+
+    active = {module_id: plugin for module_id, plugin in by_id.items() if wanted(module_id, plugin)}
 
     module_settings: dict[str, ModuleSettings] = {}
+    for module_id, plugin in by_id.items():
+        leaked = secrets_in(
+            plugin.settings_model, settings.file_data, prefix=f"modules.{module_id}."
+        )
+        if leaked:
+            problems.append(
+                f"secrets must come from the environment, not YAML: {', '.join(leaked)}"
+            )
     for module_id, plugin in active.items():
         for dep in plugin.info.requires:
             if dep not in by_id:
@@ -129,7 +157,7 @@ def plan_modules(installed: Iterable[ModulePlugin], settings: Settings) -> Modul
                     f"module {module_id} requires {dep!r}, which is disabled; "
                     f"enable {dep} or disable {module_id}"
                 )
-        raw = settings.module_section(module_id).model_dump()
+        raw = module_settings_raw(settings, module_id, overrides.get(module_id))
         raw["enabled"] = True
         try:
             module_settings[module_id] = plugin.settings_model.model_validate(raw)
@@ -138,7 +166,7 @@ def plan_modules(installed: Iterable[ModulePlugin], settings: Settings) -> Modul
                 location = ".".join(str(part) for part in detail["loc"])
                 problems.append(f"modules.{module_id}.{location}: {detail['msg']}")
 
-    ordered = _topological_order(active, problems)
+    ordered = topological_order(active, problems)
     if problems:
         raise ModuleGraphError(problems)
 

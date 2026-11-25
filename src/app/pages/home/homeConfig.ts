@@ -1,4 +1,5 @@
 import {
+  BriefcaseIcon,
   ClipboardListIcon,
   CodeXmlIcon,
   GlobeIcon,
@@ -12,10 +13,26 @@ import {
 
 import type { ToolDefinition } from '@/core/registry'
 import { toolRegistry } from '@/core/registry'
-import { SECTIONS } from '@/core/registry/sections'
+import { SECTIONS, getToolsForHomeSection } from '@/core/registry/sections'
 import { getPrimaryToolsForUserCategory } from '@/core/registry/userCategories'
 
+const BACKEND_HOME_SECTIONS = [
+  {
+    id: 'career',
+    name: 'Career',
+    description: 'Job Assistant, pipeline and AI chat when your backend is connected.',
+    icon: BriefcaseIcon,
+  },
+] as const
+
 export function getHomeWorkbenchGroups() {
+  const dynamicSections = BACKEND_HOME_SECTIONS.flatMap((section) => {
+    const tools = getToolsForHomeSection(section.id)
+    return tools.length
+      ? [{ ...section, toolIds: [] as string[], tools, shortcuts: [] as ToolDefinition[] }]
+      : []
+  })
+
   return SECTIONS.flatMap((section) => {
     const tools = getPrimaryToolsForUserCategory(section.id)
     const shortcuts = (section.shortcuts ?? []).flatMap(({ toolId }) => {
@@ -53,7 +70,7 @@ export function getHomeWorkbenchGroups() {
         shortcuts: [],
       },
     ]
-  })
+  }).concat(dynamicSections)
 }
 
 export type HomeTagline = {

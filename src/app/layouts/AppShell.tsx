@@ -13,7 +13,11 @@ import { toolRegistry } from '@/core/registry'
 import { getWorkspaceForTool } from '@/core/registry/workspaces'
 import { WorkspaceHost } from '@/features/workspace/WorkspaceHost'
 import { trackRecentTool } from '@/features/recent-tools/recentToolsService'
+import { BackendProfileButton } from '@/features/backend/components/BackendProfileButton'
+import { ConnectionPill } from '@/features/backend/components/ConnectionPill'
+import { useBackend } from '@/features/backend/hooks'
 import { NetStatusIndicator } from '@/features/netmon/components/NetStatusIndicator'
+import { PendingSyncChip } from '@/features/backend-sync/PendingSyncChip'
 import { SiteAccessBar } from '@/features/site-access/SiteAccessBar'
 import { TechStackButton } from '@/features/tech-stack/components/TechStackButton'
 import {
@@ -50,6 +54,21 @@ const DevToolsSelectorStudioSidebarPage = lazy(
 const CommandPalette = lazy(() =>
   import('@/features/command-palette/CommandPalette').then((m) => ({ default: m.CommandPalette })),
 )
+const LoginPage = lazy(() =>
+  import('@/features/backend/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const RegisterPage = lazy(() =>
+  import('@/features/backend/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+)
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/backend/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+)
+const ResetPasswordPage = lazy(() =>
+  import('@/features/backend/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+)
+const VerifyEmailPage = lazy(() =>
+  import('@/features/backend/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })),
+)
 
 function isHomePath(path: string) {
   return path === '/' || path === ''
@@ -73,6 +92,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const { resolvePanelCommand, resolveGlobalCommand, forwardGlobalShortcut } = usePanelShortcuts()
   const searchShortcutLabel = useShortcutDisplay('panel-search')
   const showToolAppHeader = useShowToolAppHeader()
+  const { state: backendState } = useBackend()
 
   useEffect(() => {
     scheduleIdle(() => {
@@ -192,6 +212,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
             <TooltipContent>{t('nav.commandPalette')}</TooltipContent>
           </Tooltip>
           {isHomePath(path) && <NetStatusIndicator />}
+          <ConnectionPill />
+          <PendingSyncChip />
           <Suspense fallback={<span aria-hidden className="w-16 shrink-0" />}>
             <HeaderProtectionToggles />
           </Suspense>
@@ -206,6 +228,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </TooltipTrigger>
             <TooltipContent>{t('nav.settings')}</TooltipContent>
           </Tooltip>
+          {backendState.connection === 'authenticated' && backendState.account ? (
+            <BackendProfileButton account={backendState.account} />
+          ) : null}
         </header>
       )}
 
@@ -247,6 +272,14 @@ function renderRoute(path: string) {
   if (path === '/' || path === '') return <HomePage />
   if (path === '/report-issue') return <ReportIssuePage />
   if (path === '/settings') return <SettingsPage />
+  if (path === '/auth/login') return <LoginPage />
+  if (path === '/auth/register') return <RegisterPage />
+  if (path === '/auth/forgot') return <ForgotPasswordPage />
+  if (path === '/auth/reset') return <ResetPasswordPage />
+  if (path === '/auth/verify') return <VerifyEmailPage />
+  if (path.startsWith('/ai/assistant')) return renderTool('career.job-assistant')
+  if (path.startsWith('/career/job-assistant')) return renderTool('career.job-assistant')
+  if (path === '/admin' || path.startsWith('/admin/')) return renderTool('admin.console')
   if (path === '/settings/keyboard-shortcuts') return <KeyboardShortcutsPage />
   if (path === '/favorites') return <HomePage section="favorites" />
   if (path === '/recent') return <HomePage section="recent" />
@@ -277,6 +310,7 @@ function renderTool(toolId: string) {
 function getLoadingVariant(path: string): AppLoadingSkeletonVariant {
   if (path === '/report-issue') return 'settings'
   if (path === '/settings' || path === '/settings/keyboard-shortcuts') return 'settings'
+  if (path.startsWith('/auth/')) return 'settings'
   if (path === '/favorites' || path === '/recent' || path === '/tools') return 'collection'
   if (
     path === '/devtools' ||

@@ -48,6 +48,18 @@ export function SettingsGroup({
   )
 }
 
+/** In-card section title, same horizontal padding as {@link SettingsRow}. */
+export function SettingsSubhead({ title, description }: { title: string; description?: string }) {
+  return (
+    <div className="px-4 py-3.5">
+      <p className="text-[13px] leading-tight font-medium">{title}</p>
+      {description ? (
+        <p className="mt-1 text-xs leading-snug text-muted-foreground">{description}</p>
+      ) : null}
+    </div>
+  )
+}
+
 /** A single setting: label + hint on the left, control on the right. */
 export function SettingsRow({
   searchId,

@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field
+
+from app.core.container import ServiceKey, inject
+from app.core.http.access import AUTHENTICATED, PASSWORD_CHANGE, CurrentPrincipal
+from app.core.http.etag import expected_version, set_etag
+from app.core.http.problems import FieldError, ProblemError, not_found, precondition_failed
+from app.core.ports import NotFound, StaleVersion
+from app.modules.users.application.service import (
+    ProfileService,
+    SettingsInvalid,
+    UserSettingsService,
+)
+from app.modules.users.domain.users import User
+
+PROFILES = ServiceKey[ProfileService]("users.profiles")
+USER_SETTINGS = ServiceKey[UserSettingsService]("users.user_settings")
+
+
+class MeOut(BaseModel):
+    id: str
+    email: str
+    display_name: str | None
+    verified: bool
+    status: str
+    roles: list[str]
+    permissions: list[str]
+    must_change_password: bool
+    created_at: datetime | None
+    last_login_at: datetime | None
+
+
+class MeUpdate(BaseModel):
+    display_name: str | None = Field(default=None, max_length=120)
+
+
+class UserSettingsOut(BaseModel):
+    version: int
+    values: dict[str, dict[str, Any]]
+
+
+def _me(user: User, permissions: frozenset[str]) -> MeOut:
+    return MeOut(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        verified=user.verified,
+        status=user.status,
+        roles=sorted(user.roles),
+        permissions=sorted(permissions),
+        must_change_password=user.must_change_password,
+        created_at=user.created_at,
+        last_login_at=user.last_login_at,
+    )
+
+
+Profiles = Annotated[ProfileService, Depends(inject(PROFILES))]
+SettingsSvc = Annotated[UserSettingsService, Depends(inject(USER_SETTINGS))]
+
+
+def build_users_router() -> APIRouter:
+    router = APIRouter(tags=["users"])
+
+    @router.get("/me", operation_id="usersGetMe", openapi_extra=PASSWORD_CHANGE)
+    async def get_me(principal: CurrentPrincipal, profiles: Profiles) -> MeOut:
+        try:
+            user = await profiles.me(principal.user_id)
+        except NotFound as error:
+            raise not_found("Account") from error
+        return _me(user, principal.permissions)
+
+    @router.patch("/me", operation_id="usersUpdateMe", openapi_extra=AUTHENTICATED)
+    async def update_me(
+        payload: MeUpdate, principal: CurrentPrincipal, profiles: Profiles
+    ) -> MeOut:
+        name = payload.display_name.strip() if payload.display_name else None
+        user = await profiles.update(principal.user_id, display_name=name or None)
+        return _me(user, principal.permissions)
+
+    return router
+
+
+def build_settings_router() -> APIRouter:
+    router = APIRouter(tags=["settings"])
+
+    @router.get("/me", operation_id="settingsGetMine", openapi_extra=AUTHENTICATED)
+    async def get_settings(
+        principal: CurrentPrincipal, service: SettingsSvc, response: Response
+    ) -> UserSettingsOut:
+        version, values = await service.get(principal.user_id)
+        set_etag(response, version)
+        return UserSettingsOut(version=version, values=values)
+
+    @router.get("/me/schema", operation_id="settingsGetSchema", openapi_extra=AUTHENTICATED)
+    async def get_schema(service: SettingsSvc) -> dict[str, Any]:
+        return service.schema()
+
+    @router.patch("/me", operation_id="settingsUpdateMine", openapi_extra=AUTHENTICATED)
+    async def patch_settings(
+        payload: dict[str, dict[str, Any]],
+        request: Request,
+        response: Response,
+        principal: CurrentPrincipal,
+        service: SettingsSvc,
+    ) -> UserSettingsOut:
+        try:
+            version, values = await service.patch(
+                principal.user_id,
+                payload,
+                expected_version=expected_version(request, required=False),
+            )
+        except SettingsInvalid as error:
+            raise ProblemError(
+                422,
+                "settings.invalid",
+                "Invalid settings",
+                "Some settings are invalid.",
+                errors=[FieldError(field=f, message=m) for f, m in error.problems],
+            ) from error
+        except StaleVersion as error:
+            raise precondition_failed() from error
+        set_etag(response, version)
+        return UserSettingsOut(version=version, values=values)
+
+    return router

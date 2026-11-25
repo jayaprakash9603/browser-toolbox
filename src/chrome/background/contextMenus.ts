@@ -16,6 +16,7 @@ import { buildSiteQuickActionMenus } from './siteQuickActions'
 import { buildTaskMenus } from './tasks'
 import { buildReadingListMenus } from './readingList'
 import { buildBookmarkMenus } from './bookmarks'
+import { buildJobAssistantMenus } from './jobAssistant/menus'
 import { buildSimulatorMenus } from './responsiveViewer/menuItem'
 
 const logger = createLogger('context-menus')
@@ -96,6 +97,11 @@ async function rebuildContextMenusOnce(): Promise<void> {
     } catch (error) {
       logger.warn('bookmark menu build failed', error)
     }
+  }
+  try {
+    buildJobAssistantMenus(createContextMenu)
+  } catch (error) {
+    logger.warn('job assistant menu build failed', error)
   }
   for (const { name, run, enabled } of builders) {
     if (!enabled) continue

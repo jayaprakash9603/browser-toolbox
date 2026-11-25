@@ -27,6 +27,8 @@ const DEFAULT_TOOLKIT_BY_CATEGORY: Record<string, ToolkitGroupId> = {
   browser: 'browser',
   storage: 'storage',
   accessibility: 'accessibility',
+  career: 'productivity',
+  ai: 'productivity',
 }
 
 type DefineToolInput = Omit<ToolDefinition, 'toolkitGroupLabel' | 'version'> & {

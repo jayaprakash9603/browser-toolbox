@@ -18,19 +18,20 @@ class NoteService:
         *,
         new_id: Callable[[], str],
         clock: Callable[[], datetime],
-        max_notes: int,
+        max_notes: Callable[[], int],
     ) -> None:
         self._repository = repository
         self._new_id = new_id
         self._clock = clock
         self._max_notes = max_notes
 
-    async def create(self, title: str, body: str) -> Note:
-        if await self._repository.count() >= self._max_notes:
-            raise NoteLimitReached(f"at most {self._max_notes} notes")
-        note = new_note(self._new_id(), title, body, self._clock())
+    async def create(self, owner_id: str, title: str, body: str) -> Note:
+        limit = self._max_notes()
+        if await self._repository.count(owner_id) >= limit:
+            raise NoteLimitReached(f"at most {limit} notes")
+        note = new_note(self._new_id(), owner_id, title, body, self._clock())
         await self._repository.add(note)
         return note
 
-    async def recent(self, limit: int = 50) -> list[Note]:
-        return await self._repository.list_recent(limit)
+    async def recent(self, owner_id: str, limit: int = 50) -> list[Note]:
+        return await self._repository.list_recent(owner_id, limit)

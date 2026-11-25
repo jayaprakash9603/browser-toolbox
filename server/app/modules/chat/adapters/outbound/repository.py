@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.clock import utcnow
+from app.core.db.repository import get_owned
+from app.core.ports import NotFound
+from app.modules.chat.adapters.outbound.models import ChatConversationRow, ChatMessageRow
+from app.modules.chat.application.ports import ConversationRecord, MessageRecord
+
+
+class SqlChatRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def create_conversation(self, user_id: str, title: str | None) -> ConversationRecord:
+        now = utcnow()
+        row = ChatConversationRow(user_id=user_id, title=title, created_at=now, updated_at=now)
+        self._session.add(row)
+        await self._session.flush()
+        return _conversation(row)
+
+    async def get_conversation(self, user_id: str, conversation_id: str) -> ConversationRecord:
+        row = await get_owned(self._session, ChatConversationRow, user_id, conversation_id)
+        if row is None:
+            raise NotFound("conversation not found")
+        return _conversation(row)
+
+    async def add_message(
+        self, user_id: str, conversation_id: str, role: str, content: str
+    ) -> MessageRecord:
+        await self.get_conversation(user_id, conversation_id)
+        row = ChatMessageRow(
+            conversation_id=conversation_id,
+            user_id=user_id,
+            role=role,
+            content=content,
+            created_at=utcnow(),
+        )
+        self._session.add(row)
+        await self._session.flush()
+        return _message(row)
+
+
+def _conversation(row: ChatConversationRow) -> ConversationRecord:
+    return ConversationRecord(id=row.id, title=row.title, created_at=row.created_at)
+
+
+def _message(row: ChatMessageRow) -> MessageRecord:
+    return MessageRecord(
+        id=row.id,
+        conversation_id=row.conversation_id,
+        role=row.role,
+        content=row.content,
+        created_at=row.created_at,
+    )

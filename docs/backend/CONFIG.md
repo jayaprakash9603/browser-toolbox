@@ -32,9 +32,28 @@ Secrets are typed `SecretStr` and must come from the environment or a secret man
 `SecretStr` setting has a value in a YAML file, startup stops with the offending keys. Never commit
 `server/.env`; `server/.env.example` contains placeholders only.
 
+## Runtime settings (live, reversible)
+
+Beyond boot-time `modules.<id>.enabled`, administrators can patch typed module settings at
+runtime. Overrides live in `runtime_config_overrides`; every successful PATCH bumps
+`config_version` and publishes `capabilities.changed` on the events stream.
+
+- Descriptors come from each module's Pydantic settings model. Secret fields are omitted from
+  the admin API.
+- Fields with `json_schema_extra={"reload":"restart_required"}` need a process restart; the admin
+  console shows that before apply.
+- Use `GET /api/v1/admin/runtime-config/schema` and `GET /api/v1/admin/runtime-config/effective`
+  to browse values, `PATCH /api/v1/admin/runtime-config` with optional `If-Match` against the
+  revision etag, and `POST /api/v1/admin/runtime-config/rollback` to restore a prior revision.
+
+The capabilities manifest (`GET /api/v1/meta/capabilities`) carries `config_version`,
+`issued_at`, `expires_at` and an `ETag`. Clients should send `If-None-Match` and treat `304` as a
+valid refresh.
+
 ## Checking a configuration
 
 ```bash
 cd server
 uv run python -m app.cli modules   # validates settings and the module graph, lists enabled/dormant
+make check                         # ruff, mypy and pytest from server/Makefile
 ```

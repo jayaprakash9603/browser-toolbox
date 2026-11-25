@@ -42,6 +42,7 @@ import {
 } from './pip'
 import { initShortcutsOnStartup, registerShortcuts, resolveChromeCommand } from './shortcuts'
 import { registerApiClientSendHandler } from './api-client-send'
+import { registerBackend } from './backend'
 import { registerCaptureHandler } from './capture'
 import { registerScreenshotHandlers } from './screenshot'
 import { handleRecorderMenuClick, isRecorderMenuAction, registerRecorder } from './recorder'
@@ -62,6 +63,10 @@ import { initClipboardCapture, registerClipboardCapture } from './clipboardCaptu
 import { registerTimer } from './timer'
 import { handleTaskMenuClick, isTaskMenuItem, registerTasks } from './tasks'
 import { handleReadingListMenuClick, isReadingListMenuItem } from './readingList'
+import {
+  handleJobAssistantMenuClick,
+  isJobAssistantMenuItem,
+} from './jobAssistant/menus'
 import {
   bindBookmarkFolderMenuSync,
   handleBookmarkMenuClick,
@@ -169,6 +174,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     void handleReadingListMenuClick(info, tab)
     return
   }
+  if (isJobAssistantMenuItem(menuItemId)) {
+    void handleJobAssistantMenuClick(tab)
+    return
+  }
   if (isBookmarkMenuItem(menuItemId)) {
     void handleBookmarkMenuClick(menuItemId, info, tab)
     return
@@ -251,6 +260,7 @@ safeRegister('imageConvert', registerImageConvert)
 safeRegister('pip', registerPip)
 safeRegister('shortcuts', registerShortcuts)
 safeRegister('toolbarIcon', registerToolbarIcon)
+safeRegister('backend', registerBackend)
 safeRegister('netMonitor', registerNetMonitor)
 safeRegister('interceptor', registerInterceptor)
 safeRegister('redirectTracer', registerRedirectTracer)

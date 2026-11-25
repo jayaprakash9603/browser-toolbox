@@ -34,7 +34,8 @@ const MAX_HOME_BOOT_JS = 1_310_000
 /** ~604 KB after Cyber Security Center pause, HTTPS-upgrade DNR and network observer joined the SW graph. */
 /** ~608 KB after Screen Recorder floating toolbar, region capture and library messaging joined the SW graph. */
 /** ~732 KB after the in-page full simulator bridge (UA rules, tab capture, settings). Service workers cannot import(). */
-const MAX_SERVICE_WORKER_JS = 760 * 1024
+/** ~785 KB measured after backend transport, AES refresh-token vault and capability manifest schema in the SW graph. */
+const MAX_SERVICE_WORKER_JS = 820 * 1024
 
 /** `_gsap` is the cache property GSAP stamps on every target: the tool demos must stay lazy. */
 const BANNED_IN_HOME = [/postman-lite/i, /\bcmdk\b/, /\b_gsap\b/]

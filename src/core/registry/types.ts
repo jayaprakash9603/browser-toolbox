@@ -64,6 +64,8 @@ export interface ToolDefinition {
   searchEntries?: ToolSearchEntry[]
   /** Backend requirements. A tool that declares them stays hidden until they are all met. */
   requires?: ToolRequirements
+  /** Home/workbench section override for backend feature tools. */
+  homeSection?: string
   loader: () => Promise<{ default: React.ComponentType }>
 }
 
