@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
@@ -40,6 +41,23 @@ class SqlChatRepository:
         self._session.add(row)
         await self._session.flush()
         return _message(row)
+
+    async def list_messages(
+        self, user_id: str, conversation_id: str, *, limit: int = 40
+    ) -> list[MessageRecord]:
+        await self.get_conversation(user_id, conversation_id)
+        result = await self._session.execute(
+            select(ChatMessageRow)
+            .where(
+                ChatMessageRow.user_id == user_id,
+                ChatMessageRow.conversation_id == conversation_id,
+            )
+            .order_by(ChatMessageRow.created_at.desc())
+            .limit(limit)
+        )
+        rows = list(result.scalars().all())
+        rows.reverse()
+        return [_message(row) for row in rows]
 
 
 def _conversation(row: ChatConversationRow) -> ConversationRecord:

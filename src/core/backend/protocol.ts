@@ -23,6 +23,7 @@ export type BackendPanelMessage =
       method?: BackendHttpMethod
       headers?: Record<string, string>
       body?: string
+      json?: unknown
     }
   | { type: 'BACKEND_STREAM_ABORT'; streamId: string }
   | { type: 'BACKEND_GET_STATE' }

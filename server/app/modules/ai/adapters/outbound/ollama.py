@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import json
+from collections.abc import AsyncIterator, Sequence
 
 import httpx
+import structlog
 
 from app.modules.ai.application.ports import (
     EmbeddingRequest,
@@ -12,6 +14,18 @@ from app.modules.ai.application.ports import (
 )
 from app.modules.ai.domain.messages import ChatMessage
 
+log = structlog.get_logger("app.ai.ollama")
+
+
+def select_installed_model(requested: str, installed: Sequence[str]) -> str | None:
+    if not installed:
+        return None
+    for name in installed:
+        base = name.split(":", 1)[0]
+        if name == requested or name.startswith(f"{requested}:") or base == requested:
+            return name
+    return installed[0]
+
 
 class OllamaLLM:
     def __init__(self, *, base_url: str, default_model: str, timeout_s: float = 120.0) -> None:
@@ -20,51 +34,83 @@ class OllamaLLM:
         self._timeout = timeout_s
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
+        model = await self._model_for(request.model)
         payload = {
-            "model": request.model or self._default_model,
+            "model": model,
             "messages": [_as_chat(message) for message in request.messages],
             "stream": False,
             "options": {"temperature": request.temperature, "num_predict": request.max_tokens},
         }
         if request.format_json:
             payload["format"] = "json"
+        log.info("ollama.chat", mode="complete", model=model, url=f"{self._base_url}/api/chat")
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             response = await client.post(f"{self._base_url}/api/chat", json=payload)
-            response.raise_for_status()
+            _raise_for_ollama(response)
             body = response.json()
         message = body.get("message") or {}
         content = str(message.get("content", ""))
-        model = str(body.get("model", request.model or self._default_model))
+        used = str(body.get("model", model))
         usage = body.get("prompt_eval_count", 0), body.get("eval_count", 0)
         return LLMResponse(
             content=content,
-            model=model,
+            model=used,
             prompt_tokens=int(usage[0] or 0),
             completion_tokens=int(usage[1] or 0),
         )
 
     async def stream(self, request: LLMRequest) -> AsyncIterator[str]:
+        model = await self._model_for(request.model)
         payload = {
-            "model": request.model or self._default_model,
+            "model": model,
             "messages": [_as_chat(message) for message in request.messages],
             "stream": True,
             "options": {"temperature": request.temperature, "num_predict": request.max_tokens},
         }
+        log.info("ollama.chat", mode="stream", model=model, url=f"{self._base_url}/api/chat")
         async with (
             httpx.AsyncClient(timeout=self._timeout) as client,
             client.stream("POST", f"{self._base_url}/api/chat", json=payload) as response,
         ):
-            response.raise_for_status()
+            if response.status_code >= 400:
+                raw = (await response.aread()).decode("utf-8", "replace")
+                raise RuntimeError(raw[:500] or f"Ollama HTTP {response.status_code}")
             async for line in response.aiter_lines():
                 if not line:
                     continue
-                import json
-
-                packet = json.loads(line)
+                try:
+                    packet = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                error = packet.get("error")
+                if error:
+                    raise RuntimeError(str(error))
                 part = packet.get("message") or {}
                 delta = part.get("content")
                 if delta:
                     yield str(delta)
+
+    async def _model_for(self, requested: str | None) -> str:
+        wanted = requested or self._default_model
+        names = await self._list_models()
+        if names is None:
+            return wanted
+        chosen = select_installed_model(wanted, names)
+        if chosen is None:
+            raise RuntimeError(f"Ollama has no models yet. Pull one with: ollama pull {wanted}")
+        if chosen.split(":", 1)[0] != wanted.split(":", 1)[0] and chosen != wanted:
+            log.warning("ollama.model_fallback", requested=wanted, using=chosen)
+        return chosen
+
+    async def _list_models(self) -> list[str] | None:
+        try:
+            async with httpx.AsyncClient(timeout=min(15.0, self._timeout)) as client:
+                response = await client.get(f"{self._base_url}/api/tags")
+                response.raise_for_status()
+                models = response.json().get("models") or []
+        except httpx.HTTPError:
+            return None
+        return [str(item.get("name")) for item in models if item.get("name")]
 
 
 class OllamaEmbeddings:
@@ -88,6 +134,13 @@ class OllamaEmbeddings:
                 vectors.append(vector)
         dimensions = len(vectors[0]) if vectors else 0
         return EmbeddingResponse(vectors=tuple(vectors), model=model, dimensions=dimensions)
+
+
+def _raise_for_ollama(response: httpx.Response) -> None:
+    if response.status_code < 400:
+        return
+    detail = response.text.strip()[:500] or f"Ollama HTTP {response.status_code}"
+    raise RuntimeError(detail)
 
 
 def _as_chat(message: ChatMessage) -> dict[str, str]:

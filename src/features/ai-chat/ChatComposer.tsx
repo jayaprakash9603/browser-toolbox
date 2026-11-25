@@ -16,7 +16,6 @@ export function ChatComposer({
   onSend: () => void
 }) {
   const areaRef = useRef<HTMLTextAreaElement>(null)
-  const canSend = Boolean(value.trim()) && !busy
 
   useEffect(() => {
     const el = areaRef.current
@@ -32,6 +31,7 @@ export function ChatComposer({
           'mx-auto flex max-w-2xl items-end gap-2 rounded-[28px] border border-border/80 bg-card px-3 py-2 shadow-sm',
           'focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20',
         )}
+        aria-busy={busy || undefined}
       >
         <textarea
           ref={areaRef}
@@ -52,10 +52,10 @@ export function ChatComposer({
         <Button
           type="button"
           size="icon"
-          className="mb-0.5 size-9 shrink-0 rounded-full"
-          disabled={!canSend}
+          className={cn('mb-0.5 size-9 shrink-0 rounded-full', busy && 'disabled:opacity-100')}
+          disabled={busy || !value.trim()}
           onClick={onSend}
-          aria-label="Send message"
+          aria-label={busy ? 'Generating reply' : 'Send message'}
         >
           {busy ? <LoaderCircleIcon className="size-4 animate-spin" /> : <ArrowUpIcon className="size-4" />}
         </Button>

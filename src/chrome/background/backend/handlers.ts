@@ -1,5 +1,7 @@
-import { problemThrowMessage } from '@/core/backend/problem'
+import type { BackendStreamChunk } from '@/core/backend'
+import { parseBackendProblem, problemThrowMessage } from '@/core/backend/problem'
 import { bumpOutboxAttempt, enqueueOutbox, listOutbox, removeOutbox } from '@/core/backend/outbox'
+import { createLogger } from '@/core/logging'
 import { registerMessageHandler } from '@/core/messaging'
 import type { ExtensionMessage } from '@/core/messaging/types'
 
@@ -18,6 +20,73 @@ import { pushBackendDiagnostic } from './diagnostics'
 import { normalizeBaseUrl } from './settings'
 import { hasHostAccess, requestHostAccess } from '@/core/permissions/originPermissions'
 import { sanitizeWorkerFetchInit } from '../worker-fetch-init'
+
+const logger = createLogger('backend-stream')
+const openStreams = new Map<string, AbortController>()
+
+function emitStreamChunk(chunk: BackendStreamChunk): void {
+  try {
+    const sent = chrome.runtime.sendMessage({ type: 'BACKEND_STREAM_CHUNK', chunk })
+    if (sent && typeof sent.then === 'function') void sent.catch(() => undefined)
+  } catch {
+    /* panel may have closed */
+  }
+}
+
+async function pumpBackendStream(
+  streamId: string,
+  path: string,
+  init: RequestInit,
+  controller: AbortController,
+): Promise<void> {
+  try {
+    const response = await backendFetch(path, { ...init, signal: controller.signal })
+    if (!response.ok) {
+      const body = await response.text()
+      const parsed = parseBackendProblem(body)
+      emitStreamChunk({
+        streamId,
+        event: 'error',
+        data: JSON.stringify({
+          message: parsed.detail || body || `Request failed (${response.status})`,
+        }),
+      })
+      emitStreamChunk({ streamId, data: '', done: true })
+      return
+    }
+    if (!response.body) {
+      emitStreamChunk({
+        streamId,
+        event: 'error',
+        data: JSON.stringify({ message: 'Empty stream' }),
+      })
+      emitStreamChunk({ streamId, data: '', done: true })
+      return
+    }
+    const { parseSseStream } = await import('@/core/backend/sse')
+    for await (const event of parseSseStream(response.body)) {
+      if (controller.signal.aborted) break
+      emitStreamChunk({ streamId, event: event.event, data: event.data })
+    }
+    emitStreamChunk({ streamId, data: '', done: true })
+  } catch (error) {
+    if (controller.signal.aborted) {
+      emitStreamChunk({ streamId, data: '', done: true })
+      return
+    }
+    logger.warn('stream failed', streamId, error)
+    emitStreamChunk({
+      streamId,
+      event: 'error',
+      data: JSON.stringify({
+        message: error instanceof Error ? error.message : 'Stream failed',
+      }),
+    })
+    emitStreamChunk({ streamId, data: '', done: true })
+  } finally {
+    openStreams.delete(streamId)
+  }
+}
 
 async function readBody(response: Response): Promise<{
   status: number
@@ -189,5 +258,35 @@ export function registerBackendHandlers(): void {
       }
       throw error
     }
+  })
+
+  registerMessageHandler('BACKEND_STREAM_OPEN', (message) => {
+    const payload = message as Extract<ExtensionMessage, { type: 'BACKEND_STREAM_OPEN' }>
+    openStreams.get(payload.streamId)?.abort()
+    const controller = new AbortController()
+    openStreams.set(payload.streamId, controller)
+    const init: RequestInit = {
+      method: payload.method ?? 'GET',
+      headers: { Accept: 'text/event-stream', ...(payload.headers ?? {}) },
+    }
+    if (payload.json !== undefined) {
+      init.headers = {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(payload.headers ?? {}),
+      }
+      init.body = JSON.stringify(payload.json)
+    } else if (payload.body !== undefined) {
+      init.body = payload.body
+    }
+    void pumpBackendStream(payload.streamId, payload.path, init, controller)
+    return { streamId: payload.streamId }
+  })
+
+  registerMessageHandler('BACKEND_STREAM_ABORT', (message) => {
+    const payload = message as Extract<ExtensionMessage, { type: 'BACKEND_STREAM_ABORT' }>
+    openStreams.get(payload.streamId)?.abort()
+    openStreams.delete(payload.streamId)
+    return { aborted: true }
   })
 }

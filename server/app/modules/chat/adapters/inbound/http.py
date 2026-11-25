@@ -80,7 +80,7 @@ def build_router() -> APIRouter:
             raise not_found(str(error)) from error
 
         async def events() -> AsyncIterator[dict[str, str]]:
-            async for item in service.stream_stub_reply(
+            async for item in service.stream_reply(
                 principal.user_id, conversation_id, payload.content
             ):
                 yield item

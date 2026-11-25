@@ -484,6 +484,7 @@ export type ExtensionMessage =
       method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
       headers?: Record<string, string>
       body?: string
+      json?: unknown
     }
   | { type: 'BACKEND_STREAM_ABORT'; streamId: string }
   | { type: 'BACKEND_GET_STATE' }

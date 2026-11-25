@@ -30,6 +30,7 @@ class ChatModule(Module):
 
     def register(self, ctx: RegistrationContext) -> None:
         from app.core.services import UOW
+        from app.modules.ai.api import AI_STREAM
         from app.modules.chat.adapters.inbound.http import build_router
         from app.modules.chat.adapters.outbound.repository import SqlChatRepository
         from app.modules.chat.api import CHAT_REPO, CHAT_SERVICE
@@ -37,7 +38,13 @@ class ChatModule(Module):
 
         ctx.repositories.register(CHAT_REPO, lambda session: SqlChatRepository(session))
         ctx.provide_value(CHAT_TOOLS_REG, ChatToolRegistry())
-        ctx.provide(CHAT_SERVICE, lambda c: ChatService(c.resolve(UOW)))
+        ctx.provide(
+            CHAT_SERVICE,
+            lambda c: ChatService(
+                c.resolve(UOW),
+                stream=c.resolve(AI_STREAM) if c.has(AI_STREAM) else None,
+            ),
+        )
         ctx.add_router(build_router())
 
     async def start(self, ctx: RuntimeContext) -> None:

@@ -32,5 +32,9 @@ class ChatRepository(Protocol):
         self, user_id: str, conversation_id: str, role: str, content: str
     ) -> MessageRecord: ...
 
+    async def list_messages(
+        self, user_id: str, conversation_id: str, *, limit: int = 40
+    ) -> list[MessageRecord]: ...
+
 
 CHAT_REPO = RepoKey[ChatRepository]("chat.repository")

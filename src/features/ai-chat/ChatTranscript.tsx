@@ -10,6 +10,8 @@ export type ChatBubble = {
   role: 'user' | 'assistant'
   content: string
   pending?: boolean
+  status?: string
+  error?: boolean
 }
 
 const SUGGESTIONS = [
@@ -82,8 +84,22 @@ export function ChatTranscript({
               <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <SparklesIcon className="size-3.5" aria-hidden />
               </span>
-              <div className="min-w-0 flex-1 pt-0.5 text-sm leading-7 whitespace-pre-wrap">
-                {message.pending && !message.content ? <TypingDots /> : message.content}
+              <div
+                className={cn(
+                  'min-w-0 flex-1 pt-0.5 text-sm leading-7 whitespace-pre-wrap',
+                  message.error && 'text-destructive',
+                )}
+                aria-busy={message.pending || undefined}
+                aria-live="polite"
+              >
+                {message.pending && !message.content ? (
+                  <span className="inline-flex items-center gap-2 text-muted-foreground">
+                    <TypingDots />
+                    <span className="text-xs">{message.status ?? 'Thinking…'}</span>
+                  </span>
+                ) : (
+                  message.content
+                )}
                 {message.pending && message.content ? (
                   <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse bg-foreground/70" />
                 ) : null}

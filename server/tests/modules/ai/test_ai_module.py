@@ -140,3 +140,11 @@ def test_circuit_breaker_recovers_after_timeout(monkeypatch: pytest.MonkeyPatch)
     )
     assert breaker.allow() is True
     assert breaker.is_open is False
+
+
+def test_select_installed_model_prefers_requested_tag() -> None:
+    from app.modules.ai.adapters.outbound.ollama import select_installed_model
+
+    assert select_installed_model("llama3.2", []) is None
+    assert select_installed_model("llama3.2", ["llama3.2:latest", "mistral"]) == "llama3.2:latest"
+    assert select_installed_model("llama3.2", ["mistral:latest"]) == "mistral:latest"
