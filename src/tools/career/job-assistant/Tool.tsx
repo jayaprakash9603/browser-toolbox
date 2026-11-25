@@ -133,7 +133,7 @@ export default function JobAssistantTool() {
             <SettingsPanel />
           </TabsContent>
         </Tabs>
-        <QuickAddJobForm />
+        {tab === 'pipeline' || tab === 'list' ? <QuickAddJobForm /> : null}
         <ApplicationDetailDrawer
           application={selected}
           open={selectedId !== null}
