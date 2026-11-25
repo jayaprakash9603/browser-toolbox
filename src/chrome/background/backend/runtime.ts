@@ -4,6 +4,7 @@ import {
   countOutbox,
   mapManifestFromUnknown,
   parseCapabilityManifest,
+  parseSseStream,
   type CapabilityManifestWire,
   reduceConnection,
   type BackendPublicState,
@@ -332,7 +333,6 @@ async function restartSse(): Promise<void> {
       signal: controller.signal,
     })
     if (!response.ok || !response.body) return
-    const { parseSseStream } = await import('@/core/backend/sse')
     for await (const event of parseSseStream(response.body)) {
       if (event.event === 'capabilities.changed' || event.event === 'flags.changed') {
         await runHealthCheck()

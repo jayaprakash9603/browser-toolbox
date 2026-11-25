@@ -1,11 +1,15 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
 import { parseBackendProblem, type BackendHttpResult, type BackendStreamChunk } from '@/core/backend'
 import { sendMessageRequired } from '@/core/messaging/requireMessage'
 import { ChatComposer } from '@/features/ai-chat/ChatComposer'
+import { ChatHistoryRail, type ChatConversation } from '@/features/ai-chat/ChatHistoryRail'
 import { ChatTranscript, type ChatBubble } from '@/features/ai-chat/ChatTranscript'
 import { streamBackendRequest } from '@/features/backend/backendClient'
 import { useAuth } from '@/features/backend/hooks'
+
+const CONVERSATIONS_QUERY = ['chat', 'conversations'] as const
 
 const STREAM_TIMEOUT_MS = 180_000
 
@@ -48,10 +52,61 @@ function statusLabel(chunk: BackendStreamChunk): string | undefined {
 
 export function ChatWorkspace() {
   const { account } = useAuth()
+  const queryClient = useQueryClient()
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<ChatBubble[]>([])
   const [busy, setBusy] = useState(false)
+  const conversationsQuery = useQuery({
+    queryKey: CONVERSATIONS_QUERY,
+    queryFn: async () => {
+      const result = await sendMessageRequired<BackendHttpResult>({
+        type: 'BACKEND_REQUEST',
+        path: '/api/v1/chat/conversations',
+        method: 'GET',
+      })
+      const rows = JSON.parse(result.body) as ChatConversation[]
+      return Array.isArray(rows) ? rows : []
+    },
+  })
+  const conversations = conversationsQuery.data ?? []
+  const refreshConversations = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY })
+  }, [queryClient])
+
+  const startNewChat = useCallback(() => {
+    if (busy) return
+    setConversationId(null)
+    setMessages([])
+    setInput('')
+  }, [busy])
+
+  const openConversation = useCallback(
+    async (id: string) => {
+      if (busy || id === conversationId) return
+      const result = await sendMessageRequired<BackendHttpResult>({
+        type: 'BACKEND_REQUEST',
+        path: `/api/v1/chat/conversations/${id}/messages`,
+        method: 'GET',
+      })
+      const rows = JSON.parse(result.body) as Array<{
+        id: string
+        role: string
+        content: string
+      }>
+      setConversationId(id)
+      setMessages(
+        (Array.isArray(rows) ? rows : [])
+          .filter((row) => row.role === 'user' || row.role === 'assistant')
+          .map((row) => ({
+            id: row.id,
+            role: row.role as 'user' | 'assistant',
+            content: row.content,
+          })),
+      )
+    },
+    [busy, conversationId],
+  )
 
   const ensureConversation = useCallback(async () => {
     if (conversationId) return conversationId
@@ -61,11 +116,15 @@ export function ChatWorkspace() {
       method: 'POST',
       json: {},
     })
-    const body = JSON.parse(created.body) as { id: string }
+    const body = JSON.parse(created.body) as ChatConversation
     if (!body.id) throw new Error('Could not start conversation.')
     setConversationId(body.id)
+    queryClient.setQueryData<ChatConversation[]>(CONVERSATIONS_QUERY, (prev) => [
+      body,
+      ...(prev ?? []).filter((row) => row.id !== body.id),
+    ])
     return body.id
-  }, [conversationId])
+  }, [conversationId, queryClient])
 
   const send = async (raw?: string) => {
     const content = (raw ?? input).trim()
@@ -180,18 +239,35 @@ export function ChatWorkspace() {
       window.clearTimeout(timer)
       abortStream()
       setBusy(false)
+      void refreshConversations().catch(() => undefined)
     }
   }
 
+  const activeTitle =
+    conversations.find((row) => row.id === conversationId)?.title?.trim() ||
+    (conversationId ? 'Untitled chat' : 'New chat')
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
-      <ChatTranscript
-        messages={messages}
-        busy={busy}
-        account={account}
-        onSuggestion={(text) => void send(text)}
+    <div className="flex h-full min-h-0 bg-background">
+      <ChatHistoryRail
+        conversations={conversations}
+        activeId={conversationId}
+        disabled={busy}
+        onNew={startNewChat}
+        onSelect={(id) => void openConversation(id)}
       />
-      <ChatComposer value={input} busy={busy} onChange={setInput} onSend={() => void send()} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex h-10 shrink-0 items-center border-b border-border/70 px-4">
+          <p className="truncate text-sm font-medium">{activeTitle}</p>
+        </div>
+        <ChatTranscript
+          messages={messages}
+          busy={busy}
+          account={account}
+          onSuggestion={(text) => void send(text)}
+        />
+        <ChatComposer value={input} busy={busy} onChange={setInput} onSend={() => void send()} />
+      </div>
     </div>
   )
 }

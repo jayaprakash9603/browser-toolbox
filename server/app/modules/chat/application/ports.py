@@ -12,6 +12,7 @@ class ConversationRecord:
     id: str
     title: str | None
     created_at: datetime
+    updated_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +36,10 @@ class ChatRepository(Protocol):
     async def list_messages(
         self, user_id: str, conversation_id: str, *, limit: int = 40
     ) -> list[MessageRecord]: ...
+
+    async def list_conversations(
+        self, user_id: str, *, limit: int = 50
+    ) -> list[ConversationRecord]: ...
 
 
 CHAT_REPO = RepoKey[ChatRepository]("chat.repository")

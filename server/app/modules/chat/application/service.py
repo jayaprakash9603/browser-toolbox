@@ -37,6 +37,18 @@ class ChatService:
             await work.commit()
             return row
 
+    async def list_conversations(self, user_id: str) -> list[ConversationRecord]:
+        async with self._uow() as work:
+            rows = await work.repo(CHAT_REPO).list_conversations(user_id)
+            await work.commit()
+            return rows
+
+    async def list_messages(self, user_id: str, conversation_id: str) -> list[MessageRecord]:
+        async with self._uow() as work:
+            rows = await work.repo(CHAT_REPO).list_messages(user_id, conversation_id, limit=200)
+            await work.commit()
+            return rows
+
     async def post_user_message(
         self, user_id: str, conversation_id: str, content: str
     ) -> MessageRecord:

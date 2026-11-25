@@ -25,6 +25,14 @@ class ConversationOut(BaseModel):
     id: str
     title: str | None
     created_at: datetime
+    updated_at: datetime
+
+
+class MessageOut(BaseModel):
+    id: str
+    role: str
+    content: str
+    created_at: datetime
 
 
 class MessageIn(BaseModel):
@@ -61,7 +69,42 @@ def build_router() -> APIRouter:
         payload: ConversationIn, principal: CurrentPrincipal, service: Chat
     ) -> ConversationOut:
         row = await service.create_conversation(principal.user_id, payload.title)
-        return ConversationOut(id=row.id, title=row.title, created_at=row.created_at)
+        return ConversationOut(
+            id=row.id, title=row.title, created_at=row.created_at, updated_at=row.updated_at
+        )
+
+    @router.get(
+        "/conversations",
+        operation_id="chatListConversations",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def list_conversations(
+        principal: CurrentPrincipal, service: Chat
+    ) -> list[ConversationOut]:
+        rows = await service.list_conversations(principal.user_id)
+        return [
+            ConversationOut(
+                id=row.id, title=row.title, created_at=row.created_at, updated_at=row.updated_at
+            )
+            for row in rows
+        ]
+
+    @router.get(
+        "/conversations/{conversation_id}/messages",
+        operation_id="chatListMessages",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def list_messages(
+        conversation_id: str, principal: CurrentPrincipal, service: Chat
+    ) -> list[MessageOut]:
+        try:
+            rows = await service.list_messages(principal.user_id, conversation_id)
+        except NotFound as error:
+            raise not_found(str(error)) from error
+        return [
+            MessageOut(id=row.id, role=row.role, content=row.content, created_at=row.created_at)
+            for row in rows
+        ]
 
     @router.post(
         "/conversations/{conversation_id}/messages",

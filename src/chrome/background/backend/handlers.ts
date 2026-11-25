@@ -1,4 +1,4 @@
-import { BACKEND_STREAM_PORT, type BackendStreamChunk } from '@/core/backend'
+import { BACKEND_STREAM_PORT, parseSseStream, type BackendStreamChunk } from '@/core/backend'
 import { parseBackendProblem, problemThrowMessage } from '@/core/backend/problem'
 import { bumpOutboxAttempt, enqueueOutbox, listOutbox, removeOutbox } from '@/core/backend/outbox'
 import { createLogger } from '@/core/logging'
@@ -87,7 +87,6 @@ async function pumpBackendStream(
       emit({ streamId, data: '', done: true })
       return
     }
-    const { parseSseStream } = await import('@/core/backend/sse')
     for await (const event of parseSseStream(response.body)) {
       if (controller.signal.aborted) break
       emit({ streamId, event: event.event, data: event.data })
