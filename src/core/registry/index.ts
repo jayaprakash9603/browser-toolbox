@@ -14,3 +14,18 @@ export type {
   ToolStatus,
   ContextSurface,
 } from './types'
+export {
+  UNAVAILABLE_CONTEXT,
+  isFeatureEnabled,
+  isVisible,
+  needsBackend,
+  resolveToolAvailability,
+} from './availability'
+export type {
+  Availability,
+  AvailabilityContext,
+  AvailabilityManifest,
+  AvailabilityModule,
+  BackendConnectionStatus,
+  ToolRequirements,
+} from './availability'

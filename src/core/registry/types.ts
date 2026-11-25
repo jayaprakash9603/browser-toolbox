@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 
+import type { ToolRequirements } from './availability'
 import type { ToolkitGroupId } from './toolkitGroups'
 
 export const TOOL_CAPABILITIES = [
@@ -61,6 +62,8 @@ export interface ToolDefinition {
   shortcut?: string
   status?: ToolStatus
   searchEntries?: ToolSearchEntry[]
+  /** Backend requirements. A tool that declares them stays hidden until they are all met. */
+  requires?: ToolRequirements
   loader: () => Promise<{ default: React.ComponentType }>
 }
 

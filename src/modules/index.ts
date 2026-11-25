@@ -23,6 +23,7 @@ import { accessibilityTools } from './accessibility/registry'
 import { filesTools } from './files/registry'
 import { privacyTools } from './privacy/registry'
 import { sitesTools } from './sites/registry'
+import { FEATURE_CONTRIBUTIONS } from './contributions'
 
 let initialized = false
 
@@ -52,5 +53,8 @@ export function registerModules() {
   toolRegistry.registerAll(storageTools)
   toolRegistry.registerAll(accessibilityTools)
   toolRegistry.registerAll(filesTools)
+  for (const contribution of FEATURE_CONTRIBUTIONS) {
+    toolRegistry.registerAll([...(contribution.tools ?? [])])
+  }
   invalidateSearchIndex()
 }

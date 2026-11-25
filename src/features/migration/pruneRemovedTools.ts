@@ -5,7 +5,7 @@ import { get, set } from '@/core/storage'
 import type { RecentTool } from '@/features/recent-tools/recentToolsService'
 
 function isKnownTool(toolId: string): boolean {
-  return toolRegistry.get(toolId) !== undefined
+  return toolRegistry.getRegistered(toolId) !== undefined
 }
 
 export async function pruneRemovedTools(): Promise<void> {

@@ -40,7 +40,7 @@ interface IndexedItem {
 let cachedLang: string | null = null
 let cachedIndex: IndexedItem[] | null = null
 let cachedItems: SearchItem[] | null = null
-let cachedToolCount = -1
+let cachedRevision = -1
 
 export function getSearchEntriesForTool(tool: ToolDefinition): ToolSearchEntry[] {
   if (tool.id === 'sites.youtube') return getYoutubeSearchEntries()
@@ -170,8 +170,9 @@ function buildSettingItems(): IndexedItem[] {
 function getSearchIndex(): IndexedItem[] {
   ensureRegistryReady()
   const lang = i18n.language
+  const revision = toolRegistry.getRevision()
   const toolCount = toolRegistry.getAll().length
-  if (cachedLang === lang && cachedIndex && cachedToolCount === toolCount && toolCount > 0) {
+  if (cachedLang === lang && cachedIndex && cachedRevision === revision && toolCount > 0) {
     return cachedIndex
   }
 
@@ -202,7 +203,7 @@ function getSearchIndex(): IndexedItem[] {
     cachedLang = lang
     cachedIndex = index
     cachedItems = index.map((row) => row.item)
-    cachedToolCount = toolCount
+    cachedRevision = revision
   }
   return index
 }
@@ -221,7 +222,7 @@ export function invalidateSearchIndex() {
   cachedLang = null
   cachedIndex = null
   cachedItems = null
-  cachedToolCount = -1
+  cachedRevision = -1
 }
 
 function optionMatchesTokens(
