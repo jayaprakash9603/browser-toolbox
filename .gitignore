@@ -49,3 +49,15 @@ scripts/react-devtools/build-log.txt
 
 # Proprietary WebMobileFirst import scratch — never commit
 /public/simulator/mf/
+
+# Backend: secrets and local state never leave the machine
+server/.env
+server/.env.*
+!server/.env.example
+server/.venv/
+server/var/
+server/.pytest_cache/
+server/.mypy_cache/
+server/.ruff_cache/
+server/.coverage
+server/htmlcov/

@@ -1,0 +1,6 @@
+# Formatted by ruff
+server/
+
+# Frozen mobile-simulator core (see .cursor/rules/mobile-simulator-vendor.mdc)
+vendor/mobile-simulator/
+public/frames/

@@ -150,6 +150,7 @@ export default defineVitestConfig({
       '.reference-repos/**',
       'universal-form-autofill/**',
       'website/**',
+      'server/**',
       'scripts/react-devtools/**',
       'vendor/mobile-simulator/**/*.spec.ts',
       'vendor/mobile-simulator/**/*.spec.tsx',

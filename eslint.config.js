@@ -13,6 +13,8 @@ export default defineConfig([
     '.reference-repos',
     'universal-form-autofill',
     'website',
+    // Python backend; linted with ruff and mypy.
+    'server',
     // Copied from the website by scripts/sync-website-demos.mjs and linted there.
     'src/app/demos/tools',
     'public/form-autofill',
