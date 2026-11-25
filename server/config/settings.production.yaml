@@ -1,0 +1,5 @@
+# Production overrides. Bind address, public URL, origins and every secret come from the
+# environment of the deployment, not from this file.
+http:
+  host: 0.0.0.0
+  docs_enabled: false

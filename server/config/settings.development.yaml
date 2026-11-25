@@ -1,0 +1,3 @@
+# Local development on one machine. Everything stays on localhost.
+http:
+  docs_enabled: true

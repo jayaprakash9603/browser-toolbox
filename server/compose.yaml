@@ -1,0 +1,63 @@
+# Local-first services. Everything binds to 127.0.0.1 and nothing has a default password.
+#
+#   docker compose --profile db up -d            # MySQL only; run the API with `uv run python -m app.cli serve`
+#   docker compose --profile db --profile ai up -d   # + Ollama for local AI
+#   docker compose --profile api --profile db up -d  # API in a container too
+#
+# Passwords come from server/.env (see .env.example); compose refuses to start without them.
+name: browser-toolbox
+
+services:
+  api:
+    profiles: ["api"]
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BT_ENV: ${BT_ENV:-development}
+      BT__HTTP__HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: false
+
+  mysql:
+    profiles: ["db"]
+    image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      MYSQL_DATABASE: browser_toolbox
+      MYSQL_USER: browser_toolbox
+      MYSQL_PASSWORD: ${BT_MYSQL_PASSWORD:?set BT_MYSQL_PASSWORD in server/.env}
+      MYSQL_ROOT_PASSWORD: ${BT_MYSQL_ROOT_PASSWORD:?set BT_MYSQL_ROOT_PASSWORD in server/.env}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  ollama:
+    profiles: ["ai"]
+    image: ${BT_OLLAMA_IMAGE:-ollama/ollama:latest}
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  redis:
+    profiles: ["queue"]
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  mysql-data:
+  ollama-data:

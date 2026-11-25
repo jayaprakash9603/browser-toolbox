@@ -1,0 +1,3 @@
+# Automated tests. Tests build their own settings; this only pins safe defaults.
+http:
+  docs_enabled: true

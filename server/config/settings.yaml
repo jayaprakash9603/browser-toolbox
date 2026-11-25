@@ -1,0 +1,18 @@
+# Base configuration shared by every environment. No secrets here: passwords, keys and tokens
+# come from the environment (BT__SECTION__KEY) or a secret manager. See docs/backend/CONFIG.md.
+
+app:
+  name: browser-toolbox-server
+  public_url: http://localhost:8000
+
+http:
+  host: 127.0.0.1
+  port: 8000
+  # Exact extension origins allowed to call the API, e.g. chrome-extension://<extension-id>.
+  cors_origins: []
+  docs_enabled: true
+
+# Modules are dormant unless enabled here or through BT__MODULES__<ID>__ENABLED=true.
+modules:
+  example:
+    enabled: false
