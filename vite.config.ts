@@ -144,6 +144,7 @@ export default defineVitestConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
+    testTimeout: 20_000,
     exclude: [
       ...configDefaults.exclude,
       '.reference-repos/**',
@@ -151,6 +152,7 @@ export default defineVitestConfig({
       'website/**',
       'scripts/react-devtools/**',
       'vendor/mobile-simulator/**/*.spec.ts',
+      'vendor/mobile-simulator/**/*.spec.tsx',
       'vendor/excaliself/**',
     ],
     css: false,

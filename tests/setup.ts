@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom/vitest'
-import { vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
 
 import '@/i18n'
 
@@ -240,6 +240,7 @@ const chromeMock = {
     getAllFrames: vi.fn(async () => []),
   },
   windows: {
+    getCurrent: vi.fn(async () => ({ id: 1, focused: true })),
     getLastFocused: vi.fn(async () => ({ tabs: [] })),
     getAll: vi.fn(async () => []),
     create: vi.fn(async () => undefined),
@@ -274,3 +275,7 @@ vi.stubGlobal('chrome', chromeMock)
 export function resetChromeMockStorage() {
   storageData.clear()
 }
+
+beforeEach(() => {
+  resetChromeMockStorage()
+})

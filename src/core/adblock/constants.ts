@@ -36,7 +36,7 @@ export const DEFAULT_LIST_TOGGLES: Record<RulesetId, boolean> = {
 }
 
 export const DEFAULT_ADBLOCK_STATE: AdblockState = {
-  enabled: false,
+  enabled: true,
   youtubeEnabled: true,
   cosmeticEnabled: true,
   cookieBanners: false,

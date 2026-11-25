@@ -1,3 +1,4 @@
+import { consolidationStrings } from './consolidationEn'
 import { recorderStrings } from './recorderEn'
 import { securityCenterStrings } from './securityCenterEn'
 import { toolRegistryStrings } from './toolRegistryEn'
@@ -1666,6 +1667,7 @@ const en = {
   ...toolRegistryStrings,
   ...workspaceStrings,
   ...securityCenterStrings,
+  ...consolidationStrings,
 } as const
 
 export default en

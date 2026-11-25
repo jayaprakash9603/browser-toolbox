@@ -1,4 +1,5 @@
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { sendToActiveTab } from '@/tools/web/tabMessaging'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
@@ -72,7 +73,11 @@ function renderTool() {
 beforeEach(() => {
   spoken.length = 0
   voiceList = [{ voiceURI: 'en', name: 'Test English', lang: 'en-US', localService: true, default: true }]
-  vi.clearAllMocks()
+  vi.mocked(sendToActiveTab).mockClear()
+  synth.speak.mockClear()
+  synth.cancel.mockClear()
+  synth.pause.mockClear()
+  synth.resume.mockClear()
   Object.defineProperty(globalThis, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: FakeUtterance })
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth })
 })

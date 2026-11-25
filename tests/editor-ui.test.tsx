@@ -10,7 +10,7 @@ import { Segmented } from '@/shared/components/ui/segmented'
 afterEach(cleanup)
 
 describe('EditorPane', () => {
-  it('renders a labelled CodeMirror editor with a status footer', () => {
+  it('renders a labelled CodeMirror editor with a status footer', async () => {
     render(
       <TooltipProvider>
         <EditorPane
@@ -24,7 +24,7 @@ describe('EditorPane', () => {
       </TooltipProvider>,
     )
 
-    expect(screen.getByRole('textbox', { name: 'JSON input' })).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: 'JSON input' })).toBeInTheDocument()
     expect(screen.getByText('JSON')).toBeInTheDocument()
     expect(screen.getByText('3 lines')).toBeInTheDocument()
     expect(screen.getByText('Valid JSON')).toBeInTheDocument()

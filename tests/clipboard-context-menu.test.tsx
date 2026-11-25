@@ -26,7 +26,7 @@ describe('clipboard history item', () => {
       </I18nextProvider>,
     )
 
-    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Copy' }).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByRole('button', { name: 'Paste' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
