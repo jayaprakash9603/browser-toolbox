@@ -1,7 +1,7 @@
 import { sendMessage } from '@/core/messaging'
 import { sendMessageRequired } from '@/core/messaging/requireMessage'
 import type { BackendHttpResult, BackendPublicState, BackendStreamChunk } from '@/core/backend'
-import { BACKEND_BROADCAST } from '@/core/backend'
+import { BACKEND_BROADCAST, BACKEND_STREAM_PORT } from '@/core/backend'
 
 export async function fetchBackendState(): Promise<BackendPublicState | undefined> {
   return sendMessage<BackendPublicState>({ type: 'BACKEND_GET_STATE' })
@@ -35,6 +35,53 @@ export async function openBackendStream(input: {
     body: input.body,
     json: input.json,
   })
+}
+
+export function streamBackendRequest(
+  input: {
+    path: string
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+    headers?: Record<string, string>
+    body?: string
+    json?: unknown
+  },
+  onChunk: (chunk: BackendStreamChunk) => void,
+): { abort: (reason?: Error) => void; done: Promise<void> } {
+  const port = chrome.runtime.connect({ name: BACKEND_STREAM_PORT })
+  let settled = false
+  let resolveDone = () => {}
+  let rejectDone = (_error: Error) => {}
+  const done = new Promise<void>((resolve, reject) => {
+    resolveDone = resolve
+    rejectDone = reject
+  })
+  const finish = (error?: Error) => {
+    if (settled) return
+    settled = true
+    try {
+      port.disconnect()
+    } catch {
+      /* already closed */
+    }
+    if (error) rejectDone(error)
+    else resolveDone()
+  }
+  port.onMessage.addListener((raw: unknown) => {
+    if (typeof raw !== 'object' || raw === null) return
+    const chunk = (raw as { chunk?: BackendStreamChunk }).chunk
+    if (!chunk) return
+    onChunk(chunk)
+    if (chunk.done) finish()
+  })
+  port.onDisconnect.addListener(() => {
+    const message = chrome.runtime.lastError?.message
+    finish(message ? new Error(message) : undefined)
+  })
+  port.postMessage({ type: 'open', ...input })
+  return {
+    abort: (reason?: Error) => finish(reason),
+    done,
+  }
 }
 
 export async function abortBackendStream(streamId: string): Promise<void> {

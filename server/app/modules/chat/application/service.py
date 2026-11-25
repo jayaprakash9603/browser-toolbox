@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from typing import cast
@@ -15,8 +16,8 @@ log = structlog.get_logger("app.chat")
 
 SYSTEM_PROMPT = (
     "You are the Job Assistant in One Panel. Help with job search, resumes, cover letters, "
-    "applications, and interviews. Be concise and practical. "
-    "Do not invent employers, dates, or facts."
+    "applications, and interviews. Be concise: a few short paragraphs unless the user asks "
+    "for more. Do not invent employers, dates, or facts."
 )
 
 _NO_AI_REPLY = (
@@ -53,7 +54,7 @@ class ChatService:
 
         yield {
             "event": "status",
-            "data": json.dumps({"phase": "thinking", "label": "Calling the local model…"}),
+            "data": json.dumps({"phase": "thinking", "label": "Loading the local model…"}),
         }
         log.info(
             "chat.stream_start",
@@ -73,7 +74,7 @@ class ChatService:
                 index = 0
                 request = LLMRequest(
                     messages=_history_to_messages(history),
-                    max_tokens=2048,
+                    max_tokens=512,
                     temperature=0.3,
                 )
                 async for delta in self._stream.stream(request):
@@ -84,6 +85,7 @@ class ChatService:
                             "event": "status",
                             "data": json.dumps({"phase": "generating", "label": "Writing…"}),
                         }
+                        await asyncio.sleep(0)
                     text += delta
                     yield {
                         "event": "token",

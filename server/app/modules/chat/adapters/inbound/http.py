@@ -85,6 +85,14 @@ def build_router() -> APIRouter:
             ):
                 yield item
 
-        return EventSourceResponse(events(), ping=15)
+        return EventSourceResponse(
+            events(),
+            ping=8,
+            headers={
+                "Cache-Control": "no-cache, no-transform",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
 
     return router

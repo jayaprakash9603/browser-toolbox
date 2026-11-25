@@ -6,6 +6,7 @@ export interface SseEvent {
 
 /**
  * Incremental SSE parser for a fetch `ReadableStream`. Yields one logical event per `data:` block.
+ * Accepts both LF (`\n\n`) and CRLF (`\r\n\r\n`) event separators.
  */
 export async function* parseSseStream(
   stream: ReadableStream<Uint8Array>,
@@ -19,13 +20,12 @@ export async function* parseSseStream(
       const { done, value } = await reader.read()
       if (done) break
       buffer += decoder.decode(value, { stream: true })
-      let split = buffer.indexOf('\n\n')
-      while (split !== -1) {
-        const raw = buffer.slice(0, split)
-        buffer = buffer.slice(split + 2)
-        const event = parseSseBlock(raw)
+      let frame = takeSseFrame(buffer)
+      while (frame) {
+        const event = parseSseBlock(frame.raw)
         if (event) yield event
-        split = buffer.indexOf('\n\n')
+        buffer = frame.rest
+        frame = takeSseFrame(buffer)
       }
     }
     buffer += decoder.decode()
@@ -37,6 +37,60 @@ export async function* parseSseStream(
   } finally {
     reader.releaseLock()
   }
+}
+
+/** Parse a complete SSE body (buffered `BACKEND_REQUEST` responses). */
+export function parseSseBody(body: string): SseEvent[] {
+  const events: SseEvent[] = []
+  let buffer = body.replace(/\r\n/g, '\n')
+  if (!buffer.endsWith('\n\n')) buffer += '\n\n'
+  let frame = takeSseFrame(buffer)
+  while (frame) {
+    const event = parseSseBlock(frame.raw)
+    if (event) events.push(event)
+    buffer = frame.rest
+    frame = takeSseFrame(buffer)
+  }
+  return events
+}
+
+export function chatTextFromSse(body: string): { text: string; error?: string } {
+  let text = ''
+  let error: string | undefined
+  for (const event of parseSseBody(body)) {
+    let payload: { text?: string; token?: string; message?: string } | null
+    try {
+      payload = JSON.parse(event.data) as { text?: string; token?: string; message?: string }
+    } catch {
+      payload = null
+    }
+    if (event.event === 'error') {
+      const message = payload?.message
+      error = typeof message === 'string' && message.trim() ? message : event.data
+      continue
+    }
+    if (event.event === 'token' && payload) {
+      const piece = payload.text ?? payload.token
+      if (piece) text += piece
+    }
+  }
+  return { text, error }
+}
+
+function takeSseFrame(buffer: string): { raw: string; rest: string } | null {
+  const crlf = buffer.indexOf('\r\n\r\n')
+  const lf = buffer.indexOf('\n\n')
+  let index = -1
+  let size = 2
+  if (crlf !== -1 && (lf === -1 || crlf <= lf)) {
+    index = crlf
+    size = 4
+  } else if (lf !== -1) {
+    index = lf
+    size = 2
+  }
+  if (index === -1) return null
+  return { raw: buffer.slice(0, index), rest: buffer.slice(index + size) }
 }
 
 function parseSseBlock(block: string): SseEvent | null {

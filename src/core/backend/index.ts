@@ -18,6 +18,7 @@ export {
 } from './connection'
 export {
   BACKEND_BROADCAST,
+  BACKEND_STREAM_PORT,
   BACKEND_PANEL_MESSAGE_TYPES,
   isBackendPanelMessage,
   type BackendAccountSnapshot,
@@ -34,7 +35,7 @@ export {
   type BackendStreamOpenMessage,
   type BackendWorkerMessage,
 } from './protocol'
-export { parseSseStream, type SseEvent } from './sse'
+export { chatTextFromSse, parseSseBody, parseSseStream, type SseEvent } from './sse'
 export {
   bumpOutboxAttempt,
   clearOutbox,

@@ -2,6 +2,7 @@ import type { AvailabilityManifest, AvailabilitySession } from '@/core/registry/
 import type { BackendConnectionStatus } from '@/core/registry/availability'
 
 export const BACKEND_BROADCAST = 'BACKEND_STATE_CHANGED' as const
+export const BACKEND_STREAM_PORT = 'bt-backend-stream' as const
 
 export type BackendHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 

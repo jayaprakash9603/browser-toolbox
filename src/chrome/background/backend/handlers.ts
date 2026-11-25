@@ -1,4 +1,4 @@
-import type { BackendStreamChunk } from '@/core/backend'
+import { BACKEND_STREAM_PORT, type BackendStreamChunk } from '@/core/backend'
 import { parseBackendProblem, problemThrowMessage } from '@/core/backend/problem'
 import { bumpOutboxAttempt, enqueueOutbox, listOutbox, removeOutbox } from '@/core/backend/outbox'
 import { createLogger } from '@/core/logging'
@@ -33,59 +33,117 @@ function emitStreamChunk(chunk: BackendStreamChunk): void {
   }
 }
 
+function streamRequestInit(payload: {
+  method?: string
+  headers?: Record<string, string>
+  body?: string
+  json?: unknown
+}): RequestInit {
+  const init: RequestInit = {
+    method: payload.method ?? 'GET',
+    headers: { Accept: 'text/event-stream', ...(payload.headers ?? {}) },
+  }
+  if (payload.json !== undefined) {
+    init.headers = {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...(payload.headers ?? {}),
+    }
+    init.body = JSON.stringify(payload.json)
+  } else if (payload.body !== undefined) {
+    init.body = payload.body
+  }
+  return init
+}
+
 async function pumpBackendStream(
   streamId: string,
   path: string,
   init: RequestInit,
   controller: AbortController,
+  emit: (chunk: BackendStreamChunk) => void = emitStreamChunk,
 ): Promise<void> {
   try {
     const response = await backendFetch(path, { ...init, signal: controller.signal })
     if (!response.ok) {
       const body = await response.text()
       const parsed = parseBackendProblem(body)
-      emitStreamChunk({
+      emit({
         streamId,
         event: 'error',
         data: JSON.stringify({
           message: parsed.detail || body || `Request failed (${response.status})`,
         }),
       })
-      emitStreamChunk({ streamId, data: '', done: true })
+      emit({ streamId, data: '', done: true })
       return
     }
     if (!response.body) {
-      emitStreamChunk({
+      emit({
         streamId,
         event: 'error',
         data: JSON.stringify({ message: 'Empty stream' }),
       })
-      emitStreamChunk({ streamId, data: '', done: true })
+      emit({ streamId, data: '', done: true })
       return
     }
     const { parseSseStream } = await import('@/core/backend/sse')
     for await (const event of parseSseStream(response.body)) {
       if (controller.signal.aborted) break
-      emitStreamChunk({ streamId, event: event.event, data: event.data })
+      emit({ streamId, event: event.event, data: event.data })
     }
-    emitStreamChunk({ streamId, data: '', done: true })
+    emit({ streamId, data: '', done: true })
   } catch (error) {
     if (controller.signal.aborted) {
-      emitStreamChunk({ streamId, data: '', done: true })
+      emit({ streamId, data: '', done: true })
       return
     }
     logger.warn('stream failed', streamId, error)
-    emitStreamChunk({
+    emit({
       streamId,
       event: 'error',
       data: JSON.stringify({
         message: error instanceof Error ? error.message : 'Stream failed',
       }),
     })
-    emitStreamChunk({ streamId, data: '', done: true })
+    emit({ streamId, data: '', done: true })
   } finally {
     openStreams.delete(streamId)
   }
+}
+
+function registerBackendStreamPort(): void {
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== BACKEND_STREAM_PORT) return
+    const controller = new AbortController()
+    let streamId = ''
+    port.onDisconnect.addListener(() => {
+      controller.abort()
+      if (streamId) openStreams.delete(streamId)
+    })
+    port.onMessage.addListener((raw: unknown) => {
+      if (typeof raw !== 'object' || raw === null) return
+      const message = raw as {
+        type?: string
+        path?: string
+        method?: string
+        headers?: Record<string, string>
+        body?: string
+        json?: unknown
+      }
+      if (message.type !== 'open' || typeof message.path !== 'string') return
+      streamId = crypto.randomUUID()
+      openStreams.set(streamId, controller)
+      const emit = (chunk: BackendStreamChunk) => {
+        try {
+          port.postMessage({ type: 'BACKEND_STREAM_CHUNK', chunk })
+        } catch {
+          controller.abort()
+        }
+      }
+      void pumpBackendStream(streamId, message.path, streamRequestInit(message), controller, emit)
+    })
+  })
 }
 
 async function readBody(response: Response): Promise<{
@@ -101,6 +159,7 @@ async function readBody(response: Response): Promise<{
 }
 
 export function registerBackendHandlers(): void {
+  registerBackendStreamPort()
   registerMessageHandler('BACKEND_GET_STATE', async () => getPublicState())
 
   registerMessageHandler('BACKEND_CONFIGURE', async (message) => {
@@ -265,21 +324,12 @@ export function registerBackendHandlers(): void {
     openStreams.get(payload.streamId)?.abort()
     const controller = new AbortController()
     openStreams.set(payload.streamId, controller)
-    const init: RequestInit = {
-      method: payload.method ?? 'GET',
-      headers: { Accept: 'text/event-stream', ...(payload.headers ?? {}) },
-    }
-    if (payload.json !== undefined) {
-      init.headers = {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-        ...(payload.headers ?? {}),
-      }
-      init.body = JSON.stringify(payload.json)
-    } else if (payload.body !== undefined) {
-      init.body = payload.body
-    }
-    void pumpBackendStream(payload.streamId, payload.path, init, controller)
+    void pumpBackendStream(
+      payload.streamId,
+      payload.path,
+      streamRequestInit(payload),
+      controller,
+    )
     return { streamId: payload.streamId }
   })
 

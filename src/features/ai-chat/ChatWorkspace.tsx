@@ -1,14 +1,11 @@
 import { useCallback, useState } from 'react'
 
+import { parseBackendProblem, type BackendHttpResult, type BackendStreamChunk } from '@/core/backend'
+import { sendMessageRequired } from '@/core/messaging/requireMessage'
 import { ChatComposer } from '@/features/ai-chat/ChatComposer'
 import { ChatTranscript, type ChatBubble } from '@/features/ai-chat/ChatTranscript'
-import {
-  abortBackendStream,
-  openBackendStream,
-  subscribeBackendStreamChunks,
-} from '@/features/backend/backendClient'
-import { useAuth, useBackend } from '@/features/backend/hooks'
-import type { BackendStreamChunk } from '@/core/backend'
+import { streamBackendRequest } from '@/features/backend/backendClient'
+import { useAuth } from '@/features/backend/hooks'
 
 const STREAM_TIMEOUT_MS = 180_000
 
@@ -27,16 +24,6 @@ function asRecord(data: string): Record<string, unknown> | null {
   }
 }
 
-function statusLabel(chunk: BackendStreamChunk): string | undefined {
-  const payload = asRecord(chunk.data)
-  const label = payload?.label
-  if (typeof label === 'string' && label.trim()) return label
-  const phase = payload?.phase
-  if (phase === 'thinking') return 'Calling the local model…'
-  if (phase === 'generating') return 'Writing…'
-  return undefined
-}
-
 function tokenText(chunk: BackendStreamChunk): string {
   const payload = asRecord(chunk.data)
   const text = payload?.text ?? payload?.token
@@ -50,8 +37,16 @@ function errorText(chunk: BackendStreamChunk): string {
   return chunk.data.trim() || 'Chat is unavailable right now.'
 }
 
+function statusLabel(chunk: BackendStreamChunk): string | undefined {
+  const payload = asRecord(chunk.data)
+  const label = payload?.label
+  if (typeof label === 'string' && label.trim()) return label
+  if (payload?.phase === 'thinking') return 'Loading the local model…'
+  if (payload?.phase === 'generating') return 'Writing…'
+  return undefined
+}
+
 export function ChatWorkspace() {
-  const { request } = useBackend()
   const { account } = useAuth()
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [input, setInput] = useState('')
@@ -60,12 +55,17 @@ export function ChatWorkspace() {
 
   const ensureConversation = useCallback(async () => {
     if (conversationId) return conversationId
-    const created = await request({ path: '/api/v1/chat/conversations', method: 'POST', json: {} })
-    if (!created || created.status >= 400) throw new Error('Could not start conversation.')
+    const created = await sendMessageRequired<BackendHttpResult>({
+      type: 'BACKEND_REQUEST',
+      path: '/api/v1/chat/conversations',
+      method: 'POST',
+      json: {},
+    })
     const body = JSON.parse(created.body) as { id: string }
+    if (!body.id) throw new Error('Could not start conversation.')
     setConversationId(body.id)
     return body.id
-  }, [conversationId, request])
+  }, [conversationId])
 
   const send = async (raw?: string) => {
     const content = (raw ?? input).trim()
@@ -74,7 +74,6 @@ export function ChatWorkspace() {
     setInput('')
     const userId = newId()
     const assistantId = newId()
-    const streamId = newId()
     setMessages((prev) => [
       ...prev,
       { id: userId, role: 'user', content },
@@ -83,7 +82,7 @@ export function ChatWorkspace() {
         role: 'assistant',
         content: '',
         pending: true,
-        status: 'Sending…',
+        status: 'Loading the local model…',
       },
     ])
 
@@ -93,84 +92,93 @@ export function ChatWorkspace() {
       )
     }
 
-    let unsubscribe: () => void = () => {}
+    let queued = ''
+    let shown = ''
+    let frame = 0
+    const flushTokens = () => {
+      frame = 0
+      if (!queued) return
+      shown += queued
+      queued = ''
+      const next = shown
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.id === assistantId
+            ? { ...message, content: next, pending: true, status: undefined }
+            : message,
+        ),
+      )
+    }
+
+    let abortStream = (_reason?: Error) => {}
     let timer = 0
     try {
       const id = await ensureConversation()
-      const finished = new Promise<void>((resolve, reject) => {
-        let settled = false
-        const finish = (error?: Error) => {
-          if (settled) return
-          settled = true
-          if (error) reject(error)
-          else resolve()
-        }
-        timer = window.setTimeout(() => {
-          void abortBackendStream(streamId)
-          finish(new Error('The local model is taking too long. Try again in a moment.'))
-        }, STREAM_TIMEOUT_MS)
-        unsubscribe = subscribeBackendStreamChunks(streamId, (chunk) => {
+      const stream = streamBackendRequest(
+        {
+          path: `/api/v1/chat/conversations/${id}/messages`,
+          method: 'POST',
+          json: { content },
+        },
+        (chunk) => {
           if (chunk.event === 'status') {
             const label = statusLabel(chunk)
-            if (label) patchAssistant({ status: label, pending: true })
+            if (label && !shown && !queued) patchAssistant({ status: label, pending: true })
             return
           }
           if (chunk.event === 'token') {
             const piece = tokenText(chunk)
             if (!piece) return
-            setMessages((prev) =>
-              prev.map((message) =>
-                message.id === assistantId
-                  ? {
-                      ...message,
-                      content: `${message.content}${piece}`,
-                      pending: true,
-                      status: undefined,
-                    }
-                  : message,
-              ),
-            )
+            queued += piece
+            if (!frame) frame = requestAnimationFrame(flushTokens)
             return
           }
           if (chunk.event === 'error') {
+            if (frame) cancelAnimationFrame(frame)
+            queued = ''
             patchAssistant({
               content: errorText(chunk),
               pending: false,
               error: true,
               status: undefined,
             })
-            return
           }
-          if (chunk.event === 'message_end' || chunk.done) {
-            setMessages((prev) =>
-              prev.map((message) => {
-                if (message.id !== assistantId) return message
-                if (message.error) return { ...message, pending: false, status: undefined }
-                return {
-                  ...message,
-                  pending: false,
-                  status: undefined,
-                  content: message.content || 'I could not generate a reply.',
-                }
-              }),
-            )
-            finish()
+        },
+      )
+      abortStream = stream.abort
+      timer = window.setTimeout(() => {
+        abortStream(new Error('The local model is taking too long. Try again in a moment.'))
+      }, STREAM_TIMEOUT_MS)
+      await stream.done
+      if (frame) cancelAnimationFrame(frame)
+      flushTokens()
+      setMessages((prev) =>
+        prev.map((message) => {
+          if (message.id !== assistantId) return message
+          if (message.error) return { ...message, pending: false, status: undefined }
+          return {
+            ...message,
+            pending: false,
+            status: undefined,
+            content: shown || message.content || 'I could not generate a reply.',
           }
-        })
-      })
-      await openBackendStream({
-        streamId,
-        path: `/api/v1/chat/conversations/${id}/messages`,
-        method: 'POST',
-        json: { content },
-      })
-      await finished
+        }),
+      )
     } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Chat is unavailable right now.'
+      if (shown || queued) {
+        if (frame) cancelAnimationFrame(frame)
+        flushTokens()
+        patchAssistant({ pending: false, status: undefined })
+        return
+      }
+      const rawMessage = error instanceof Error ? error.message : ''
+      const detail = rawMessage
+        ? parseBackendProblem(rawMessage).detail
+        : 'Chat is unavailable right now.'
       patchAssistant({ content: detail, pending: false, error: true, status: undefined })
     } finally {
       window.clearTimeout(timer)
-      unsubscribe()
+      abortStream()
       setBusy(false)
     }
   }
