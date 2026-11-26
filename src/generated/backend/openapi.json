@@ -9807,6 +9807,47 @@
           }
         ]
       }
+    },
+    "/api/v1/rag/product/status": {
+      "get": {
+        "tags": [
+          "rag"
+        ],
+        "summary": "Product Status",
+        "operationId": "ragProductStatus",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductStatusOut"
+                  },
+                  "type": "array",
+                  "title": "Response Ragproductstatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 7807)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-bt-access": "authenticated",
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -12259,6 +12300,21 @@
           "score": {
             "type": "number",
             "title": "Score"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": "user"
+          },
+          "section_title": {
+            "type": "string",
+            "title": "Section Title",
+            "default": ""
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
           }
         },
         "type": "object",
@@ -12281,10 +12337,44 @@
           },
           "limit": {
             "type": "integer",
-            "maximum": 32,
-            "minimum": 1,
+            "maximum": 32.0,
+            "minimum": 1.0,
             "title": "Limit",
             "default": 8
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "user",
+              "product",
+              "all"
+            ],
+            "title": "Scope",
+            "default": "all"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
           }
         },
         "type": "object",
@@ -13107,6 +13197,34 @@
         ],
         "title": "Problem",
         "type": "object"
+      },
+      "ProductStatusOut": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "documents_total": {
+            "type": "integer",
+            "title": "Documents Total"
+          },
+          "chunks_total": {
+            "type": "integer",
+            "title": "Chunks Total"
+          },
+          "chunks_pending_embed": {
+            "type": "integer",
+            "title": "Chunks Pending Embed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "documents_total",
+          "chunks_total",
+          "chunks_pending_embed"
+        ],
+        "title": "ProductStatusOut"
       }
     },
     "securitySchemes": {

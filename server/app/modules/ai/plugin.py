@@ -59,6 +59,12 @@ class AiSettings(ModuleSettings):
     )
     circuit_failure_threshold: int = Field(default=5, ge=1, le=50)
     circuit_recovery_s: int = Field(default=60, ge=5, le=3600)
+    max_concurrent_llm_requests: int = Field(
+        default=2,
+        ge=1,
+        le=32,
+        description="Upper bound on concurrent LLM completions (protects local Ollama)",
+    )
 
 
 class AiModule(Module):
@@ -113,6 +119,7 @@ class AiModule(Module):
             llm=providers.llm,
             failure_threshold=settings.circuit_failure_threshold,
             recovery_s=float(settings.circuit_recovery_s),
+            max_concurrency=settings.max_concurrent_llm_requests,
         )
         executor = AIExecutor(
             registry,

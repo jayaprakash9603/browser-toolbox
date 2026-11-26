@@ -11,6 +11,13 @@ from app.modules.email.application.ports import EmailRepository
 EMAIL_REPO = RepoKey[EmailRepository]("email.repository")
 EMAIL_SERVICE = ServiceKey[Any]("email.service")
 
-CAPABILITIES: tuple[str, ...] = ("accounts", "sync", "checkpoints")
+CAPABILITIES: tuple[str, ...] = (
+    "accounts",
+    "sync",
+    "checkpoints",
+    "gmail_oauth",
+    "job_updates",
+    "review_queue",
+)
 
 __all__ = ["CAPABILITIES", "EMAIL_REPO", "EMAIL_SERVICE"]

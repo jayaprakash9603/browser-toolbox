@@ -6,6 +6,7 @@ import { Link } from '@/app/router'
 import { toolRegistry, type ToolDefinition } from '@/core/registry'
 import { formatRelativeTime } from '@/app/pages/home/formatRelativeTime'
 import { SectionHeader } from '@/app/pages/home/SectionHeader'
+import { useToolRegistryVersion } from '@/features/backend/hooks'
 import { getToolLocationLabel } from '@/features/search/toolLocation'
 import { SlideUp } from '@/shared/components/motion'
 import { useRecentTools } from '@/shared/hooks/useRecentTools'
@@ -22,6 +23,7 @@ interface RecentSectionProps {
 export function RecentSection({ delay = 0.12, limit = 4, showViewAll = true }: RecentSectionProps) {
   const { t } = useTranslation()
   const { recent } = useRecentTools()
+  const toolRegistryRevision = useToolRegistryVersion()
 
   const entries = useMemo(
     () =>
@@ -29,7 +31,7 @@ export function RecentSection({ delay = 0.12, limit = 4, showViewAll = true }: R
         const tool = toolRegistry.get(entry.toolId)
         return tool ? [{ tool, openedAt: entry.openedAt }] : []
       }),
-    [recent, limit],
+    [recent, limit, toolRegistryRevision],
   )
 
   return (

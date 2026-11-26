@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from typing import Any
 
 import structlog
 from sqlalchemy import delete, select
@@ -46,46 +47,83 @@ class OutboxDispatcher:
 
     async def run_once(self) -> int:
         now = utcnow()
-        async with self._db.transaction() as session:
+        if self._db.dialect == "mysql":
+            async with self._db.transaction() as session:
+                statement = (
+                    select(OutboxRow)
+                    .where(OutboxRow.status == "pending", OutboxRow.available_at <= now)
+                    .order_by(OutboxRow.available_at, OutboxRow.id)
+                    .limit(self._batch_size)
+                    .with_for_update(skip_locked=True)
+                )
+                rows = list((await session.execute(statement)).scalars())
+                for row in rows:
+                    event = DomainEvent(
+                        name=row.name,
+                        payload=row.payload,
+                        user_id=row.user_id,
+                        id=row.id,
+                        occurred_at=row.occurred_at,
+                    )
+                    failed = await self._bus.publish(event)
+                    self._apply_result(session, row, failed)
+                return len(rows)
+
+        # SQLite uses a database-wide write lock for BEGIN IMMEDIATE; release the read
+        # transaction before invoking bus handlers so handlers may safely open UoWs.
+        async with self._db.session() as read_session:
             statement = (
                 select(OutboxRow)
                 .where(OutboxRow.status == "pending", OutboxRow.available_at <= now)
                 .order_by(OutboxRow.available_at, OutboxRow.id)
                 .limit(self._batch_size)
             )
-            if self._db.dialect == "mysql":
-                statement = statement.with_for_update(skip_locked=True)
-            rows = list((await session.execute(statement)).scalars())
-            for row in rows:
-                event = DomainEvent(
+            pending = [
+                DomainEvent(
                     name=row.name,
                     payload=row.payload,
                     user_id=row.user_id,
                     id=row.id,
                     occurred_at=row.occurred_at,
                 )
-                failed = await self._bus.publish(event)
-                row.attempts += 1
-                if not failed:
-                    row.status = "done"
-                    row.dispatched_at = utcnow()
-                    continue
-                row.last_error = f"handlers failed: {', '.join(sorted(set(failed)))}"[:500]
-                if row.attempts >= MAX_ATTEMPTS:
-                    row.status = "dead"
-                    session.add(
-                        DeadLetterRow(
-                            kind="event",
-                            name=row.name,
-                            payload={"event_id": row.id, "owners": sorted(set(failed))},
-                            error=row.last_error,
-                            attempts=row.attempts,
-                        )
-                    )
-                    log.error("event_dead_lettered", event_name=row.name, event_id=row.id)
-                else:
-                    row.available_at = utcnow() + backoff(row.attempts)
-        return len(rows)
+                for row in (await read_session.execute(statement)).scalars()
+            ]
+        if not pending:
+            return 0
+
+        outcomes: list[tuple[str, list[str]]] = []
+        for event in pending:
+            failed = await self._bus.publish(event)
+            outcomes.append((event.id, failed))
+
+        async with self._db.transaction() as write_session:
+            for event_id, failed in outcomes:
+                outbox_row = await write_session.get(OutboxRow, event_id)
+                if outbox_row is not None and outbox_row.status == "pending":
+                    self._apply_result(write_session, outbox_row, failed)
+        return len(pending)
+
+    def _apply_result(self, session: Any, row: OutboxRow, failed: list[str]) -> None:
+        row.attempts += 1
+        if not failed:
+            row.status = "done"
+            row.dispatched_at = utcnow()
+            return
+        row.last_error = f"handlers failed: {', '.join(sorted(set(failed)))}"[:500]
+        if row.attempts >= MAX_ATTEMPTS:
+            row.status = "dead"
+            session.add(
+                DeadLetterRow(
+                    kind="event",
+                    name=row.name,
+                    payload={"event_id": row.id, "owners": sorted(set(failed))},
+                    error=row.last_error,
+                    attempts=row.attempts,
+                )
+            )
+            log.error("event_dead_lettered", event_name=row.name, event_id=row.id)
+        else:
+            row.available_at = utcnow() + backoff(row.attempts)
 
     async def run_forever(self, stop: asyncio.Event, poll_s: float) -> None:
         while not stop.is_set():

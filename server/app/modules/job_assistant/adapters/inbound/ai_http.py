@@ -1,42 +1,32 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
 from app.core.container import inject
 from app.core.http.access import AUTHENTICATED, CurrentPrincipal
-from app.core.http.problems import not_found, unprocessable
-from app.modules.ai.api import AI_EXECUTOR, AIExecutor, ConsentRequired, UnknownTask
+from app.core.http.problems import not_found, too_many_requests, unavailable, unprocessable
+from app.modules.ai.api import (
+    AI_EXECUTOR,
+    AIExecutor,
+    ConsentRequired,
+    LimitExceeded,
+    SchemaValidationFailed,
+    UnknownTask,
+)
 
 Executor = Annotated[AIExecutor, Depends(inject(AI_EXECUTOR))]
 
-_STOPWORDS = frozenset(
-    {
-        "the",
-        "and",
-        "for",
-        "with",
-        "you",
-        "your",
-        "our",
-        "are",
-        "this",
-        "that",
-        "will",
-        "from",
-        "have",
-        "has",
-        "job",
-        "role",
-        "team",
-    }
-)
+ATS_MAX_KEYWORDS = 40
+ATS_MAX_KEYWORD_CHARS = 60
+ATS_MAX_EXCERPT_CHARS = 200
+
+AtsCategory = Literal["technical_skill", "tool", "domain", "qualification", "other"]
 
 
 class SelectionIn(BaseModel):
@@ -44,9 +34,10 @@ class SelectionIn(BaseModel):
     consent: bool = False
 
 
-class KeywordEvent(BaseModel):
-    keyword: str
-    grounded: bool = True
+class AtsKeywordCandidate(BaseModel):
+    text: str = Field(min_length=1, max_length=ATS_MAX_KEYWORD_CHARS)
+    category: AtsCategory
+    excerpt: str | None = Field(default=None, max_length=ATS_MAX_EXCERPT_CHARS)
 
 
 class FormResolveIn(BaseModel):
@@ -69,21 +60,39 @@ class PageAnalysisOut(BaseModel):
     job_id: str | None = None
 
 
-def _keywords_from_selection(text: str) -> list[str]:
-    tokens = re.findall(r"[A-Za-z][A-Za-z0-9+#.\-]{1,}", text)
+def _grounded_keywords(
+    raw_items: list[object], selection: str
+) -> tuple[list[AtsKeywordCandidate], int]:
+    """Keep only well-formed, de-duplicated keywords that occur verbatim in the selection.
+
+    Model output is untrusted: anything that does not match the schema or cannot be found in the
+    user's selection is dropped and counted, never emitted as a keyword.
+    """
+    haystack = " ".join(selection.split()).casefold()
     seen: set[str] = set()
-    out: list[str] = []
-    for token in tokens:
-        low = token.lower()
-        if low in _STOPWORDS or len(low) < 3:
+    kept: list[AtsKeywordCandidate] = []
+    dropped = 0
+    for raw in raw_items:
+        try:
+            candidate = AtsKeywordCandidate.model_validate(raw)
+        except ValidationError:
+            dropped += 1
             continue
-        if low in seen:
+        text = " ".join(candidate.text.split())
+        key = text.casefold()
+        if not text or key not in haystack:
+            dropped += 1
             continue
-        seen.add(low)
-        out.append(token)
-        if len(out) >= 40:
+        if key in seen:
+            continue
+        excerpt = candidate.excerpt
+        if excerpt is not None and " ".join(excerpt.split()).casefold() not in haystack:
+            excerpt = None
+        seen.add(key)
+        kept.append(AtsKeywordCandidate(text=text, category=candidate.category, excerpt=excerpt))
+        if len(kept) >= ATS_MAX_KEYWORDS:
             break
-    return out
+    return kept, dropped
 
 
 def build_ai_router() -> APIRouter:
@@ -93,23 +102,61 @@ def build_ai_router() -> APIRouter:
         "/ats-keywords/stream", operation_id="jaAtsKeywordsStream", openapi_extra=AUTHENTICATED
     )
     async def ats_keywords_stream(
-        payload: SelectionIn, principal: CurrentPrincipal
+        payload: SelectionIn,
+        principal: CurrentPrincipal,
+        executor: Executor,
     ) -> EventSourceResponse:
         if not payload.consent:
             raise unprocessable(
                 "ai.consent_required", "Explicit consent is required for ATS keyword extraction."
             )
+        # Errors are raised before the SSE response starts, so the client gets a normal problem.
+        try:
+            result = await executor.run(
+                "job_assistant.ats_keywords",
+                user_id=principal.user_id,
+                variables={"text": payload.text},
+                consent=True,
+            )
+        except ConsentRequired as error:
+            raise unprocessable("ai.consent_required", str(error)) from error
+        except UnknownTask as error:
+            raise unavailable(
+                "ai.task_unavailable", "ATS keyword analysis is not available on this server."
+            ) from error
+        except LimitExceeded as error:
+            raise too_many_requests(60, str(error)) from error
+        except SchemaValidationFailed as error:
+            raise unavailable(
+                "ai.invalid_output", "The AI provider returned an unusable result. Try again."
+            ) from error
+
+        raw_items = result.output.get("keywords") if isinstance(result.output, dict) else None
+        if not isinstance(raw_items, list):
+            raise unavailable(
+                "ai.invalid_output", "The AI provider returned an unusable result. Try again."
+            )
+        keywords, dropped = _grounded_keywords(raw_items, payload.text)
 
         async def events() -> AsyncIterator[dict[str, str]]:
-            keywords = _keywords_from_selection(payload.text)
+            # Results are emitted only after validation; the model call is not
+            # simulated as a stream.
             yield {
                 "event": "status",
-                "data": json.dumps({"phase": "keywords", "count": len(keywords)}),
+                "data": json.dumps({"phase": "validated", "count": len(keywords)}),
             }
-            for index, keyword in enumerate(keywords):
-                body = {"index": index, "keyword": keyword, "grounded": keyword in payload.text}
+            for seq, keyword in enumerate(keywords, start=1):
+                body = {
+                    "seq": seq,
+                    "text": keyword.text,
+                    "category": keyword.category,
+                    "excerpt": keyword.excerpt,
+                }
                 yield {"event": "keyword", "data": json.dumps(body)}
-            yield {"event": "message_end", "data": json.dumps({"user_id": principal.user_id})}
+            yield {
+                "event": "complete",
+                "data": json.dumps({"count": len(keywords), "dropped": dropped}),
+            }
 
         return EventSourceResponse(events(), ping=15)
 

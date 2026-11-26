@@ -1,10 +1,13 @@
 import {
   BACKEND_BROADCAST,
+  BACKEND_REALTIME_EVENT,
   INITIAL_CONNECTION_STATE,
   countOutbox,
+  listOutbox,
   mapManifestFromUnknown,
   parseCapabilityManifest,
   parseSseStream,
+  removeOutbox,
   type CapabilityManifestWire,
   reduceConnection,
   type BackendPublicState,
@@ -337,10 +340,56 @@ async function restartSse(): Promise<void> {
       if (event.event === 'capabilities.changed' || event.event === 'flags.changed') {
         await runHealthCheck()
       }
+      let parsedData: unknown = event.data
+      if (event.data) {
+        try {
+          parsedData = JSON.parse(event.data)
+        } catch {
+          /* raw text payload */
+        }
+      }
+      void chrome.runtime
+        .sendMessage({
+          type: BACKEND_REALTIME_EVENT,
+          event: event.event ?? 'message',
+          data: parsedData,
+        })
+        .catch(() => undefined)
     }
   } catch (error) {
     if (!controller.signal.aborted) logger.warn('sse disconnected', error)
   }
+}
+
+export async function flushPendingOutbox(): Promise<number> {
+  if (connection.status !== 'authenticated') return 0
+  const entries = await listOutbox().catch(() => [])
+  let flushed = 0
+  for (const entry of entries) {
+    try {
+      const res = await backendFetch(entry.path, {
+        method: entry.method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': entry.idempotencyKey,
+        },
+        body: entry.body || undefined,
+      })
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
+        await removeOutbox(entry.id)
+        flushed += 1
+      } else {
+        break
+      }
+    } catch {
+      break
+    }
+  }
+  if (flushed > 0) {
+    await refreshPublicCounts()
+    broadcast()
+  }
+  return flushed
 }
 
 export function registerBackendAlarms(): void {
@@ -348,7 +397,7 @@ export function registerBackendAlarms(): void {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== CAPABILITIES_ALARM) return
     if (!settings.baseUrl) return
-    void runHealthCheck()
+    void runHealthCheck().then(() => flushPendingOutbox())
   })
 }
 

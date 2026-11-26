@@ -55,7 +55,7 @@ def build_router() -> APIRouter:
     router = APIRouter(tags=["discovery"])
 
     @router.get("/sources", operation_id="discoveryListSources", openapi_extra=AUTHENTICATED)
-    async def list_sources(discovery: Discovery) -> dict[str, list[str]]:
+    async def list_sources(discovery: Discovery) -> dict[str, object]:
         return {"sources": list(discovery.list_source_ids())}
 
     @router.get(

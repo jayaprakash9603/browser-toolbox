@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InboxIcon } from 'lucide-react'
 
 import { useScrollMemory } from '@/app/navigationMemory'
+import { useToolRegistryVersion } from '@/features/backend/hooks'
 import { filterTools } from '@/features/search/filterTools'
 import { toolRegistry } from '@/core/registry'
 import { HomeToolSections } from '@/app/pages/home/HomeToolSections'
@@ -31,6 +33,8 @@ export default function HomePage({ section }: HomePageProps) {
   const { favorites, isLoading: favoritesLoading } = useFavorites()
   const { recent, isLoading: recentLoading } = useRecentTools()
   const scrollRef = useScrollMemory<HTMLDivElement>()
+  const toolRegistryRevision = useToolRegistryVersion()
+  const visibleTools = useMemo(() => toolRegistry.getAll(), [toolRegistryRevision])
 
   const loading =
     section === 'favorites' ? favoritesLoading : section === 'recent' ? recentLoading : false
@@ -40,7 +44,7 @@ export default function HomePage({ section }: HomePageProps) {
   }
 
   if (section === 'favorites' || section === 'recent') {
-    const tools = toolRegistry.getAll()
+    const tools = visibleTools
     const { favorites: favoriteTools, recent: recentTools } = filterTools(
       tools,
       '',

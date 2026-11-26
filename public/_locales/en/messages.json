@@ -233,6 +233,81 @@
   "contextMenuJobAssistantCapture": {
     "message": "Save to Job Assistant"
   },
+  "contextMenuAtsKeywords": {
+    "message": "Generate ATS keywords"
+  },
+  "atsOverlayTitle": {
+    "message": "ATS keywords"
+  },
+  "atsOverlayDisclaimer": {
+    "message": "Suggestions taken from the text you selected. Not an ATS score, and not a claim that you have these skills."
+  },
+  "atsOverlayPrivacy": {
+    "message": "Only this selection is sent to your backend's AI for this request. Avoid selecting passwords or sensitive personal data. Visible to the page."
+  },
+  "atsOverlayConnecting": {
+    "message": "Analyzing your selection…"
+  },
+  "atsOverlayKeywordsFound": {
+    "message": "keywords found"
+  },
+  "atsOverlayDone": {
+    "message": "Done"
+  },
+  "atsOverlayStop": {
+    "message": "Stop"
+  },
+  "atsOverlayClose": {
+    "message": "Close"
+  },
+  "atsOverlayCopy": {
+    "message": "Copy"
+  },
+  "atsOverlayCopyAll": {
+    "message": "Copy all"
+  },
+  "atsOverlayCopied": {
+    "message": "Copied"
+  },
+  "atsOverlayRetry": {
+    "message": "Retry"
+  },
+  "atsOverlayCancelled": {
+    "message": "Stopped. Partial results are shown."
+  },
+  "atsOverlayStalled": {
+    "message": "No response for a while. The connection may have been interrupted."
+  },
+  "atsOverlayEmpty": {
+    "message": "No grounded keywords were found in this selection. Try selecting more of the description."
+  },
+  "atsOverlayTooLong": {
+    "message": "This selection is too long. Select a shorter part of the description (up to 8,000 characters)."
+  },
+  "atsOverlayEmptySelection": {
+    "message": "Select some text on the page first."
+  },
+  "atsOverlaySignIn": {
+    "message": "Sign in to Job Assistant to generate keywords. Your selection was not saved."
+  },
+  "atsOverlayInterrupted": {
+    "message": "The request could not be completed. Retry to try again."
+  },
+  "atsCategoryTechnicalSkill": {
+    "message": "Technical skills"
+  },
+  "atsCategoryTool": {
+    "message": "Tools"
+  },
+  "atsCategoryDomain": {
+    "message": "Role and domain"
+  },
+  "atsCategoryQualification": {
+    "message": "Qualifications"
+  },
+  "atsCategoryOther": {
+    "message": "Other"
+  },
   "contextMenuBookmarksParent": {
     "message": "Bookmarks"
   },

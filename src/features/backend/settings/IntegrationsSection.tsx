@@ -16,7 +16,7 @@ import { SettingsGroup, SettingsRow, SettingsSubhead } from '@/app/pages/setting
 import { LocalBackendPanel } from '@/features/backend/settings/LocalBackendPanel'
 
 const DRAFT_URL_KEY = 'integrations.backend.url.draft'
-const DEFAULT_DEV_URL = 'http://127.0.0.1:8000'
+const DEFAULT_DEV_URL = 'http://127.0.0.1:8080'
 
 const CONNECTION_LABEL: Record<BackendPublicState['connection'], string> = {
   unconfigured: 'Backend not configured',
@@ -40,7 +40,14 @@ export function BackendIntegrationsSection() {
   const toast = useToast()
 
   const savedUrl = state.settings.baseUrl ?? ''
-  const [baseUrl, setBaseUrl] = useState(savedUrl || DEFAULT_DEV_URL)
+  const [draftUrl, setDraftUrl] = useState<string | null>(() => {
+    if (savedUrl) return null
+    if (typeof sessionStorage !== 'undefined') {
+      return sessionStorage.getItem(DRAFT_URL_KEY)
+    }
+    return null
+  })
+  const baseUrl = draftUrl ?? (savedUrl || DEFAULT_DEV_URL)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -54,14 +61,6 @@ export function BackendIntegrationsSection() {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refresh])
-
-  useEffect(() => {
-    if (savedUrl) setBaseUrl(savedUrl)
-    else if (typeof sessionStorage !== 'undefined') {
-      const draft = sessionStorage.getItem(DRAFT_URL_KEY)
-      if (draft) setBaseUrl(draft)
-    }
-  }, [savedUrl])
 
   const persistDraft = (value: string) => {
     sessionStorage.setItem(DRAFT_URL_KEY, value)
@@ -89,7 +88,7 @@ export function BackendIntegrationsSection() {
     setBusy(true)
     try {
       const normalized = await ensureBackendHostAccess(trimmed)
-      setBaseUrl(normalized)
+      setDraftUrl(normalized)
       const next = await sendMessageRequired<BackendPublicState>({
         type: 'BACKEND_CONFIGURE',
         baseUrl: normalized,
@@ -110,7 +109,7 @@ export function BackendIntegrationsSection() {
     await sendMessage({ type: 'BACKEND_CLEAR' })
     await refresh()
     sessionStorage.removeItem(DRAFT_URL_KEY)
-    setBaseUrl(DEFAULT_DEV_URL)
+    setDraftUrl(DEFAULT_DEV_URL)
     toast.show('Backend cache cleared.', { variant: 'info' })
   }
 
@@ -172,12 +171,12 @@ export function BackendIntegrationsSection() {
       <SettingsRow
         stacked
         label="Backend URL"
-        description="API origin only — no /api path. Local dev: http://127.0.0.1:8000"
+        description="API origin only — no /api path. Local dev: http://127.0.0.1:8080"
       >
         <Input
           value={baseUrl}
           onChange={(event) => {
-            setBaseUrl(event.target.value)
+            setDraftUrl(event.target.value)
             persistDraft(event.target.value)
           }}
           placeholder={DEFAULT_DEV_URL}

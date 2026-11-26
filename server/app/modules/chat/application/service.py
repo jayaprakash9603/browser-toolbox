@@ -2,22 +2,47 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import cast
 
 import structlog
 
 from app.core.ports import UowFactory
-from app.modules.ai.application.ports import LLMRequest, StreamPort
-from app.modules.ai.domain.messages import ChatMessage, Role
+from app.modules.ai.api import ChatMessage, LLMRequest, Role, StreamPort
 from app.modules.chat.application.ports import CHAT_REPO, ConversationRecord, MessageRecord
+from app.modules.chat.application.registry import ChatToolRegistry
+from app.modules.chat.application.retrieval import (
+    ChatKnowledgeRetriever,
+    assemble_chat_context,
+    has_product_help_cue,
+    is_personal_job_query,
+)
 
 log = structlog.get_logger("app.chat")
 
 SYSTEM_PROMPT = (
-    "You are the Job Assistant in One Panel. Help with job search, resumes, cover letters, "
-    "applications, and interviews. Be concise: a few short paragraphs unless the user asks "
-    "for more. Do not invent employers, dates, or facts."
+    "You are the One Panel (Browser Tool Box) Assistant. You help users in two areas:\n"
+    "1. Navigating and using Browser Tool Box (One Panel): finding any of its tools, opening "
+    "them via Home sections, Command Palette (Ctrl+K / Cmd+K), or hash routes (#/tools/...), "
+    "walking through step-by-step guides, workflows, extension settings, and troubleshooting.\n"
+    "2. Personal Job Assistant & career copilot: answering questions about the user's tracked "
+    "applications, companies, statuses, interviews, skills, reminders, resumes, cover letters, "
+    "and interview preparation.\n\n"
+    "Grounding rules:\n"
+    "- When 'Live Personal Job Assistant Database Results' are provided below, treat them as "
+    "the authoritative live database state for this user. Never invent employers, dates, counts, "
+    "statuses, or email confirmations. If a count is 0 or no records match, state that plainly.\n"
+    "- When 'Browser Tool Box Product Knowledge' is provided below, answer product, tool, "
+    "navigation, and how-to questions directly from it. Include the exact tool name, how to open "
+    "it (Home section / Command Palette / #/tools/<id> route), and clear step-by-step usage.\n"
+    "- If retrieved documentation notes that a capability is partial or stubbed, be transparent.\n"
+    "- Never recommend third-party desktop proxies, sniffers, or devtools (Fiddler, Postman "
+    "Interceptor, Charles, mitmproxy, Burp, etc.) for Browser Tool Box workflows unless the "
+    "retrieved One Panel documentation explicitly mentions them.\n"
+    "- Browser Tool Box has **Form Autofill** (`#/tools/productivity/form-autofill`), not a tool "
+    "named Form Data. Route autofill / fill-my-data / job-form questions to Form Autofill; use HTTP "
+    "Interceptor only for network capture.\n"
+    "- Keep replies clear, structured, and concise unless the user asks for full detail."
 )
 
 _NO_AI_REPLY = (
@@ -27,9 +52,20 @@ _NO_AI_REPLY = (
 
 
 class ChatService:
-    def __init__(self, uow: UowFactory, stream: StreamPort | None = None) -> None:
+    def __init__(
+        self,
+        uow: UowFactory,
+        stream: StreamPort | None = None,
+        *,
+        retriever: ChatKnowledgeRetriever | None = None,
+        tools: ChatToolRegistry | None = None,
+        redact: Callable[[str], str] | None = None,
+    ) -> None:
         self._uow = uow
         self._stream = stream
+        self._retriever = retriever
+        self._tools = tools
+        self._redact = redact
 
     async def create_conversation(self, user_id: str, title: str | None) -> ConversationRecord:
         async with self._uow() as work:
@@ -64,6 +100,28 @@ class ChatService:
             history = await work.repo(CHAT_REPO).list_messages(user_id, conversation_id, limit=40)
             await work.commit()
 
+        initial_label = (
+            "Querying your Job Assistant data…"
+            if is_personal_job_query(content) and not has_product_help_cue(content)
+            else "Searching Browser Tool Box knowledge…"
+        )
+        yield {
+            "event": "status",
+            "data": json.dumps({"phase": "searching", "label": initial_label}),
+        }
+
+        context = await assemble_chat_context(
+            base_system_prompt=SYSTEM_PROMPT,
+            user_id=user_id,
+            content=content,
+            retriever=self._retriever,
+            tools=self._tools,
+            redact=self._redact,
+        )
+
+        if self._retriever is None and has_product_help_cue(content):
+            log.warning("chat.rag_retriever_missing", conversation_id=conversation_id)
+
         yield {
             "event": "status",
             "data": json.dumps({"phase": "thinking", "label": "Loading the local model…"}),
@@ -74,6 +132,9 @@ class ChatService:
             history=len(history),
             chars=len(content),
             has_llm=self._stream is not None,
+            personal_tools=list(context.personal_tools_used),
+            product_hits=context.product_hits_count,
+            user_hits=context.user_hits_count,
         )
 
         if self._stream is None:
@@ -84,10 +145,15 @@ class ChatService:
             try:
                 text = ""
                 index = 0
+                temperature = 0.12 if context.product_hits_count > 0 else 0.3
                 request = LLMRequest(
-                    messages=_history_to_messages(history),
-                    max_tokens=512,
-                    temperature=0.3,
+                    messages=_history_to_messages(
+                        history,
+                        system_prompt=context.system_prompt,
+                        product_context=context.product_context_text or None,
+                    ),
+                    max_tokens=1024,
+                    temperature=temperature,
                 )
                 async for delta in self._stream.stream(request):
                     if not delta:
@@ -119,14 +185,14 @@ class ChatService:
                 return
 
         async with self._uow() as work:
-            message = await work.repo(CHAT_REPO).add_message(
+            saved_message = await work.repo(CHAT_REPO).add_message(
                 user_id, conversation_id, "assistant", text
             )
             await work.commit()
         yield {
             "event": "message_end",
             "data": json.dumps(
-                {"message_id": message.id, "conversation_id": conversation_id},
+                {"message_id": saved_message.id, "conversation_id": conversation_id},
             ),
         }
 
@@ -143,8 +209,35 @@ async def _emit_tokens(text: str, *, start: int = 0) -> AsyncIterator[dict[str, 
         }
 
 
-def _history_to_messages(rows: list[MessageRecord]) -> list[ChatMessage]:
-    messages: list[ChatMessage] = [ChatMessage(role="system", content=SYSTEM_PROMPT)]
+def _history_to_messages(
+    rows: list[MessageRecord],
+    *,
+    system_prompt: str = SYSTEM_PROMPT,
+    product_context: str | None = None,
+) -> list[ChatMessage]:
+    messages: list[ChatMessage] = [ChatMessage(role="system", content=system_prompt)]
+    if product_context:
+        messages.append(
+            ChatMessage(
+                role="user",
+                content=(
+                    "Here is retrieved Browser Tool Box (One Panel) product documentation. "
+                    "Use ONLY this text for tool names, routes, navigation, "
+                    "and step-by-step usage:\n\n"
+                    f"{product_context}"
+                ),
+            )
+        )
+        messages.append(
+            ChatMessage(
+                role="assistant",
+                content=(
+                    "Understood. I will answer from that One Panel documentation only and will not "
+                    "suggest external tools such as Fiddler, Postman, or Charles unless the "
+                    "excerpt explicitly names them."
+                ),
+            )
+        )
     for row in rows:
         if row.role not in ("user", "assistant", "system"):
             continue

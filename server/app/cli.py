@@ -11,11 +11,13 @@ import os
 import secrets
 import sys
 import tempfile
+import time
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Any, cast
 
 from app.core.config import ConfigFileError, Settings, load_settings, with_local_defaults
+from app.core.config.settings import LOCAL_STATE_DIR, SERVER_ROOT, ModuleSection
 from app.core.plugins import ModuleGraphError, discover_modules, plan_modules
 
 
@@ -217,6 +219,167 @@ def _generate_token(_: argparse.Namespace) -> int:
     return 0
 
 
+# rag ------------------------------------------------------------------------------------------
+
+_RAG_CLI_MODULES = frozenset({"audit", "users", "auth", "ai", "rag"})
+_RAG_MIGRATION_TARGETS = (
+    "core@head",
+    "audit@head",
+    "users@head",
+    "auth@head",
+    "ai@head",
+    "rag@head",
+)
+
+
+def _rag_settings() -> Settings:
+    """Loads local/env settings with only the modules needed for RAG ingestion & search enabled."""
+    base = _settings()
+    modules: dict[str, ModuleSection] = {}
+    for mod_id, section in base.modules.items():
+        modules[mod_id] = section.model_copy(update={"enabled": mod_id in _RAG_CLI_MODULES})
+    for mod_id in _RAG_CLI_MODULES:
+        if mod_id not in modules:
+            modules[mod_id] = ModuleSection(enabled=True)
+    return base.model_copy(
+        update={
+            "modules": modules,
+            "database": base.database.model_copy(update={"auto_schema": "none"}),
+        }
+    )
+
+
+@contextlib.asynccontextmanager
+async def _running_rag_app() -> AsyncIterator[Any]:
+    """Boots the minimal RAG app and upgrades only the RAG-dependency Alembic branches."""
+    from app.core.db.migrations import upgrade
+    from app.core.services import DATABASE
+
+    async with _running_app(_rag_settings()) as app:
+        db = app.state.container.resolve(DATABASE)
+        for target in _RAG_MIGRATION_TARGETS:
+            await upgrade(db, target=target)
+        yield app
+
+
+def _resolve_knowledge_dir(raw: str | None) -> Path:
+    if raw:
+        candidate = Path(raw)
+        if not candidate.is_absolute():
+            cwd_path = Path.cwd() / candidate
+            candidate = cwd_path if cwd_path.exists() else (SERVER_ROOT / candidate)
+        return candidate.resolve()
+    return (SERVER_ROOT.parent / "rag_knowledge").resolve()
+
+
+def _rag_ingest(args: argparse.Namespace) -> int:
+    from app.modules.rag.api import RAG_SERVICE
+
+    root_dir = _resolve_knowledge_dir(args.path)
+    if not root_dir.is_dir():
+        return _fail(
+            f"knowledge directory not found: {root_dir} "
+            "(run `npm run rag:generate` from the repo root first)"
+        )
+
+    started = time.perf_counter()
+
+    async def run() -> int:
+        async with _running_rag_app() as app:
+            container = app.state.container
+            if not container.has(RAG_SERVICE):
+                return _fail("the rag module is not enabled")
+            service = container.resolve(RAG_SERVICE)
+            try:
+                summary = await service.ingest_product_directory(
+                    root_dir,
+                    force=bool(args.force),
+                    batch_size=int(args.batch_size),
+                    dry_run=bool(args.dry_run),
+                    require_real_embeddings=bool(args.require_real_embeddings),
+                )
+            except RuntimeError as error:
+                return _fail(str(error))
+
+            elapsed = time.perf_counter() - started
+            vector_dir = LOCAL_STATE_DIR / "ai" / "vectors"
+            print(f"source dir      {root_dir}")
+            print(f"docs scanned    {summary.docs_scanned}")
+            print(f"docs indexed    {summary.docs_indexed}")
+            print(f"docs skipped    {summary.docs_skipped}")
+            print(f"docs deleted    {summary.docs_deleted}")
+            print(f"chunks written  {summary.chunks_written}")
+            print(f"embedder        {summary.embedder_backend}")
+            print(f"vector index    {vector_dir / summary.vector_namespace}.json")
+            print(f"elapsed         {elapsed:.2f}s")
+            return 0
+
+    return asyncio.run(run())
+
+
+def _rag_status(_: argparse.Namespace) -> int:
+    from app.modules.rag.api import PRODUCT_VECTOR_NAMESPACE, RAG_SERVICE
+
+    async def run() -> int:
+        async with _running_rag_app() as app:
+            container = app.state.container
+            if not container.has(RAG_SERVICE):
+                return _fail("the rag module is not enabled")
+            service = container.resolve(RAG_SERVICE)
+            rows = await service.product_status()
+            total_docs = sum(r.documents_total for r in rows)
+            total_chunks = sum(r.chunks_total for r in rows)
+            total_pending = sum(r.chunks_pending_embed for r in rows)
+            vector_json = LOCAL_STATE_DIR / "ai" / "vectors" / f"{PRODUCT_VECTOR_NAMESPACE}.json"
+            print(f"documents       {total_docs}")
+            print(f"chunks          {total_chunks} (pending embed: {total_pending})")
+            if vector_json.is_file():
+                size_kb = vector_json.stat().st_size / 1024
+                print(f"vector file     {vector_json} ({size_kb:.1f} KB)")
+            else:
+                print(f"vector file     {vector_json} (not created yet)")
+            for row in rows:
+                print(
+                    f"  {row.source_id:<24} docs={row.documents_total:<4} "
+                    f"chunks={row.chunks_total:<5} pending={row.chunks_pending_embed}"
+                )
+            return 0
+
+    return asyncio.run(run())
+
+
+def _rag_search(args: argparse.Namespace) -> int:
+    from app.modules.rag.api import RAG_SERVICE
+
+    async def run() -> int:
+        async with _running_rag_app() as app:
+            container = app.state.container
+            if not container.has(RAG_SERVICE):
+                return _fail("the rag module is not enabled")
+            service = container.resolve(RAG_SERVICE)
+            hits = await service.search_product(
+                args.query,
+                limit=int(args.limit),
+                document_type=args.doc_type,
+                tool=args.tool,
+            )
+            if not hits:
+                print("no matches (run `python -m app.cli rag ingest` first)")
+                return 0
+            for idx, hit in enumerate(hits, start=1):
+                route = str(hit.metadata.get("route") or "")
+                tool_id = str(hit.metadata.get("tool") or "")
+                header = f"{idx}. [{hit.score:.3f}] {hit.document_id} :: {hit.section_title}"
+                if tool_id or route:
+                    header += f" ({tool_id} {route})".rstrip()
+                print(header)
+                preview = " ".join(hit.text.split())[:220]
+                print(f"   {preview}")
+            return 0
+
+    return asyncio.run(run())
+
+
 # openapi / doctor -----------------------------------------------------------------------------
 
 
@@ -353,6 +516,41 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = commands.add_parser("doctor", help="check configuration, database and migrations")
     doctor.set_defaults(handler=_doctor)
+
+    rag = commands.add_parser("rag", help="product knowledge RAG ingestion and search")
+    rag_commands = rag.add_subparsers(dest="rag_command", required=True)
+
+    rag_ingest = rag_commands.add_parser(
+        "ingest", help="chunk, embed and index rag_knowledge Markdown into the vector database"
+    )
+    rag_ingest.add_argument(
+        "--path", default=None, help="path to rag_knowledge directory (default: ../rag_knowledge)"
+    )
+    rag_ingest.add_argument(
+        "--force", action="store_true", help="re-embed and overwrite unchanged documents"
+    )
+    rag_ingest.add_argument("--batch-size", type=int, default=32, help="embedding batch size")
+    rag_ingest.add_argument("--dry-run", action="store_true", help="plan ingestion without writing")
+    rag_ingest.add_argument(
+        "--require-real-embeddings",
+        action="store_true",
+        help="fail if Ollama/OpenAI embeddings are unavailable instead of falling back",
+    )
+    rag_ingest.set_defaults(handler=_rag_ingest)
+
+    rag_status = rag_commands.add_parser(
+        "status", help="show indexed product RAG documents, chunks and vector index status"
+    )
+    rag_status.set_defaults(handler=_rag_status)
+
+    rag_search = rag_commands.add_parser(
+        "search", help="test hybrid product RAG search from the command line"
+    )
+    rag_search.add_argument("query", help="natural-language query to search")
+    rag_search.add_argument("--limit", type=int, default=6, help="maximum results")
+    rag_search.add_argument("--type", dest="doc_type", default=None, help="filter by document_type")
+    rag_search.add_argument("--tool", default=None, help="filter by tool_id")
+    rag_search.set_defaults(handler=_rag_search)
     return parser
 
 

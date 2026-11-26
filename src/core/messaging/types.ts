@@ -475,6 +475,8 @@ export type ExtensionMessage =
       headers?: Record<string, string>
       body?: string
       json?: unknown
+      uploadFile?: import('@/core/backend').BackendUploadFile
+      responseEncoding?: 'text' | 'base64'
       idempotencyKey?: string
     }
   | {
@@ -500,6 +502,40 @@ export type ExtensionMessage =
   | { type: 'BACKEND_VERIFY_EMAIL'; token: string }
   | { type: 'BACKEND_SET_DISABLED_MODULES'; modules: string[] }
   | { type: 'BACKEND_TOKEN_REFRESH' }
+  | { type: 'JOB_DETECTOR_GET_SETTINGS' }
+  | {
+      type: 'JOB_DETECTOR_UPDATE_SETTINGS'
+      patch: Partial<import('@/core/jobDetection').DetectionSettings>
+    }
+  | {
+      type: 'JOB_DETECTOR_GET_TAB_CONTEXT'
+      tabId?: number
+      url?: string
+      isTopFrame?: boolean
+    }
+  | {
+      type: 'JOB_DETECTOR_TAB_SNAPSHOT'
+      snapshot: {
+        url: string
+        classification: import('@/core/jobDetection').PageClassification
+        state: string
+        job: Partial<import('@/core/jobDetection').ExtractedJobData>
+        confidence: { overallScore: number; submissionConfidence: number }
+      }
+      isTopFrame?: boolean
+    }
+  | {
+      type: 'JOB_DETECTOR_EVENT'
+      event: import('@/core/jobDetection').NormalizedBrowserEvent
+      isTopFrame?: boolean
+    }
+  | {
+      type: 'JOB_DETECTOR_AI_CLASSIFY'
+      payload: import('@/core/jobDetection').SanitizedAiPagePayload
+    }
+  | { type: 'JOB_DETECTOR_OPEN_PANEL'; tab?: string; applicationId?: string | null }
+  | { type: 'JOB_ASSISTANT_EXPORT_EXCEL' }
+  | { type: 'JOB_ASSISTANT_GMAIL_CONNECT' }
 
 export type ExtensionMessageType = ExtensionMessage['type']
 
@@ -748,6 +784,15 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'BACKEND_VERIFY_EMAIL',
   'BACKEND_SET_DISABLED_MODULES',
   'BACKEND_TOKEN_REFRESH',
+  'JOB_DETECTOR_GET_SETTINGS',
+  'JOB_DETECTOR_UPDATE_SETTINGS',
+  'JOB_DETECTOR_GET_TAB_CONTEXT',
+  'JOB_DETECTOR_TAB_SNAPSHOT',
+  'JOB_DETECTOR_EVENT',
+  'JOB_DETECTOR_AI_CLASSIFY',
+  'JOB_DETECTOR_OPEN_PANEL',
+  'JOB_ASSISTANT_EXPORT_EXCEL',
+  'JOB_ASSISTANT_GMAIL_CONNECT',
 ])
 
 export function isExtensionMessage(value: unknown): value is ExtensionMessage {

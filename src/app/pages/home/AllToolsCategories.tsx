@@ -7,6 +7,7 @@ import { CatalogFilterChips } from '@/app/pages/all-tools/CatalogFilterChips'
 import { CategoryViewerHost } from '@/app/pages/all-tools/CategoryViewerHost'
 import { ALL_CATALOG, useToolCatalog } from '@/app/pages/all-tools/useToolCatalog'
 import { getPrimaryToolsForUserCategory, getUserCategories } from '@/core/registry/userCategories'
+import { useToolRegistryVersion } from '@/features/backend/hooks'
 import { Link } from '@/app/router'
 import { CategoryCard } from '@/app/pages/home/CategoryCard'
 import { SectionHeader } from '@/app/pages/home/SectionHeader'
@@ -19,13 +20,14 @@ export function AllToolsCategories({ delay = 0.3 }: { delay?: number }) {
   const [filter, setFilter] = useRememberedState<string>('home.categoryFilter', ALL_CATALOG)
   const [viewerOpen, setViewerOpen] = useState(false)
   const { categories: catalogCategories, sections, toolTotal } = useToolCatalog()
+  const toolRegistryRevision = useToolRegistryVersion()
 
   const categories = useMemo(
     () =>
       getUserCategories()
         .map((category) => ({ category, tools: getPrimaryToolsForUserCategory(category.id) }))
         .filter(({ tools }) => tools.length > 0),
-    [],
+    [toolRegistryRevision],
   )
 
   const visible =

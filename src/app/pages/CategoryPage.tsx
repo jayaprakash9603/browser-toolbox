@@ -9,6 +9,7 @@ import {
   resolveUserCategoryId,
 } from '@/core/registry/userCategories'
 import { getWorkspace } from '@/core/registry/workspaces'
+import { useToolRegistryVersion } from '@/features/backend/hooks'
 import { getToolSearchLabels } from '@/i18n/toolLabels'
 import { BackButton } from '@/shared/components/BackButton'
 import { ToolCardGrid } from '@/shared/components/ToolCardGrid'
@@ -24,7 +25,11 @@ export default function CategoryPage({ categoryId: requestedId }: { categoryId: 
   const [demoOpen, toggleDemo] = useDemoOpen(categoryId)
   const demoId = useId()
   const category = getUserCategory(categoryId)
-  const tools = useMemo(() => getPrimaryToolsForUserCategory(categoryId), [categoryId])
+  const toolRegistryRevision = useToolRegistryVersion()
+  const tools = useMemo(
+    () => getPrimaryToolsForUserCategory(categoryId),
+    [categoryId, toolRegistryRevision],
+  )
   const filteredTools = useMemo(() => {
     const search = query.trim().toLowerCase()
     if (!search) return tools

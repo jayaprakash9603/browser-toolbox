@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from '@/app/router'
 import { toolRegistry, type ToolDefinition } from '@/core/registry'
 import { SectionHeader } from '@/app/pages/home/SectionHeader'
+import { useToolRegistryVersion } from '@/features/backend/hooks'
 import { SlideUp, StaggerChildren, StaggerItem } from '@/shared/components/motion'
 import { useFavorites } from '@/shared/hooks/useFavorites'
 import { useToolLabels } from '@/shared/hooks/useToolLabels'
@@ -24,6 +25,7 @@ export function FavoritesSection({
 }: FavoritesSectionProps) {
   const { t } = useTranslation()
   const { favorites } = useFavorites()
+  const toolRegistryRevision = useToolRegistryVersion()
 
   const tools = useMemo(
     () =>
@@ -31,7 +33,7 @@ export function FavoritesSection({
         .slice(0, limit)
         .map((id) => toolRegistry.get(id))
         .filter((tool): tool is NonNullable<typeof tool> => Boolean(tool)),
-    [favorites, limit],
+    [favorites, limit, toolRegistryRevision],
   )
 
   return (

@@ -1,7 +1,13 @@
 import { sendMessage } from '@/core/messaging'
 import { sendMessageRequired } from '@/core/messaging/requireMessage'
-import type { BackendHttpResult, BackendPublicState, BackendStreamChunk } from '@/core/backend'
-import { BACKEND_BROADCAST, BACKEND_STREAM_PORT } from '@/core/backend'
+import type {
+  BackendHttpResult,
+  BackendPublicState,
+  BackendRealtimeEvent,
+  BackendStreamChunk,
+  BackendUploadFile,
+} from '@/core/backend'
+import { BACKEND_BROADCAST, BACKEND_REALTIME_EVENT, BACKEND_STREAM_PORT } from '@/core/backend'
 
 export async function fetchBackendState(): Promise<BackendPublicState | undefined> {
   return sendMessage<BackendPublicState>({ type: 'BACKEND_GET_STATE' })
@@ -13,6 +19,8 @@ export async function backendRequest(input: {
   headers?: Record<string, string>
   body?: string
   json?: unknown
+  uploadFile?: BackendUploadFile
+  responseEncoding?: 'text' | 'base64'
   idempotencyKey?: string
 }): Promise<BackendHttpResult | undefined> {
   return sendMessage<BackendHttpResult>({ type: 'BACKEND_REQUEST', ...input })
@@ -123,6 +131,29 @@ export function subscribeBackendBroadcast(
       (message as { state?: BackendPublicState }).state
     ) {
       listener((message as { state: BackendPublicState }).state)
+    }
+    return false
+  }
+  chrome.runtime.onMessage.addListener(onMessage)
+  return () => chrome.runtime.onMessage.removeListener(onMessage)
+}
+
+export function subscribeBackendRealtime(
+  listener: (event: BackendRealtimeEvent) => void,
+): () => void {
+  const onMessage = (
+    message: unknown,
+    _sender: chrome.runtime.MessageSender,
+    _sendResponse: (response?: unknown) => void,
+  ) => {
+    if (
+      typeof message === 'object' &&
+      message !== null &&
+      (message as { type?: string }).type === BACKEND_REALTIME_EVENT &&
+      typeof (message as { event?: unknown }).event === 'string'
+    ) {
+      const payload = message as { event: string; data: unknown }
+      listener({ event: payload.event, data: payload.data })
     }
     return false
   }

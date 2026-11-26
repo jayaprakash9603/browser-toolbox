@@ -120,20 +120,39 @@ class OllamaEmbeddings:
         self._timeout = timeout_s
 
     async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
-        vectors: list[tuple[float, ...]] = []
         model = request.model or self._default_model
+        if not request.texts:
+            return EmbeddingResponse(vectors=(), model=model, dimensions=0)
+        texts = list(request.texts)
         async with httpx.AsyncClient(timeout=self._timeout) as client:
-            for text in request.texts:
+            batch_response = await client.post(
+                f"{self._base_url}/api/embed",
+                json={"model": model, "input": texts, "truncate": True},
+            )
+            if batch_response.status_code != 404:
+                _raise_for_ollama(batch_response)
+                body = batch_response.json()
+                raw_embeddings = body.get("embeddings") or []
+                vectors = [tuple(float(part) for part in vec) for vec in raw_embeddings]
+                dimensions = len(vectors[0]) if vectors else 0
+                return EmbeddingResponse(
+                    vectors=tuple(vectors),
+                    model=str(body.get("model") or model),
+                    dimensions=dimensions,
+                )
+
+            # Fallback for legacy Ollama servers that only expose /api/embeddings
+            legacy_vectors: list[tuple[float, ...]] = []
+            for text in texts:
                 response = await client.post(
                     f"{self._base_url}/api/embeddings",
-                    json={"model": model, "prompt": text},
+                    json={"model": model, "prompt": text[:4000]},
                 )
-                response.raise_for_status()
+                _raise_for_ollama(response)
                 body = response.json()
-                vector = tuple(float(part) for part in body.get("embedding", ()))
-                vectors.append(vector)
-        dimensions = len(vectors[0]) if vectors else 0
-        return EmbeddingResponse(vectors=tuple(vectors), model=model, dimensions=dimensions)
+                legacy_vectors.append(tuple(float(part) for part in body.get("embedding", ())))
+        dimensions = len(legacy_vectors[0]) if legacy_vectors else 0
+        return EmbeddingResponse(vectors=tuple(legacy_vectors), model=model, dimensions=dimensions)
 
 
 def _raise_for_ollama(response: httpx.Response) -> None:

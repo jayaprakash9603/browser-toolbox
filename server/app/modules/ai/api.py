@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from app.core.container import ServiceKey
 from app.modules.ai.application.executor import AIExecutor
-from app.modules.ai.application.ports import EmbeddingPort, LLMPort, StreamPort, VectorStorePort
+from app.modules.ai.application.ports import (
+    EmbeddingPort,
+    EmbeddingRequest,
+    LLMPort,
+    LLMRequest,
+    StreamPort,
+    VectorMatch,
+    VectorStorePort,
+    VectorUpsert,
+)
 from app.modules.ai.application.router import ProviderRouter
 from app.modules.ai.application.tasks import AITaskSpec, ConsentMode
 from app.modules.ai.domain.errors import (
@@ -13,6 +22,7 @@ from app.modules.ai.domain.errors import (
     SchemaValidationFailed,
     UnknownTask,
 )
+from app.modules.ai.domain.messages import ChatMessage, Role
 
 FEATURE_KEYS = ("tasks", "cache", "vector")
 
@@ -36,9 +46,19 @@ __all__ = [
     "FEATURE_KEYS",
     "AIExecutor",
     "AITaskSpec",
+    "ChatMessage",
     "ConsentMode",
     "ConsentRequired",
+    "EmbeddingPort",
+    "EmbeddingRequest",
+    "LLMPort",
+    "LLMRequest",
     "LimitExceeded",
+    "Role",
     "SchemaValidationFailed",
+    "StreamPort",
     "UnknownTask",
+    "VectorMatch",
+    "VectorStorePort",
+    "VectorUpsert",
 ]

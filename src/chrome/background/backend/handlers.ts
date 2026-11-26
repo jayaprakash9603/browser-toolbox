@@ -145,16 +145,48 @@ function registerBackendStreamPort(): void {
   })
 }
 
-async function readBody(response: Response): Promise<{
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes
+}
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+async function readBody(
+  response: Response,
+  encoding: 'text' | 'base64' = 'text',
+): Promise<{
   status: number
   headers: Record<string, string>
   body: string
+  bodyEncoding: 'text' | 'base64'
 }> {
   const headers: Record<string, string> = {}
   response.headers.forEach((value, key) => {
     headers[key] = value
   })
-  return { status: response.status, headers, body: await response.text() }
+  if (encoding === 'base64' && response.ok) {
+    const buf = await response.arrayBuffer()
+    return {
+      status: response.status,
+      headers,
+      body: arrayBufferToBase64(buf),
+      bodyEncoding: 'base64',
+    }
+  }
+  return { status: response.status, headers, body: await response.text(), bodyEncoding: 'text' }
 }
 
 export function registerBackendHandlers(): void {
@@ -278,20 +310,47 @@ export function registerBackendHandlers(): void {
 
   registerMessageHandler('BACKEND_REQUEST', async (message) => {
     const payload = message as Extract<ExtensionMessage, { type: 'BACKEND_REQUEST' }>
+    const baseHeaders: Record<string, string> = { ...(payload.headers ?? {}) }
+    if (payload.idempotencyKey && !baseHeaders['Idempotency-Key']) {
+      baseHeaders['Idempotency-Key'] = payload.idempotencyKey
+    }
     const init: RequestInit = {
       method: payload.method ?? 'GET',
-      headers: payload.headers,
+      headers: baseHeaders,
     }
-    if (payload.json !== undefined) {
-      init.headers = { 'Content-Type': 'application/json', ...(payload.headers ?? {}) }
+    if (payload.uploadFile !== undefined) {
+      const form = new FormData()
+      const bytes = base64ToUint8Array(payload.uploadFile.base64)
+      const blob = new Blob([bytes.buffer as ArrayBuffer], {
+        type: payload.uploadFile.mimeType || 'application/octet-stream',
+      })
+      form.append(
+        payload.uploadFile.fieldName || 'file',
+        blob,
+        payload.uploadFile.filename || 'upload.bin',
+      )
+      if (payload.uploadFile.fields) {
+        for (const [k, v] of Object.entries(payload.uploadFile.fields)) {
+          form.append(k, v)
+        }
+      }
+      delete baseHeaders['Content-Type']
+      delete baseHeaders['content-type']
+      init.headers = baseHeaders
+      init.body = form
+    } else if (payload.json !== undefined) {
+      init.headers = { 'Content-Type': 'application/json', ...baseHeaders }
       init.body = JSON.stringify(payload.json)
     } else if (payload.body !== undefined) {
+      if (!baseHeaders['Content-Type'] && (payload.body.startsWith('{') || payload.body.startsWith('['))) {
+        init.headers = { 'Content-Type': 'application/json', ...baseHeaders }
+      }
       init.body = payload.body
     }
 
     try {
       const response = await backendFetch(payload.path, init)
-      const result = await readBody(response)
+      const result = await readBody(response, payload.responseEncoding ?? 'text')
       if (payload.idempotencyKey && response.ok) {
         const match = (await listOutbox()).find(
           (entry) => entry.idempotencyKey === payload.idempotencyKey,

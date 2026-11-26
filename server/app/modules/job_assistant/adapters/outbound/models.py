@@ -101,6 +101,146 @@ class JaResumeRow(JaEntity):
     parsed: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
     tailored_for_job_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
     ats_score: Mapped[int | None] = mapped_column(Integer)
+    active_version_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parse_status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    source_filename: Mapped[str | None] = mapped_column(String(240))
+    mime_type: Mapped[str | None] = mapped_column(String(120))
+
+
+class JaResumeVersionRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
+    __tablename__ = "ja_resume_versions"
+    __table_args__ = (
+        UniqueConstraint("resume_id", "version_number", name="uq_ja_resume_versions_num"),
+    )
+
+    resume_id: Mapped[str] = mapped_column(
+        String(ID_LENGTH),
+        ForeignKey("ja_resumes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    parent_version_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
+    storage_key: Mapped[str | None] = mapped_column(String(300))
+    original_filename: Mapped[str | None] = mapped_column(String(240))
+    mime_type: Mapped[str | None] = mapped_column(String(120))
+    file_size_bytes: Mapped[int | None] = mapped_column(Integer)
+    sha256_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    raw_text: Mapped[str | None] = mapped_column(Text())
+    structured_profile: Mapped[dict[str, Any]] = mapped_column(
+        JsonType, nullable=False, default=dict
+    )
+    readability_report: Mapped[dict[str, Any]] = mapped_column(
+        JsonType, nullable=False, default=dict
+    )
+    source_kind: Mapped[str] = mapped_column(String(24), nullable=False, default="uploaded")
+    tailored_for_job_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class JaJobMatchAnalysisRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
+    __tablename__ = "ja_job_match_analyses"
+    __table_args__ = (
+        Index(
+            "ix_ja_match_cache_key",
+            "user_id",
+            "resume_version_id",
+            "job_content_hash",
+            "config_version",
+            "model_version",
+        ),
+    )
+
+    job_ref_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    job_source_kind: Mapped[str] = mapped_column(String(24), nullable=False, default="ja_job")
+    resume_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    resume_version_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    job_content_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    config_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1")
+    model_version: Mapped[str] = mapped_column(String(80), nullable=False, default="deterministic")
+    job_match_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    match_band: Mapped[str] = mapped_column(String(32), nullable=False)
+    dimension_scores: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+    weights_used: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+    unknown_dimensions: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    matching_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    partial_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    missing_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    matching_experience: Mapped[str | None] = mapped_column(Text())
+    experience_gap: Mapped[str | None] = mapped_column(Text())
+    education_compatibility: Mapped[str | None] = mapped_column(String(40))
+    location_compatibility: Mapped[str | None] = mapped_column(String(40))
+    strengths: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    weaknesses: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    recommendations: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    evidence_map: Mapped[list[dict[str, Any]]] = mapped_column(
+        JsonType, nullable=False, default=list
+    )
+    explanation_source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="deterministic"
+    )
+    analyzed_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+
+
+class JaAtsAnalysisRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
+    __tablename__ = "ja_ats_analyses"
+    __table_args__ = (
+        Index(
+            "ix_ja_ats_cache_key",
+            "user_id",
+            "resume_version_id",
+            "job_content_hash",
+            "config_version",
+            "model_version",
+        ),
+    )
+
+    job_ref_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    resume_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    resume_version_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    job_content_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    config_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1")
+    model_version: Mapped[str] = mapped_column(String(80), nullable=False, default="deterministic")
+    job_match_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    required_keyword_coverage: Mapped[int] = mapped_column(Integer, nullable=False)
+    preferred_keyword_coverage: Mapped[int] = mapped_column(Integer, nullable=False)
+    experience_match: Mapped[int | None] = mapped_column(Integer)
+    education_match: Mapped[int | None] = mapped_column(Integer)
+    resume_readability: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimated_ats_compatibility: Mapped[int] = mapped_column(Integer, nullable=False)
+    missing_keywords: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    matched_keywords: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    formatting_risks: Mapped[list[dict[str, Any]]] = mapped_column(
+        JsonType, nullable=False, default=list
+    )
+    section_completeness: Mapped[dict[str, Any]] = mapped_column(
+        JsonType, nullable=False, default=dict
+    )
+    strengths: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    weaknesses: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    recommendations: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    formula_breakdown: Mapped[dict[str, Any]] = mapped_column(
+        JsonType, nullable=False, default=dict
+    )
+    analyzed_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+
+
+class JaResumeImprovementRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
+    __tablename__ = "ja_resume_improvements"
+
+    resume_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    resume_version_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    job_ref_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    job_title: Mapped[str | None] = mapped_column(String(240))
+    company_name: Mapped[str | None] = mapped_column(String(160))
+    suggestions: Mapped[list[dict[str, Any]]] = mapped_column(
+        JsonType, nullable=False, default=list
+    )
+    summary: Mapped[str | None] = mapped_column(Text())
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft")
+    applied_version_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
+    model_version: Mapped[str] = mapped_column(String(80), nullable=False, default="deterministic")
 
 
 class JaAnswerBankRow(JaEntity):
@@ -140,14 +280,18 @@ class JaJobRow(JaEntity):
     source: Mapped[str | None] = mapped_column(String(40))
     external_id: Mapped[str | None] = mapped_column(String(120))
     url: Mapped[str | None] = mapped_column(String(1000))
+    canonical_url: Mapped[str | None] = mapped_column(String(1000), index=True)
     dedupe_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     company_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
     company_name: Mapped[str | None] = mapped_column(String(160))
     location: Mapped[str | None] = mapped_column(String(160))
     remote_type: Mapped[str | None] = mapped_column(String(32))
-    employment_type: Mapped[str | None] = mapped_column(String(32))
+    work_mode: Mapped[str | None] = mapped_column(String(32))
+    employment_type: Mapped[str | None] = mapped_column(String(48))
     seniority: Mapped[str | None] = mapped_column(String(40))
+    experience_required: Mapped[str | None] = mapped_column(String(120))
+    salary_range_text: Mapped[str | None] = mapped_column(String(120))
     salary_min: Mapped[int | None] = mapped_column(Integer)
     salary_max: Mapped[int | None] = mapped_column(Integer)
     salary_currency: Mapped[str | None] = mapped_column(String(8))
@@ -156,6 +300,24 @@ class JaJobRow(JaEntity):
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     description_raw: Mapped[str | None] = mapped_column(Text())
     description_clean: Mapped[str | None] = mapped_column(Text())
+    job_summary: Mapped[str | None] = mapped_column(Text())
+    required_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    preferred_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    technical_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    soft_skills: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    responsibilities: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    qualifications: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    education_requirements: Mapped[list[str]] = mapped_column(
+        JsonType, nullable=False, default=list
+    )
+    job_category: Mapped[str | None] = mapped_column(String(80))
+    job_keywords: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    interview_prep_topics: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    requisition_id: Mapped[str | None] = mapped_column(String(120))
+    portal_name: Mapped[str | None] = mapped_column(String(80))
+    scraped_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    ai_analyzed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    ai_status: Mapped[str] = mapped_column(String(24), nullable=False, default="none")
     extracted: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
     is_stale: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
@@ -166,12 +328,25 @@ class JaApplicationRow(JaEntity):
 
     job_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
     company_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
+    company_name: Mapped[str | None] = mapped_column(String(160))
+    company_domain: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="saved")
     stage_order: Mapped[int | None] = mapped_column(Integer)
     priority: Mapped[int | None] = mapped_column(Integer)
     excitement: Mapped[int | None] = mapped_column(Integer)
     source: Mapped[str | None] = mapped_column(String(40))
+    portal_name: Mapped[str | None] = mapped_column(String(80))
+    job_url: Mapped[str | None] = mapped_column(String(1000))
+    application_url: Mapped[str | None] = mapped_column(String(1000))
+    external_application_id: Mapped[str | None] = mapped_column(String(120), index=True)
+    requisition_id: Mapped[str | None] = mapped_column(String(120), index=True)
+    candidate_id: Mapped[str | None] = mapped_column(String(120))
+    confirmation_reference: Mapped[str | None] = mapped_column(String(120))
+    resume_uploaded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    resume_filename: Mapped[str | None] = mapped_column(String(160))
+    application_started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     applied_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    confirmation_received_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     applied_via: Mapped[str | None] = mapped_column(String(40))
     resume_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
     cover_letter_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
@@ -182,6 +357,22 @@ class JaApplicationRow(JaEntity):
     follow_up_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     title: Mapped[str | None] = mapped_column(String(240))
+    detection_confidence: Mapped[float | None] = mapped_column(Float())
+    portal_confidence: Mapped[float | None] = mapped_column(Float())
+    job_identity_confidence: Mapped[float | None] = mapped_column(Float())
+    intent_confidence: Mapped[float | None] = mapped_column(Float())
+    submission_confidence: Mapped[float | None] = mapped_column(Float())
+    email_confirmation_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="none"
+    )
+    last_email_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    latest_email_summary: Mapped[str | None] = mapped_column(String(300))
+    latest_email_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    manual_status_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notes: Mapped[str | None] = mapped_column(Text())
+    dedupe_fingerprint: Mapped[str | None] = mapped_column(String(128), index=True)
+    interview_stage: Mapped[str | None] = mapped_column(String(64))
+    outcome: Mapped[str | None] = mapped_column(String(40))
 
 
 class JaApplicationEventRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
@@ -191,7 +382,7 @@ class JaApplicationEventRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
     application_id: Mapped[str] = mapped_column(
         String(ID_LENGTH), ForeignKey("ja_applications.id", ondelete="CASCADE"), nullable=False
     )
-    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
     actor: Mapped[str] = mapped_column(String(32), nullable=False, default="user")
     confidence: Mapped[float | None] = mapped_column(Float())
@@ -290,3 +481,30 @@ class JaStatsDailyRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
 
     day: Mapped[str] = mapped_column(String(10), nullable=False)
     metrics: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+
+
+class JaDetectionSettingsRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
+    __tablename__ = "ja_detection_settings"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_ja_detection_settings_user"),)
+
+    config: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+
+
+class JaBrowserEventRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
+    __tablename__ = "ja_browser_events"
+    __table_args__ = (
+        UniqueConstraint("user_id", "idempotency_key", name="uq_ja_browser_events_idem"),
+        Index("ix_ja_browser_events_session", "user_id", "session_id", "created_at"),
+    )
+
+    idempotency_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    session_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    state: Mapped[str] = mapped_column(String(32), nullable=False)
+    classification: Mapped[str] = mapped_column(String(32), nullable=False)
+    url: Mapped[str | None] = mapped_column(String(1000))
+    application_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
+    candidate_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
+    confidence_overall: Mapped[float | None] = mapped_column(Float())
+    submission_confidence: Mapped[float | None] = mapped_column(Float())
+    payload: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)

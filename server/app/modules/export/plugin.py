@@ -15,21 +15,34 @@ class ExportModule(Module):
     info = ModuleInfo(
         id="export",
         name="Export",
-        version="0.1.0",
-        description="CSV exports and import preview stubs.",
+        version="0.2.0",
+        description="CSV and multi-sheet OpenPyXL Excel exports for job applications.",
         requires=("users", "auth"),
-        optional=("job_assistant",),
+        optional=("job_assistant", "email"),
         api_prefix="export",
     )
 
     def register(self, ctx: RegistrationContext) -> None:
+        from app.core.services import UOW
         from app.modules.export.adapters.inbound.http import build_router
+        from app.modules.export.adapters.outbound.excel_builder import OpenPyXlWorkbookBuilder
 
-        ctx.provide_value(EXPORT_SERVICE, ExportService())
+        builder = OpenPyXlWorkbookBuilder()
+        ctx.provide(
+            EXPORT_SERVICE,
+            lambda c: ExportService(uow=c.resolve(UOW), workbook_builder=builder),
+        )
         ctx.add_router(build_router())
 
     def register_feature_flags(self, flags: Contributions[FeatureFlagSpec]) -> None:
         flags.add(FeatureFlagSpec("jobs_csv", default=True, description="Jobs CSV export"))
+        flags.add(
+            FeatureFlagSpec(
+                "applications_xlsx",
+                default=True,
+                description="Multi-sheet Excel workbook export",
+            )
+        )
 
     def capability_manifest(self, ctx: CapabilityContext) -> ModuleCapabilities:
         features = {key: bool(ctx.features.get(key, False)) for key in FEATURE_KEYS}

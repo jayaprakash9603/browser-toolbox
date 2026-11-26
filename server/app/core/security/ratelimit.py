@@ -60,9 +60,7 @@ class RedisRateLimiter:
     def __init__(self, redis_url: str) -> None:
         from redis import asyncio as redis_asyncio
 
-        self._redis: Any = redis_asyncio.from_url(  # type: ignore[no-untyped-call]
-            redis_url
-        )
+        self._redis: Any = redis_asyncio.from_url(redis_url)
 
     async def hit(self, key: str, *, limit: int, window_s: int) -> RateDecision:
         bucket = f"bt:rl:{key}:{int(time.time()) // window_s}"

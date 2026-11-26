@@ -18,6 +18,7 @@ import { buildReadingListMenus } from './readingList'
 import { buildBookmarkMenus } from './bookmarks'
 import { buildJobAssistantMenus } from './jobAssistant/menus'
 import { buildSimulatorMenus } from './responsiveViewer/menuItem'
+import { buildAtsKeywordMenus } from './atsKeywords'
 
 const logger = createLogger('context-menus')
 
@@ -102,6 +103,13 @@ async function rebuildContextMenusOnce(): Promise<void> {
     buildJobAssistantMenus(createContextMenu)
   } catch (error) {
     logger.warn('job assistant menu build failed', error)
+  }
+  if (menu.atsKeywords) {
+    try {
+      buildAtsKeywordMenus(createContextMenu)
+    } catch (error) {
+      logger.warn('ats keyword menu build failed', error)
+    }
   }
   for (const { name, run, enabled } of builders) {
     if (!enabled) continue

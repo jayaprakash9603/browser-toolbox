@@ -15,7 +15,7 @@ import { WorkspaceHost } from '@/features/workspace/WorkspaceHost'
 import { trackRecentTool } from '@/features/recent-tools/recentToolsService'
 import { BackendProfileButton } from '@/features/backend/components/BackendProfileButton'
 import { ConnectionPill } from '@/features/backend/components/ConnectionPill'
-import { useBackend } from '@/features/backend/hooks'
+import { useBackend, useToolRegistryVersion } from '@/features/backend/hooks'
 import { NetStatusIndicator } from '@/features/netmon/components/NetStatusIndicator'
 import { PendingSyncChip } from '@/features/backend-sync/PendingSyncChip'
 import { SiteAccessBar } from '@/features/site-access/SiteAccessBar'
@@ -153,7 +153,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
     }
   }, [resolvePanelCommand, resolveGlobalCommand, forwardGlobalShortcut])
 
-  const tool = useMemo(() => toolRegistry.getAll().find((entry) => entry.route === path), [path])
+  const toolRegistryRevision = useToolRegistryVersion()
+  const tool = useMemo(
+    () => toolRegistry.getAll().find((entry) => entry.route === path),
+    [path, toolRegistryRevision],
+  )
 
   useEffect(() => {
     if (tool) void trackRecentTool(tool.id)

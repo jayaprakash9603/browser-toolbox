@@ -1644,6 +1644,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rag/product/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product Status */
+        get: operations["ragProductStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2512,6 +2529,20 @@ export interface components {
             text: string;
             /** Score */
             score: number;
+            /**
+             * Scope
+             * @default user
+             */
+            scope: string;
+            /**
+             * Section Title
+             * @default
+             */
+            section_title: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
         };
         /** SearchIn */
         SearchIn: {
@@ -2522,6 +2553,16 @@ export interface components {
              * @default 8
              */
             limit: number;
+            /**
+             * Scope
+             * @default all
+             * @enum {string}
+             */
+            scope: "user" | "product" | "all";
+            /** Document Type */
+            document_type?: string | null;
+            /** Tool */
+            tool?: string | null;
         };
         /** SearchOut */
         SearchOut: {
@@ -2851,6 +2892,17 @@ export interface components {
              * @default null
              */
             errors: components["schemas"]["FieldError"][] | null;
+        };
+        /** ProductStatusOut */
+        ProductStatusOut: {
+            /** Source Id */
+            source_id: string;
+            /** Documents Total */
+            documents_total: number;
+            /** Chunks Total */
+            chunks_total: number;
+            /** Chunks Pending Embed */
+            chunks_pending_embed: number;
         };
     };
     responses: never;
@@ -7731,6 +7783,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportPreviewOut"];
+                };
+            };
+            /** @description Problem details (RFC 7807) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ragProductStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductStatusOut"][];
                 };
             };
             /** @description Problem details (RFC 7807) */

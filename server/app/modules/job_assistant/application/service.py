@@ -2,12 +2,23 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.clock import utcnow
 from app.core.events.model import DomainEvent
 from app.core.ports import NotFound, UowFactory
 from app.core.query import CollectionQuery, PageResult
-from app.modules.job_assistant.api import JA_REPO, STATUS_EVENT
+from app.modules.job_assistant.api import (
+    APPLICATION_CHANGED_EVENT,
+    JA_REPO,
+    STATUS_EVENT,
+    ApplicationSnapshot,
+)
 from app.modules.job_assistant.application.ports import ApplicationRecord, JobRecord
 from app.modules.job_assistant.domain.applications import InvalidTransition
+from app.modules.job_assistant.domain.dedupe import (
+    canonicalize_url,
+    compute_dedupe_fingerprint,
+    extract_domain,
+)
 
 
 class JobAssistantService:
@@ -20,9 +31,23 @@ class JobAssistantService:
             await work.commit()
         return job
 
+    async def get_job(self, user_id: str, job_id: str) -> dict[str, Any]:
+        async with self._uow() as work:
+            job = await work.repo(JA_REPO).get_job_dict(user_id, job_id)
+        if job is None:
+            raise NotFound("job")
+        return job
+
     async def create_application(self, user_id: str, data: dict[str, Any]) -> ApplicationRecord:
         async with self._uow() as work:
             app = await work.repo(JA_REPO).create_application(user_id, data)
+            work.collect(
+                DomainEvent(
+                    name=APPLICATION_CHANGED_EVENT,
+                    user_id=user_id,
+                    payload={"application_id": app.id, "status": app.status, "action": "created"},
+                )
+            )
             await work.commit()
         return app
 
@@ -33,15 +58,88 @@ class JobAssistantService:
             raise NotFound("application")
         return app
 
+    async def get_application_detail(self, user_id: str, application_id: str) -> dict[str, Any]:
+        async with self._uow() as work:
+            detail = await work.repo(JA_REPO).get_application_detail(user_id, application_id)
+        if detail is None:
+            raise NotFound("application")
+        return detail
+
+    async def update_application(
+        self, user_id: str, application_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        patch = dict(data)
+        if "status" in patch:
+            patch["manual_status_override"] = True
+        async with self._uow() as work:
+            repo = work.repo(JA_REPO)
+            before = await repo.get_application(user_id, application_id)
+            if before is None:
+                raise NotFound("application")
+            updated = await repo.update_application(user_id, application_id, patch)
+            if updated is None:
+                raise NotFound("application")
+            if "status" in patch and patch["status"] != before.status:
+                await repo.record_application_event(
+                    user_id,
+                    application_id,
+                    kind="status_change",
+                    actor="user",
+                    payload={"from_status": before.status, "to_status": patch["status"]},
+                )
+            elif "notes" in patch:
+                await repo.record_application_event(
+                    user_id,
+                    application_id,
+                    kind="note_updated",
+                    actor="user",
+                    payload={"notes_length": len(str(patch.get("notes") or ""))},
+                )
+            work.collect(
+                DomainEvent(
+                    name=APPLICATION_CHANGED_EVENT,
+                    user_id=user_id,
+                    payload={
+                        "application_id": application_id,
+                        "status": str(updated.get("status") or before.status),
+                        "action": "updated",
+                    },
+                )
+            )
+            await work.commit()
+        return updated
+
+    async def delete_application(self, user_id: str, application_id: str) -> None:
+        async with self._uow() as work:
+            await work.repo(JA_REPO).delete_resource(user_id, "applications", application_id)
+            work.collect(
+                DomainEvent(
+                    name=APPLICATION_CHANGED_EVENT,
+                    user_id=user_id,
+                    payload={"application_id": application_id, "action": "deleted"},
+                )
+            )
+            await work.commit()
+
     async def transition_application(
-        self, user_id: str, application_id: str, *, to_status: str
+        self,
+        user_id: str,
+        application_id: str,
+        *,
+        to_status: str,
+        actor: str = "user",
+        manual_override: bool = True,
     ) -> ApplicationRecord:
         try:
             async with self._uow() as work:
                 repo = work.repo(JA_REPO)
                 before = await repo.get_application(user_id, application_id)
                 app = await repo.transition_application(
-                    user_id, application_id, to_status=to_status
+                    user_id,
+                    application_id,
+                    to_status=to_status,
+                    actor=actor,
+                    manual_override=manual_override,
                 )
                 if before is not None and before.status != app.status:
                     work.collect(
@@ -55,6 +153,17 @@ class JobAssistantService:
                             },
                         )
                     )
+                    work.collect(
+                        DomainEvent(
+                            name=APPLICATION_CHANGED_EVENT,
+                            user_id=user_id,
+                            payload={
+                                "application_id": application_id,
+                                "status": app.status,
+                                "action": "transitioned",
+                            },
+                        )
+                    )
                 await work.commit()
             return app
         except InvalidTransition:
@@ -65,6 +174,17 @@ class JobAssistantService:
     async def undo_application(self, user_id: str, application_id: str) -> ApplicationRecord:
         async with self._uow() as work:
             app = await work.repo(JA_REPO).undo_last_transition(user_id, application_id)
+            work.collect(
+                DomainEvent(
+                    name=APPLICATION_CHANGED_EVENT,
+                    user_id=user_id,
+                    payload={
+                        "application_id": application_id,
+                        "status": app.status,
+                        "action": "undone",
+                    },
+                )
+            )
             await work.commit()
         return app
 
@@ -116,6 +236,192 @@ class JobAssistantService:
         async with self._uow() as work:
             return await work.repo(JA_REPO).profile_autofill_memory(user_id)
 
+    async def get_profile(self, user_id: str) -> dict[str, Any]:
+        async with self._uow() as work:
+            profile = await work.repo(JA_REPO).get_full_profile(user_id)
+            await work.commit()
+        return profile
+
+    async def update_profile(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        async with self._uow() as work:
+            profile = await work.repo(JA_REPO).update_full_profile(user_id, data)
+            await work.commit()
+        return profile
+
     async def dashboard_overview(self, user_id: str) -> dict[str, Any]:
         async with self._uow() as work:
             return await work.repo(JA_REPO).dashboard_overview(user_id)
+
+    # --- ApplicationLookupPort implementation (live DB queries, never stale embeddings) ---
+
+    async def list_live_applications(
+        self, user_id: str, *, limit: int = 500
+    ) -> list[ApplicationSnapshot]:
+        async with self._uow() as work:
+            rows = await work.repo(JA_REPO).list_applications_enriched(user_id, limit=limit)
+        out: list[ApplicationSnapshot] = []
+        for item in rows:
+            out.append(
+                ApplicationSnapshot(
+                    id=str(item["id"]),
+                    job_id=item.get("job_id"),
+                    status=str(item.get("status") or "saved"),
+                    title=item.get("title") or item.get("job_title"),
+                    company_name=item.get("company_name") or item.get("job_company_name"),
+                    company_domain=item.get("company_domain"),
+                    location=item.get("location") or item.get("job_location"),
+                    job_url=item.get("job_url") or item.get("url"),
+                    application_url=item.get("application_url"),
+                    external_application_id=item.get("external_application_id"),
+                    requisition_id=item.get("requisition_id"),
+                    portal_name=item.get("portal_name"),
+                    applied_at=item.get("applied_at"),
+                    created_at=item.get("created_at"),
+                )
+            )
+        return out
+
+    async def track_external_job(
+        self,
+        user_id: str,
+        *,
+        title: str,
+        company_name: str | None,
+        location: str | None,
+        work_mode: str | None,
+        employment_type: str | None,
+        source: str | None,
+        external_id: str | None,
+        url: str | None,
+        canonical_url: str | None,
+        requisition_id: str | None,
+        description: str | None,
+        salary_range: str | None,
+        status: str = "saved",
+    ) -> dict[str, Any]:
+        canon = canonicalize_url(canonical_url or url)
+        domain = extract_domain(canon)
+        now = utcnow()
+        async with self._uow() as work:
+            repo = work.repo(JA_REPO)
+            existing_job = await repo.find_job_by_canonical_url(user_id, canon) if canon else None
+            if existing_job is not None:
+                job_id = str(existing_job["id"])
+            else:
+                created_job = await repo.create_job(
+                    user_id,
+                    {
+                        "title": title[:240],
+                        "company_name": company_name[:160] if company_name else None,
+                        "location": location[:160] if location else None,
+                        "work_mode": work_mode[:32] if work_mode else None,
+                        "employment_type": employment_type[:48] if employment_type else None,
+                        "source": (source or "discovery")[:40],
+                        "external_id": external_id[:120] if external_id else None,
+                        "url": url,
+                        "canonical_url": canon,
+                        "requisition_id": requisition_id[:120] if requisition_id else None,
+                        "description_raw": description,
+                        "description_clean": description,
+                        "salary_range_text": salary_range[:120] if salary_range else None,
+                    },
+                )
+                job_id = created_job.id
+
+            # Avoid duplicate applications when an existing one matches canonical URL or job_id
+            existing_apps = await repo.list_applications_enriched(user_id, limit=500)
+            matched_app = next(
+                (
+                    a
+                    for a in existing_apps
+                    if (a.get("job_id") and a.get("job_id") == job_id)
+                    or (canon and canonicalize_url(a.get("job_url")) == canon)
+                ),
+                None,
+            )
+            if matched_app is not None:
+                app_id = str(matched_app["id"])
+                if status == "applied" and matched_app.get("status") == "saved":
+                    await repo.update_application(
+                        user_id,
+                        app_id,
+                        {
+                            "status": "applied",
+                            "applied_at": matched_app.get("applied_at") or now,
+                            "manual_status_override": True,
+                        },
+                    )
+                    work.collect(
+                        DomainEvent(
+                            name=APPLICATION_CHANGED_EVENT,
+                            user_id=user_id,
+                            payload={
+                                "application_id": app_id,
+                                "status": "applied",
+                                "action": "updated",
+                            },
+                        )
+                    )
+                    await work.commit()
+                    return {
+                        "application_id": app_id,
+                        "job_id": job_id,
+                        "status": "applied",
+                        "already_existed": True,
+                    }
+                return {
+                    "application_id": app_id,
+                    "job_id": job_id,
+                    "status": str(matched_app.get("status") or "saved"),
+                    "already_existed": True,
+                }
+
+            fingerprint = compute_dedupe_fingerprint(
+                company_name=company_name,
+                job_title=title,
+                canonical_url=canon,
+                requisition_id=requisition_id,
+                external_application_id=None,
+            )
+            created_app = await repo.create_application(
+                user_id,
+                {
+                    "job_id": job_id,
+                    "title": title[:240],
+                    "company_name": company_name[:160] if company_name else None,
+                    "company_domain": domain,
+                    "status": status,
+                    "source": "discovery",
+                    "portal_name": source[:80] if source else None,
+                    "job_url": canon or url,
+                    "application_url": canon or url,
+                    "requisition_id": requisition_id[:120] if requisition_id else None,
+                    "applied_at": now if status == "applied" else None,
+                    "dedupe_fingerprint": fingerprint,
+                },
+            )
+            await repo.record_application_event(
+                user_id,
+                created_app.id,
+                kind="tracked_from_discovery",
+                actor="user",
+                payload={"source": source, "status": status},
+            )
+            work.collect(
+                DomainEvent(
+                    name=APPLICATION_CHANGED_EVENT,
+                    user_id=user_id,
+                    payload={
+                        "application_id": created_app.id,
+                        "status": created_app.status,
+                        "action": "created",
+                    },
+                )
+            )
+            await work.commit()
+        return {
+            "application_id": created_app.id,
+            "job_id": job_id,
+            "status": created_app.status,
+            "already_existed": False,
+        }

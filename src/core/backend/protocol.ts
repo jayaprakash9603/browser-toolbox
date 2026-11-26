@@ -2,9 +2,23 @@ import type { AvailabilityManifest, AvailabilitySession } from '@/core/registry/
 import type { BackendConnectionStatus } from '@/core/registry/availability'
 
 export const BACKEND_BROADCAST = 'BACKEND_STATE_CHANGED' as const
+export const BACKEND_REALTIME_EVENT = 'BACKEND_REALTIME_EVENT' as const
 export const BACKEND_STREAM_PORT = 'bt-backend-stream' as const
 
+export interface BackendRealtimeEvent {
+  event: string
+  data: unknown
+}
+
 export type BackendHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export interface BackendUploadFile {
+  fieldName?: string
+  filename: string
+  mimeType: string
+  base64: string
+  fields?: Record<string, string>
+}
 
 export type BackendPanelMessage =
   | {
@@ -15,6 +29,8 @@ export type BackendPanelMessage =
       headers?: Record<string, string>
       body?: string
       json?: unknown
+      uploadFile?: BackendUploadFile
+      responseEncoding?: 'text' | 'base64'
       idempotencyKey?: string
     }
   | {
@@ -49,6 +65,7 @@ export interface BackendHttpResult {
   status: number
   headers: Record<string, string>
   body: string
+  bodyEncoding?: 'text' | 'base64'
 }
 
 export interface BackendStreamChunk {

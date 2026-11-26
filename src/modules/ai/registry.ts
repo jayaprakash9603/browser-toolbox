@@ -1,19 +1,7 @@
-import { SparklesIcon } from 'lucide-react'
-
-import { defineTool } from '@/core/registry'
-
-export const aiTools = [
-  defineTool({
-    id: 'ai.assistant',
-    name: 'AI Assistant',
-    description: 'Chat inside Job Assistant, backed by your local API.',
-    category: 'ai',
-    icon: SparklesIcon,
-    keywords: ['ai', 'assistant', 'chat', 'llm', 'backend', 'job assistant'],
-    route: '/career/job-assistant?tab=assistant',
-    capabilities: ['SIDE_PANEL'],
-    requires: { backend: true, featureFlag: 'chat.conversations' },
-    status: 'active',
-    loader: () => import('@/tools/ai/assistant/Tool'),
-  }),
-]
+/**
+ * AI tools are declared by the feature contribution in
+ * `src/tools/ai/assistant/contribution.ts`.
+ *
+ * Keeping tool registration inside the feature folder prevents the composition
+ * root from importing feature internals.
+ */

@@ -7,7 +7,7 @@ from app.core.plugins.module import CHAT_TOOLS
 from app.modules.chat.application.ports import CHAT_REPO
 from app.modules.chat.application.registry import ChatToolRegistry
 from app.modules.chat.application.service import ChatService
-from app.modules.chat.application.tools import ChatToolSpec
+from app.modules.chat.application.tools import ChatToolHandler, ChatToolSpec
 
 FEATURE_KEYS = ("conversations",)
 
@@ -24,6 +24,7 @@ __all__ = [
     "CHAT_TOOLS_REG",
     "FEATURE_KEYS",
     "ChatService",
+    "ChatToolHandler",
     "ChatToolRegistry",
     "ChatToolSpec",
 ]

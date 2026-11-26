@@ -30,6 +30,7 @@ dependencies = [
   "python-docx>=1.1",
   "rapidfuzz>=3.10",
   "openpyxl>=3.1",
+  "beautifulsoup4>=4.12",
   "numpy>=2.1",
   "rank-bm25>=0.2.2",
   "python-multipart>=0.0.20",
@@ -96,7 +97,15 @@ files = ["app", "tests"]
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["apscheduler.*", "arq.*", "rank_bm25.*", "docx.*", "openpyxl.*"]
+module = [
+  "apscheduler.*",
+  "arq.*",
+  "rank_bm25.*",
+  "docx.*",
+  "openpyxl.*",
+  "bs4.*",
+  "redis.*",
+]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

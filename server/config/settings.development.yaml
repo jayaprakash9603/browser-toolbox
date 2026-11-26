@@ -1,6 +1,10 @@
 # Local development on one machine. Everything stays on localhost: SQLite under server/var
 # unless BT_DATABASE_URL points at MySQL, generated secrets, console mail and in-process jobs.
+app:
+  public_url: http://127.0.0.1:8080
+
 http:
+  port: 8080
   docs_enabled: true
 
 database:
@@ -21,6 +25,7 @@ modules:
   ai:
     enabled: true
     provider: ollama
+    provider_timeout_s: 300
   discovery:
     enabled: true
   email:

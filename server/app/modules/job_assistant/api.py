@@ -2,14 +2,96 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Protocol
+
+from app.core.container import ServiceKey
 from app.core.ports import RepoKey
 from app.core.query import FieldSpec, Resource
 from app.modules.job_assistant.application.ports import JobAssistantRepository
 from app.modules.job_assistant.domain.applications import APPLICATION_STATUSES
 
 JA_REPO = RepoKey[JobAssistantRepository]("job_assistant.repository")
+JA_INTELLIGENCE = ServiceKey[Any]("job_assistant.intelligence")
+JA_RESUME_PORT = ServiceKey["ResumeIntelligencePort"]("job_assistant.resume_intelligence")
+JA_APPLICATION_LOOKUP = ServiceKey["ApplicationLookupPort"]("job_assistant.application_lookup")
 
 STATUS_EVENT = "job_assistant.application.status_changed"
+APPLICATION_CHANGED_EVENT = "job_assistant.application.changed"
+
+
+@dataclass(frozen=True, slots=True)
+class ApplicationSnapshot:
+    id: str
+    job_id: str | None
+    status: str
+    title: str | None
+    company_name: str | None
+    company_domain: str | None
+    location: str | None
+    job_url: str | None
+    application_url: str | None
+    external_application_id: str | None
+    requisition_id: str | None
+    portal_name: str | None
+    applied_at: datetime | None
+    created_at: datetime | None
+
+
+class ApplicationLookupPort(Protocol):
+    async def list_live_applications(
+        self, user_id: str, *, limit: int = 500
+    ) -> list[ApplicationSnapshot]: ...
+
+    async def track_external_job(
+        self,
+        user_id: str,
+        *,
+        title: str,
+        company_name: str | None,
+        location: str | None,
+        work_mode: str | None,
+        employment_type: str | None,
+        source: str | None,
+        external_id: str | None,
+        url: str | None,
+        canonical_url: str | None,
+        requisition_id: str | None,
+        description: str | None,
+        salary_range: str | None,
+        status: str = "saved",
+    ) -> dict[str, Any]: ...
+
+
+class ResumeIntelligencePort(Protocol):
+    async def get_active_resume_context(
+        self, user_id: str, *, resume_id: str | None = None
+    ) -> dict[str, Any] | None: ...
+
+    async def evaluate_job_against_resume(
+        self,
+        user_id: str,
+        *,
+        job_ref_id: str,
+        job_source_kind: str,
+        job_payload: dict[str, Any],
+        resume_id: str | None = None,
+        weights: dict[str, float] | None = None,
+        user_preferences: dict[str, Any] | None = None,
+        use_ai_explanation: bool = True,
+    ) -> dict[str, Any]: ...
+
+    async def evaluate_ats_against_resume(
+        self,
+        user_id: str,
+        *,
+        job_ref_id: str,
+        job_payload: dict[str, Any],
+        resume_id: str | None = None,
+        match_result: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...
+
 
 FEATURE_KEYS: tuple[str, ...] = (
     "discovery",

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.core.plugins import Module, ModuleInfo, RegistrationContext
 from app.core.plugins.module import (
     CapabilityContext,
@@ -11,6 +13,20 @@ from app.core.plugins.module import (
 from app.modules.chat.api import CAPABILITIES, CHAT_TOOLS_REG, FEATURE_KEYS
 from app.modules.chat.application.registry import ChatToolRegistry
 from app.modules.chat.application.tools import ChatToolSpec
+from app.modules.rag.api import ProductSearchHit, RagService, SearchHit
+
+
+class _RagServiceRetriever:
+    """Thin adapter binding optional `RAG_SERVICE` to `ChatKnowledgeRetriever`."""
+
+    def __init__(self, rag: RagService) -> None:
+        self._rag = rag
+
+    async def search_product(self, query: str, *, limit: int = 6) -> list[ProductSearchHit]:
+        return await self._rag.search_product(query, limit=limit)
+
+    async def search_user(self, user_id: str, query: str, *, limit: int = 4) -> list[SearchHit]:
+        return await self._rag.search(user_id, query, limit=limit, scope="user")
 
 
 class ChatModule(Module):
@@ -18,7 +34,7 @@ class ChatModule(Module):
         id="chat",
         name="Chat",
         version="0.1.0",
-        description="Conversations, streamed replies and contributed tools.",
+        description="Conversations, streamed replies, product RAG and contributed tools.",
         requires=("users", "auth"),
         optional=("rag", "ai"),
         api_prefix="chat",
@@ -29,22 +45,31 @@ class ChatModule(Module):
         import app.modules.chat.adapters.outbound.models  # noqa: F401
 
     def register(self, ctx: RegistrationContext) -> None:
-        from app.core.services import UOW
+        from app.core.services import SCANNER, UOW
         from app.modules.ai.api import AI_STREAM
         from app.modules.chat.adapters.inbound.http import build_router
         from app.modules.chat.adapters.outbound.repository import SqlChatRepository
         from app.modules.chat.api import CHAT_REPO, CHAT_SERVICE
         from app.modules.chat.application.service import ChatService
+        from app.modules.rag.api import RAG_SERVICE
 
         ctx.repositories.register(CHAT_REPO, lambda session: SqlChatRepository(session))
-        ctx.provide_value(CHAT_TOOLS_REG, ChatToolRegistry())
-        ctx.provide(
-            CHAT_SERVICE,
-            lambda c: ChatService(
+        tools_reg = ChatToolRegistry()
+        ctx.provide_value(CHAT_TOOLS_REG, tools_reg)
+
+        def _build_chat_service(c: Any) -> ChatService:
+            retriever = _RagServiceRetriever(c.resolve(RAG_SERVICE)) if c.has(RAG_SERVICE) else None
+            scanner = c.resolve(SCANNER) if c.has(SCANNER) else None
+            redact = (lambda text: scanner.redact(text)[0]) if scanner is not None else None
+            return ChatService(
                 c.resolve(UOW),
                 stream=c.resolve(AI_STREAM) if c.has(AI_STREAM) else None,
-            ),
-        )
+                retriever=retriever,
+                tools=tools_reg,
+                redact=redact,
+            )
+
+        ctx.provide(CHAT_SERVICE, _build_chat_service)
         ctx.add_router(build_router())
 
     async def start(self, ctx: RuntimeContext) -> None:

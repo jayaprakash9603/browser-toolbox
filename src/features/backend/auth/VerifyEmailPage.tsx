@@ -7,17 +7,21 @@ import { sendMessage } from '@/core/messaging'
 export function VerifyEmailPage() {
   const { search } = useRouter()
   const token = useMemo(() => new URLSearchParams(search).get('token') ?? '', [search])
-  const [message, setMessage] = useState('Verifying…')
+  const [result, setResult] = useState<{ token: string; message: string } | null>(null)
 
   useEffect(() => {
-    if (!token) {
-      setMessage('Verification token is missing.')
-      return
-    }
+    if (!token) return
     void sendMessage({ type: 'BACKEND_VERIFY_EMAIL', token })
-      .then(() => setMessage('Email verified. You can sign in now.'))
-      .catch(() => setMessage('Verification failed or the link expired.'))
+      .then(() => setResult({ token, message: 'Email verified. You can sign in now.' }))
+      .catch(() => setResult({ token, message: 'Verification failed or the link expired.' }))
   }, [token])
+
+  const message =
+    !token
+      ? 'Verification token is missing.'
+      : result?.token === token
+        ? result.message
+        : 'Verifying…'
 
   return (
     <AuthFormShell title="Verify email">

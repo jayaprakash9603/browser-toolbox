@@ -114,9 +114,7 @@ class RedisRealtimeBroker(MemoryRealtimeBroker):
     async def start(self) -> None:
         from redis import asyncio as redis_asyncio
 
-        self._redis = redis_asyncio.from_url(  # type: ignore[no-untyped-call]
-            self._url
-        )
+        self._redis = redis_asyncio.from_url(self._url)
         self._listener = asyncio.create_task(self._listen())
 
     async def stop(self) -> None:

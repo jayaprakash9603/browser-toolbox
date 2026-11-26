@@ -4,12 +4,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
 
-import type { BackendHttpResult, BackendPublicState } from '@/core/backend'
+import type { BackendHttpResult, BackendPublicState, BackendUploadFile } from '@/core/backend'
 import { UNAVAILABLE_CONTEXT, type AvailabilityContext } from '@/core/registry/availability'
 import { toolRegistry } from '@/core/registry'
 
@@ -28,6 +29,8 @@ interface BackendContextValue {
     headers?: Record<string, string>
     body?: string
     json?: unknown
+    uploadFile?: BackendUploadFile
+    responseEncoding?: 'text' | 'base64'
     idempotencyKey?: string
   }) => Promise<BackendHttpResult | undefined>
   refresh: () => Promise<void>
@@ -69,14 +72,14 @@ export function BackendProvider({ children }: { children: ReactNode }) {
     if (next) setState(next)
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     void refresh()
     return subscribeBackendBroadcast((next) => setState(next))
   }, [refresh])
 
   const availability = useMemo(() => toAvailabilityContext(state), [state])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     toolRegistry.setAvailabilityContext(availability)
   }, [availability])
 
@@ -111,6 +114,8 @@ export function BackendProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// The context hook intentionally lives beside its provider for a stable public API.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useBackendContext(): BackendContextValue {
   return useContext(BackendContext)
 }

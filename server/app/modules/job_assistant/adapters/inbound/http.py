@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 
 from app.core.container import ServiceKey, inject
@@ -21,16 +21,19 @@ from app.modules.job_assistant.api import (
     CONTACTS_RESOURCE,
     DOCUMENTS_RESOURCE,
     INTERVIEWS_RESOURCE,
+    JA_INTELLIGENCE,
     JOBS_RESOURCE,
     REMINDERS_RESOURCE,
     RESUMES_RESOURCE,
     SNAPSHOTS_RESOURCE,
 )
+from app.modules.job_assistant.application.intelligence import JobIntelligenceService
 from app.modules.job_assistant.application.service import JobAssistantService
 from app.modules.job_assistant.domain.applications import APPLICATION_STATUSES, InvalidTransition
 
 JA_SERVICE = ServiceKey[JobAssistantService]("job_assistant.service")
 Assistant = Annotated[JobAssistantService, Depends(inject(JA_SERVICE))]
+Intelligence = Annotated[JobIntelligenceService, Depends(inject(JA_INTELLIGENCE))]
 
 
 class JobIn(BaseModel):
@@ -38,7 +41,10 @@ class JobIn(BaseModel):
     company_name: str | None = Field(default=None, max_length=160)
     company_id: str | None = None
     location: str | None = Field(default=None, max_length=160)
+    work_mode: str | None = Field(default=None, max_length=32)
+    employment_type: str | None = Field(default=None, max_length=48)
     source: str | None = Field(default=None, max_length=40)
+    portal_name: str | None = Field(default=None, max_length=80)
     url: str | None = Field(default=None, max_length=1000)
     description_raw: str | None = None
 
@@ -57,8 +63,28 @@ class JobOut(BaseModel):
 class ApplicationIn(BaseModel):
     job_id: str | None = None
     company_id: str | None = None
+    company_name: str | None = Field(default=None, max_length=160)
     title: str | None = Field(default=None, max_length=240)
     status: str = "saved"
+    portal_name: str | None = Field(default=None, max_length=80)
+    job_url: str | None = Field(default=None, max_length=1000)
+    application_url: str | None = Field(default=None, max_length=1000)
+    notes: str | None = None
+
+
+class ApplicationPatchIn(BaseModel):
+    title: str | None = Field(default=None, max_length=240)
+    company_name: str | None = Field(default=None, max_length=160)
+    status: str | None = None
+    portal_name: str | None = Field(default=None, max_length=80)
+    job_url: str | None = Field(default=None, max_length=1000)
+    application_url: str | None = Field(default=None, max_length=1000)
+    external_application_id: str | None = Field(default=None, max_length=120)
+    requisition_id: str | None = Field(default=None, max_length=120)
+    confirmation_reference: str | None = Field(default=None, max_length=120)
+    notes: str | None = None
+    archived: bool | None = None
+    manual_status_override: bool | None = None
 
 
 class ApplicationOut(BaseModel):
@@ -74,6 +100,26 @@ class ApplicationOut(BaseModel):
 
 class TransitionIn(BaseModel):
     status: str = Field(description="Target status")
+
+
+class ScrapeIn(BaseModel):
+    url: str = Field(min_length=4, max_length=2000)
+    job_id: str | None = None
+
+
+class AnalyzeJobIn(BaseModel):
+    job_id: str | None = None
+    description: str | None = None
+    title: str | None = None
+    company_name: str | None = None
+
+
+class ResolveReviewIn(BaseModel):
+    action: Literal["confirm", "merge", "dismiss"]
+    company_name: str | None = Field(default=None, max_length=160)
+    job_title: str | None = Field(default=None, max_length=240)
+    status: str | None = None
+    merge_application_id: str | None = None
 
 
 class JsonEntityIn(BaseModel):
@@ -92,7 +138,7 @@ def _crud_routes(router: APIRouter, resource: str, docs_resource: Resource, path
     async def list_items(
         principal: CurrentPrincipal,
         service: Assistant,
-        query: CollectionQuery = Depends(list_query),
+        query: Annotated[CollectionQuery, Depends(list_query)],
     ) -> Page[dict[str, Any]]:
         page = await service.list_resource(principal.user_id, resource, query)
         return Page.of(page, lambda item: item)
@@ -179,6 +225,121 @@ def build_router() -> APIRouter:
         return await service.dashboard_overview(principal.user_id)
 
     @router.get(
+        "/analytics",
+        operation_id="jaAnalytics",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def analytics(principal: CurrentPrincipal, intel: Intelligence) -> dict[str, Any]:
+        return await intel.get_analytics(principal.user_id)
+
+    @router.post(
+        "/detect",
+        operation_id="jaDetectPage",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def detect_page(
+        payload: JsonEntityIn, principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        return await intel.classify_page(principal.user_id, payload.model_dump())
+
+    @router.post(
+        "/application-events",
+        operation_id="jaIngestApplicationEvent",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def ingest_application_event(
+        payload: JsonEntityIn, principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        return await intel.ingest_browser_event(principal.user_id, payload.model_dump())
+
+    @router.post(
+        "/scrape",
+        operation_id="jaScrapeJobPage",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def scrape_job(
+        payload: ScrapeIn, principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        return await intel.scrape_job_url(principal.user_id, url=payload.url, job_id=payload.job_id)
+
+    @router.post(
+        "/analyze",
+        operation_id="jaAnalyzeJobDescription",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def analyze_job(
+        payload: AnalyzeJobIn, principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        try:
+            return await intel.analyze_job(
+                principal.user_id,
+                job_id=payload.job_id,
+                description=payload.description,
+                title=payload.title,
+                company_name=payload.company_name,
+            )
+        except NotFound as error:
+            raise not_found("Job") from error
+
+    @router.get(
+        "/detection-settings",
+        operation_id="jaGetDetectionSettings",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def get_detection_settings(
+        principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        return await intel.get_detection_settings(principal.user_id)
+
+    @router.patch(
+        "/detection-settings",
+        operation_id="jaUpdateDetectionSettings",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def patch_detection_settings(
+        payload: JsonEntityIn, principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        return await intel.update_detection_settings(
+            principal.user_id, payload.model_dump(exclude_unset=True)
+        )
+
+    @router.get(
+        "/review-queue",
+        operation_id="jaListReviewQueue",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def list_review_queue(
+        principal: CurrentPrincipal,
+        intel: Intelligence,
+        review_state: Annotated[str | None, Query()] = "pending",
+    ) -> list[dict[str, Any]]:
+        return await intel.list_review_queue(principal.user_id, review_state=review_state)
+
+    @router.post(
+        "/review-queue/{candidate_id}/resolve",
+        operation_id="jaResolveReviewItem",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def resolve_review_item(
+        candidate_id: str,
+        payload: ResolveReviewIn,
+        principal: CurrentPrincipal,
+        intel: Intelligence,
+    ) -> dict[str, Any]:
+        try:
+            return await intel.resolve_review_item(
+                principal.user_id,
+                candidate_id,
+                action=payload.action,
+                company_name=payload.company_name,
+                job_title=payload.job_title,
+                status=payload.status,
+                merge_application_id=payload.merge_application_id,
+            )
+        except NotFound as error:
+            raise not_found(str(error)) from error
+
+    @router.get(
         "/jobs",
         operation_id="jaListJobs",
         openapi_extra={**AUTHENTICATED, **collection_docs(JOBS_RESOURCE)},
@@ -250,6 +411,56 @@ def build_router() -> APIRouter:
             created_at=app.created_at,
             updated_at=app.updated_at,
         )
+
+    @router.get(
+        "/applications/{application_id}",
+        operation_id="jaGetApplication",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def get_application(
+        application_id: str, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        try:
+            return await service.get_application_detail(principal.user_id, application_id)
+        except NotFound as error:
+            raise not_found("Application") from error
+
+    @router.patch(
+        "/applications/{application_id}",
+        operation_id="jaUpdateApplication",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def patch_application(
+        application_id: str,
+        payload: ApplicationPatchIn,
+        principal: CurrentPrincipal,
+        service: Assistant,
+    ) -> dict[str, Any]:
+        if payload.status is not None and payload.status not in APPLICATION_STATUSES:
+            raise unprocessable(
+                "job_assistant.invalid_status",
+                f"status must be one of: {', '.join(APPLICATION_STATUSES)}",
+            )
+        try:
+            return await service.update_application(
+                principal.user_id, application_id, payload.model_dump(exclude_unset=True)
+            )
+        except NotFound as error:
+            raise not_found("Application") from error
+
+    @router.delete(
+        "/applications/{application_id}",
+        status_code=status.HTTP_204_NO_CONTENT,
+        operation_id="jaDeleteApplication",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def delete_application(
+        application_id: str, principal: CurrentPrincipal, service: Assistant
+    ) -> None:
+        try:
+            await service.delete_application(principal.user_id, application_id)
+        except NotFound as error:
+            raise not_found("Application") from error
 
     @router.post(
         "/applications/{application_id}/transition",

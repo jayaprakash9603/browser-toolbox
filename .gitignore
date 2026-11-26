@@ -54,6 +54,8 @@ scripts/react-devtools/build-log.txt
 server/.env
 server/.env.*
 !server/.env.example
+**/client_secret*.json
+**/*gmail*integration*.json
 server/.venv/
 server/var/
 server/.pytest_cache/

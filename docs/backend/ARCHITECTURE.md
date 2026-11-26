@@ -7,8 +7,9 @@ admin console). It starts from what the extension already does, so every new pie
 existing seam instead of creating a parallel one.
 
 Related: [PLUGIN_GUIDE.md](PLUGIN_GUIDE.md) (adding or removing a feature),
-[CONFIG.md](CONFIG.md) (configuration sources and keys) and
-[TWELVE_FACTOR.md](TWELVE_FACTOR.md) (deployment rules).
+[CONFIG.md](CONFIG.md) (configuration sources and keys),
+[TWELVE_FACTOR.md](TWELVE_FACTOR.md) (deployment rules) and
+[JOB_DISCOVERY_AND_RESUME_ENGINE.md](JOB_DISCOVERY_AND_RESUME_ENGINE.md) (AI job discovery, resume matching, ATS analysis & grounded tailoring engine).
 
 ## 1. What already exists (and what we build on)
 

@@ -49,7 +49,7 @@ goto wait_mysql
 :mysql_ok
 echo MySQL is ready (user root, password 123456, database browser_toolbox).
 
-echo [3/3] Starting API at http://127.0.0.1:8000 ...
+echo [3/3] Starting API at http://127.0.0.1:8080 ...
 echo        Tip: run this .bat from Windows Terminal so the API opens in a tab here, not a new window.
 
 set API_IN_OTHER_TAB=0
@@ -57,19 +57,19 @@ where wt >nul 2>&1
 if %errorlevel% equ 0 (
   rem Second tab in the same Terminal window (-w 0 = current window).
   set API_IN_OTHER_TAB=1
-  wt -w 0 nt -d "%CD%" --title "Browser Toolbox API" cmd /k "uv run python -m app.cli serve --host 127.0.0.1 --port 8000"
+  wt -w 0 nt -d "%CD%" --title "Browser Toolbox API" cmd /k "uv run python -m app.cli serve --host 127.0.0.1 --port 8080"
   echo API started in a new tab in this window. Select the "Browser Toolbox API" tab for logs.
   goto :after_api
 )
 
 echo Windows Terminal ^(wt^) not found — starting API in this window. Press Ctrl+C to stop.
-uv run python -m app.cli serve --host 127.0.0.1 --port 8000
+uv run python -m app.cli serve --host 127.0.0.1 --port 8080
 
 :after_api
 echo.
 echo === Next steps (extension) ===
 echo   1. Reload unpacked extension: dist\chromium
-echo   2. Settings - Integrations - Backend URL: http://127.0.0.1:8000
+echo   2. Settings - Integrations - Backend URL: http://127.0.0.1:8080
 echo   3. Save ^& connect (Integrations shows connection log + auto-retry)
 echo   4. Register / Sign in
 echo.

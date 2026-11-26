@@ -1,0 +1,169 @@
+import { analyzeApplicationForms, analyzeSemanticSignals } from './domAnalyzer'
+import { isDomainBlocked, matchJobPortal } from './portals'
+import { classifyPageDeterministic, computeConfidence } from './scoring'
+import { detectConfirmationSignals } from './submissionDetector'
+import { extractJobData } from './structuredData'
+import {
+  DEFAULT_DETECTION_SETTINGS,
+  type DetectionSettings,
+  type PageAnalysisSnapshot,
+  type SanitizedAiPagePayload,
+} from './types'
+
+export * from './types'
+export * from './portals'
+export * from './structuredData'
+export * from './domAnalyzer'
+export * from './submissionDetector'
+export * from './scoring'
+export * from './stateMachine'
+export * from './storage'
+
+export function analyzeDocument(
+  doc: Document,
+  pageUrl: string,
+  options?: {
+    settings?: Partial<DetectionSettings>
+    submissionInteracted?: boolean
+  },
+): PageAnalysisSnapshot {
+  const settings: DetectionSettings = {
+    ...DEFAULT_DETECTION_SETTINGS,
+    ...(options?.settings ?? {}),
+    weights: {
+      ...DEFAULT_DETECTION_SETTINGS.weights,
+      ...(options?.settings?.weights ?? {}),
+    },
+  }
+
+  const portal = matchJobPortal(pageUrl, settings.customPortals, doc)
+  const blocked = isDomainBlocked(pageUrl, settings.blockedDomains)
+  if (blocked) {
+    const emptyForm = analyzeApplicationForms(doc)
+    const emptyJob = extractJobData(doc, pageUrl, portal)
+    const emptySemantic = analyzeSemanticSignals(doc, pageUrl)
+    const emptyConf = detectConfirmationSignals(doc, pageUrl, false)
+    const zeroConfidence = computeConfidence({
+      portal: { ...portal, matched: false, isKnownPortal: false, isAts: false, isCareerPath: false, score: 0 },
+      job: emptyJob,
+      form: { ...emptyForm, hasApplicationForm: false },
+      semantic: emptySemantic,
+      confirmation: { ...emptyConf, detected: false, strong: false },
+      submissionInteracted: false,
+      weights: settings.weights,
+    })
+    return {
+      url: pageUrl,
+      pageTitle: doc.title.trim(),
+      portal: { ...portal, matched: false, score: 0 },
+      job: emptyJob,
+      form: emptyForm,
+      semantic: emptySemantic,
+      confirmation: emptyConf,
+      classification: 'NOT_JOB_RELATED',
+      confidence: zeroConfidence,
+      needsAiClassification: false,
+      isCandidateJobPage: false,
+    }
+  }
+
+  const submissionInteracted = Boolean(options?.submissionInteracted)
+  const job = extractJobData(doc, pageUrl, portal)
+  const form = analyzeApplicationForms(doc)
+  const semantic = analyzeSemanticSignals(doc, pageUrl)
+  const confirmation = detectConfirmationSignals(doc, pageUrl, submissionInteracted)
+
+  const scoringInputs = {
+    portal,
+    job,
+    form,
+    semantic,
+    confirmation,
+    submissionInteracted,
+    weights: settings.weights,
+  }
+  const confidence = computeConfidence(scoringInputs)
+  const { classification, needsAi, isCandidateJobPage } = classifyPageDeterministic(
+    scoringInputs,
+    confidence,
+  )
+
+  return {
+    url: pageUrl,
+    pageTitle: doc.title.trim(),
+    portal,
+    job,
+    form,
+    semantic,
+    confirmation,
+    classification,
+    confidence,
+    needsAiClassification: needsAi && settings.aiClassificationEnabled,
+    isCandidateJobPage,
+  }
+}
+
+/**
+ * Builds a strictly sanitized payload for Ollama page classification:
+ * headings, button labels, value-free field metadata, and a short scrubbed text excerpt.
+ * Never includes passwords, tokens, email addresses, phone numbers, or form values.
+ */
+export function buildSanitizedAiPayload(
+  doc: Document,
+  snapshot: PageAnalysisSnapshot,
+): SanitizedAiPagePayload {
+  let host = ''
+  let path = ''
+  try {
+    const parsed = new URL(snapshot.url)
+    host = parsed.hostname
+    path = parsed.pathname
+  } catch {
+    /* ignore */
+  }
+
+  const headings = [...doc.querySelectorAll('h1, h2, h3')]
+    .map((h) => (h.textContent || '').replace(/\s+/g, ' ').trim())
+    .filter((text) => text.length >= 2 && text.length <= 160)
+    .slice(0, 12)
+
+  const buttonLabels = [...doc.querySelectorAll('button, [role="button"], input[type="submit"]')]
+    .map((b) => ((b instanceof HTMLInputElement ? b.value : b.textContent) || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim())
+    .filter((text) => text.length >= 2 && text.length <= 60)
+    .slice(0, 16)
+
+  // Scrub emails, phones, and long token-like strings from text excerpt
+  const rawSnippet = (doc.querySelector('main')?.textContent || doc.body?.textContent || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 2000)
+  const scrubbedSnippet = rawSnippet
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, '[redacted-number]')
+    .replace(/\b(?:Bearer|eyJ)[A-Za-z0-9._-]{16,}\b/g, '[redacted-token]')
+
+  return {
+    url: snapshot.portal.canonicalUrl,
+    host,
+    path,
+    pageTitle: snapshot.pageTitle.slice(0, 180),
+    portalHint: snapshot.portal.portalName,
+    headings,
+    buttonLabels,
+    fieldLabels: snapshot.form.fields.slice(0, 25).map((f) => ({
+      category: f.category,
+      label: f.label.slice(0, 80),
+      fieldType: f.fieldType,
+      required: f.required,
+      populated: f.populated,
+    })),
+    snippet: scrubbedSnippet,
+    deterministicClassification: snapshot.classification,
+    deterministicScores: {
+      portal: snapshot.confidence.portalConfidence,
+      jobIdentity: snapshot.confidence.jobIdentityConfidence,
+      intent: snapshot.confidence.intentConfidence,
+      submission: snapshot.confidence.submissionConfidence,
+    },
+  }
+}

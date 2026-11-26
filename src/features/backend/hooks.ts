@@ -59,7 +59,14 @@ export function useCapabilities() {
 
 export function useFeatureFlag(featureKey: string): boolean {
   const { availability } = useBackendContext()
-  return isFeatureEnabled(availability, Date.now(), featureKey)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
+
+  return isFeatureEnabled(availability, now, featureKey)
 }
 
 export function useToolAvailability(toolId: string): Availability | undefined {

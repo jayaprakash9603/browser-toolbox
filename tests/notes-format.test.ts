@@ -124,6 +124,13 @@ describe('markdown rendering', () => {
     expect(markdownToHtml('`**not bold**`')).toContain('<code>**not bold**</code>')
   })
 
+  it('turns a bold-only line into a section heading', () => {
+    const html = markdownToHtml('**Technical Skills:**\n* Java\n* Python')
+    expect(html).toContain('<h3>Technical Skills:</h3>')
+    expect(html).toContain('<ul>\n<li>Java</li>\n<li>Python</li>')
+    expect(html).not.toContain('**Technical Skills:**')
+  })
+
   it('strips markdown to plain text', () => {
     expect(markdownToPlain('## Head\n- [ ] task\n**bold** [l](https://x.y)')).toBe('Head\n☐ task\nbold l (https://x.y)')
   })

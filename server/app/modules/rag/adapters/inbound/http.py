@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -37,9 +37,19 @@ class StatusOut(BaseModel):
     chunks_pending_embed: int
 
 
+class ProductStatusOut(BaseModel):
+    source_id: str
+    documents_total: int
+    chunks_total: int
+    chunks_pending_embed: int
+
+
 class SearchIn(BaseModel):
     query: str = Field(min_length=1, max_length=4000)
     limit: int = Field(default=8, ge=1, le=32)
+    scope: Literal["user", "product", "all"] = "all"
+    document_type: str | None = Field(default=None, max_length=80)
+    tool: str | None = Field(default=None, max_length=120)
 
 
 class SearchHitOut(BaseModel):
@@ -48,6 +58,9 @@ class SearchHitOut(BaseModel):
     document_id: str
     text: str
     score: float
+    scope: str = "user"
+    section_title: str = ""
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class SearchOut(BaseModel):
@@ -85,6 +98,19 @@ def build_router() -> APIRouter:
             for row in rows
         ]
 
+    @router.get("/product/status", operation_id="ragProductStatus", openapi_extra=AUTHENTICATED)
+    async def product_status(_principal: CurrentPrincipal, service: Rag) -> list[ProductStatusOut]:
+        rows = await service.product_status()
+        return [
+            ProductStatusOut(
+                source_id=row.source_id,
+                documents_total=row.documents_total,
+                chunks_total=row.chunks_total,
+                chunks_pending_embed=row.chunks_pending_embed,
+            )
+            for row in rows
+        ]
+
     @router.post("/index", operation_id="ragIndex", openapi_extra=AUTHENTICATED)
     async def index_document(
         payload: IndexIn, principal: CurrentPrincipal, service: Rag
@@ -102,7 +128,14 @@ def build_router() -> APIRouter:
 
     @router.post("/search", operation_id="ragSearch", openapi_extra=AUTHENTICATED)
     async def search(payload: SearchIn, principal: CurrentPrincipal, service: Rag) -> SearchOut:
-        hits = await service.search(principal.user_id, payload.query, limit=payload.limit)
+        hits = await service.search(
+            principal.user_id,
+            payload.query,
+            limit=payload.limit,
+            scope=payload.scope,
+            document_type=payload.document_type,
+            tool=payload.tool,
+        )
         return SearchOut(
             hits=[
                 SearchHitOut(
@@ -111,6 +144,9 @@ def build_router() -> APIRouter:
                     document_id=hit.document_id,
                     text=hit.text,
                     score=hit.score,
+                    scope=hit.scope,
+                    section_title=hit.section_title,
+                    metadata=hit.metadata,
                 )
                 for hit in hits
             ]

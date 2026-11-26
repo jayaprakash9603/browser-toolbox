@@ -175,6 +175,7 @@ export default defineManifest({
         'sites/instagram/*',
         'sites/vendor/*',
         'interceptor/scripts/*',
+        'job-detector/scripts/*',
         'script-studio/*',
         'recorder.html',
         'react-devtools/build/*',

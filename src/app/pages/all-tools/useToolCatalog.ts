@@ -12,6 +12,8 @@ import {
 } from '@/core/registry/userCategories'
 import { getToolDescription, getToolName, getToolSearchLabels } from '@/i18n/toolLabels'
 
+import { useToolRegistryVersion } from '@/features/backend/hooks'
+
 import type { ViewerSection } from '@/app/pages/all-tools/CategoryViewer'
 import type { Row } from '@/app/pages/all-tools/ToolRow'
 
@@ -19,6 +21,7 @@ export const ALL_CATALOG = 'all'
 
 export function useToolCatalog() {
   const { t, i18n } = useTranslation()
+  const toolRegistryRevision = useToolRegistryVersion()
 
   const categories = useMemo(
     () =>
@@ -29,7 +32,7 @@ export function useToolCatalog() {
           count: getPrimaryToolsForUserCategory(category.id).length,
         }))
         .filter((entry) => entry.count > 0),
-    [t],
+    [t, toolRegistryRevision],
   )
 
   const rows = useMemo<Row[]>(() => {
@@ -50,7 +53,7 @@ export function useToolCatalog() {
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name, i18n.language))
-  }, [categories, t, i18n.language])
+  }, [categories, t, i18n.language, toolRegistryRevision])
 
   const sections = useMemo<ViewerSection[]>(
     () => [

@@ -68,6 +68,16 @@ import {
   isJobAssistantMenuItem,
 } from './jobAssistant/menus'
 import {
+  ATS_KEYWORDS_MENU_ID,
+  bindAtsKeywordMenuRebuild,
+  handleAtsKeywordsMenuClick,
+  registerAtsKeywordSessions,
+} from './atsKeywords'
+import {
+  registerJobDetector,
+  syncJobDetectorContentScript,
+} from './jobAssistant/detectorCoordinator'
+import {
   bindBookmarkFolderMenuSync,
   handleBookmarkMenuClick,
   isBookmarkMenuItem,
@@ -117,6 +127,7 @@ chrome.runtime.onInstalled.addListener(() => {
   safeStartup('shortcuts', () => initShortcutsOnStartup())
   safeStartup('clipboardCapture', () => initClipboardCapture())
   safeStartup('reactDevtools', () => syncReactDevtoolsState())
+  safeStartup('jobDetector', () => syncJobDetectorContentScript())
 })
 
 chrome.runtime.onStartup.addListener(() => {
@@ -129,6 +140,7 @@ chrome.runtime.onStartup.addListener(() => {
   safeStartup('shortcuts', () => initShortcutsOnStartup())
   safeStartup('clipboardCapture', () => initClipboardCapture())
   safeStartup('reactDevtools', () => syncReactDevtoolsState())
+  safeStartup('jobDetector', () => syncJobDetectorContentScript())
 })
 
 // Site access is optional: registered scripts only run once it is granted, and open tabs need a push.
@@ -146,6 +158,7 @@ chrome.permissions.onAdded.addListener((added) => {
   safeStartup('shortcuts', () => initShortcutsOnStartup())
   safeStartup('clipboardCapture', () => initClipboardCapture())
   safeStartup('reactDevtools', () => syncReactDevtoolsState())
+  safeStartup('jobDetector', () => syncJobDetectorContentScript())
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -176,6 +189,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
   if (isJobAssistantMenuItem(menuItemId)) {
     void handleJobAssistantMenuClick(tab)
+    return
+  }
+  if (menuItemId === ATS_KEYWORDS_MENU_ID) {
+    void handleAtsKeywordsMenuClick(info, tab)
     return
   }
   if (isBookmarkMenuItem(menuItemId)) {
@@ -252,6 +269,8 @@ safeRegister('sitesInstagram', registerSitesInstagram)
 bindImageConvertMenuRebuild(rebuildMenus)
 bindPipMenuRebuild(rebuildMenus)
 bindChatPulseMenuRebuild(rebuildMenus)
+bindAtsKeywordMenuRebuild(rebuildMenus)
+safeRegister('atsKeywords', registerAtsKeywordSessions)
 bindSiteQuickActionMenuRebuild(rebuildMenus)
 bindBookmarkFolderMenuSync(rebuildMenus)
 safeRegister('siteQuickActions', registerSiteQuickActionMenuSync)
@@ -278,6 +297,7 @@ safeRegister('pageDraw', registerPageDraw)
 safeRegister('drawLibrary', registerDrawLibrary)
 safeRegister('clipboardPanel', registerClipboardPanel)
 safeRegister('formMemory', registerFormMemory)
+safeRegister('jobDetector', registerJobDetector)
 safeRegister('reactDevtools', registerReactDevtools)
 safeRegister('scriptStudio', registerScriptStudio)
 safeRegister('panelNavigation', registerSidePanelNavigation)

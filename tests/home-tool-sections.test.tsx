@@ -65,10 +65,10 @@ describe('home tool workbenches', () => {
     expect(groups.find((group) => group.id === 'social')?.tools).toHaveLength(5)
   })
 
-  it('uses a distinct visual workbench for each group instead of repeating terminal panels', () => {
+  it('does not render decorative workbench stage visuals', () => {
     const { container } = renderSections()
-    expect(container.querySelectorAll('.home-code-console')).toHaveLength(1)
     for (const visual of [
+      '.home-code-console',
       '.home-design-ribbon',
       '.home-network-visual',
       '.home-planner-ruler',
@@ -76,7 +76,7 @@ describe('home tool workbenches', () => {
       '.home-social-wave',
       '.home-file-path',
     ]) {
-      expect(container.querySelectorAll(visual)).toHaveLength(1)
+      expect(container.querySelectorAll(visual)).toHaveLength(0)
     }
     expect(screen.queryByRole('region', { name: 'Productivity & Browser' })).not.toBeInTheDocument()
   })
@@ -104,8 +104,8 @@ describe('home tool workbenches', () => {
       onchange: null,
       dispatchEvent: vi.fn(),
     }))
-    const { container } = renderSections()
-    expect(container.querySelectorAll('[data-motion="off"]')).toHaveLength(7)
+    renderSections()
+    expect(screen.getAllByRole('region')).toHaveLength(7)
     expect(screen.getByRole('link', { name: 'Script Studio' })).toBeInTheDocument()
   })
 

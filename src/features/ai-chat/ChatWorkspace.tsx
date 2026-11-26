@@ -45,6 +45,7 @@ function statusLabel(chunk: BackendStreamChunk): string | undefined {
   const payload = asRecord(chunk.data)
   const label = payload?.label
   if (typeof label === 'string' && label.trim()) return label
+  if (payload?.phase === 'searching') return 'Searching Browser Tool Box knowledge…'
   if (payload?.phase === 'thinking') return 'Loading the local model…'
   if (payload?.phase === 'generating') return 'Writing…'
   return undefined
@@ -141,7 +142,7 @@ export function ChatWorkspace() {
         role: 'assistant',
         content: '',
         pending: true,
-        status: 'Loading the local model…',
+        status: 'Searching Browser Tool Box knowledge…',
       },
     ])
 

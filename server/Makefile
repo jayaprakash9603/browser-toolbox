@@ -1,4 +1,4 @@
-.PHONY: check format lint type test migrate serve worker openapi doctor modules
+.PHONY: check format lint type test migrate serve worker openapi doctor modules rag-ingest rag-status
 
 check: lint type test
 
@@ -32,3 +32,9 @@ doctor:
 
 modules:
 	uv run python -m app.cli modules
+
+rag-ingest:
+	uv run python -m app.cli rag ingest --path ../rag_knowledge
+
+rag-status:
+	uv run python -m app.cli rag status
