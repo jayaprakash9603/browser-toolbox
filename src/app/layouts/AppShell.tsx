@@ -69,6 +69,9 @@ const ResetPasswordPage = lazy(() =>
 const VerifyEmailPage = lazy(() =>
   import('@/features/backend/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })),
 )
+const AccountPage = lazy(() =>
+  import('@/features/backend/account/AccountPage').then((m) => ({ default: m.AccountPage })),
+)
 
 function isHomePath(path: string) {
   return path === '/' || path === ''
@@ -276,6 +279,7 @@ function renderRoute(path: string) {
   if (path === '/' || path === '') return <HomePage />
   if (path === '/report-issue') return <ReportIssuePage />
   if (path === '/settings') return <SettingsPage />
+  if (path === '/account') return <AccountPage />
   if (path === '/auth/login') return <LoginPage />
   if (path === '/auth/register') return <RegisterPage />
   if (path === '/auth/forgot') return <ForgotPasswordPage />
@@ -313,7 +317,8 @@ function renderTool(toolId: string) {
 
 function getLoadingVariant(path: string): AppLoadingSkeletonVariant {
   if (path === '/report-issue') return 'settings'
-  if (path === '/settings' || path === '/settings/keyboard-shortcuts') return 'settings'
+  if (path === '/settings' || path === '/settings/keyboard-shortcuts' || path === '/account')
+    return 'settings'
   if (path.startsWith('/auth/')) return 'settings'
   if (path === '/favorites' || path === '/recent' || path === '/tools') return 'collection'
   if (

@@ -1,6 +1,8 @@
 import type { BackendAccountSnapshot } from '@/core/backend'
 
-export function profileInitials(account: BackendAccountSnapshot): string {
+export function profileInitials(
+  account: Pick<BackendAccountSnapshot, 'email' | 'displayName'>,
+): string {
   const name = account.displayName?.trim()
   if (name) {
     const parts = name.split(/\s+/).filter(Boolean)

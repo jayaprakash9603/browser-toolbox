@@ -6,6 +6,7 @@ import { registerMessageHandler } from '@/core/messaging'
 import type { ExtensionMessage } from '@/core/messaging/types'
 
 import {
+  applyAccountSnapshot,
   applyAuthTokens,
   backendFetch,
   clearBackend,
@@ -236,6 +237,11 @@ export function registerBackendHandlers(): void {
     const payload = message as Extract<ExtensionMessage, { type: 'BACKEND_SET_DISABLED_MODULES' }>
     await setDisabledModules(payload.modules)
     return getPublicState()
+  })
+
+  registerMessageHandler('BACKEND_SET_ACCOUNT', async (message) => {
+    const payload = message as Extract<ExtensionMessage, { type: 'BACKEND_SET_ACCOUNT' }>
+    return applyAccountSnapshot(payload.account)
   })
 
   registerMessageHandler('BACKEND_LOGIN', async (message) => {

@@ -31,6 +31,12 @@ export function getAccount(): BackendAccountSnapshot | null {
   return account
 }
 
+/** Updates the signed-in account snapshot without rotating tokens. */
+export function setAccount(next: BackendAccountSnapshot): void {
+  if (!accessToken) return
+  account = next
+}
+
 export function sessionValid(): boolean {
   return getAccessToken() !== null
 }

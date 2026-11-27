@@ -502,6 +502,7 @@ export type ExtensionMessage =
   | { type: 'BACKEND_VERIFY_EMAIL'; token: string }
   | { type: 'BACKEND_SET_DISABLED_MODULES'; modules: string[] }
   | { type: 'BACKEND_TOKEN_REFRESH' }
+  | { type: 'BACKEND_SET_ACCOUNT'; account: import('@/core/backend').BackendAccountSnapshot }
   | { type: 'JOB_DETECTOR_GET_SETTINGS' }
   | {
       type: 'JOB_DETECTOR_UPDATE_SETTINGS'
@@ -784,6 +785,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'BACKEND_VERIFY_EMAIL',
   'BACKEND_SET_DISABLED_MODULES',
   'BACKEND_TOKEN_REFRESH',
+  'BACKEND_SET_ACCOUNT',
   'JOB_DETECTOR_GET_SETTINGS',
   'JOB_DETECTOR_UPDATE_SETTINGS',
   'JOB_DETECTOR_GET_TAB_CONTEXT',

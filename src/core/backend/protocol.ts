@@ -12,6 +12,14 @@ export interface BackendRealtimeEvent {
 
 export type BackendHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
+export interface BackendAccountSnapshot {
+  id: string
+  email: string
+  displayName: string | null
+  verified: boolean
+  roles: string[]
+}
+
 export interface BackendUploadFile {
   fieldName?: string
   filename: string
@@ -56,6 +64,7 @@ export type BackendPanelMessage =
   | { type: 'BACKEND_VERIFY_EMAIL'; token: string }
   | { type: 'BACKEND_SET_DISABLED_MODULES'; modules: string[] }
   | { type: 'BACKEND_TOKEN_REFRESH' }
+  | { type: 'BACKEND_SET_ACCOUNT'; account: BackendAccountSnapshot }
 
 export type BackendRequestMessage = Extract<BackendPanelMessage, { type: 'BACKEND_REQUEST' }>
 
@@ -73,14 +82,6 @@ export interface BackendStreamChunk {
   event?: string
   data: string
   done?: boolean
-}
-
-export interface BackendAccountSnapshot {
-  id: string
-  email: string
-  displayName: string | null
-  verified: boolean
-  roles: string[]
 }
 
 export interface BackendRuntimeSettings {
@@ -136,6 +137,7 @@ export const BACKEND_PANEL_MESSAGE_TYPES = [
   'BACKEND_VERIFY_EMAIL',
   'BACKEND_SET_DISABLED_MODULES',
   'BACKEND_TOKEN_REFRESH',
+  'BACKEND_SET_ACCOUNT',
 ] as const
 
 export function isBackendPanelMessage(value: unknown): value is BackendPanelMessage {

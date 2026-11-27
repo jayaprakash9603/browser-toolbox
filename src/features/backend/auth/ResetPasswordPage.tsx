@@ -1,22 +1,23 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useRouter } from '@/app/router'
 import { formatBackendError } from '@/core/backend/problem'
 import { AuthErrorAlert } from '@/features/backend/auth/AuthErrorAlert'
 import { AuthFormShell } from '@/features/backend/auth/AuthFormShell'
+import { AuthPasswordField } from '@/features/backend/auth/AuthPasswordField'
 import { sendMessageRequired } from '@/core/messaging/requireMessage'
 import { Button } from '@/shared/components/ui/button'
-import { Input } from '@/shared/components/ui/input'
-import { Label } from '@/shared/components/ui/label'
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation()
   const { search, navigate } = useRouter()
   const token = useMemo(() => new URLSearchParams(search).get('token') ?? '', [search])
   const [password, setPassword] = useState('')
   const [error, setError] = useState<ReturnType<typeof formatBackendError> | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
     if (!token) {
@@ -40,23 +41,20 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthFormShell title="Reset password">
+    <AuthFormShell title={t('auth.resetTitle')} subtitle={t('auth.resetSubtitle')}>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="reset-password">New password</Label>
-          <Input
-            id="reset-password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            aria-invalid={error?.field === 'password' || undefined}
-          />
-        </div>
+        <AuthPasswordField
+          id="reset-password"
+          label={t('account.newPassword')}
+          value={password}
+          onChange={setPassword}
+          autoComplete="new-password"
+          required
+          invalid={error?.field === 'password'}
+        />
         {error ? <AuthErrorAlert problem={error} /> : null}
         <Button type="submit" disabled={busy} className="h-10">
-          {busy ? 'Updating…' : 'Update password'}
+          {busy ? t('account.changingPassword') : t('auth.updatePassword')}
         </Button>
       </form>
     </AuthFormShell>

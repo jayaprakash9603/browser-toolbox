@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Link, useRouter } from '@/app/router'
 import { AuthFormShell } from '@/features/backend/auth/AuthFormShell'
 import { sendMessage } from '@/core/messaging'
 
 export function VerifyEmailPage() {
+  const { t } = useTranslation()
   const { search } = useRouter()
   const token = useMemo(() => new URLSearchParams(search).get('token') ?? '', [search])
   const [result, setResult] = useState<{ token: string; message: string } | null>(null)
@@ -24,7 +26,7 @@ export function VerifyEmailPage() {
         : 'Verifying…'
 
   return (
-    <AuthFormShell title="Verify email">
+    <AuthFormShell title={t('auth.verifyTitle')}>
       <p className="text-sm text-muted-foreground">{message}</p>
       <p className="text-xs">
         <Link to="/auth/login" className="text-primary hover:underline">

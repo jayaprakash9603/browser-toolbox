@@ -19,6 +19,10 @@ export function preloadRouteFromHash(): void {
     void import('@/app/pages/SettingsPage')
     return
   }
+  if (path === '/account') {
+    void import('@/features/backend/account/AccountPage')
+    return
+  }
   if (path === '/report-issue') {
     void import('@/app/pages/ReportIssuePage')
     return
@@ -60,6 +64,7 @@ export function preloadRouteFromHash(): void {
 export function preloadAppPages(): void {
   void import('@/app/pages/HomePage')
   void import('@/app/pages/SettingsPage')
+  void import('@/features/backend/account/AccountPage')
   void import('@/app/pages/settings/KeyboardShortcutsPage')
   void import('@/app/pages/CategoryPage')
   void import('@/app/pages/AllToolsPage')

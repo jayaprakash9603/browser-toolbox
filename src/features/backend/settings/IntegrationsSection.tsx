@@ -202,9 +202,14 @@ export function BackendIntegrationsSection() {
       </SettingsRow>
       <SettingsRow label="Account" description={account ? account.email : 'Not signed in — use Register after connecting.'}>
         {account ? (
-          <Button type="button" size="sm" variant="outline" className="h-8 px-3" onClick={() => void logout()}>
-            Sign out
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild type="button" size="sm" variant="outline" className="h-8 px-3">
+              <Link to="/account">View profile</Link>
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-8 px-3" onClick={() => void logout()}>
+              Sign out
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button asChild type="button" size="sm" variant="default" className="h-8 px-3">

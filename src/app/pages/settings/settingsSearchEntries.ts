@@ -13,6 +13,13 @@ export interface SettingsSearchEntry {
 
 export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   {
+    id: 'account',
+    labelKey: 'account.title',
+    fallbackLabel: 'Account',
+    keywords: ['profile', 'sign in', 'logout', 'password', 'email'],
+    aliases: ['profile'],
+  },
+  {
     id: 'internetMonitor',
     labelKey: 'netmon.settingsPage.title',
     fallbackLabel: 'Internet monitor',
@@ -229,6 +236,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
 export const SETTINGS_SEARCH_ICON: LucideIcon = SettingsIcon
 
 export function settingsSearchRoute(entryId: string): string {
+  if (entryId === 'account') return '/account'
   if (entryId === 'keyboardShortcuts') return '/settings/keyboard-shortcuts'
   return buildRoute('/settings', { focus: entryId })
 }

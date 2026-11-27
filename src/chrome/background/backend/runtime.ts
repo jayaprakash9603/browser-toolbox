@@ -10,6 +10,7 @@ import {
   removeOutbox,
   type CapabilityManifestWire,
   reduceConnection,
+  type BackendAccountSnapshot,
   type BackendPublicState,
   type ConnectionEvent,
   type ConnectionReducerState,
@@ -35,6 +36,7 @@ import {
   getAccessToken,
   getAccount,
   sessionValid,
+  setAccount,
   setSession,
 } from './session'
 import { clearRefreshToken, readRefreshToken, storeRefreshToken } from './tokenVault'
@@ -265,6 +267,15 @@ export async function clearBackend(): Promise<BackendPublicState> {
   stopSse()
   clearBackendDiagnostics()
   await refreshPublicCounts()
+  broadcast()
+  return getPublicState()
+}
+
+export function applyAccountSnapshot(next: BackendAccountSnapshot): BackendPublicState {
+  if (!sessionValid()) {
+    throw new Error('Not signed in.')
+  }
+  setAccount(next)
   broadcast()
   return getPublicState()
 }

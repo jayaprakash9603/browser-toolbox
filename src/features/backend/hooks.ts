@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import type { BackendPublicState } from '@/core/backend'
+import type { BackendAccountSnapshot, BackendPublicState } from '@/core/backend'
 import { sendMessageRequired } from '@/core/messaging/requireMessage'
 import { isFeatureEnabled, type Availability } from '@/core/registry/availability'
 import { toolRegistry } from '@/core/registry'
@@ -41,6 +41,14 @@ export function useAuth() {
     await sendMessageRequired({ type: 'BACKEND_REGISTER', email, password, displayName })
   }, [])
 
+  const syncAccount = useCallback(
+    async (account: BackendAccountSnapshot) => {
+      await sendMessageRequired({ type: 'BACKEND_SET_ACCOUNT', account })
+      await refresh()
+    },
+    [refresh],
+  )
+
   return {
     account: state.account,
     session: state.session,
@@ -48,6 +56,7 @@ export function useAuth() {
     login,
     logout,
     register,
+    syncAccount,
     isAuthenticated: state.connection === 'authenticated',
   }
 }

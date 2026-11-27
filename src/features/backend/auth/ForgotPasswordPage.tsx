@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { formatBackendError } from '@/core/backend/problem'
 import { AuthErrorAlert } from '@/features/backend/auth/AuthErrorAlert'
@@ -9,6 +10,7 @@ import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [done, setDone] = useState(false)
   const [error, setError] = useState<ReturnType<typeof formatBackendError> | null>(null)
@@ -29,7 +31,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthFormShell title="Forgot password">
+    <AuthFormShell title={t('auth.forgotTitle')}>
       {done ? (
         <p className="text-sm leading-relaxed text-muted-foreground">
           If an account exists for that email, reset instructions were sent.
