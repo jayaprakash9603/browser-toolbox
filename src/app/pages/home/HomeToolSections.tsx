@@ -1,9 +1,17 @@
-import { ArrowRightIcon, ArrowUpRightIcon, LayersIcon } from 'lucide-react'
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  CommandIcon,
+  LayersIcon,
+  ShieldCheckIcon,
+} from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getHomeWorkbenchGroups } from '@/app/pages/home/homeConfig'
+import { useHomeWorkbenchMotion } from '@/app/pages/home/useHomeMotion'
+import { useInViewport } from '@/app/pages/home/useDemoCycle'
 import { useToolRegistryVersion } from '@/features/backend/hooks'
 import { Link } from '@/app/router'
 import type { ToolDefinition } from '@/core/registry'
@@ -34,7 +42,10 @@ export function HomeToolSections() {
 
 function HomeWorkbench({ group }: { group: WorkbenchGroup }) {
   const { t } = useTranslation()
+  const ref = useRef<HTMLElement>(null)
+  const inViewport = useInViewport(ref)
   const reduce = useReducedMotion()
+  const motionPhase = useHomeWorkbenchMotion(group.id, inViewport, Boolean(reduce))
   const [deckOpen, setDeckOpen] = useState(true)
   const isDesign = group.id === 'design-accessibility'
   const Icon = group.icon
@@ -49,9 +60,11 @@ function HomeWorkbench({ group }: { group: WorkbenchGroup }) {
 
   return (
     <section
+      ref={ref}
       aria-labelledby={headingId}
       className="home-tool-suite"
       data-suite={group.id}
+      data-motion={reduce ? 'off' : motionPhase}
       data-deck={deckOpen ? 'open' : 'closed'}
     >
       <header className="home-suite-heading">
@@ -70,6 +83,7 @@ function HomeWorkbench({ group }: { group: WorkbenchGroup }) {
       </header>
 
       <div className="home-suite-stage">
+        <WorkbenchVisual id={group.id} />
         {isDesign && (
           <button
             type="button"
@@ -124,4 +138,139 @@ function WorkbenchTool({ tool, index }: { tool: ToolDefinition; index: number })
       <ArrowUpRightIcon className="home-tool-arrow" aria-hidden />
     </Link>
   )
+}
+
+function WorkbenchVisual({ id }: { id: string }) {
+  switch (id) {
+    case 'develop-qa':
+      return (
+        <div className="home-code-console" aria-hidden>
+          <div className="home-console-bar">
+            <span className="home-window-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>onepanel.dev</span>
+            <CommandIcon className="ml-auto size-3" />
+          </div>
+          <div className="home-console-body">
+            <span className="home-console-line">01</span>
+            <span className="home-terminal-command">$ onepanel --tools</span>
+            <span className="home-console-line">02</span>
+            <span>
+              <b>const</b> workspace = {'{'}
+              <br />
+              &nbsp; format, inspect, test
+              <br />
+              {'}'};
+            </span>
+            <span className="home-console-line">03</span>
+            <span className="home-terminal-cursor">&gt; _</span>
+          </div>
+        </div>
+      )
+    case 'design-accessibility':
+      return (
+        <div className="home-design-ribbon" aria-hidden>
+          <span className="home-type-specimen">
+            Aa<span>0123</span>
+          </span>
+          <div className="home-swatch-fan">
+            {['#7C3AED', '#A855F7', '#EC4899', '#14B8A6', '#3B82F6'].map((color, index) => (
+              <span
+                key={color}
+                style={{ background: color, '--swatch-order': index } as CSSProperties}
+              />
+            ))}
+          </div>
+          <span className="home-design-crosshair">+</span>
+        </div>
+      )
+    case 'web-security':
+      return (
+        <div className="home-network-visual" aria-hidden>
+          <div className="home-radar">
+            <span className="home-radar-sweep" />
+            <ShieldCheckIcon />
+          </div>
+          <div className="home-network-lines">
+            <i />
+            <i />
+            <i />
+          </div>
+          <span className="home-network-code">
+            https://
+            <br />
+            <b>localhost</b>
+            <br />
+            {'{ }'}
+          </span>
+        </div>
+      )
+    case 'productivity':
+      return (
+        <div className="home-planner-ruler" aria-hidden>
+          <b className="home-planner-progress" />
+          {Array.from({ length: 14 }, (_, index) => (
+            <i key={index} />
+          ))}
+          <span>
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+      )
+    case 'browser':
+      return (
+        <div className="home-browser-chrome" aria-hidden>
+          <div className="home-browser-tabs">
+            <i />
+            <i />
+            <i />
+            <span>+</span>
+          </div>
+          <div className="home-browser-address">
+            <span>&lt; &gt;</span>
+            <span>onepanel://workspace</span>
+            <i />
+          </div>
+          <span className="home-browser-loading" />
+        </div>
+      )
+    case 'social':
+      return (
+        <div className="home-social-wave" aria-hidden>
+          {Array.from({ length: 25 }, (_, index) => (
+            <i
+              key={index}
+              style={
+                {
+                  '--wave-height': `${8 + ((index * 17) % 29)}px`,
+                  '--wave-order': index,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )
+    case 'files-media':
+      return (
+        <div className="home-file-path" aria-hidden>
+          <span>~/onepanel</span>
+          <span>/</span>
+          <b>assets</b>
+          <span>/</span>
+          <span>_</span>
+          <span className="home-file-path-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+      )
+    default:
+      return null
+  }
 }
