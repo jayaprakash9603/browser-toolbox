@@ -41,12 +41,14 @@ export function useToolCatalog() {
       .map((tool) => {
         const name = getToolName(tool, t)
         const description = getToolDescription(tool, t)
-        const categoryName = categoryNames.get(getUserCategoryIdForTool(tool)) ?? tool.category
+        const categoryId = getUserCategoryIdForTool(tool)
+        const categoryName = categoryNames.get(categoryId) ?? tool.category
         return {
           tool,
           name,
           description,
           categoryName,
+          categoryId,
           haystack: [name, description, categoryName, ...getToolSearchLabels(tool), ...tool.keywords]
             .join(' ')
             .toLowerCase(),

@@ -24,6 +24,7 @@ import { ChevronLeftIcon, ChevronRightIcon, Minimize2Icon, type LucideIcon } fro
 import { ChipRail } from '@/shared/components/ChipRail'
 import { cn } from '@/shared/utils/cn'
 import { ToolRow, type Row } from '@/app/pages/all-tools/ToolRow'
+import '@/app/pages/all-tools/all-tools.css'
 import '@/app/pages/all-tools/i18n'
 
 export interface ViewerSection {
@@ -468,7 +469,7 @@ function ViewerPage({
       {mounted && (
         <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
           <p className="text-xs leading-5 text-muted-foreground">{section.description}</p>
-          <ul className="grid grid-cols-1 gap-1.5 @[560px]:grid-cols-2">
+          <ul className="catalog-grid">
             {section.rows.map((row, order) => (
               <motion.li
                 key={row.tool.id}

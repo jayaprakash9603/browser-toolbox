@@ -1,47 +1,102 @@
-import { ChevronRightIcon } from 'lucide-react'
+import { ChevronRightIcon, StarIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Link } from '@/app/router'
+import { capabilityTag, type CapabilityTag } from '@/app/pages/all-tools/capabilityTag'
 import type { ToolDefinition } from '@/core/registry'
+import { cn } from '@/shared/utils/cn'
 
-export interface Row {
+import '@/app/pages/all-tools/all-tools.css'
+
+const CAPABILITY_LABEL: Record<CapabilityTag, `allTools.capability.${CapabilityTag}`> = {
+  page: 'allTools.capability.page',
+  offline: 'allTools.capability.offline',
+  devtools: 'allTools.capability.devtools',
+  popup: 'allTools.capability.popup',
+  panel: 'allTools.capability.panel',
+  capture: 'allTools.capability.capture',
+}
+
+export type Row = {
   tool: ToolDefinition
   name: string
   description: string
   categoryName: string
+  categoryId: string
   haystack: string
 }
 
-export function ToolRow({ row, showCategory }: { row: Row; showCategory: boolean }) {
-  const { tool, name, description, categoryName } = row
+export function ToolRow({
+  row,
+  showCategory,
+  compact = false,
+  favorite = false,
+  onToggleFavorite,
+}: {
+  row: Row
+  showCategory: boolean
+  compact?: boolean
+  favorite?: boolean
+  onToggleFavorite?: (toolId: string) => void
+}) {
+  const { t } = useTranslation()
+  const { tool, name, description, categoryName, categoryId } = row
   const Icon = tool.icon
-  const preload = () => {
-    void tool.loader()
-  }
+  const tag = capabilityTag(tool)
+
   return (
-    <Link
-      to={tool.route}
-      onPointerEnter={preload}
-      onFocus={preload}
-      className="group flex min-h-14 items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2 outline-none transition-colors duration-200 hover:border-primary/35 hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] motion-reduce:active:scale-100"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-muted text-foreground/75 transition-[color,background-color,rotate] duration-200 group-hover:-rotate-6 group-hover:bg-primary/10 group-hover:text-primary motion-reduce:group-hover:rotate-0 [&_svg]:size-[18px]">
-        <Icon aria-hidden />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[13px] leading-5 font-semibold">{name}</span>
-          {showCategory && (
-            <span className="hidden shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-muted-foreground @[400px]:inline">
+    <article className="catalog-suite relative h-full min-w-0" data-suite={categoryId}>
+      <Link
+        to={tool.route}
+        onMouseEnter={() => void tool.loader()}
+        onFocus={() => void tool.loader()}
+        data-compact={compact ? '' : undefined}
+        className="catalog-card"
+      >
+        <header className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="catalog-card-emblem" aria-hidden>
+              <Icon />
+            </span>
+            <h3 className="catalog-card-title pt-0.5">{name}</h3>
+          </div>
+          <span
+            className={cn('mt-0.5 flex shrink-0 items-center gap-0.5', onToggleFavorite ? 'pr-9' : '')}
+            aria-hidden
+          >
+            <ChevronRightIcon className="size-4 text-muted-foreground" />
+          </span>
+        </header>
+        {!compact && description ? <p className="catalog-card-desc">{description}</p> : null}
+        <footer className="mt-auto flex flex-wrap items-center gap-1.5 pt-0.5">
+          {showCategory ? (
+            <span className="catalog-card-chip" data-kind="category">
               {categoryName}
             </span>
+          ) : null}
+          <span className="catalog-card-chip" data-kind="capability">
+            {t(CAPABILITY_LABEL[tag])}
+          </span>
+        </footer>
+      </Link>
+      {onToggleFavorite ? (
+        <button
+          type="button"
+          className={cn(
+            'absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-amber-500 focus-visible:ring-2 focus-visible:ring-ring',
+            favorite && 'text-amber-500',
           )}
-        </span>
-        <span className="truncate text-[11px] leading-4 text-muted-foreground">{description}</span>
-      </span>
-      <ChevronRightIcon
-        aria-hidden
-        className="size-4 shrink-0 text-muted-foreground/50 transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:text-primary motion-reduce:transition-none"
-      />
-    </Link>
+          aria-pressed={favorite}
+          aria-label={favorite ? t('common.removeFromFavorites') : t('common.addToFavorites')}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onToggleFavorite(tool.id)
+          }}
+        >
+          <StarIcon className="size-4" fill={favorite ? 'currentColor' : 'none'} aria-hidden />
+        </button>
+      ) : null}
+    </article>
   )
 }
