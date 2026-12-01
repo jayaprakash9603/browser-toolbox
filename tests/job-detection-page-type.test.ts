@@ -9,6 +9,8 @@ import {
   compileRuleRegex,
   confidenceBand,
   detectPageType,
+  isGenericJobTitle,
+  isListingHubPath,
   phrasesToRegex,
   type PageDetectionInput,
 } from '@/core/jobDetection'
@@ -265,6 +267,45 @@ describe('page-type scoring', () => {
 
     expect(detectPageType(base({ hasCaptcha: true })).ignoredReason).toBe('captcha_page')
     expect(detectPageType(base({ pathname: '/files/resume.pdf' })).ignoredReason).toBe('pdf_document')
+  })
+
+  it('treats marketing and hub titles as generic, not as a role name', () => {
+    expect(isGenericJobTitle('Search for your career at Google.')).toBe(true)
+    expect(isGenericJobTitle('job details - Google')).toBe(true)
+    expect(isGenericJobTitle('Careers')).toBe(true)
+    expect(isGenericJobTitle('Software Engineer, Backend')).toBe(false)
+  })
+
+  it('recognizes Google Careers application hubs without treating /results/{id} as a list', () => {
+    expect(isListingHubPath('/about/careers/applications')).toBe(true)
+    expect(isListingHubPath('/about/careers/applications/jobs/results')).toBe(true)
+    expect(isListingHubPath('/about/careers/applications/jobs/results/123456-software-engineer')).toBe(false)
+    expect(compileRuleRegex('(^|/)(about-us|about(?!/(careers?|jobs))|contact)(/|$)')).not.toBeNull()
+  })
+
+  it('does not treat the Google Careers list URL as a job detail', () => {
+    const result = detectPageType(
+      base({
+        url: 'https://www.google.com/about/careers/applications/',
+        hostname: 'www.google.com',
+        pathname: '/about/careers/applications/',
+        title: 'Search for your career at Google. - Google.',
+        textSample: 'Search for your career at Google. 48 jobs found Software Engineer Sunnyvale',
+        portal: { matched: true, isKnownPortal: true, isAts: false, isCareerPath: true, portalName: 'Google Careers' },
+        job: { ...base().job, jobTitle: 'Search for your career at Google.', companyName: 'Google' },
+        listing: {
+          jobCardCount: 8,
+          jobTitleLinkCount: 8,
+          searchFilterControlCount: 2,
+          repeatedLocationCount: 8,
+          hasResultCountText: true,
+          hasEmptyResultsText: false,
+        },
+      }),
+    )
+    expect(result.pageType).toBe('JOB_LISTING')
+    expect(result.popupAction).toBe('SHOW_LISTING_NOTICE')
+    expect(result.isSaveCandidate).toBe(false)
   })
 
   it('requires two independent listing signal groups for a high-confidence listing', () => {

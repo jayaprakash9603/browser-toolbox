@@ -1,20 +1,6 @@
-import type { ApplicationProgressState } from '@/core/jobDetection/types'
+import type { IndicatorViewModel, SaveJobUiStatus } from '@/core/jobDetection/indicatorModel'
 
-export interface IndicatorViewModel {
-  visible: boolean
-  tone: 'neutral' | 'progress' | 'watching' | 'success' | 'warning' | 'error'
-  state: ApplicationProgressState
-  headline: string
-  subtitle: string
-  detail?: string
-  confidence?: number
-  progressPercent?: number
-  applicationId?: string | null
-  showSaveJob?: boolean
-  showConfirmPrompt?: boolean
-  showOpenPanel?: boolean
-  queuedOffline?: boolean
-}
+export type { IndicatorViewModel, SaveJobUiStatus }
 
 export interface IndicatorCallbacks {
   onSaveJob: () => void
@@ -37,17 +23,17 @@ const STYLES = `
   color: #0f172a;
 }
 .card {
-  width: 312px;
+  width: 340px;
   max-width: calc(100vw - 32px);
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.94);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.96);
   color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.35), 0 2px 8px rgba(2, 6, 23, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.4), 0 2px 8px rgba(2, 6, 23, 0.22);
   backdrop-filter: blur(12px);
-  padding: 11px 13px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
   transition: transform 160ms ease, opacity 160ms ease;
 }
 .card[data-tone="success"] { border-color: rgba(34, 197, 94, 0.55); }
@@ -62,13 +48,14 @@ const STYLES = `
 }
 .badge-wrap {
   display: flex;
-  align-items: center;
-  gap: 7px;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
 }
 .dot {
   width: 8px;
   height: 8px;
+  margin-top: 6px;
   border-radius: 999px;
   flex-shrink: 0;
   background: #38bdf8;
@@ -85,28 +72,31 @@ const STYLES = `
   50% { transform: scale(1.45); opacity: 0.45; }
 }
 .title {
-  font-weight: 600;
-  font-size: 12.5px;
+  font-weight: 650;
+  font-size: 13.5px;
   color: #f8fafc;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .sub {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: #cbd5e1;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .detail {
-  margin-top: 4px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 12px;
   color: #94a3b8;
+  line-height: 1.4;
 }
 .bar-track {
-  margin-top: 7px;
+  margin-top: 8px;
   height: 4px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.22);
@@ -124,35 +114,47 @@ const STYLES = `
   background: transparent;
   color: #94a3b8;
   cursor: pointer;
-  padding: 2px 4px;
-  font-size: 14px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 18px;
   line-height: 1;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .close:hover { color: #f8fafc; background: rgba(148, 163, 184, 0.18); }
+.close:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 9px;
+  gap: 8px;
+  margin-top: 10px;
 }
 .btn {
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(30, 41, 59, 0.85);
   color: #f1f5f9;
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 4px 9px;
-  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 8px;
   cursor: pointer;
 }
 .btn:hover { background: rgba(51, 65, 85, 0.95); }
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
 .btn-primary {
   background: #2563eb;
   border-color: #3b82f6;
   color: #ffffff;
 }
-.btn-primary:hover { background: #1d4ed8; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
 .btn-success {
   background: #16a34a;
   border-color: #22c55e;
@@ -163,18 +165,34 @@ const STYLES = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 6px;
-  font-size: 10.5px;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
   color: #94a3b8;
 }
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
   color: #e2e8f0;
   font-weight: 500;
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .bar-fill { transition: none; }
+  .card[data-tone="watching"] .dot { animation: none; }
 }
 `
 
@@ -192,6 +210,11 @@ export class JobDetectorIndicator {
     if (this.dismissedForUrl !== url) {
       this.dismissedForUrl = null
     }
+  }
+
+  dismissForUrl(url: string): void {
+    this.dismissedForUrl = url
+    this.hide()
   }
 
   hide(): void {
@@ -214,6 +237,8 @@ export class JobDetectorIndicator {
     const card = document.createElement('div')
     card.className = 'card'
     card.dataset.tone = model.tone
+    card.setAttribute('role', 'region')
+    card.setAttribute('aria-label', 'Job Assistant')
 
     const row = document.createElement('div')
     row.className = 'row'
@@ -223,6 +248,7 @@ export class JobDetectorIndicator {
 
     const dot = document.createElement('span')
     dot.className = 'dot'
+    dot.setAttribute('aria-hidden', 'true')
     left.appendChild(dot)
 
     const textWrap = document.createElement('div')
@@ -233,10 +259,12 @@ export class JobDetectorIndicator {
     title.textContent = model.headline
     textWrap.appendChild(title)
 
-    const sub = document.createElement('div')
-    sub.className = 'sub'
-    sub.textContent = model.subtitle
-    textWrap.appendChild(sub)
+    if (model.subtitle) {
+      const sub = document.createElement('div')
+      sub.className = 'sub'
+      sub.textContent = model.subtitle
+      textWrap.appendChild(sub)
+    }
 
     left.appendChild(textWrap)
     row.appendChild(left)
@@ -244,7 +272,7 @@ export class JobDetectorIndicator {
     const closeBtn = document.createElement('button')
     closeBtn.type = 'button'
     closeBtn.className = 'close'
-    closeBtn.setAttribute('aria-label', 'Dismiss job tracker indicator')
+    closeBtn.setAttribute('aria-label', 'Dismiss job detection')
     closeBtn.textContent = '×'
     closeBtn.addEventListener('click', () => {
       this.dismissedForUrl = currentUrl
@@ -275,18 +303,24 @@ export class JobDetectorIndicator {
       const meta = document.createElement('div')
       meta.className = 'meta-row'
       const leftMeta = document.createElement('span')
-      leftMeta.textContent = model.queuedOffline
-        ? 'Backend offline · queued safely'
-        : 'Job Assistant Tracker'
+      leftMeta.textContent = model.queuedOffline ? 'Saved on this device · will sync' : 'Job Assistant'
       meta.appendChild(leftMeta)
-      if (typeof model.confidence === 'number') {
+      if (typeof model.confidence === 'number' && model.saveStatus !== 'saved') {
         const pill = document.createElement('span')
         pill.className = 'pill'
-        pill.textContent = `${model.confidence}% confidence`
+        pill.textContent = `${model.confidence}% match`
         meta.appendChild(pill)
       }
       card.appendChild(meta)
     }
+
+    const live = document.createElement('div')
+    live.className = 'sr-only'
+    live.setAttribute('role', 'status')
+    live.setAttribute('aria-live', 'polite')
+    live.setAttribute('aria-atomic', 'true')
+    live.textContent = model.statusMessage || ''
+    card.appendChild(live)
 
     const actions = document.createElement('div')
     actions.className = 'actions'
@@ -295,22 +329,28 @@ export class JobDetectorIndicator {
       const confirmBtn = document.createElement('button')
       confirmBtn.type = 'button'
       confirmBtn.className = 'btn btn-success'
-      confirmBtn.textContent = 'Confirm Applied'
+      confirmBtn.textContent = 'Confirm applied'
       confirmBtn.addEventListener('click', () => this.callbacks.onConfirmApplied())
       actions.appendChild(confirmBtn)
 
       const draftBtn = document.createElement('button')
       draftBtn.type = 'button'
       draftBtn.className = 'btn'
-      draftBtn.textContent = 'Save as Draft'
+      draftBtn.textContent = 'Save as draft'
       draftBtn.addEventListener('click', () => this.callbacks.onSaveDraft())
       actions.appendChild(draftBtn)
     } else if (model.showSaveJob) {
       const saveBtn = document.createElement('button')
       saveBtn.type = 'button'
       saveBtn.className = 'btn btn-primary'
-      saveBtn.textContent = 'Save Job'
-      saveBtn.addEventListener('click', () => this.callbacks.onSaveJob())
+      const saving = model.saveStatus === 'saving'
+      saveBtn.textContent = saving ? 'Saving…' : 'Save job'
+      saveBtn.disabled = saving
+      saveBtn.setAttribute('aria-busy', saving ? 'true' : 'false')
+      saveBtn.addEventListener('click', () => {
+        if (saving) return
+        this.callbacks.onSaveJob()
+      })
       actions.appendChild(saveBtn)
     }
 
@@ -318,7 +358,7 @@ export class JobDetectorIndicator {
       const openBtn = document.createElement('button')
       openBtn.type = 'button'
       openBtn.className = 'btn btn-primary'
-      openBtn.textContent = 'View Application'
+      openBtn.textContent = 'View application'
       openBtn.addEventListener('click', () => this.callbacks.onOpenPanel(model.applicationId))
       actions.appendChild(openBtn)
     }

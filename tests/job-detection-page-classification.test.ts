@@ -56,6 +56,58 @@ describe('Module 24 page classification', () => {
     const snap = analyzeDocument(listingDoc(), 'https://jobs.acme.com/jobs?q=engineer')
     expect(snap.pageDetection?.pageType).toBe('JOB_LISTING')
     expect(snap.pageDetection?.popupAction).toBe('SHOW_LISTING_NOTICE')
+    expect(snap.classification).toBe('JOB_LISTING')
+  })
+
+  it('Google Careers applications hub is a job list, never a save prompt', () => {
+    const doc = document.implementation.createHTMLDocument('Search for your career at Google. - Google.')
+    const cards = [1, 2, 3, 4]
+      .map(
+        (i) => `<li class="job-card">
+          <a href="/about/careers/applications/jobs/results/${100000000000 + i}-software-engineer-${i}">Software Engineer ${i}</a>
+          <span class="location">Sunnyvale</span>
+        </li>`,
+      )
+      .join('')
+    doc.body.innerHTML = `<h1>Search for your career at Google.</h1>
+      <p>48 jobs found</p>
+      <input type="search" name="q" placeholder="Search jobs" />
+      <ul>${cards}</ul>`
+    const snap = analyzeDocument(doc, 'https://www.google.com/about/careers/applications/')
+    expect(snap.pageDetection?.pageType).toBe('JOB_LISTING')
+    expect(snap.pageDetection?.popupAction).not.toBe('SHOW_SAVE_JOB_PROMPT')
+    expect(snap.classification).toBe('JOB_LISTING')
+    expect(snap.job.jobTitle).toBeNull()
+  })
+
+  it('Google Careers job results listing is not a single posting', () => {
+    const doc = document.implementation.createHTMLDocument('Jobs at Google')
+    const postings = [1, 2, 3].map((i) => ({
+      '@type': 'JobPosting',
+      title: `Software Engineer ${i}`,
+      hiringOrganization: { name: 'Google' },
+    }))
+    const ld = doc.createElement('script')
+    ld.type = 'application/ld+json'
+    ld.textContent = JSON.stringify(postings)
+    doc.head.appendChild(ld)
+    doc.body.innerHTML = `<p>24 jobs found</p>
+      <article class="job-card"><a href="/about/careers/applications/jobs/results/111-swe-1">Software Engineer 1</a></article>
+      <article class="job-card"><a href="/about/careers/applications/jobs/results/222-swe-2">Software Engineer 2</a></article>
+      <article class="job-card"><a href="/about/careers/applications/jobs/results/333-swe-3">Software Engineer 3</a></article>`
+    const snap = analyzeDocument(doc, 'https://www.google.com/about/careers/applications/jobs/results/')
+    expect(snap.pageDetection?.pageType).toBe('JOB_LISTING')
+    expect(snap.pageDetection?.popupAction).toBe('SHOW_LISTING_NOTICE')
+  })
+
+  it('a Google Careers job posting URL is a detail with a save prompt', () => {
+    const snap = analyzeDocument(
+      jobDoc('Software Engineer, Backend', { location: 'Sunnyvale', identifier: '123456789012' }),
+      'https://www.google.com/about/careers/applications/jobs/results/123456789012-software-engineer-backend',
+    )
+    expect(snap.pageDetection?.pageType).toBe('JOB_DETAIL')
+    expect(snap.pageDetection?.popupAction).toBe('SHOW_SAVE_JOB_PROMPT')
+    expect(snap.job.jobTitle).toBe('Software Engineer, Backend')
   })
 
   it('one complete job classifies as a detail with a save prompt', () => {

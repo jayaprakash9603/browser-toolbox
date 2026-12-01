@@ -7,7 +7,7 @@
  * every change so stored analytics can be correlated with the rules that produced them.
  */
 
-export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-1'
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-2'
 
 export type PortalSignal =
   | 'exactAtsHost'
@@ -159,11 +159,36 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
     'join our team',
   ],
 
-  genericTitles: ['careers', 'career', 'jobs', 'job search', 'open positions', 'openings', 'home', 'welcome'],
+  genericTitles: [
+    'careers',
+    'career',
+    'jobs',
+    'job search',
+    'open positions',
+    'openings',
+    'home',
+    'welcome',
+    'job details',
+    'job detail',
+    'job posting',
+    'applications',
+    'my applications',
+    'search jobs',
+    'explore jobs',
+    'explore careers',
+    'google careers',
+    'careers at google',
+    'jobs at google',
+    'search for your career at google',
+    'search for your career',
+  ],
 
   listingPathPatterns: [
     '(^|/)(jobs|job-search|search/jobs|careers|career|openings|job-openings|positions|opportunities|search|find-jobs|vacancies|browse-jobs|job-listings|open-positions|jobsearch\\.ftl|sf/careers/jobsearch|careers/search|careers/jobs)/?$',
     '(^|/)(search|jobs|careers)/?(\\?|#|$)',
+    '(^|/)(about/)?careers/applications(/jobs/results)?/?$',
+    '(^|/)jobs/results/?$',
+    '(^|/)jobs/search/?$',
   ],
   listingQueryKeys: [
     'q',
@@ -181,7 +206,10 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
   ],
 
   detailPathPatterns: [
-    '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|postings|requisition|requisitions|job-invite|job-details|job-detail|career|careers)/[^/?#]+',
+    '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|postings|requisition|requisitions|job-invite|job-details|job-detail)/[^/?#]+',
+    '(^|/)careers/(job|jobs|positions?|openings?)/[^/?#]+',
+    '(^|/)careers/applications/jobs/results/[^/?#]+',
+    '(^|/)jobs/results/[^/?#]+',
     '(jobdetail|jobapply)\\.ftl',
     '(^|/)j/[A-Za-z0-9_-]+',
     '(^|/)viewjob(\\?|/|$)',
@@ -192,6 +220,7 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
 
   jobLinkHrefPatterns: [
     '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|requisition|job-invite|job-details|j)/[^/?#]+',
+    '(^|/)jobs/results/[^/?#]+',
     '(jobdetail|jobapply|viewjob)\\.(ftl|jsp|aspx)?',
     '[?&](jk|jid|jobid|job_id|gh_jid|ashby_jid|currentjobid|reqid|req_id|requisitionid)=',
   ],
@@ -251,7 +280,7 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       category: 'GENERAL_SITE',
       penalty: 30,
       pathPatterns: [
-        '(^|/)(about|about-us|contact|contact-us|press|news|investors?|investor-relations|pricing|docs?|documentation|support|help|products?|privacy|terms|legal)(/|$)',
+        '(^|/)(about-us|about(?!/(careers?|jobs))|contact|contact-us|press|news|investors?|investor-relations|pricing|docs?|documentation|support|help|products?|privacy|terms|legal)(/|$)',
       ],
       appliesTo: 'both',
     },
@@ -311,6 +340,61 @@ export function phrasesToRegex(phrases: readonly string[]): RegExp {
     .map((p) => p.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))
     .filter(Boolean)
   return new RegExp(`(?<![a-z0-9])(?:${escaped.join('|')})(?![a-z0-9])`, 'i')
+}
+
+const LISTING_HUB_SEGMENTS = new Set([
+  'applications',
+  'jobs',
+  'results',
+  'search',
+  'openings',
+  'open-positions',
+  'job-search',
+  'browse',
+  'explore',
+  'jobsearch',
+])
+
+const GENERIC_TITLE_PREFIX =
+  /^(search for your career|explore (your )?(next )?(job|jobs|career|careers|role|roles|openings)|find (your )?next (job|role)|browse (jobs|careers|openings)|(jobs?|careers?)\s+at\s+|(job|jobs|career|careers)\s+(details?|search|home|portal|board))\b/i
+
+function normalizeDetectedTitle(title: string): string {
+  return title
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?,;:]+$/g, '')
+}
+
+/**
+ * True when a heading or document title is careers chrome, not an individual role.
+ * Used so listing hubs (e.g. Google Careers applications) never count as a job title.
+ */
+export function isGenericJobTitle(title: string | null | undefined): boolean {
+  if (!title) return true
+  const normalized = normalizeDetectedTitle(title)
+  if (normalized.length < 3) return true
+  const withoutSite = normalized.replace(/\s*[-|–—•]\s*[a-z0-9 .&]+$/i, '').trim()
+  const candidates = [normalized, withoutSite]
+  for (const value of candidates) {
+    if (PAGE_DETECTION_RULES.genericTitles.includes(value)) return true
+    if (GENERIC_TITLE_PREFIX.test(value)) return true
+  }
+  return false
+}
+
+/**
+ * Search hubs and application boards (many jobs), not a single posting URL.
+ * `/about/careers/applications/jobs/results/{id}` is a detail and returns false.
+ */
+export function isListingHubPath(pathname: string): boolean {
+  const segments = pathname.toLowerCase().replace(/\/+$/, '').split('/').filter(Boolean)
+  if (segments.length === 0) return false
+  const last = segments[segments.length - 1] ?? ''
+  const lastTwo = segments.slice(-2).join('/')
+  if (lastTwo === 'jobs/results' || lastTwo === 'jobs/search' || lastTwo === 'careers/applications') return true
+  if (segments.includes('careers') && last === 'applications' && !segments.includes('results')) return true
+  return LISTING_HUB_SEGMENTS.has(last) && segments.some((part) => part === 'careers' || part === 'jobs' || part === 'job')
 }
 
 export type ConfidenceBand =

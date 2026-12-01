@@ -287,7 +287,8 @@ export function advanceApplicationState(
     }
   } else if (
     snapshot.classification === 'JOB_DETAILS' ||
-    snapshot.classification === 'JOB_LISTING'
+    snapshot.classification === 'JOB_LISTING' ||
+    snapshot.classification === 'JOB_SEARCH_RESULTS'
   ) {
     if (prev.state === 'IDLE') {
       nextState = 'VIEWING_JOB'

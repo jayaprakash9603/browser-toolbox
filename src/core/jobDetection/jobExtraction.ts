@@ -18,8 +18,9 @@ import {
   splitList,
   splitLocationAndArrangement,
 } from './extractionDetails'
+import { isGenericJobTitle } from './pageRules'
 import { deriveCompanyNameFromHost, extractDomainFromUrl } from './portals'
-import { extractJobDataBase } from './structuredData'
+import { countJsonLdJobPostings, extractJobDataBase } from './structuredData'
 import type { ExtractedJobData, JobDetailFields, PortalMatchResult } from './types'
 
 function normalizeForMatch(text: string): string {
@@ -83,7 +84,8 @@ function asString(value: unknown): string | null {
 export function extractJobData(doc: Document, pageUrl: string, portal: PortalMatchResult): ExtractedJobData {
   const base = extractJobDataBase(doc, pageUrl, portal)
   const labeled = extractLabeledFields(doc)
-  const posting = readJobPosting(doc)
+  const listingFeed = countJsonLdJobPostings(doc) >= 2
+  const posting = listingFeed ? null : readJobPosting(doc)
   const ogTitle = ogContent(doc, 'og:title')?.split(/\s+[|–—-]\s+/)[0] ?? null
   const ogDescription = ogContent(doc, 'og:description')
   const hostCompany =
@@ -105,6 +107,7 @@ export function extractJobData(doc: Document, pageUrl: string, portal: PortalMat
   } else {
     jobTitle = labeled.title ?? ogTitle ?? null
   }
+  if (isGenericJobTitle(jobTitle)) jobTitle = null
 
   // ---- Company: a host-derived guess yields to labelled evidence ------------------
   let companyName = base.companyName

@@ -1,3 +1,4 @@
+import { isGenericJobTitle } from './pageRules'
 import {
   DEFAULT_CONFIDENCE_WEIGHTS,
   type ConfidenceBreakdown,
@@ -32,7 +33,7 @@ export function computeConfidence(inputs: ScoringInputs): ConfidenceBreakdown {
 
   const signals: Record<keyof ConfidenceWeights, boolean> = {
     recognizedPortal: inputs.portal.isKnownPortal || inputs.portal.isAts || inputs.portal.isCareerPath,
-    jobTitle: Boolean(inputs.job.jobTitle && inputs.job.jobTitle.length >= 3),
+    jobTitle: Boolean(inputs.job.jobTitle && inputs.job.jobTitle.length >= 3 && !isGenericJobTitle(inputs.job.jobTitle)),
     companyName: Boolean(inputs.job.companyName && inputs.job.companyName.length >= 2),
     jobDescription: Boolean(
       (inputs.job.jobDescription && inputs.job.jobDescription.length >= 160) ||

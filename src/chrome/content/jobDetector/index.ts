@@ -19,8 +19,12 @@ import {
   type PageAnalysisSnapshot,
   type ScanScheduler,
 } from '@/core/jobDetection'
+import {
+  buildJobDetectorIndicatorModel,
+  type SaveJobUiStatus,
+} from '@/core/jobDetection/indicatorModel'
 
-import { JobDetectorIndicator, type IndicatorViewModel } from './indicator'
+import { JobDetectorIndicator } from './indicator'
 
 interface DetectorWindowScope {
   __btJobDetectorInstalled?: boolean
@@ -74,137 +78,6 @@ function sendRuntimeMessage<T>(payload: Record<string, unknown>): Promise<T | nu
   })
 }
 
-function buildIndicatorModel(
-  session: ApplicationSessionState,
-  snapshot: PageAnalysisSnapshot,
-  opts: {
-    showIndicator: boolean
-    promptOnWeakSignal: boolean
-    trackedApplicationId: string | null
-    weakPromptActive: boolean
-    queuedOffline: boolean
-  },
-): IndicatorViewModel {
-  const isTopFrame = window === window.top
-  if (!isTopFrame || !opts.showIndicator || !snapshot.isCandidateJobPage) {
-    return { visible: false, tone: 'neutral', state: session.state, headline: '', subtitle: '' }
-  }
-
-  const company = session.job.companyName || snapshot.portal.portalName || 'Job Portal'
-  const role = session.job.jobTitle || snapshot.pageTitle || 'Job Application'
-  const subtitle = `${role} · ${company}`
-
-  if (session.state === 'CONFIRMED' || session.state === 'APPLICATION_SUBMITTED') {
-    const refId =
-      session.confirmation.identifiers.applicationId ||
-      session.confirmation.identifiers.referenceNumber ||
-      session.confirmation.identifiers.requisitionId
-    return {
-      visible: true,
-      tone: 'success',
-      state: session.state,
-      headline: session.state === 'CONFIRMED' ? 'Application confirmed!' : 'Application tracked!',
-      subtitle,
-      detail: refId
-        ? `Reference: ${refId}${session.resumeUploaded ? ' · Resume detected' : ''}`
-        : session.resumeUploaded
-          ? `Resume: ${session.resumeFileName ?? 'Attached'}`
-          : 'Synced to Job Assistant Kanban',
-      confidence: snapshot.confidence.submissionConfidence || snapshot.confidence.overallScore,
-      progressPercent: 100,
-      applicationId: opts.trackedApplicationId,
-      showOpenPanel: true,
-      queuedOffline: opts.queuedOffline,
-    }
-  }
-
-  if (opts.weakPromptActive && opts.promptOnWeakSignal) {
-    return {
-      visible: true,
-      tone: 'warning',
-      state: session.state,
-      headline: 'Did you submit this application?',
-      subtitle,
-      detail: 'Submission button was clicked, but no confirmation banner appeared yet.',
-      confidence: snapshot.confidence.submissionConfidence || snapshot.confidence.overallScore,
-      showConfirmPrompt: true,
-      queuedOffline: opts.queuedOffline,
-    }
-  }
-
-  if (session.state === 'APPLICATION_FAILURE') {
-    return {
-      visible: true,
-      tone: 'error',
-      state: session.state,
-      headline: 'Submission error detected',
-      subtitle,
-      detail: snapshot.form.validationErrorSummary || session.confirmation.failureReason || 'Fix form errors and retry.',
-      confidence: snapshot.confidence.overallScore,
-      queuedOffline: opts.queuedOffline,
-    }
-  }
-
-  if (session.state === 'SUBMISSION_ATTEMPTED' || session.state === 'CONFIRMATION_PENDING') {
-    return {
-      visible: true,
-      tone: 'watching',
-      state: session.state,
-      headline: 'Submitting… watching for confirmation',
-      subtitle,
-      detail: 'Observing confirmation modal, redirect, or reference ID…',
-      confidence: snapshot.confidence.submissionConfidence || snapshot.confidence.overallScore,
-      progressPercent: 85,
-      queuedOffline: opts.queuedOffline,
-    }
-  }
-
-  if (
-    session.state === 'APPLICATION_STARTED' ||
-    session.state === 'FORM_IN_PROGRESS' ||
-    session.state === 'RESUME_UPLOADED' ||
-    session.state === 'FORM_COMPLETED'
-  ) {
-    const total = Math.max(1, snapshot.form.totalFields)
-    const populated = Math.max(session.maxPopulatedFields, snapshot.form.populatedFields)
-    const pct = Math.min(82, Math.round((populated / total) * 70) + (session.resumeUploaded ? 15 : 0))
-    const parts: string[] = []
-    if (snapshot.form.wizard.currentStep && snapshot.form.wizard.totalSteps) {
-      parts.push(`Step ${snapshot.form.wizard.currentStep}/${snapshot.form.wizard.totalSteps}`)
-    }
-    parts.push(`${populated}/${total} fields`)
-    if (session.resumeUploaded) parts.push(`Resume: ${session.resumeFileName ?? 'Uploaded'}`)
-    return {
-      visible: true,
-      tone: 'progress',
-      state: session.state,
-      headline: session.state === 'FORM_COMPLETED' ? 'Ready to submit application' : 'Tracking application progress',
-      subtitle,
-      detail: parts.join(' · '),
-      confidence: snapshot.confidence.intentConfidence,
-      progressPercent: pct,
-      queuedOffline: opts.queuedOffline,
-    }
-  }
-
-  if (snapshot.classification === 'JOB_DETAILS' || snapshot.classification === 'JOB_LISTING') {
-    return {
-      visible: true,
-      tone: 'neutral',
-      state: session.state,
-      headline: 'Job posting detected',
-      subtitle,
-      detail: [session.job.jobLocation, session.job.workMode, session.job.salaryRange]
-        .filter(Boolean)
-        .join(' · ') || 'Click Apply to track automatically, or save for later.',
-      confidence: snapshot.confidence.jobIdentityConfidence,
-      showSaveJob: true,
-      queuedOffline: opts.queuedOffline,
-    }
-  }
-
-  return { visible: false, tone: 'neutral', state: session.state, headline: '', subtitle: '' }
-}
 
 async function startJobDetector(): Promise<void> {
   let settings: DetectionSettings = { ...DEFAULT_DETECTION_SETTINGS }
@@ -228,6 +101,9 @@ async function startJobDetector(): Promise<void> {
   let trackedApplicationId: string | null = null
   let weakPromptActive = false
   let queuedOffline = false
+  let saveStatus: SaveJobUiStatus = 'idle'
+  let saveError: string | null = null
+  let hideAfterSaveTimer: number | null = null
   const aiCheckedUrls = new Set<string>()
   const aiExtractedUrls = new Set<string>()
   // Debounced, coalesced scan requests from DOM mutations, route changes and startup.
@@ -237,7 +113,7 @@ async function startJobDetector(): Promise<void> {
   let observer: MutationObserver | null = null
   let watchingActive = false
 
-  const emitEvent = async (event: NormalizedBrowserEvent): Promise<void> => {
+  const emitEvent = async (event: NormalizedBrowserEvent): Promise<BackgroundEventAck | null> => {
     const ack = await sendRuntimeMessage<BackgroundEventAck>({
       type: 'JOB_DETECTOR_EVENT',
       event,
@@ -248,13 +124,17 @@ async function startJobDetector(): Promise<void> {
       queuedOffline = Boolean(ack.data.queuedOffline)
     }
     refreshIndicator()
+    return ack
   }
 
   const indicator = new JobDetectorIndicator({
     onSaveJob: () => {
-      if (!session || !lastSnapshot) return
+      if (!session || !lastSnapshot || saveStatus === 'saving' || saveStatus === 'saved') return
       const next = advanceApplicationState(session, lastSnapshot, { type: 'SNAPSHOT' })
       session = next.session
+      saveStatus = 'saving'
+      saveError = null
+      refreshIndicator()
       const manualSave: NormalizedBrowserEvent = {
         idempotencyKey: `ja_save_${session.sessionId}_${Date.now().toString(36)}`,
         sessionId: session.sessionId,
@@ -288,7 +168,22 @@ async function startJobDetector(): Promise<void> {
         confidence: lastSnapshot.confidence,
         fieldMetadata: [],
       }
-      void emitEvent(manualSave)
+      void emitEvent(manualSave).then((ack) => {
+        const saved = Boolean(ack?.ok) || Boolean(ack?.data?.queuedOffline)
+        if (saved) {
+          saveStatus = 'saved'
+          refreshIndicator()
+          if (hideAfterSaveTimer !== null) window.clearTimeout(hideAfterSaveTimer)
+          hideAfterSaveTimer = window.setTimeout(() => {
+            hideAfterSaveTimer = null
+            indicator.dismissForUrl(window.location.href)
+          }, 1400)
+          return
+        }
+        saveStatus = 'error'
+        saveError = 'Could not save this job. Try again.'
+        refreshIndicator()
+      })
     },
     onConfirmApplied: () => {
       if (!session || !lastSnapshot) return
@@ -347,17 +242,22 @@ async function startJobDetector(): Promise<void> {
     },
     onDismiss: () => {
       weakPromptActive = false
+      saveStatus = 'idle'
+      saveError = null
     },
   })
 
   function refreshIndicator(): void {
     if (!session || !lastSnapshot) return
-    const model = buildIndicatorModel(session, lastSnapshot, {
+    const model = buildJobDetectorIndicatorModel(session, lastSnapshot, {
       showIndicator: settings.showInPageIndicator,
       promptOnWeakSignal: settings.promptOnWeakSignal,
       trackedApplicationId,
       weakPromptActive,
       queuedOffline,
+      isTopFrame: window === window.top,
+      saveStatus,
+      saveError,
     })
     indicator.render(model, window.location.href)
   }
@@ -478,6 +378,8 @@ async function startJobDetector(): Promise<void> {
     const urlChanged = currentUrl !== lastUrl
     if (urlChanged) {
       lastUrl = currentUrl
+      saveStatus = 'idle'
+      saveError = null
       indicator.resetDismissForUrl(currentUrl)
     }
 

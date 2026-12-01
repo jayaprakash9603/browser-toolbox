@@ -5,8 +5,10 @@ import {
   buildSaveDetectedPayload,
   decideSavePromptView,
   emptySavePromptState,
+  formatDetectedJobCopy,
   REMIND_LATER_MS,
   type SaveDetectedJobInput,
+  usableDetectedTitle,
 } from '@/core/jobDetection'
 
 const URL_A = 'https://boards.greenhouse.io/acme/jobs/1'
@@ -113,5 +115,25 @@ describe('save payload (Module 4.4 / 14)', () => {
     const payload = buildSaveDetectedPayload({ ...JOB, portalId: null, detectionConfidence: 400 })
     expect(payload?.portal_type).toBe('job_detail')
     expect(payload?.detection_confidence).toBe(100)
+  })
+})
+
+describe('save prompt copy', () => {
+  it('drops marketing titles and shows role, company, and facts', () => {
+    expect(usableDetectedTitle('Search for your career at Google.')).toBeNull()
+    expect(formatDetectedJobCopy({
+      jobTitle: 'Software Engineer, Backend',
+      companyName: 'Google',
+      jobLocation: 'Sunnyvale, CA',
+      workMode: 'hybrid',
+      employmentType: 'Full-time',
+      salaryRange: null,
+      portalName: 'Google Careers',
+    })).toMatchObject({
+      kicker: 'Job found',
+      headline: 'Software Engineer, Backend',
+      company: 'Google',
+      facts: 'Sunnyvale, CA · hybrid · Full-time',
+    })
   })
 })

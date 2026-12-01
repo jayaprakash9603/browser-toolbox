@@ -7,6 +7,8 @@
  * "applied": saving a job is always status "saved".
  */
 import type { PageDetectionResult } from './pageDetector'
+import { isGenericJobTitle } from './pageRules'
+import type { ExtractedJobData } from './types'
 
 export const SAVE_PROMPT_ACTIONS = ['SAVE_JOB', 'VIEW_DETAILS', 'IGNORE', 'REMIND_LATER'] as const
 export type SavePromptAction = (typeof SAVE_PROMPT_ACTIONS)[number]
@@ -146,4 +148,33 @@ export function buildSaveDetectedPayload(input: SaveDetectedJobInput): SaveDetec
 function trimOrNull(value: string | null | undefined, max: number): string | null {
   const trimmed = value?.trim()
   return trimmed ? trimmed.slice(0, max) : null
+}
+
+export function usableDetectedTitle(title: string | null | undefined): string | null {
+  const trimmed = title?.replace(/\s+/g, ' ').trim() ?? ''
+  if (!trimmed || isGenericJobTitle(trimmed)) return null
+  return trimmed
+}
+
+export interface DetectedJobCopy {
+  kicker: string
+  headline: string
+  company: string
+  facts: string
+}
+
+/** Human-readable lines for the in-page save toast. Empty headline means do not show it. */
+export function formatDetectedJobCopy(
+  job: Pick<ExtractedJobData, 'jobTitle' | 'companyName' | 'jobLocation' | 'workMode' | 'employmentType' | 'salaryRange' | 'portalName'>,
+  fallbackCompany?: string | null,
+): DetectedJobCopy {
+  const headline = usableDetectedTitle(job.jobTitle) ?? ''
+  const company = (job.companyName || fallbackCompany || job.portalName || '').trim()
+  const facts = [job.jobLocation, job.workMode, job.employmentType, job.salaryRange].filter(Boolean).join(' · ')
+  return {
+    kicker: 'Job found',
+    headline,
+    company,
+    facts,
+  }
 }

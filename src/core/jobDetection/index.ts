@@ -95,6 +95,23 @@ export function analyzeDocument(
     scoringInputs,
     confidence,
   )
+  const pageDetection = detectPageType(
+    collectPageDetectionInput(doc, pageUrl, { portal, job, form, semantic }),
+  )
+  const applicationClass =
+    classification === 'JOB_APPLICATION_FORM' ||
+    classification === 'APPLICATION_REVIEW' ||
+    classification === 'APPLICATION_SUCCESS' ||
+    classification === 'APPLICATION_FAILURE'
+  let resolvedClassification = classification
+  let resolvedCandidate = isCandidateJobPage
+  if (!applicationClass && (pageDetection.pageType === 'JOB_LISTING' || pageDetection.pageType === 'JOB_LISTING_EMPTY')) {
+    resolvedClassification = 'JOB_LISTING'
+    resolvedCandidate = true
+  } else if (!applicationClass && pageDetection.pageType === 'JOB_DETAIL' && pageDetection.popupAction === 'SHOW_SAVE_JOB_PROMPT') {
+    resolvedClassification = 'JOB_DETAILS'
+    resolvedCandidate = true
+  }
 
   return {
     url: pageUrl,
@@ -104,13 +121,11 @@ export function analyzeDocument(
     form,
     semantic,
     confirmation,
-    classification,
+    classification: resolvedClassification,
     confidence,
     needsAiClassification: needsAi && settings.aiClassificationEnabled,
-    isCandidateJobPage,
-    pageDetection: detectPageType(
-      collectPageDetectionInput(doc, pageUrl, { portal, job, form, semantic }),
-    ),
+    isCandidateJobPage: resolvedCandidate,
+    pageDetection,
   }
 }
 

@@ -99,6 +99,8 @@ describe('Module 24 portal recognition scenarios', () => {
     const r = matchJobPortal('https://www.google.com/about/careers/applications/jobs/results')
     expect(r.isCareerPath).toBe(true)
     expect(r.matched).toBe(true)
+    expect(r.portalId).toBe('google_careers')
+    expect(matchJobPortal('https://www.google.com/search?q=jobs').portalId).not.toBe('google_careers')
   })
 
   it('generic company /careers URL', () => {

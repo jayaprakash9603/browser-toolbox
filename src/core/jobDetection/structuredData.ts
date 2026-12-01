@@ -1,3 +1,4 @@
+import { isGenericJobTitle } from './pageRules'
 import { deriveCompanyNameFromHost, extractDomainFromUrl } from './portals'
 import type { ExtractedJobData, PortalMatchResult, WorkMode } from './types'
 
@@ -22,6 +23,7 @@ const REQUISITION_RE =
 const JOB_ID_URL_PATTERNS: readonly RegExp[] = [
   /\/jobs\/view\/(\d{5,})/i,
   /[?&](?:currentJobId|gh_jid|ashby_jid|jobId|job_id|jk|vjk|reqId|requisitionId)=([A-Za-z0-9._-]{3,40})/i,
+  /\/jobs\/results\/(\d{6,})/i,
   /\/jobs\/([A-Za-z0-9_-]{5,36})(?:\/|$)/i,
   /\/job\/([A-Za-z0-9_-]{4,36})(?:\/|$)/i,
   /\/requisition\/([A-Za-z0-9_-]{3,36})/i,
@@ -131,16 +133,39 @@ function findJobPostingNodes(parsed: unknown): JsonLdJob[] {
   return results
 }
 
-function extractFromJsonLd(doc: Document): Partial<ExtractedJobData> | null {
+/** Number of schema.org JobPosting nodes. Two or more means a listing, not one role. */
+export function countJsonLdJobPostings(doc: Document): number {
+  let count = 0
   const scripts = doc.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')
   for (const script of scripts) {
     const raw = script.textContent?.trim()
     if (!raw || raw.length > 500_000) continue
     try {
-      const parsed: unknown = JSON.parse(raw)
-      const postings = findJobPostingNodes(parsed)
-      const first = postings[0]
-      if (!first) continue
+      count += findJobPostingNodes(JSON.parse(raw)).length
+    } catch {
+      /* invalid JSON-LD block */
+    }
+  }
+  return count
+}
+
+function extractFromJsonLd(doc: Document): Partial<ExtractedJobData> | null {
+  const scripts = doc.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')
+  const collected: JsonLdJob[] = []
+  for (const script of scripts) {
+    const raw = script.textContent?.trim()
+    if (!raw || raw.length > 500_000) continue
+    try {
+      collected.push(...findJobPostingNodes(JSON.parse(raw)))
+    } catch {
+      /* invalid JSON-LD block */
+    }
+  }
+  // A search results page often embeds one JobPosting per card. That is not "this page's job".
+  if (collected.length !== 1) return null
+  const first = collected[0]
+  if (!first) return null
+  try {
       const orgName =
         typeof first.hiringOrganization === 'string'
           ? cleanText(first.hiringOrganization, 160)
@@ -189,11 +214,9 @@ function extractFromJsonLd(doc: Document): Partial<ExtractedJobData> | null {
         originalJobUrl: cleanText(first.url, 1000),
         sourceStrategy: 'json_ld',
       }
-    } catch {
-      /* invalid JSON-LD block */
-    }
+  } catch {
+    return null
   }
-  return null
 }
 
 function pickFirstText(doc: Document, selectors: readonly string[], maxLen = 240): string | null {
@@ -387,8 +410,12 @@ export function extractJobDataBase(
   )
   const docTitleParsed = extractTitleAndCompanyFromDocumentTitle(doc.title, portal.portalName)
 
-  const jobTitle =
-    jsonLd?.jobTitle || portalDom?.jobTitle || microTitle || docTitleParsed.title || null
+  const jobTitle = [
+    jsonLd?.jobTitle,
+    portalDom?.jobTitle,
+    microTitle,
+    docTitleParsed.title,
+  ].find((value) => value && !isGenericJobTitle(value)) ?? null
 
   const genericSiteNames = new Set([
     'linkedin',

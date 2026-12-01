@@ -16,6 +16,8 @@ import {
   confidenceBand,
   type ConfidenceBand,
   type DetailSignal,
+  isGenericJobTitle,
+  isListingHubPath,
   type ListingSignal,
   PAGE_DETECTION_RULES,
   type PageDetectionRules,
@@ -23,6 +25,7 @@ import {
   phrasesToRegex,
 } from './pageRules'
 import { boundedText } from './domAnalyzer'
+import { countJsonLdJobPostings } from './structuredData'
 import type { ExtractedJobData, FormAnalysisResult, PortalMatchResult, SemanticSignals } from './types'
 
 export type DetectedPageType =
@@ -160,14 +163,17 @@ export function detectPageType(
   const textHasRecruitment = recruitmentWords.test(input.textSample)
   const keywordHits = (input.textSample.match(new RegExp(recruitmentWords.source, 'gi')) ?? []).length
 
+  const listingHub = isListingHubPath(input.pathname)
   const pathIsListing =
+    listingHub ||
     matchesAny(rules.listingPathPatterns, input.pathname) !== null ||
     rules.listingQueryKeys.some((key) => new RegExp(`[?&]${key}=`, 'i').test(input.search))
   const pathIsDetail =
-    matchesAny(rules.detailPathPatterns, pathAndQuery) !== null ||
-    // ATS postings use /{company}/{id} (Lever, Ashby, SmartRecruiters); only on known ATS hosts.
-    (input.portal.isAts && matchesAny(rules.atsDetailPathPatterns, input.pathname) !== null) ||
-    rules.detailQueryKeys.some((key) => new RegExp(`[?&]${key}=`, 'i').test(input.search))
+    !listingHub &&
+    (matchesAny(rules.detailPathPatterns, pathAndQuery) !== null ||
+      // ATS postings use /{company}/{id} (Lever, Ashby, SmartRecruiters); only on known ATS hosts.
+      (input.portal.isAts && matchesAny(rules.atsDetailPathPatterns, input.pathname) !== null) ||
+      rules.detailQueryKeys.some((key) => new RegExp(`[?&]${key}=`, 'i').test(input.search)))
 
   // ---- Portal score -----------------------------------------------------------
   const portalSignals: Record<PortalSignal, boolean> = {
@@ -219,8 +225,7 @@ export function detectPageType(
   }
 
   // ---- Detail score -----------------------------------------------------------
-  const titleIsGeneric = rules.genericTitles.includes(input.job.jobTitle?.trim().toLowerCase() ?? '')
-  const hasTitle = Boolean(input.job.jobTitle && input.job.jobTitle.trim().length >= 3 && !titleIsGeneric)
+  const hasTitle = Boolean(input.job.jobTitle && input.job.jobTitle.trim().length >= 3 && !isGenericJobTitle(input.job.jobTitle))
   const hasDescription = Boolean(
     (input.job.jobDescription && input.job.jobDescription.length >= 160) || input.hasJobDescriptionSection,
   )
@@ -263,10 +268,15 @@ export function detectPageType(
   let pageType: DetectedPageType
   let decisive: number
   const listingLooksReal = listingScore >= rules.popupMinScore.jobListing && independentGroups >= rules.listingMinIndependentGroups
-  if (detailGatePassed && detailScore >= rules.popupMinScore.jobDetail) {
+  const multiJobListing =
+    listingLooksReal && (input.listing.jobCardCount >= 3 || input.listing.jobTitleLinkCount >= 3)
+  if (multiJobListing || (listingLooksReal && (listingHub || listingScore >= detailScore))) {
+    pageType = 'JOB_LISTING'
+    decisive = listingScore
+  } else if (detailGatePassed && detailScore >= rules.popupMinScore.jobDetail) {
     pageType = 'JOB_DETAIL'
     decisive = detailScore
-  } else if (listingLooksReal && !(detailGatePassed && detailScore > listingScore)) {
+  } else if (listingLooksReal) {
     pageType = 'JOB_LISTING'
     decisive = listingScore
   } else if (input.listing.hasEmptyResultsText && pathIsListing && (input.portal.matched || portalScore >= 20)) {
@@ -396,6 +406,7 @@ export function collectPageDetectionInput(
 
   const ldScripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
   const hasStructuredJobPosting = ldScripts.some((s) => /"@type"\s*:\s*"JobPosting"/i.test(s.textContent || ''))
+  const jsonLdPostingCount = countJsonLdJobPostings(doc)
   const metaDescription = doc.querySelector('meta[name="description"]')?.getAttribute('content') || ''
 
   return {
@@ -416,7 +427,7 @@ export function collectPageDetectionInput(
     hasJobDescriptionSection: parts.semantic.hasJobDescriptionSection,
     formCount: parts.form.formCount,
     listing: {
-      jobCardCount: cardSet.size,
+      jobCardCount: Math.max(cardSet.size, jsonLdPostingCount >= 2 ? jsonLdPostingCount : 0),
       jobTitleLinkCount: jobTitleLinks.size,
       searchFilterControlCount,
       repeatedLocationCount,
