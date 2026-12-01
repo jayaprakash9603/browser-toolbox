@@ -39,7 +39,7 @@ Administrator control plane inside One Panel for inspecting backend health, mana
 ## Where to Find & How to Use (Step-by-Step User Guide)
 1. Create the first administrator account on the backend CLI using `uv run --directory server python -m app.cli admin bootstrap` (there are no default admin credentials).
 2. Sign in with the administrator account inside One Panel, then open **Admin console** via the Command Palette (`Ctrl+K` -> `Admin console`) or direct route `#/admin`.
-3. Use the console tabs (`OverviewPanel`, `UsersPanel`, `ModulesFlagsPanel`, `RuntimePanel`, `HealthPanel`, `AuditPanel`) to manage users, toggle feature flags, adjust hot-reloadable settings, and inspect the audit trail.
+3. Open `#/admin` for the overview dashboard. Use the sidebar (desktop), icon rail (tablet), or hamburger (narrow panel) to reach Users, Modules, Feature flags, Runtime config, Health, Audit log, and Permissions. Search, sort, and Load more apply on users and audit. Unlock admin actions (step-up password) before invite, role, module, or runtime changes.
 
 ## Frontend Implementation
 - **Files in Tool Directory (2, ~29 LOC)**: `src/tools/admin/console/Tool.tsx`, `src/tools/admin/console/contribution.ts`
@@ -53,6 +53,7 @@ Administrator control plane inside One Panel for inspecting backend health, mana
   - `GET /api/v1/admin/permissions` (authenticated, op: `adminPermissions`)
   - `GET /api/v1/admin/users` (authenticated, op: `adminListUsers`)
   - `GET /api/v1/admin/users/{user_id}` (authenticated, op: `adminGetUser`)
+  - `GET /api/v1/admin/users/{user_id}/avatar` (authenticated, op: `adminGetUserAvatar`)
   - `PATCH /api/v1/admin/users/{user_id}` (authenticated, op: `adminUpdateUser`)
   - `DELETE /api/v1/admin/users/{user_id}` (authenticated, op: `adminDeleteUser`)
   - `POST /api/v1/admin/users/invite` (authenticated, op: `adminInviteUser`)

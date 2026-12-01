@@ -28,7 +28,7 @@ last_updated: "2026-11-26T16:37:57.229Z"
 - **Feature Flags**: None
 - **Database Tables**: None
 
-## HTTP Endpoints (21)
+## HTTP Endpoints (22)
 - **`GET /api/v1/admin/overview`**
   - Operation ID: `adminOverview` | Access: `authenticated` | Response: `200 application/json` (`OverviewOut`)
 - **`GET /api/v1/admin/health`**
@@ -39,6 +39,8 @@ last_updated: "2026-11-26T16:37:57.229Z"
   - Operation ID: `adminListUsers` | Access: `authenticated` | Response: `200 application/json` (`Page_AdminUserOut_`)
 - **`GET /api/v1/admin/users/{user_id}`**
   - Operation ID: `adminGetUser` | Access: `authenticated` | Response: `200 application/json` (`AdminUserOut`)
+- **`GET /api/v1/admin/users/{user_id}/avatar`**
+  - Operation ID: `adminGetUserAvatar` | Access: `authenticated` | Response: `200` image bytes when the account has an uploaded photo; otherwise 404. List payloads also include `avatar_url` (Google picture when no upload) and `avatar_uploaded`.
 - **`PATCH /api/v1/admin/users/{user_id}`**
   - Operation ID: `adminUpdateUser` | Access: `authenticated` | Response: `200 application/json` (`AdminUserOut`)
   - Request Body: `UserPatch` (fields: `roles`, `status`)

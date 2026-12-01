@@ -103,7 +103,7 @@ export const TOOL_OVERLAYS = {
     howToUse: [
       'Create the first administrator account on the backend CLI using `uv run --directory server python -m app.cli admin bootstrap` (there are no default admin credentials).',
       'Sign in with the administrator account inside One Panel, then open **Admin console** via the Command Palette (`Ctrl+K` -> `Admin console`) or direct route `#/admin`.',
-      'Use the console tabs (`OverviewPanel`, `UsersPanel`, `ModulesFlagsPanel`, `RuntimePanel`, `HealthPanel`, `AuditPanel`) to manage users, toggle feature flags, adjust hot-reloadable settings, and inspect the audit trail.',
+      'Open `#/admin` for the overview dashboard. Sidebar (desktop), icon rail (tablet), or hamburger (narrow panel) reaches Users, Modules, Feature flags, Runtime config, Health, Audit log, and Permissions. Search, sort, and Load more apply on users and audit. High-impact writes need Unlock actions (step-up password).',
     ],
     limitations: [
       'Only visible when signed in as an account possessing the `admin.health` capability (bootstrap admin).',
