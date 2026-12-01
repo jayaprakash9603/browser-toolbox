@@ -90,6 +90,7 @@ class AuthModule(Module):
             SessionPrincipalResolver,
         )
         from app.modules.auth.application.service import AuthPolicy, AuthService
+        from app.modules.users.api import SESSION_REVOKER
 
         settings = ctx.container.resolve(SETTINGS)
         security = settings.security
@@ -167,6 +168,7 @@ class AuthModule(Module):
         )
         ctx.provide_value(AUTH_SERVICE, service)
         ctx.provide_value(AUTH_ADMIN, service)
+        ctx.provide_value(SESSION_REVOKER, service)
         ctx.provide_value(BOOTSTRAP, bootstrap)
         ctx.provide_value(PRINCIPAL_RESOLVER, resolver)
         ctx.provide_value(STEP_UP_VERIFIER, JwtStepUpVerifier(jwt))

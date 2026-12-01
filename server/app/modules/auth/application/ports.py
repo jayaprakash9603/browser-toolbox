@@ -80,6 +80,8 @@ class IdentityRepository(Protocol):
 
     async def link(self, provider: str, subject: str, user_id: str) -> None: ...
 
+    async def providers_for(self, user_id: str) -> list[str]: ...
+
 
 class SecurityMailer(Protocol):
     async def verification(self, to: str, link: str) -> None: ...
@@ -100,6 +102,7 @@ class ExternalIdentity:
     email: str
     email_verified: bool
     name: str | None
+    picture: str | None = None
 
 
 class IdentityProvider(Protocol):

@@ -29,6 +29,7 @@ class UsersModule(Module):
             build_settings_router,
             build_users_router,
         )
+        from app.modules.users.adapters.outbound.avatar_storage import LocalAvatarStore
         from app.modules.users.adapters.outbound.repository import (
             SqlUserRepository,
             SqlUserSettingsRepository,
@@ -49,7 +50,10 @@ class UsersModule(Module):
                     found[plugin.info.key] = model
             return found
 
-        ctx.provide(PROFILES, lambda c: ProfileService(c.resolve(UOW), USER_REPO))
+        ctx.provide(
+            PROFILES,
+            lambda c: ProfileService(c.resolve(UOW), USER_REPO, avatars=LocalAvatarStore()),
+        )
         ctx.provide(
             USER_SETTINGS, lambda c: UserSettingsService(c.resolve(UOW), USER_SETTINGS_REPO, models)
         )

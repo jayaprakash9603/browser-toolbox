@@ -36,6 +36,8 @@ class UserRow(IdMixin, TimestampMixin, SoftDeleteMixin, UsersBase):
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     perm_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    avatar_url: Mapped[str | None] = mapped_column(String(64))
+    google_picture_url: Mapped[str | None] = mapped_column(String(2048))
 
 
 class UserRoleRow(UsersBase):

@@ -269,3 +269,9 @@ class SqlIdentityRepository:
                 await self._session.flush()
         except IntegrityError:
             return
+
+    async def providers_for(self, user_id: str) -> list[str]:
+        rows = await self._session.execute(
+            select(IdentityRow.provider).where(IdentityRow.user_id == user_id)
+        )
+        return [provider for (provider,) in rows]

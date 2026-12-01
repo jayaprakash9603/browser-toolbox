@@ -607,6 +607,9 @@ class AuthService:
                 raise AccountSuspended()
             if user.status != "active":
                 raise InvalidCredentials()
+            if identity.picture and not user.google_picture_url:
+                await users.set_avatar_fields(user.id, google_picture_url=identity.picture)
+                user = await users.by_id(user.id) or user
             issued = await self._issue(
                 uow,
                 user,
@@ -618,6 +621,10 @@ class AuthService:
             await users.save_login_state(user.after_login(now))
             await uow.commit()
         return issued
+
+    async def linked_providers(self, user_id: str) -> list[str]:
+        async with self._uow() as uow:
+            return await uow.repo(IDENTITY_REPO).providers_for(user_id)
 
     # Administration (used through the AuthAdmin contract)
 

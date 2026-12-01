@@ -51,6 +51,8 @@ def _user(row: UserRow, roles: frozenset[str]) -> User:
         perm_version=row.perm_version,
         created_at=row.created_at,
         updated_at=row.updated_at,
+        avatar_url=row.avatar_url,
+        google_picture_url=row.google_picture_url,
     )
 
 
@@ -171,6 +173,22 @@ class SqlUserRepository:
             update(UserRow).where(UserRow.id == user_id).values(display_name=display_name)
         )
 
+    async def set_avatar_fields(
+        self,
+        user_id: str,
+        *,
+        avatar_url: str | object | None = ...,
+        google_picture_url: str | object | None = ...,
+    ) -> None:
+        values: dict[str, str | None] = {}
+        if avatar_url is not ...:
+            values["avatar_url"] = avatar_url  # type: ignore[assignment]
+        if google_picture_url is not ...:
+            values["google_picture_url"] = google_picture_url  # type: ignore[assignment]
+        if not values:
+            return
+        await self._session.execute(update(UserRow).where(UserRow.id == user_id).values(**values))
+
     async def count_with_role(self, role: str, *, lock: bool = False) -> int:
         statement = (
             select(UserRoleRow.user_id)
@@ -255,6 +273,8 @@ class SqlUserRepository:
                 email="deleted+" + UserRow.id + "@invalid",
                 password_hash=None,
                 display_name=None,
+                avatar_url=None,
+                google_picture_url=None,
                 perm_version=UserRow.perm_version + 1,
             )
         )

@@ -16,6 +16,14 @@ class EmailTaken(Exception):
     """Another account already uses this address (raised by repositories on unique conflicts)."""
 
 
+class LastAdmin(Exception):
+    """The change would leave the deployment without an active administrator."""
+
+
+class AvatarValidationError(ValueError):
+    """Raised when an uploaded avatar violates type or size policy."""
+
+
 def normalize_email(raw: str) -> str:
     return raw.strip().lower()
 
@@ -42,11 +50,23 @@ class User:
     perm_version: int = 1
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    avatar_url: str | None = None
+    google_picture_url: str | None = None
     tags: tuple[str, ...] = field(default=())
 
     @property
     def verified(self) -> bool:
         return self.email_verified_at is not None
+
+    @property
+    def avatar_uploaded(self) -> bool:
+        return bool(self.avatar_url and self.avatar_url.startswith("upload:"))
+
+    @property
+    def picture_url(self) -> str | None:
+        if self.avatar_uploaded:
+            return None
+        return self.google_picture_url
 
     @property
     def is_admin(self) -> bool:

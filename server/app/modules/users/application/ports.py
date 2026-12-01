@@ -44,6 +44,14 @@ class UserRepository(Protocol):
 
     async def update_profile(self, user_id: str, *, display_name: str | None) -> None: ...
 
+    async def set_avatar_fields(
+        self,
+        user_id: str,
+        *,
+        avatar_url: str | object | None = ...,
+        google_picture_url: str | object | None = ...,
+    ) -> None: ...
+
     async def count_with_role(self, role: str, *, lock: bool = False) -> int:
         """Active, non-deleted holders of a role; `lock` holds their rows until commit so two
         admins cannot demote each other at the same time."""
@@ -56,6 +64,14 @@ class UserRepository(Protocol):
         ...
 
     async def soft_delete(self, user_id: str, at: datetime) -> None: ...
+
+
+class AvatarStore(Protocol):
+    def save(self, user_id: str, *, content_type: str | None, data: bytes) -> str: ...
+
+    def read(self, user_id: str, marker: str) -> tuple[bytes, str]: ...
+
+    def clear(self, user_id: str) -> None: ...
 
 
 class UserSettingsRepository(Protocol):

@@ -52,6 +52,8 @@ class AccountOut(BaseModel):
     verified: bool
     roles: list[str]
     must_change_password: bool
+    avatar_url: str | None = None
+    avatar_uploaded: bool = False
 
 
 class TokenPairOut(BaseModel):
@@ -145,6 +147,10 @@ class RevokedOut(BaseModel):
     revoked: int
 
 
+class LinkedIdentityOut(BaseModel):
+    provider: str
+
+
 class AuthConfigOut(BaseModel):
     methods: list[str]
     registration: bool
@@ -161,6 +167,8 @@ def _account(user: User, *, require_verification: bool) -> AccountOut:
         verified=user.verified or not require_verification,
         roles=sorted(user.roles),
         must_change_password=user.must_change_password,
+        avatar_url=user.picture_url,
+        avatar_uploaded=user.avatar_uploaded,
     )
 
 
@@ -474,6 +482,13 @@ def build_router(google_client_id: str | None) -> APIRouter:
         except InvalidCredentials as error:
             raise bad_request("auth.wrong_password", "The password is incorrect.") from error
         return StepUpOut(step_up_token=token, expires_at=expires)
+
+    @router.get("/identities", operation_id="authListIdentities", openapi_extra=AUTHENTICATED)
+    async def list_identities(
+        principal: CurrentPrincipal, auth: Auth
+    ) -> list[LinkedIdentityOut]:
+        providers = await auth.linked_providers(principal.user_id)
+        return [LinkedIdentityOut(provider=provider) for provider in providers]
 
     @router.post("/oauth/google", operation_id="authGoogle", openapi_extra=PUBLIC)
     async def google(payload: GoogleIn, request: Request, auth: Auth) -> TokenPairOut:

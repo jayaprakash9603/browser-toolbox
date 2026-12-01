@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import Response as RawResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from app import __version__
@@ -30,10 +31,13 @@ from app.modules.admin.adapters.outbound.platform import platform_counters
 from app.modules.admin.application.users import Actor, AdminUsers, InvalidChange, LastAdmin
 from app.modules.audit.api import AUDIT, AUDIT_RESOURCE, AuditEntry, AuditRecord
 from app.modules.flags.api import FLAG_ADMIN, FlagOverride
+from app.modules.users.adapters.inbound.http import PROFILES
 from app.modules.users.api import USERS_RESOURCE, EmailTaken, User
+from app.modules.users.application.service import ProfileService
 
 ADMIN_USERS = ServiceKey[AdminUsers]("admin.users")
 Users = Annotated[AdminUsers, Depends(inject(ADMIN_USERS))]
+Profiles = Annotated[ProfileService, Depends(inject(PROFILES))]
 
 PERMISSION_DESCRIPTIONS = {
     "users.read": "See accounts",
@@ -72,6 +76,8 @@ class AdminUserOut(BaseModel):
     created_at: datetime | None
     last_login_at: datetime | None
     locked_until: datetime | None
+    avatar_url: str | None
+    avatar_uploaded: bool
 
 
 def _user(user: User) -> AdminUserOut:
@@ -86,6 +92,8 @@ def _user(user: User) -> AdminUserOut:
         created_at=user.created_at,
         last_login_at=user.last_login_at,
         locked_until=user.locked_until,
+        avatar_url=user.picture_url,
+        avatar_uploaded=user.avatar_uploaded,
     )
 
 
@@ -391,6 +399,21 @@ def build_router() -> APIRouter:
             return _user(await users.get(user_id))
         except NotFound as error:
             raise not_found("User") from error
+
+    @router.get("/users/{user_id}/avatar", operation_id="adminGetUserAvatar")
+    async def get_user_avatar(
+        user_id: str, users: Users, profiles: Profiles, principal: UserReader
+    ) -> RawResponse:
+        try:
+            user = await users.get(user_id)
+            data, mime = profiles.read_avatar(user)
+        except NotFound as error:
+            raise not_found("Avatar") from error
+        return RawResponse(
+            content=data,
+            media_type=mime,
+            headers={"Cache-Control": "private, max-age=60"},
+        )
 
     @router.post(
         "/users/invite",

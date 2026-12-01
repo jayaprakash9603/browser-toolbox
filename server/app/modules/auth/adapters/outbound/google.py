@@ -69,10 +69,12 @@ class GoogleIdentityProvider:
         if claims.get("iss") not in ISSUERS or not isinstance(claims.get("email"), str):
             raise IdentityRejected("the identity token is invalid")
         name = claims.get("name")
+        picture = claims.get("picture")
         return ExternalIdentity(
             provider="google",
             subject=str(claims["sub"]),
             email=str(claims["email"]),
             email_verified=claims.get("email_verified") is True,
             name=name if isinstance(name, str) else None,
+            picture=picture if isinstance(picture, str) else None,
         )
