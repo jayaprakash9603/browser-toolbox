@@ -7,7 +7,9 @@
  * every change so stored analytics can be correlated with the rules that produced them.
  */
 
-export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-5'
+import { CAPTURE_BANDS } from './bands'
+
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-7'
 
 export type PortalSignal =
   | 'exactAtsHost'
@@ -38,11 +40,29 @@ export type DetailSignal =
   | 'portalSignature'
 
 export type NegativeCategory =
-  | 'NON_JOB_RECRUITMENT' // talent community, alerts, saved jobs, login, dashboards
-  | 'GENERAL_SITE' // about, press, blog, pricing, docs ...
-  | 'ADVICE' // interview tips, career advice articles
-  | 'TECHNICAL' // unsupported schemes, PDFs, CAPTCHAs
   | 'SEARCH_ENGINE'
+  | 'TALENT_COMMUNITY'
+  | 'JOB_ALERTS'
+  | 'APPLICATION_TRACKER'
+  | 'SAVED_JOBS'
+  | 'EMPLOYER_PORTAL'
+  | 'AGENCY_STAFFING'
+  | 'LOGIN_SIGNUP'
+  | 'PROFILE_SETTINGS'
+  | 'GENERAL_SITE'
+  | 'HOMEPAGE'
+  | 'BLOG'
+  | 'NEWS'
+  | 'ADVICE'
+  | 'SUPPORT'
+  | 'PRICING'
+  | 'PRODUCT'
+  | 'LEGAL'
+  | 'SOCIAL_FEED'
+  | 'FORUM_COMMUNITY'
+  | 'PDF_OR_FILE'
+  | 'TECHNICAL'
+  | 'NON_JOB_RECRUITMENT'
 
 export interface NegativeRule {
   id: string
@@ -253,18 +273,42 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       appliesTo: 'both',
     },
     {
+      id: 'talent_community',
+      category: 'TALENT_COMMUNITY',
+      penalty: 40,
+      pathPatterns: ['(^|/)(talent[-_]?community|talent[-_]?network|join[-_]?talent)(/|$)'],
+      textPatterns: ['join (our )?talent (community|network)', 'join our talent pool'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'job_alerts',
+      category: 'JOB_ALERTS',
+      penalty: 40,
+      pathPatterns: ['(^|/)(job[-_]?alerts?|email[-_]?alerts?)(/|$)'],
+      textPatterns: ['create (a )?job alert', 'manage (your )?job alerts?'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'application_tracker',
+      category: 'APPLICATION_TRACKER',
+      penalty: 40,
+      pathPatterns: ['(^|/)(my[-_]?applications|application[-_]?history|candidate[-_]?home)(/|$)'],
+      textPatterns: ['your application history', 'your applications', 'my applications', 'submitted \\(\\d+\\)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'saved_jobs',
+      category: 'SAVED_JOBS',
+      penalty: 35,
+      pathPatterns: ['(^|/)(saved[-_]?jobs|bookmarks|favorites)(/|$)'],
+      textPatterns: ['saved jobs', 'bookmarked jobs'],
+      appliesTo: 'both',
+    },
+    {
       id: 'non_job_recruitment_text',
       category: 'NON_JOB_RECRUITMENT',
       penalty: 35,
       textPatterns: [
-        'join (our )?talent (community|network)',
-        'create (a )?job alert',
-        'manage (your )?job alerts?',
-        'saved jobs',
-        'your application history',
-        'your applications',
-        'my applications',
-        'submitted \\(\\d+\\)',
         'view your .{0,24}profile',
         'sign in to (apply|continue)',
         'create an account to apply',
@@ -272,16 +316,32 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       appliesTo: 'both',
     },
     {
-      id: 'employer_and_agency_pages',
-      category: 'NON_JOB_RECRUITMENT',
+      id: 'employer_portal',
+      category: 'EMPLOYER_PORTAL',
+      penalty: 40,
+      pathPatterns: ['(^|/)(employers?|post[-_]?a[-_]?job|recruiter)(/|$)'],
+      textPatterns: ['for (employers|recruiters)', 'post a job', 'employer dashboard'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'agency_staffing',
+      category: 'AGENCY_STAFFING',
       penalty: 30,
-      textPatterns: [
-        'for (employers|recruiters)',
-        'post a job',
-        'recruitment agency',
-        'staffing agency',
-        'employee referral (program|bonus)',
-      ],
+      textPatterns: ['recruitment agency', 'staffing agency', 'employee referral (program|bonus)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'login_signup',
+      category: 'LOGIN_SIGNUP',
+      penalty: 25,
+      pathPatterns: ['(^|/)(login|sign[-_]?in|sign[-_]?up|register|auth)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'profile_settings',
+      category: 'PROFILE_SETTINGS',
+      penalty: 30,
+      pathPatterns: ['(^|/)(profile|settings|account|preferences)(/|$)'],
       appliesTo: 'both',
     },
     {
@@ -289,15 +349,50 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       category: 'GENERAL_SITE',
       penalty: 30,
       pathPatterns: [
-        '(^|/)(about-us|about(?!/(careers?|jobs))|contact|contact-us|press|news|investors?|investor-relations|pricing|docs?|documentation|support|help|products?|privacy|terms|legal)(/|$)',
+        '(^|/)(about-us|about(?!/(careers?|jobs))|contact|contact-us|investors?|investor-relations)(/|$)',
       ],
       appliesTo: 'both',
     },
     {
-      id: 'advice_and_blog_articles',
-      category: 'ADVICE',
+      id: 'news_pages',
+      category: 'NEWS',
+      penalty: 30,
+      pathPatterns: ['(^|/)(press|news|media|press-releases)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'pricing_pages',
+      category: 'PRICING',
+      penalty: 35,
+      pathPatterns: ['(^|/)(pricing|plans|checkout)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'support_pages',
+      category: 'SUPPORT',
+      penalty: 30,
+      pathPatterns: ['(^|/)(support|help|faq|contact-support)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'product_pages',
+      category: 'PRODUCT',
+      penalty: 30,
+      pathPatterns: ['(^|/)(products?|features|platform|solutions)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'legal_pages',
+      category: 'LEGAL',
       penalty: 40,
-      pathPatterns: ['(^|/)(blog|articles?|insights|career-advice|interview-tips|resources|guides)(/|$)'],
+      pathPatterns: ['(^|/)(privacy|terms|legal|cookies|gdpr)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'advice_and_blog_articles',
+      category: 'BLOG',
+      penalty: 40,
+      pathPatterns: ['(^|/)(blog|articles?|insights|resources|guides)(/|$)'],
       appliesTo: 'both',
     },
     {
@@ -308,15 +403,29 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       appliesTo: 'both',
     },
     {
+      id: 'social_feed',
+      category: 'SOCIAL_FEED',
+      penalty: 40,
+      hostPatterns: ['(^|\\.)(twitter|x|facebook|instagram|tiktok)\\.[a-z.]+$'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'forum_community',
+      category: 'FORUM_COMMUNITY',
+      penalty: 30,
+      pathPatterns: ['(^|/)(forum|community|discussions?|comments)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
       id: 'site_homepage',
-      category: 'GENERAL_SITE',
+      category: 'HOMEPAGE',
       penalty: 20,
       pathPatterns: ['^/?$'],
       appliesTo: 'detail',
     },
     {
       id: 'pdf_document',
-      category: 'TECHNICAL',
+      category: 'PDF_OR_FILE',
       penalty: 100,
       hardBlock: true,
       pathPatterns: ['\\.pdf$'],
@@ -472,14 +581,15 @@ export type ConfidenceBand =
   | 'IGNORE' // 0-19
   | 'MONITOR' // 20-39
   | 'CONTINUE_ANALYSIS' // 40-59
-  | 'RECOGNIZED' // 60-74
-  | 'HIGH' // 75-89
-  | 'VERY_HIGH' // 90-100
+  | 'RECOGNIZED' // silentMin to promptMin-1 (60-69)
+  | 'HIGH' // promptMin to promptMax (70-80): identity prompt band
+  | 'VERY_HIGH' // eligibleMin and above (81-100)
 
+/** Cut points come from the shared bands file, so the analytic band and capture band agree. */
 export function confidenceBand(score: number): ConfidenceBand {
-  if (score >= 90) return 'VERY_HIGH'
-  if (score >= 75) return 'HIGH'
-  if (score >= 60) return 'RECOGNIZED'
+  if (score >= CAPTURE_BANDS.eligibleMin) return 'VERY_HIGH'
+  if (score >= CAPTURE_BANDS.promptMin) return 'HIGH'
+  if (score >= CAPTURE_BANDS.silentMin) return 'RECOGNIZED'
   if (score >= 40) return 'CONTINUE_ANALYSIS'
   if (score >= 20) return 'MONITOR'
   return 'IGNORE'

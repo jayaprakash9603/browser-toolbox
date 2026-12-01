@@ -27,6 +27,14 @@ import {
   type PortalSignal,
   phrasesToRegex,
 } from './pageRules'
+import {
+  composeExplainableResult,
+  jobDetailHits,
+  listingHits,
+  scoreDimension,
+  type ExplainableDetectionResult,
+} from './confidenceEngine'
+import { detectDescriptionSections, hasResponsibilityOrRequirement } from './descriptionSections'
 import { boundedText } from './domAnalyzer'
 import { countJsonLdJobPostings } from './structuredData'
 import type { ExtractedJobData, FormAnalysisResult, PortalMatchResult, SemanticSignals } from './types'
@@ -94,6 +102,7 @@ export interface PageDetectionResult {
   positiveSignals: string[]
   negativeSignals: string[]
   ignoredReason: string | null
+  explainable?: ExplainableDetectionResult
 }
 
 function clamp(value: number): number {
@@ -292,7 +301,17 @@ export function detectPageType(
   } else if (input.listing.hasEmptyResultsText && pathIsListing && (input.portal.matched || portalScore >= 20)) {
     pageType = 'JOB_LISTING_EMPTY'
     decisive = portalScore
-  } else if (negative.some((id) => id === 'non_job_recruitment_pages' || id === 'employer_and_agency_pages') && portalScore >= 20) {
+  } else if (
+    negative.some(
+      (id) =>
+        id === 'non_job_recruitment_pages' ||
+        id === 'employer_and_agency_pages' ||
+        id === 'employer_portal' ||
+        id === 'application_tracker' ||
+        id === 'talent_community',
+    ) &&
+    portalScore >= 20
+  ) {
     pageType = 'RECRUITMENT_NON_JOB'
     decisive = portalScore
   } else if (portalScore >= 40 && (input.portal.isCareerPath || input.portal.isKnownPortal || titleIsRecruitment)) {
@@ -318,6 +337,48 @@ export function detectPageType(
   const needsAiClassification =
     bestAmbiguous >= aiLow && bestAmbiguous <= aiHigh && pageType !== 'JOB_DETAIL' && pageType !== 'JOB_LISTING'
 
+  const descriptionSections = detectDescriptionSections(
+    [input.title],
+    `${input.job.jobDescription ?? ''}\n${input.textSample}`,
+  )
+  const listingScored = scoreDimension({
+    dimension: 'job_listing',
+    hits: listingHits({
+      careersOrAtsUrl: pathIsListing || input.portal.isCareerPath || input.portal.isAts,
+      repeatedJobCards: listingSignals.multipleJobCards,
+      cardCount: input.listing.jobCardCount,
+      jobTitles: listingSignals.multipleJobTitleLinks,
+      jobLinks: listingSignals.multipleJobTitleLinks,
+      locationOrDepartment: listingSignals.repeatedLocation,
+      listingHeadingOrFilters: listingSignals.searchFilterControls || listingSignals.resultCount,
+      applyOrViewActions: input.applyButtonsCount > 0,
+    }),
+    negatives: negative,
+    patterns: positive.filter((item) => item.startsWith('listing:')),
+  })
+  const detailsScored = scoreDimension({
+    dimension: 'job_details',
+    hits: jobDetailHits({
+      jobIdentifier: detailSignals.jobIdentifier || detailSignals.detailUrl,
+      validTitle: hasTitle,
+      jobDescription: hasDescription,
+      company: detailSignals.company,
+      location: detailSignals.location,
+      responsibilitiesOrRequirements: hasResponsibilityOrRequirement(descriptionSections),
+      applyAction: hasApply,
+      employmentOrExperience: detailSignals.employmentOrExperience,
+      atsOrSchema: input.hasStructuredJobPosting || input.portal.isAts,
+    }),
+    negatives: negative,
+    patterns: positive.filter((item) => item.startsWith('detail:')),
+  })
+  const explainable = composeExplainableResult({
+    pageType,
+    jobSessionId: '',
+    primary: pageType === 'JOB_LISTING' || pageType === 'JOB_LISTING_EMPTY' ? 'job_listing' : 'job_details',
+    dimensions: { job_listing: listingScored, job_details: detailsScored },
+  })
+
   return {
     rulesVersion: rules.version,
     pageType,
@@ -329,6 +390,7 @@ export function detectPageType(
     positiveSignals: positive,
     negativeSignals: negative,
     ignoredReason: null,
+    explainable,
   }
 }
 

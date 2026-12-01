@@ -22,6 +22,63 @@ export type ApplicationProgressState =
   | 'CONFIRMED'
   | 'APPLICATION_FAILURE'
 
+/** Canonical 12-stage detection chain. Maps onto ApplicationProgressState for UI. */
+export type DetectionChainStage =
+  | 'JOB_LISTING'
+  | 'JOB_DETAILS'
+  | 'APPLY_ACTION_DETECTED'
+  | 'APPLICATION_STARTED'
+  | 'APPLICATION_FORM'
+  | 'APPLICATION_FORM_FILLING'
+  | 'APPLICATION_REVIEW'
+  | 'FINAL_SUBMISSION_ATTEMPTED'
+  | 'SUBMISSION_CONFIRMATION'
+  | 'EMAIL_VERIFICATION_PENDING'
+  | 'EMAIL_CONFIRMATION_RECEIVED'
+  | 'APPLICATION_TRACKED'
+
+export const DETECTION_CHAIN_STAGES: readonly DetectionChainStage[] = [
+  'JOB_LISTING',
+  'JOB_DETAILS',
+  'APPLY_ACTION_DETECTED',
+  'APPLICATION_STARTED',
+  'APPLICATION_FORM',
+  'APPLICATION_FORM_FILLING',
+  'APPLICATION_REVIEW',
+  'FINAL_SUBMISSION_ATTEMPTED',
+  'SUBMISSION_CONFIRMATION',
+  'EMAIL_VERIFICATION_PENDING',
+  'EMAIL_CONFIRMATION_RECEIVED',
+  'APPLICATION_TRACKED',
+]
+
+export type SubmissionLifecycleStatus =
+  | 'NOT_SUBMITTED'
+  | 'SUBMISSION_ATTEMPTED'
+  | 'SUBMISSION_PENDING'
+  | 'SUBMISSION_FAILED'
+  | 'SUBMISSION_CONFIRMED'
+  | 'EMAIL_CONFIRMED'
+
+export type ApplicationDetailStatus =
+  | 'APPLICATION_RECEIVED'
+  | 'APPLICATION_UNDER_REVIEW'
+  | 'ASSESSMENT_INVITATION'
+  | 'ASSESSMENT_COMPLETED'
+  | 'INTERVIEW_INVITATION'
+  | 'INTERVIEW_SCHEDULED'
+  | 'INTERVIEW_RESCHEDULED'
+  | 'INTERVIEW_COMPLETED'
+  | 'ADDITIONAL_INFORMATION_REQUESTED'
+  | 'APPLICATION_ON_HOLD'
+  | 'APPLICATION_WITHDRAWN'
+  | 'REJECTED'
+  | 'OFFER_RECEIVED'
+  | 'OFFER_ACCEPTED'
+  | 'OFFER_DECLINED'
+  | 'POSITION_CLOSED'
+  | 'JOB_CANCELLED'
+
 export type FieldCategory =
   | 'personal'
   | 'professional'
@@ -236,6 +293,11 @@ export interface PageAnalysisSnapshot {
    * popup action). Additive: `classification` above is unchanged by it.
    */
   pageDetection?: import('./pageDetector').PageDetectionResult
+  /**
+   * Page identity (careers landing, job list, single job). Gates every job popup:
+   * a popup shows only when this says it may (see `indicatorModel.ts`).
+   */
+  pageIdentity?: import('./pageIdentity').PageIdentityResult
 }
 
 export interface SubmissionAttemptContext {
@@ -251,12 +313,15 @@ export interface ApplicationSessionState {
   sessionId: string
   tabId?: number
   state: ApplicationProgressState
+  chainStage: DetectionChainStage
   startedAt: number | null
   submittedAt: number | null
   confirmedAt: number | null
   lastUpdatedAt: number
   job: ExtractedJobData
   portalName: string | null
+  originalListingUrl: string | null
+  redirectUrls: string[]
   maxPopulatedFields: number
   maxCandidateFields: number
   resumeUploaded: boolean

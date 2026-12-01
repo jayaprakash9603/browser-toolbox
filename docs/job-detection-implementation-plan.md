@@ -1,6 +1,6 @@
 # Job Detection & Application Tracking — Implementation Plan
 
-Status: **planned, not implemented.** Source spec: the "Master Implementation Prompt" (Modules 1–25).
+Status: **implemented through the chain-based architecture (2026-12-01).** Source spec: the "Master Implementation Prompt" (Modules 1–25). See also `docs/job-detection-chain-architecture.md`.
 
 ## 0. Current baseline (what already exists)
 

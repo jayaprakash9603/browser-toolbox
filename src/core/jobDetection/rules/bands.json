@@ -1,0 +1,8 @@
+{
+  "version": "2026.12.1",
+  "description": "Shared confidence bands for job-page capture. Read by the extension (bands.ts) and by the backend (app/modules/job_assistant/domain/bands.py). A parity test fails if the two diverge.",
+  "silentMin": 60,
+  "promptMin": 70,
+  "promptMax": 80,
+  "eligibleMin": 81
+}

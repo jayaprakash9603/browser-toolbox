@@ -1,0 +1,98 @@
+{
+  "version": "2026.12.1",
+  "description": "Golden cases for page identity. The extension (pageIdentity.ts) and the backend (domain/page_identity.py) must both return `expected` for each `input`. A change to either side that breaks a case must update this file in the same commit.",
+  "cases": [
+    {
+      "name": "microsoft_careers_home_with_job_search",
+      "input": {
+        "hostLooksCareers": true,
+        "title": "Home | Microsoft Careers",
+        "headings": ["Win and thrive together"],
+        "searchFormWithJobAndLocation": true,
+        "careerNavLinkCount": 5
+      },
+      "expected": { "kind": "CAREERS_LANDING", "score": 70, "displayAllowed": true, "detailGate": false }
+    },
+    {
+      "name": "careers_host_with_generic_search",
+      "input": {
+        "hostLooksCareers": true,
+        "title": "Careers",
+        "headings": ["Careers"],
+        "careerNavLinkCount": 4
+      },
+      "expected": { "kind": "CAREERS_LANDING", "score": 45, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "careers_host_only",
+      "input": { "hostLooksCareers": true },
+      "expected": { "kind": "CAREERS_LANDING", "score": 20, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "apple_style_list_with_result_count_and_filters",
+      "input": {
+        "hostLooksCareers": true,
+        "pathLooksCareers": true,
+        "title": "Search Jobs - India - Jobs at Apple (IN)",
+        "distinctJobLinks": 20,
+        "resultCountText": true,
+        "filterControlCount": 3
+      },
+      "expected": { "kind": "JOB_LIST", "score": 60, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "short_list_without_filters",
+      "input": {
+        "hostLooksCareers": true,
+        "title": "Jobs in India",
+        "distinctJobLinks": 3
+      },
+      "expected": { "kind": "JOB_LIST", "score": 40, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "single_job_detail_with_valid_posting",
+      "input": {
+        "pathLooksCareers": true,
+        "hostLooksCareers": true,
+        "title": "Software Engineer 2 | Microsoft Careers",
+        "headings": ["Single Position"],
+        "validJobPostingCount": 1,
+        "jobPostingMatchesVisibleTitle": true,
+        "applyControl": true
+      },
+      "expected": { "kind": "JOB_DETAIL", "score": 40, "displayAllowed": false, "detailGate": true }
+    },
+    {
+      "name": "jobposting_on_a_list_is_a_penalty",
+      "input": {
+        "hostLooksCareers": true,
+        "pathLooksCareers": true,
+        "title": "Jobs",
+        "distinctJobLinks": 6,
+        "validJobPostingCount": 1,
+        "jobPostingMatchesVisibleTitle": true,
+        "applyControl": true
+      },
+      "expected": { "kind": "JOB_LIST", "score": 30, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "advice_article_is_not_recruitment",
+      "input": {
+        "proseHeavy": true,
+        "pathLooksCareers": true,
+        "title": "How to write a careers page"
+      },
+      "expected": { "kind": "CAREERS_LANDING", "score": 20, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "restricted_page_is_never_identified",
+      "input": { "restricted": true, "hostLooksCareers": true, "searchFormWithJobAndLocation": true },
+      "expected": { "kind": "NONE", "score": 0, "displayAllowed": false, "detailGate": false }
+    },
+    {
+      "name": "no_signals",
+      "input": {},
+      "expected": { "kind": "NONE", "score": 0, "displayAllowed": false, "detailGate": false }
+    }
+  ]
+}

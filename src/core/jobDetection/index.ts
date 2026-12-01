@@ -1,7 +1,9 @@
 import { analyzeApplicationForms, analyzeSemanticSignals } from './domAnalyzer'
 import { collectPageDetectionInput, detectPageType } from './pageDetector'
+import { detectPageIdentity } from './pageIdentityDom'
 import { isDomainBlocked, matchJobPortal } from './portals'
 import { isApplicationEndPath } from './pageRules'
+import { detectReviewPage } from './reviewDetector'
 import { classifyPageDeterministic, computeConfidence } from './scoring'
 import { detectConfirmationSignals } from './submissionDetector'
 import { extractJobData } from './jobExtraction'
@@ -118,8 +120,24 @@ export function analyzeDocument(
   }
 
   try {
+    const pathname = new URL(pageUrl).pathname
+    const headings = Array.from(doc.querySelectorAll('h1,h2,h3'))
+      .map((el) => (el.textContent ?? '').trim())
+      .filter(Boolean)
+      .slice(0, 12)
+    const buttons = Array.from(doc.querySelectorAll('button,a,[role="button"]'))
+      .map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .slice(0, 40)
+    const review = detectReviewPage({
+      pathname,
+      headings,
+      bodyText: (doc.body?.innerText ?? '').slice(0, 4000),
+      buttonLabels: buttons,
+      editableFieldCount: form.totalFields,
+    })
     if (
-      isApplicationEndPath(new URL(pageUrl).pathname) &&
+      (isApplicationEndPath(pathname) || review.kind !== 'NONE') &&
       resolvedClassification !== 'APPLICATION_SUCCESS' &&
       resolvedClassification !== 'APPLICATION_FAILURE'
     ) {
@@ -143,6 +161,7 @@ export function analyzeDocument(
     needsAiClassification: needsAi && settings.aiClassificationEnabled,
     isCandidateJobPage: resolvedCandidate,
     pageDetection,
+    pageIdentity: detectPageIdentity(doc, pageUrl, { atsHost: Boolean(portal.isAts) }),
   }
 }
 
@@ -217,3 +236,16 @@ export * from './formCompletion'
 export * from './eventQueue'
 export * from './diagnostics'
 export * from './privacyControls'
+export * from './chainStages'
+export * from './sessionChain'
+export * from './confidenceEngine'
+export * from './descriptionSections'
+export * from './sessionPersistence'
+export * from './semanticFieldDictionary'
+export * from './fieldTracker'
+export * from './multiStepTracker'
+export * from './reviewDetector'
+export * from './submissionEvents'
+export * from './gmailLinks'
+export * from './pageIdentity'
+export * from './knownCareerSites'

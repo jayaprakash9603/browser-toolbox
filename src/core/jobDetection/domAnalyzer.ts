@@ -285,7 +285,7 @@ function detectWizardInfo(doc: Document, pageUrl = ''): WizardStepInfo {
     }
   }
 
-  let path = ''
+  let path: string
   try {
     path = pageUrl ? new URL(pageUrl).pathname : ''
   } catch {

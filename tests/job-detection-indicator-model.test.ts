@@ -97,7 +97,7 @@ describe('in-page save toast', () => {
     const model = buildJobDetectorIndicatorModel(session, snap, opts)
     expect(model.visible).toBe(true)
     expect(model.showSaveJob).toBe(true)
-    expect(model.headline).toBe('Software Engineer, Backend')
+    expect(model.headline).toBe('Job detected · Software Engineer, Backend')
     expect(model.subtitle).toMatch(/Acme/)
     expect(model.detail).toMatch(/Sunnyvale/i)
   })

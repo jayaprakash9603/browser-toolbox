@@ -7,7 +7,7 @@
  * - Pure timing logic; timers are injected so it is testable without a browser.
  */
 
-export type ScanReason = 'INITIAL' | 'DOM_MUTATION' | 'ROUTE_CHANGE' | 'SETTINGS' | 'MANUAL'
+export type ScanReason = 'INITIAL' | 'DOM_MUTATION' | 'ROUTE_CHANGE' | 'SETTINGS' | 'MANUAL' | 'FORM_FILL'
 
 export interface ScanTimers {
   setTimeout(fn: () => void, ms: number): unknown

@@ -60,6 +60,10 @@ export type ApplicationRow = {
   intent_confidence?: number | null
   submission_confidence?: number | null
   email_confirmation_status?: string | null
+  submission_status?: string | null
+  detail_status?: string | null
+  gmail_permalink?: string | null
+  detection_evidence?: Record<string, unknown> | null
   confirmation_received_at?: string | null
   latest_email_summary?: string | null
   latest_email_at?: string | null
@@ -107,6 +111,23 @@ export type ApplicationDetail = ApplicationRow & {
   interviews: InterviewRow[]
 }
 
+export type ApplicationTimelineItem = {
+  source: string
+  kind: string
+  created_at: string
+  stage?: string | null
+  evidence?: Record<string, unknown>
+  url?: string | null
+  confidence?: number | null
+  payload?: Record<string, unknown>
+}
+
+export type ApplicationTimeline = {
+  application_id: string
+  items: ApplicationTimelineItem[]
+  sessions: Array<Record<string, unknown>>
+}
+
 export type ReviewCandidateRow = {
   id: string
   source: string
@@ -137,6 +158,7 @@ export type EmailUpdateRow = {
   id: string
   account_id: string
   external_message_id: string
+  thread_id?: string | null
   sender_name: string | null
   sender_email: string | null
   subject: string
@@ -447,6 +469,15 @@ export function useApplicationDetail(applicationId: string | null) {
   return useQuery({
     queryKey: ['ja', 'application', applicationId],
     queryFn: () => ja<ApplicationDetail>(`/applications/${applicationId}`),
+    enabled: Boolean(applicationId),
+  })
+}
+
+export function useApplicationTimeline(applicationId: string | null) {
+  const ja = useJaRequest()
+  return useQuery({
+    queryKey: ['ja', 'application-timeline', applicationId],
+    queryFn: () => ja<ApplicationTimeline>(`/applications/${applicationId}/timeline`),
     enabled: Boolean(applicationId),
   })
 }

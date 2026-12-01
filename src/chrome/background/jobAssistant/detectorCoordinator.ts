@@ -1,13 +1,12 @@
 import { enqueueOutbox } from '@/core/backend/outbox'
-import {
-  loadDetectionSettings,
-  saveDetectionSettings,
-  type DetectionSettings,
-  type ExtractedJobData,
-  type NormalizedBrowserEvent,
-  type PageClassification,
-  type SanitizedAiPagePayload,
-} from '@/core/jobDetection'
+import { loadDetectionSettings, saveDetectionSettings } from '@/core/jobDetection/storage'
+import type {
+  DetectionSettings,
+  ExtractedJobData,
+  NormalizedBrowserEvent,
+  PageClassification,
+  SanitizedAiPagePayload,
+} from '@/core/jobDetection/types'
 import { createLogger } from '@/core/logging'
 import { registerMessageHandler } from '@/core/messaging'
 import { setPanelRouteIntent } from '@/core/panel/navigationSession'
@@ -17,6 +16,7 @@ import { openExtensionPanel } from '@/platform/panel'
 import { backendFetch, getPublicState, refreshPublicCounts } from '../backend/runtime'
 import { reconcileContentScripts } from '../scriptRegistry'
 import { JOB_ASSISTANT_ROUTE } from './menus'
+import { buildOutboundEvent } from '../../../core/jobDetection/sanitizeOutbound'
 
 const logger = createLogger('job-detector')
 
@@ -29,12 +29,16 @@ export interface TabJobContext {
   tabId: number
   url: string
   state: string
+  chainStage?: string
+  sessionId?: string
   classification: PageClassification
   job: Partial<ExtractedJobData>
   confidenceOverall: number
   submissionConfidence: number
   applicationId?: string | null
   reviewRequired?: boolean
+  originalListingUrl?: string | null
+  redirectUrls?: string[]
   updatedAt: number
 }
 
@@ -206,6 +210,8 @@ async function sendEventToBackend(
   queuedOffline: boolean
   status: string
 }> {
+  // Built once per send: a retry of the same event reuses the same eventId and sequence.
+  const outbound = buildOutboundEvent(event as unknown as Record<string, unknown>)
   const pub = getPublicState()
   if (pub.connection !== 'authenticated') {
     if (
@@ -217,7 +223,7 @@ async function sendEventToBackend(
         idempotencyKey: event.idempotencyKey,
         path: '/api/v1/ja/application-events',
         method: 'POST',
-        body: JSON.stringify(event),
+        body: JSON.stringify(outbound),
       })
       await refreshPublicCounts()
     }
@@ -231,7 +237,7 @@ async function sendEventToBackend(
         'Content-Type': 'application/json',
         'Idempotency-Key': event.idempotencyKey,
       },
-      body: JSON.stringify(event),
+      body: JSON.stringify(outbound),
     })
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`)
@@ -253,7 +259,7 @@ async function sendEventToBackend(
       idempotencyKey: event.idempotencyKey,
       path: '/api/v1/ja/application-events',
       method: 'POST',
-      body: JSON.stringify(event),
+      body: JSON.stringify(outbound),
     })
     await refreshPublicCounts()
     return { applicationId: null, reviewRequired: false, queuedOffline: true, status: 'queued_offline' }
@@ -363,7 +369,11 @@ export function registerJobDetector(): void {
           url: string
           classification: PageClassification
           state: string
+          chainStage?: string
+          sessionId?: string
           job: Partial<ExtractedJobData>
+          originalListingUrl?: string | null
+          redirectUrls?: string[]
           confidence: { overallScore: number; submissionConfidence: number }
         }
       }
@@ -373,11 +383,15 @@ export function registerJobDetector(): void {
       tabId,
       url: snap.url,
       state: snap.state,
+      chainStage: snap.chainStage ?? prev?.chainStage,
+      sessionId: snap.sessionId ?? prev?.sessionId,
       classification: snap.classification,
       job: mergeJobIntoContext(prev?.job ?? parentHandoffByTab.get(tabId), snap.job),
       confidenceOverall: snap.confidence.overallScore,
       submissionConfidence: snap.confidence.submissionConfidence,
       applicationId: prev?.applicationId ?? null,
+      originalListingUrl: snap.originalListingUrl ?? prev?.originalListingUrl ?? null,
+      redirectUrls: snap.redirectUrls ?? prev?.redirectUrls ?? [],
       updatedAt: Date.now(),
     }
     tabContexts.set(tabId, merged)

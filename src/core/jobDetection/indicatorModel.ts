@@ -22,6 +22,27 @@ function isActiveApplicationSurface(snapshot: PageAnalysisSnapshot): boolean {
   }
 }
 
+/**
+ * Tracking popups (progress, field counts) only show on a recognised job page or once the
+ * user has actually typed or uploaded something. A careers landing page with a search box
+ * therefore never shows "Tracking application 30% match" before any field is filled.
+ * Pages without identity data keep the previous behaviour.
+ */
+function identityAllowsTracking(snapshot: PageAnalysisSnapshot, session: ApplicationSessionState): boolean {
+  const identity = snapshot.pageIdentity
+  if (!identity) return true
+  if (identity.detailGate || identity.displayAllowed) return true
+  return session.maxPopulatedFields > 0 || session.resumeUploaded
+}
+
+function safeHostname(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return 'Job page'
+  }
+}
+
 export type IndicatorTone = 'neutral' | 'progress' | 'watching' | 'success' | 'warning' | 'error'
 export type SaveJobUiStatus = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -88,7 +109,7 @@ export function buildJobDetectorIndicatorModel(
       visible: true,
       tone: 'success',
       state: session.state,
-      headline: session.state === 'CONFIRMED' ? 'Application confirmed' : 'Application tracked',
+      headline: session.state === 'CONFIRMED' ? 'Application submitted' : 'Application submitted',
       subtitle: `${role} · ${company}`,
       detail: refId
         ? `Reference ${refId}${session.resumeUploaded ? ' · Resume detected' : ''}`
@@ -150,6 +171,7 @@ export function buildJobDetectorIndicatorModel(
     session.state === 'RESUME_UPLOADED' ||
     session.state === 'FORM_COMPLETED'
   ) {
+    if (!identityAllowsTracking(snapshot, session)) return hidden(session.state)
     const total = Math.max(1, snapshot.form.totalFields)
     const populated = Math.max(session.maxPopulatedFields, snapshot.form.populatedFields)
     const pct = Math.min(82, Math.round((populated / total) * 70) + (session.resumeUploaded ? 15 : 0))
@@ -163,7 +185,7 @@ export function buildJobDetectorIndicatorModel(
       visible: true,
       tone: 'progress',
       state: session.state,
-      headline: session.state === 'FORM_COMPLETED' ? 'Ready to submit' : 'Tracking application',
+      headline: session.state === 'FORM_COMPLETED' ? 'Ready to submit' : 'Tracking active',
       subtitle: [copy.headline, copy.company].filter(Boolean).join(' · ') || 'Job application',
       detail: parts.join(' · '),
       confidence: snapshot.confidence.intentConfidence,
@@ -181,11 +203,30 @@ export function buildJobDetectorIndicatorModel(
     now: opts.now ?? Date.now(),
   })
 
+  if (isActiveApplicationSurface(snapshot)) {
+    return hidden(session.state)
+  }
+
+  const identity = snapshot.pageIdentity
+  if (identity && identity.displayAllowed && (identity.kind === 'JOB_LIST' || identity.kind === 'CAREERS_LANDING')) {
+    const isLanding = identity.kind === 'CAREERS_LANDING'
+    return {
+      visible: true,
+      tone: 'neutral',
+      state: session.state,
+      headline: isLanding ? 'Careers page detected' : 'Job list detected',
+      subtitle: snapshot.portal.portalName || safeHostname(snapshot.url),
+      detail: `Confidence ${identity.score}%`,
+      confidence: identity.score,
+      queuedOffline: opts.queuedOffline,
+    }
+  }
+
   if (promptView.kind === 'LISTING_NOTICE') {
     return hidden(session.state)
   }
 
-  if (isActiveApplicationSurface(snapshot)) {
+  if (promptView.kind === 'SAVE_PROMPT' && identity && !identity.detailGate) {
     return hidden(session.state)
   }
 
@@ -196,7 +237,7 @@ export function buildJobDetectorIndicatorModel(
       visible: true,
       tone: saved ? 'success' : error ? 'error' : 'neutral',
       state: session.state,
-      headline: copy.headline,
+      headline: copy.headline ? `Job detected · ${copy.headline}` : 'Job detected',
       subtitle: copy.company || snapshot.portal.portalName || 'Company',
       detail: error
         ? opts.saveError || 'Could not save this job. Try again.'

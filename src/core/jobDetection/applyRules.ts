@@ -38,13 +38,21 @@ const EXPLICIT_APPLY: readonly RegExp[] = [
   /^apply$/,
   /^apply now$/,
   /^apply today$/,
-  /^apply (?:for|to) (?:this|the) (?:job|role|position|opening|vacancy)$/,
+  /^apply here$/,
+  /^apply online$/,
+  /^apply internally$/,
+  /^apply (?:for|to) (?:this|the) (?:job|role|position|opening|vacancy|opportunity)$/,
   /^easy apply$/,
   /^quick apply$/,
   /^1[- ]click apply$/,
+  /^one[- ]click apply$/,
   /^start (?:your |my )?application$/,
+  /^continue (?:your |my )?application$/,
+  /^resume (?:your |my )?application$/,
   /^apply (?:on|at|via) (?:the )?(?:company|employer)(?:'s)? (?:site|website|career site|careers page)$/,
+  /^apply (?:on|via) company (?:site|website)$/,
   /^apply externally$/,
+  /^external apply$/,
   /^submit (?:my |your |the )?application$/,
   /^send (?:my |your |the )?application$/,
   /^complete (?:my |your |the )?application$/,
@@ -52,6 +60,8 @@ const EXPLICIT_APPLY: readonly RegExp[] = [
   /^confirm (?:and|&) apply$/,
   /^submit (?:and|&) apply$/,
   /^apply (?:and|&) submit$/,
+  /^i want to apply$/,
+  /^apply for this role$/,
 ]
 
 const AMBIGUOUS_APPLY: readonly RegExp[] = [
@@ -120,6 +130,21 @@ function contextOrConfirm(candidate: ApplyCandidate, reason: string): ApplyDecis
 const APPLY_PATH_RE = /(^|\/)(apply|application|applications|candidate|candidates|submit|start-application)(\/|$|\?|#|-)/i
 
 /** Where the control leads, relative to the page it is on. */
+const JOB_DETAIL_CONTAINER_RE = /(job[-_ ]?(detail|posting|description)|posting[-_ ]?content|requisition)/i
+
+export function isInsideJobDetailContainer(el: Element | null): boolean {
+  let node: Element | null = el
+  let depth = 0
+  while (node && depth < 8) {
+    const idClass = `${node.id} ${node.className}`
+    if (JOB_DETAIL_CONTAINER_RE.test(idClass)) return true
+    if (node.getAttribute('data-job-id') || node.getAttribute('itemtype')?.includes('JobPosting')) return true
+    node = node.parentElement
+    depth += 1
+  }
+  return false
+}
+
 export function classifyApplyDestination(href: string | null | undefined, pageUrl: string): ApplyDestination {
   if (!href || href.trim() === '' || href.trim().startsWith('#') || href.trim().startsWith('javascript:')) {
     return 'same_page'

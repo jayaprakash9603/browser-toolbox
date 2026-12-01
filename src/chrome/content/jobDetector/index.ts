@@ -15,8 +15,12 @@ import {
   createInitialSession,
   createScanScheduler,
   extractButtonText,
+  FORM_MEMORY_FILLED_EVENT,
+  loadPersistedSession,
+  persistSession,
   rememberSavedJobUrl,
   shouldAutoMarkApplied,
+  shouldReusePersistedSession,
   usableDetectedTitle,
   type ApplicationSessionState,
   type ButtonIntent,
@@ -129,7 +133,17 @@ async function startJobDetector(): Promise<void> {
 
   if (!settings.enabled) return
 
-  let session: ApplicationSessionState | null = null
+  let session: ApplicationSessionState | null = await loadPersistedSession(
+    {
+      jobTitle: inheritedJob?.jobTitle,
+      companyName: inheritedJob?.companyName,
+      requisitionId: inheritedJob?.requisitionId,
+      jobId: inheritedJob?.jobId,
+      canonicalUrl: inheritedJob?.canonicalUrl,
+      originalJobUrl: inheritedJob?.originalJobUrl,
+    },
+    window.location.href,
+  )
   let lastSnapshot: PageAnalysisSnapshot | null = null
   let lastUrl = window.location.href
   let trackedApplicationId: string | null = null
@@ -255,6 +269,12 @@ async function startJobDetector(): Promise<void> {
       saveStatus = 'saved'
       refreshIndicator()
       ingestDetectedJob(built.payload, built.portalId)
+      if (saved.application_id) {
+        void backendJson('/api/v1/ja/email-verification/schedule', {
+          method: 'POST',
+          json: { application_id: saved.application_id, detection_session_id: session?.sessionId },
+        })
+      }
     })
   }
   const aiCheckedUrls = new Set<string>()
@@ -558,6 +578,17 @@ async function startJobDetector(): Promise<void> {
 
     if (!session) {
       session = createInitialSession(snapshot)
+    } else if (
+      !shouldReusePersistedSession(session, {
+        jobTitle: snapshot.job.jobTitle,
+        companyName: snapshot.job.companyName,
+        requisitionId: snapshot.job.requisitionId,
+        jobId: snapshot.job.jobId,
+        canonicalUrl: snapshot.job.canonicalUrl,
+        originalJobUrl: snapshot.job.originalJobUrl,
+      })
+    ) {
+      session = createInitialSession(snapshot)
     }
 
     const transition = advanceApplicationState(
@@ -566,6 +597,22 @@ async function startJobDetector(): Promise<void> {
       urlChanged && interaction?.type === 'SNAPSHOT' ? { type: 'ROUTE_CHANGE' } : interaction,
     )
     session = transition.session
+    void persistSession(session)
+    void backendJson('/api/v1/ja/detection/sessions', {
+      method: 'POST',
+      json: {
+        sessionId: session.sessionId,
+        chainStage: session.chainStage,
+        state: session.state,
+        jobTitle: session.job.jobTitle,
+        companyName: session.job.companyName,
+        canonicalUrl: session.job.canonicalUrl,
+        originalListingUrl: session.originalListingUrl,
+        applicationId: trackedApplicationId,
+        redirectUrls: session.redirectUrls,
+        evidence: snapshot.pageDetection?.explainable ?? {},
+      },
+    })
 
     // Publish latest state to background (throttled to meaningful transitions or initial discovery)
     if (transition.event) {
@@ -580,7 +627,11 @@ async function startJobDetector(): Promise<void> {
           url: currentUrl,
           classification: snapshot.classification,
           state: session.state,
+          chainStage: session.chainStage,
+          sessionId: session.sessionId,
           job: session.job,
+          originalListingUrl: session.originalListingUrl,
+          redirectUrls: session.redirectUrls,
           confidence: snapshot.confidence,
         },
         isTopFrame: window === window.top,
@@ -653,6 +704,9 @@ async function startJobDetector(): Promise<void> {
 
   // SPA route watcher. popstate/hashchange are immediate; pushState/replaceState are
   // caught by the URL poll because isolated-world scripts cannot observe page-world history patches.
+  document.addEventListener(FORM_MEMORY_FILLED_EVENT, () => {
+    domScheduler?.request('FORM_FILL')
+  })
   window.addEventListener('popstate', () => domScheduler?.request('ROUTE_CHANGE'))
   window.addEventListener('hashchange', () => domScheduler?.request('ROUTE_CHANGE'))
   window.setInterval(() => {

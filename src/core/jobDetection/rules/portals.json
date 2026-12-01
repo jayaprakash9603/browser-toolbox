@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.01-5",
+  "version": "2026.12.01-6",
   "updatedAt": "2026-12-01",
   "portals": [
     { "id": "linkedin", "name": "LinkedIn", "kind": "job_board", "enabled": true, "hosts": ["linkedin.com"], "pathPatterns": ["^/jobs(/|$)", "/jobs/view", "/jobs/collections", "/jobs/search"] },

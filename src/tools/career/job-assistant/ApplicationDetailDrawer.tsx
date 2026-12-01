@@ -31,9 +31,12 @@ import {
 } from '@/shared/components/ui/sheet'
 import { Textarea } from '@/shared/components/ui/textarea'
 
+import { gmailPermalink } from '@/core/jobDetection/gmailLinks'
+
 import {
   type ApplicationRow,
   useApplicationDetail,
+  useApplicationTimeline,
   useDeleteApplication,
   useEmailJobUpdates,
   useReanalyzeJob,
@@ -114,7 +117,9 @@ export function ApplicationDetailDrawer({
   onOpenChange: (open: boolean) => void
 }) {
   const detailQuery = useApplicationDetail(open ? application?.id ?? null : null)
+  const timelineQuery = useApplicationTimeline(open ? application?.id ?? null : null)
   const emailUpdates = useEmailJobUpdates(open ? application?.id ?? null : null)
+  const [showEvidence, setShowEvidence] = useState(false)
   const transition = useTransitionApplication()
   const undo = useUndoApplication()
   const remove = useDeleteApplication()
@@ -196,6 +201,28 @@ export function ApplicationDetailDrawer({
                 Manual lock
               </Badge>
             ) : null}
+            {app.email_confirmation_status === 'confirmed' || app.submission_status === 'EMAIL_CONFIRMED' ? (
+              <Badge variant="outline" className="gap-1 text-xs text-emerald-600">
+                <MailIcon className="size-2.5" />
+                Email verified
+              </Badge>
+            ) : app.email_confirmation_status === 'pending' ? (
+              <Badge variant="outline" className="gap-1 text-xs">
+                <MailIcon className="size-2.5" />
+                Verification pending
+              </Badge>
+            ) : null}
+            {app.gmail_permalink ? (
+              <a
+                href={app.gmail_permalink}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1 rounded-md border px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <MailIcon className="size-3" />
+                Open email
+              </a>
+            ) : null}
             <Button
               type="button"
               size="sm"
@@ -264,6 +291,17 @@ export function ApplicationDetailDrawer({
                       </p>
                     ) : null}
                     <p className="line-clamp-2 text-xs text-muted-foreground">{msg.snippet}</p>
+                    {gmailPermalink(msg.thread_id, msg.external_message_id) ? (
+                      <a
+                        href={gmailPermalink(msg.thread_id, msg.external_message_id) ?? '#'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        <MailIcon className="size-3" />
+                        Open email
+                      </a>
+                    ) : null}
                     {msg.extracted_payload?.meeting_link || msg.extracted_payload?.assessment_link ? (
                       <a
                         href={
@@ -323,12 +361,20 @@ export function ApplicationDetailDrawer({
                 </div>
               ) : null}
 
-              {(detail?.events?.length ?? 0) === 0 ? (
+              {(timelineQuery.data?.items.length ?? detail?.events?.length ?? 0) === 0 ? (
                 <p className="text-muted-foreground">No timeline events recorded yet.</p>
               ) : (
                 <ol className="relative ml-2 space-y-2.5 border-l border-border pl-3.5">
-                  {(detail?.events ?? []).map((ev) => (
-                    <li key={ev.id} className="relative">
+                  {(timelineQuery.data?.items ??
+                    (detail?.events ?? []).map((ev) => ({
+                      source: 'application_event',
+                      kind: ev.kind,
+                      created_at: ev.created_at,
+                      payload: ev.payload,
+                      confidence: ev.confidence,
+                      stage: null as string | null,
+                    }))).map((ev, idx) => (
+                    <li key={`${ev.source}-${ev.kind}-${idx}`} className="relative">
                       <span className="absolute top-1 -left-[19px] size-2 rounded-full bg-primary" />
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium capitalize text-foreground">
@@ -339,7 +385,8 @@ export function ApplicationDetailDrawer({
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        By {ev.actor}
+                        {ev.source.replace(/_/g, ' ')}
+                        {ev.stage ? ` · ${ev.stage.replace(/_/g, ' ')}` : ''}
                         {ev.payload && typeof ev.payload.to_status === 'string'
                           ? ` → ${formatStatusLabel(ev.payload.to_status)}`
                           : ''}
@@ -463,17 +510,32 @@ export function ApplicationDetailDrawer({
               <MetaCell label="Portal / Source" value={app.portal_name || app.applied_via || '—'} />
             </div>
 
-            {/* 4-axis confidence breakdown */}
             {app.detection_confidence != null || app.submission_confidence != null ? (
               <div className="space-y-1.5 rounded-lg border p-2.5">
                 <p className="text-xs font-medium text-muted-foreground">
-                  4-Axis Confidence Breakdown
+                  Detection confidence
                 </p>
                 <ConfidenceBar label="Overall" value={pct(app.detection_confidence)} />
                 <ConfidenceBar label="Submission evidence" value={pct(app.submission_confidence)} />
                 <ConfidenceBar label="Portal & ATS match" value={pct(app.portal_confidence)} />
                 <ConfidenceBar label="Job identity" value={pct(app.job_identity_confidence)} />
                 <ConfidenceBar label="Application intent" value={pct(app.intent_confidence)} />
+                {app.detection_evidence && Object.keys(app.detection_evidence).length > 0 ? (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      className="text-xs text-primary hover:underline"
+                      onClick={() => setShowEvidence((value) => !value)}
+                    >
+                      {showEvidence ? 'Hide why detected' : 'Why detected?'}
+                    </button>
+                    {showEvidence ? (
+                      <pre className="mt-1 max-h-40 overflow-auto rounded bg-muted/40 p-2 text-[10px] leading-snug">
+                        {JSON.stringify(app.detection_evidence, null, 2)}
+                      </pre>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </section>

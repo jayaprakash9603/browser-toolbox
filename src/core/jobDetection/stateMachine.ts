@@ -1,9 +1,11 @@
 import { AUTO_MARK_APPLIED_IDENTITY_MIN } from './applyRules'
+import { advanceChainStage, progressStateToChainStage } from './chainStages'
 import { usableDetectedTitle } from './savePrompt'
 import type {
   ApplicationProgressState,
   ApplicationSessionState,
   ButtonIntent,
+  DetectionChainStage,
   NormalizedBrowserEvent,
   PageAnalysisSnapshot,
 } from './types'
@@ -30,12 +32,15 @@ export function createInitialSession(
   return {
     sessionId,
     state: 'IDLE',
+    chainStage: progressStateToChainStage('IDLE', snapshot.classification),
     startedAt: null,
     submittedAt: null,
     confirmedAt: null,
     lastUpdatedAt: now,
     job: { ...snapshot.job },
     portalName: snapshot.portal.portalName,
+    originalListingUrl: snapshot.classification === 'JOB_LISTING' ? snapshot.url : snapshot.job.originalJobUrl,
+    redirectUrls: snapshot.url ? [snapshot.url] : [],
     maxPopulatedFields: snapshot.form.populatedFields,
     maxCandidateFields: snapshot.form.candidateFieldsPopulated,
     resumeUploaded: snapshot.form.resume.uploaded,
@@ -314,15 +319,28 @@ export function advanceApplicationState(
       : null)
   const confirmedAt = prev.confirmedAt ?? (nextState === 'CONFIRMED' ? now : null)
 
+  const proposedStage: DetectionChainStage = progressStateToChainStage(
+    nextState,
+    snapshot.classification,
+  )
+  const chainStage = advanceChainStage(prev.chainStage ?? 'JOB_DETAILS', proposedStage)
+  const redirectUrls = prev.redirectUrls ?? []
+  const nextRedirects =
+    snapshot.url && !redirectUrls.includes(snapshot.url)
+      ? [...redirectUrls, snapshot.url].slice(-40)
+      : redirectUrls
   const updated: ApplicationSessionState = {
     ...prev,
     state: nextState,
+    chainStage,
     startedAt,
     submittedAt,
     confirmedAt,
     lastUpdatedAt: now,
     job: mergedJob,
     portalName: snapshot.portal.portalName || prev.portalName,
+    originalListingUrl: prev.originalListingUrl || mergedJob.originalJobUrl,
+    redirectUrls: nextRedirects,
     maxPopulatedFields,
     maxCandidateFields,
     resumeUploaded,

@@ -103,9 +103,9 @@ export const KANBAN_COLUMN_META: Record<KanbanColumn, KanbanColumnMeta> = {
 /** Maps backend `status` values (including legacy statuses) onto a visible Kanban column. */
 export function kanbanColumnForStatus(status: string): KanbanColumn {
   if ((KANBAN_COLUMNS as readonly string[]).includes(status)) return status as KanbanColumn
-  if (status === 'screening') return 'interviewing'
+  if (status === 'screening') return 'applied'
   if (status === 'accepted') return 'offer'
-  if (status === 'ghosted') return 'withdrawn'
+  if (status === 'ghosted') return 'rejected'
   return 'saved'
 }
 
