@@ -12,6 +12,7 @@ import { useAuth, useBackend } from '@/features/backend/hooks'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
+import { GoogleSignInButton } from '@/features/backend/auth/GoogleSignInButton'
 
 export function RegisterPage() {
   const { t } = useTranslation()
@@ -116,6 +117,7 @@ export function RegisterPage() {
         {!backendReady ? (
           <p className="text-xs leading-relaxed text-muted-foreground">{t('auth.backendNotReadyRegister')}</p>
         ) : null}
+        <GoogleSignInButton />
         <p className="text-sm text-muted-foreground">
           {t('auth.alreadyHaveAccount')}{' '}
           <Link to="/auth/login" className="text-primary underline-offset-2 hover:underline">

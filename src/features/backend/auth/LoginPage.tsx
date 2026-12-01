@@ -13,6 +13,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Checkbox } from '@/shared/components/ui/checkbox'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
+import { GoogleSignInButton } from '@/features/backend/auth/GoogleSignInButton'
 
 export function LoginPage() {
   const { t } = useTranslation()
@@ -111,6 +112,7 @@ export function LoginPage() {
         {!backendReady ? (
           <p className="text-xs leading-relaxed text-muted-foreground">{t('auth.backendNotReady')}</p>
         ) : null}
+        <GoogleSignInButton remember={remember} />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <Link to="/auth/register" className="text-primary underline-offset-2 hover:underline">
             {t('auth.createAccount')}
