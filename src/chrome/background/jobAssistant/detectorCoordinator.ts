@@ -456,6 +456,26 @@ export function registerJobDetector(): void {
     }
   })
 
+  // AI extraction fallback. Only reached when the user enabled AI classification
+  // (checked by the content script); the backend task still validates output.
+  registerMessageHandler('JOB_DETECTOR_AI_EXTRACT', async (message) => {
+    const empty = { title: null, company: null, skills: [] as string[] }
+    if (getPublicState().connection !== 'authenticated') return empty
+    const text = String((message as { text?: unknown }).text ?? '').slice(0, 8000)
+    if (!text.trim()) return empty
+    try {
+      const response = await backendFetch('/api/v1/ja/extract-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, consent: true }),
+      })
+      if (!response.ok) return empty
+      return (await response.json()) as unknown
+    } catch {
+      return empty
+    }
+  })
+
   registerMessageHandler('JOB_DETECTOR_OPEN_PANEL', async (message, sender) => {
     const payload = message as { tab?: string; applicationId?: string | null }
     const params = new URLSearchParams()

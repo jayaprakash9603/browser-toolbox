@@ -106,6 +106,32 @@ export function querySelectorAllDeep<T extends Element = Element>(
   return results
 }
 
+const NON_TEXT_PARENTS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'])
+
+/**
+ * Bounded visible-ish text for classification. Unlike `textContent`, text nodes are
+ * separated by spaces, so adjacent blocks ("Job Description" + "abc") stay word-separated,
+ * and script/style/template content is skipped.
+ */
+export function boundedText(root: Node | null | undefined, max: number): string {
+  if (!root) return ''
+  const doc = root.ownerDocument ?? (root as Document)
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const parts: string[] = []
+  let length = 0
+  let node = walker.nextNode()
+  while (node && length < max) {
+    const parent = node.parentElement
+    if (!parent || !NON_TEXT_PARENTS.has(parent.tagName)) {
+      const text = node.textContent ?? ''
+      parts.push(text)
+      length += text.length + 1
+    }
+    node = walker.nextNode()
+  }
+  return parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
 function isElementVisible(el: Element): boolean {
   const htmlEl = el as HTMLElement
   if (htmlEl.hidden) return false
@@ -500,7 +526,7 @@ export function analyzeSemanticSignals(doc: Document, pageUrl: string): Semantic
     }
   }
 
-  const bodyText = (doc.body?.textContent || '').replace(/\s+/g, ' ').slice(0, 15_000)
+  const bodyText = boundedText(doc.body, 15_000)
   const matchedFormKeywords: string[] = []
   for (const [name, regex] of FORM_KEYWORD_PATTERNS) {
     if (regex.test(bodyText)) matchedFormKeywords.push(name)

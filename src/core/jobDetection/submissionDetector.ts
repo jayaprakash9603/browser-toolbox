@@ -1,3 +1,4 @@
+import { scanConfirmationPhrases } from './confirmationRules'
 import { querySelectorAllDeep } from './domAnalyzer'
 import type {
   ButtonIntent,
@@ -18,7 +19,7 @@ const NEXT_STEP_RE =
   /\b(save\s+and\s+continue|save\s*&\s*continue|next\s+step|continue\s+application|next|continue|proceed)\b/i
 
 const OPEN_APPLY_RE =
-  /\b(apply\s+now|apply\s+for\s+this\s+(?:job|role|position)|easy\s+apply|quick\s+apply|start\s+application|apply\s+on\s+company|apply\s+externally|i.?m\s+interested|^apply$)\b/i
+  /\b(apply\s+now|apply\s+for\s+this\s+(?:job|role|position)|easy\s+apply|quick\s+apply|start\s+application|apply\s+on\s+company|apply\s+externally|^apply$)\b/i
 
 const CONFIRMATION_PHRASES: ReadonlyArray<[string, RegExp]> = [
   ['Application submitted successfully', /\bapplication\s+(?:was\s+|has\s+been\s+)?submitted(?:\s+successfully)?\b/i],
@@ -148,11 +149,8 @@ export function extractIdentifiersFromText(text: string): ExtractedIdentifiers {
 }
 
 function scanTextForConfirmation(text: string): string[] {
-  const matched: string[] = []
-  for (const [label, regex] of CONFIRMATION_PHRASES) {
-    if (regex.test(text)) matched.push(label)
-  }
-  return matched
+  // Phase 7: phrases inside profile/resume/alert/draft/account context are excluded (Module 9.2).
+  return scanConfirmationPhrases(text, CONFIRMATION_PHRASES).matched
 }
 
 function scanTextForFailure(text: string): string | null {

@@ -312,15 +312,15 @@ function extractTitleAndCompanyFromDocumentTitle(
   let clean = docTitle.trim()
   if (!clean) return { title: null, company: null }
   if (portalName) {
-    clean = clean.replace(new RegExp(`\\s*[|\\-–—]\\s*${portalName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*$`, 'i'), '')
+    clean = clean.replace(new RegExp(`\\s*[|–—-]\\s*${portalName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*$`, 'i'), '')
   }
-  clean = clean.replace(/\s*[|\\-–—]\s*(Apply|Application|Careers?|Jobs?)$/i, '').trim()
+  clean = clean.replace(/\s*[|–—-]\s*(Apply|Application|Careers?|Jobs?)$/i, '').trim()
 
   const atMatch = /^(.{3,100}?)\s+(?:at|@)\s+(.{2,80})$/i.exec(clean)
   if (atMatch) {
     return { title: cleanText(atMatch[1], 180), company: cleanText(atMatch[2], 120) }
   }
-  const sepMatch = /^(.{3,100}?)\s*[|\\-–—]\s*(.{2,80})$/.exec(clean)
+  const sepMatch = /^(.{3,100}?)\s*[|–—-]\s*(.{2,80})$/.exec(clean)
   if (sepMatch) {
     return { title: cleanText(sepMatch[1], 180), company: cleanText(sepMatch[2], 120) }
   }
@@ -358,7 +358,7 @@ function extractDescriptionFallback(doc: Document): string | null {
   return null
 }
 
-export function extractJobData(
+export function extractJobDataBase(
   doc: Document,
   pageUrl: string,
   portal: PortalMatchResult,

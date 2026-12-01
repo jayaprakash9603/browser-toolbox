@@ -535,6 +535,7 @@ export type ExtensionMessage =
       type: 'JOB_DETECTOR_AI_CLASSIFY'
       payload: import('@/core/jobDetection').SanitizedAiPagePayload
     }
+  | { type: 'JOB_DETECTOR_AI_EXTRACT'; text: string }
   | { type: 'JOB_DETECTOR_OPEN_PANEL'; tab?: string; applicationId?: string | null }
   | { type: 'JOB_ASSISTANT_EXPORT_EXCEL' }
   | { type: 'JOB_ASSISTANT_GMAIL_CONNECT' }
@@ -794,6 +795,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'JOB_DETECTOR_TAB_SNAPSHOT',
   'JOB_DETECTOR_EVENT',
   'JOB_DETECTOR_AI_CLASSIFY',
+  'JOB_DETECTOR_AI_EXTRACT',
   'JOB_DETECTOR_OPEN_PANEL',
   'JOB_ASSISTANT_EXPORT_EXCEL',
   'JOB_ASSISTANT_GMAIL_CONNECT',

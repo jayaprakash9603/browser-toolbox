@@ -1,91 +1,20 @@
 import type { PortalMatchResult, PortalPattern } from './types'
+import {
+  type CompiledPortal,
+  compileBuiltinPortals,
+  companyCareerPathRegex,
+  companyCareerSubdomainRegex,
+  DEFAULT_PORTAL_REGISTRY,
+  hostMatchesAny,
+  jobQueryKeySet,
+  normalizeHost,
+} from './portalRegistry'
 
-export const BUILTIN_PORTAL_PATTERNS: readonly PortalPattern[] = [
-  // Major job boards (global + India)
-  { id: 'linkedin', name: 'LinkedIn', hostPattern: '(^|\\.)linkedin\\.com$', pathPattern: '^/jobs(/|$)|/jobs/view|/jobs/collections|/jobs/search', ats: false },
-  { id: 'naukri', name: 'Naukri', hostPattern: '(^|\\.)naukri\\.com$', ats: false },
-  { id: 'indeed', name: 'Indeed', hostPattern: '(^|\\.)indeed\\.[a-z.]+$', ats: false },
-  { id: 'foundit', name: 'Foundit', hostPattern: '(^|\\.)(foundit\\.in|monsterindia\\.com)$', ats: false },
-  { id: 'instahyre', name: 'Instahyre', hostPattern: '(^|\\.)instahyre\\.com$', ats: false },
-  { id: 'wellfound', name: 'Wellfound', hostPattern: '(^|\\.)(wellfound\\.com|angel\\.co)$', pathPattern: '/jobs|/role|/company/.+/jobs', ats: false },
-  { id: 'glassdoor', name: 'Glassdoor', hostPattern: '(^|\\.)glassdoor\\.[a-z.]+$', pathPattern: '/job|/Job|/partner/jobListing|/apply', ats: false },
-  { id: 'hirist', name: 'Hirist', hostPattern: '(^|\\.)hirist\\.(tech|com)$', ats: false },
-  { id: 'cutshort', name: 'Cutshort', hostPattern: '(^|\\.)cutshort\\.io$', ats: false },
-  { id: 'iimjobs', name: 'IIMJobs', hostPattern: '(^|\\.)iimjobs\\.com$', ats: false },
-  { id: 'internshala', name: 'Internshala', hostPattern: '(^|\\.)internshala\\.com$', pathPattern: '/internship|/job|/application', ats: false },
-  { id: 'shine', name: 'Shine', hostPattern: '(^|\\.)shine\\.com$', pathPattern: '/jobs', ats: false },
-  { id: 'timesjobs', name: 'TimesJobs', hostPattern: '(^|\\.)timesjobs\\.com$', ats: false },
-  { id: 'monster', name: 'Monster', hostPattern: '(^|\\.)monster\\.[a-z.]+$', ats: false },
-  { id: 'ziprecruiter', name: 'ZipRecruiter', hostPattern: '(^|\\.)ziprecruiter\\.[a-z.]+$', ats: false },
-  { id: 'dice', name: 'Dice', hostPattern: '(^|\\.)dice\\.com$', ats: false },
-  { id: 'simplyhired', name: 'SimplyHired', hostPattern: '(^|\\.)simplyhired\\.[a-z.]+$', ats: false },
-  { id: 'adzuna', name: 'Adzuna', hostPattern: '(^|\\.)adzuna\\.[a-z.]+$', ats: false },
-  { id: 'otta', name: 'Welcome to the Jungle', hostPattern: '(^|\\.)(otta\\.com|welcometothejungle\\.com)$', ats: false },
-  { id: 'yc_jobs', name: 'Work at a Startup', hostPattern: '(^|\\.)(workatastartup\\.com|ycombinator\\.com)$', pathPattern: '/jobs|/companies/.+/jobs', ats: false },
-  { id: 'builtin', name: 'Built In', hostPattern: '(^|\\.)builtin\\.com$', pathPattern: '/job', ats: false },
-  { id: 'remoteok', name: 'Remote OK', hostPattern: '(^|\\.)remoteok\\.com$', ats: false },
-  { id: 'weworkremotely', name: 'We Work Remotely', hostPattern: '(^|\\.)weworkremotely\\.com$', ats: false },
-  { id: 'flexjobs', name: 'FlexJobs', hostPattern: '(^|\\.)flexjobs\\.com$', ats: false },
-  { id: 'hired', name: 'Hired', hostPattern: '(^|\\.)hired\\.com$', ats: false },
-  { id: 'turing', name: 'Turing', hostPattern: '(^|\\.)turing\\.com$', pathPattern: '/jobs', ats: false },
-  { id: 'arc_dev', name: 'Arc', hostPattern: '(^|\\.)arc\\.dev$', pathPattern: '/remote-jobs', ats: false },
-
-  // Enterprise & startup ATS platforms
-  { id: 'workday', name: 'Workday', hostPattern: '(^|\\.)(myworkdayjobs\\.com|myworkdaysite\\.com|workday\\.com)$', ats: true },
-  { id: 'greenhouse', name: 'Greenhouse', hostPattern: '(^|\\.)(greenhouse\\.io|boards\\.greenhouse\\.io|job-boards\\.greenhouse\\.io)$', ats: true },
-  { id: 'lever', name: 'Lever', hostPattern: '(^|\\.)lever\\.co$', ats: true },
-  { id: 'ashby', name: 'Ashby', hostPattern: '(^|\\.)ashbyhq\\.com$', ats: true },
-  { id: 'smartrecruiters', name: 'SmartRecruiters', hostPattern: '(^|\\.)smartrecruiters\\.com$', ats: true },
-  { id: 'icims', name: 'iCIMS', hostPattern: '(^|\\.)icims\\.com$', ats: true },
-  { id: 'taleo', name: 'Taleo', hostPattern: '(^|\\.)taleo\\.net$', ats: true },
-  { id: 'successfactors', name: 'SAP SuccessFactors', hostPattern: '(^|\\.)(successfactors\\.com|successfactors\\.eu|sapsf\\.com|sapsf\\.eu)$', ats: true },
-  { id: 'oraclecloud', name: 'Oracle Cloud HCM', hostPattern: '(^|\\.)oraclecloud\\.com$', pathPattern: '/hcmUI|/candidateExperience|/sites/.+/job', ats: true },
-  { id: 'jobvite', name: 'Jobvite', hostPattern: '(^|\\.)jobvite\\.com$', ats: true },
-  { id: 'workable', name: 'Workable', hostPattern: '(^|\\.)workable\\.com$', ats: true },
-  { id: 'recruitee', name: 'Recruitee', hostPattern: '(^|\\.)recruitee\\.com$', ats: true },
-  { id: 'bamboohr', name: 'BambooHR', hostPattern: '(^|\\.)bamboohr\\.com$', pathPattern: '/careers|/jobs', ats: true },
-  { id: 'freshteam', name: 'Freshteam', hostPattern: '(^|\\.)freshteam\\.com$', ats: true },
-  { id: 'rippling', name: 'Rippling ATS', hostPattern: '(^|\\.)ats\\.rippling\\.com$', ats: true },
-  { id: 'pinpoint', name: 'Pinpoint', hostPattern: '(^|\\.)pinpointhq\\.com$', ats: true },
-  { id: 'breezy', name: 'Breezy HR', hostPattern: '(^|\\.)breezy\\.hr$', ats: true },
-  { id: 'jazzhr', name: 'JazzHR', hostPattern: '(^|\\.)applytojob\\.com$', ats: true },
-  { id: 'paylocity', name: 'Paylocity', hostPattern: '(^|\\.)recruiting\\.paylocity\\.com$', ats: true },
-  { id: 'ukg', name: 'UKG / UltiPro', hostPattern: '(^|\\.)(ultipro\\.com|ukg\\.net|recruiting\\.ultipro\\.com)$', ats: true },
-  { id: 'dayforce', name: 'Dayforce', hostPattern: '(^|\\.)dayforcehcm\\.com$', ats: true },
-  { id: 'brassring', name: 'BrassRing', hostPattern: '(^|\\.)brassring\\.com$', ats: true },
-  { id: 'avature', name: 'Avature', hostPattern: '(^|\\.)avature\\.net$', ats: true },
-  { id: 'phenom', name: 'Phenom', hostPattern: '(^|\\.)phenompeople\\.com$', ats: true },
-  { id: 'eightfold', name: 'Eightfold', hostPattern: '(^|\\.)eightfold\\.ai$', ats: true },
-  { id: 'dover', name: 'Dover', hostPattern: '(^|\\.)app\\.dover\\.com$', pathPattern: '/apply', ats: true },
-  { id: 'gem', name: 'Gem', hostPattern: '(^|\\.)jobs\\.gem\\.com$', ats: true },
-  { id: 'teamtailor', name: 'Teamtailor', hostPattern: '(^|\\.)teamtailor\\.com$', ats: true },
-  { id: 'personio', name: 'Personio', hostPattern: '(^|\\.)jobs\\.personio\\.(de|com)$', ats: true },
-  { id: 'zohorecruit', name: 'Zoho Recruit', hostPattern: '(^|\\.)zohorecruit\\.[a-z.]+$', ats: true },
-  { id: 'keka', name: 'Keka Hire', hostPattern: '(^|\\.)keka\\.com$', pathPattern: '/careers', ats: true },
-  { id: 'darwinbox', name: 'Darwinbox', hostPattern: '(^|\\.)darwinbox\\.(in|com)$', pathPattern: '/careers|/ms/candidate', ats: true },
-]
-
-const CAREER_SUBDOMAIN_RE = /^(careers|career|jobs|job|apply|talent|recruiting|recruitment|hiring|join|opportunities)\./i
-
-const CAREER_PATH_RE =
-  /\/(careers?|jobs?|job-openings?|open-positions?|open-roles?|recruitment|opportunities|vacancies|positions?|requisitions?|join-us|work-with-us|hiring|apply|candidate|talent)(\/|$|[?#])/i
-
-const JOB_QUERY_KEYS = new Set([
-  'gh_jid',
-  'ashby_jid',
-  'lever-source',
-  'jobid',
-  'job_id',
-  'currentjobid',
-  'reqid',
-  'req_id',
-  'requisitionid',
-  'openingid',
-  'vacancyid',
-  'jk',
-  'vjk',
-  'jid',
-])
+// Built-in portals come from rules/portals.json (validated by portalRegistry.ts).
+const BUILTIN_PORTALS: readonly CompiledPortal[] = compileBuiltinPortals(DEFAULT_PORTAL_REGISTRY)
+const CAREER_SUBDOMAIN_RE = companyCareerSubdomainRegex(DEFAULT_PORTAL_REGISTRY.companyCareers)
+const CAREER_PATH_RE = companyCareerPathRegex(DEFAULT_PORTAL_REGISTRY.companyCareers)
+const JOB_QUERY_KEYS = jobQueryKeySet(DEFAULT_PORTAL_REGISTRY.companyCareers)
 
 const TRACKING_QUERY_PREFIXES = ['utm_', 'fbclid', 'gclid', 'mc_', 'hs_', 'trk', 'refid', 'ebp', 'ref_src', 'lipi', 'lici']
 
@@ -107,9 +36,6 @@ const TRACKING_QUERY_EXACT = new Set([
   'iis',
   'iisn',
 ])
-
-const EMBEDDED_ATS_HOST_RE =
-  /(greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|smartrecruiters\.com|icims\.com|jobvite\.com|workable\.com|recruitee\.com|bamboohr\.com|freshteam\.com|breezy\.hr|applytojob\.com|pinpointhq\.com|dover\.com|teamtailor\.com|zohorecruit\.|darwinbox\.)/i
 
 function safeRegex(pattern: string): RegExp | null {
   try {
@@ -158,15 +84,45 @@ export function canonicalizeJobUrl(rawUrl: string): string {
   }
 }
 
+/**
+ * Returns the ATS host (registry entry) an embedded iframe points to, or null.
+ * Uses the iframe's parsed hostname with exact-or-subdomain matching, so a
+ * random URL that merely contains an ATS name in its path does not match.
+ */
 export function detectEmbeddedAtsFrame(doc?: Document | null): string | null {
   if (!doc) return null
+  const atsPortals = BUILTIN_PORTALS.filter((portal) => portal.ats)
   const iframes = doc.querySelectorAll<HTMLIFrameElement>('iframe[src], iframe[data-src]')
   for (const frame of iframes) {
     const src = frame.getAttribute('src') || frame.getAttribute('data-src') || ''
-    const match = EMBEDDED_ATS_HOST_RE.exec(src)
-    if (match) return match[1].toLowerCase()
+    let host: string | null = null
+    try {
+      host = normalizeHost(new URL(src, 'https://invalid.local').hostname)
+    } catch {
+      host = null
+    }
+    if (!host) continue
+    for (const portal of atsPortals) {
+      const matched = portal.hosts.find((candidate) => host === candidate || host!.endsWith(`.${candidate}`))
+      if (matched) return matched
+    }
   }
   return null
+}
+
+function emptyMatch(canonicalUrl: string, embeddedAtsFrame: string | null): PortalMatchResult {
+  return {
+    matched: false,
+    portalId: null,
+    portalName: null,
+    isKnownPortal: false,
+    isAts: false,
+    isCareerPath: false,
+    hasJobQueryHint: false,
+    embeddedAtsFrame,
+    canonicalUrl,
+    score: 0,
+  }
 }
 
 export function matchJobPortal(
@@ -181,52 +137,28 @@ export function matchJobPortal(
   try {
     parsed = new URL(rawUrl)
   } catch {
-    return {
-      matched: false,
-      portalId: null,
-      portalName: null,
-      isKnownPortal: false,
-      isAts: false,
-      isCareerPath: false,
-      hasJobQueryHint: false,
-      embeddedAtsFrame,
-      canonicalUrl,
-      score: 0,
-    }
+    return emptyMatch(canonicalUrl, embeddedAtsFrame)
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return {
-      matched: false,
-      portalId: null,
-      portalName: null,
-      isKnownPortal: false,
-      isAts: false,
-      isCareerPath: false,
-      hasJobQueryHint: false,
-      embeddedAtsFrame: null,
-      canonicalUrl,
-      score: 0,
-    }
+    return emptyMatch(canonicalUrl, null)
   }
 
   const host = parsed.hostname.toLowerCase()
   const pathWithHash = `${parsed.pathname}${parsed.hash}`
-  const allPatterns = [...customPatterns.filter((p) => p.enabled !== false), ...BUILTIN_PORTAL_PATTERNS]
 
   let hasJobQueryHint = false
   parsed.searchParams.forEach((_val, key) => {
     if (JOB_QUERY_KEYS.has(key.toLowerCase())) hasJobQueryHint = true
   })
 
-  for (const pattern of allPatterns) {
+  // User-configured patterns keep their regex form (validated by safeRegex).
+  for (const pattern of customPatterns.filter((p) => p.enabled !== false)) {
     const hostRe = safeRegex(pattern.hostPattern)
     if (!hostRe || !hostRe.test(host)) continue
     if (pattern.pathPattern) {
       const pathRe = safeRegex(pattern.pathPattern)
-      if (pathRe && !pathRe.test(pathWithHash) && !hasJobQueryHint) {
-        continue
-      }
+      if (pathRe && !pathRe.test(pathWithHash) && !hasJobQueryHint) continue
     }
     return {
       matched: true,
@@ -239,6 +171,27 @@ export function matchJobPortal(
       embeddedAtsFrame,
       canonicalUrl,
       score: pattern.ats ? 95 : 88,
+    }
+  }
+
+  // Built-in registry: exact host or validated subdomain, then optional path rules.
+  for (const portal of BUILTIN_PORTALS) {
+    if (!hostMatchesAny(host, portal.hosts)) continue
+    if (portal.pathRegexes.length > 0) {
+      const pathOk = portal.pathRegexes.some((re) => re.test(pathWithHash))
+      if (!pathOk && !hasJobQueryHint) continue
+    }
+    return {
+      matched: true,
+      portalId: portal.id,
+      portalName: portal.name,
+      isKnownPortal: true,
+      isAts: portal.ats,
+      isCareerPath: CAREER_SUBDOMAIN_RE.test(host) || CAREER_PATH_RE.test(parsed.pathname),
+      hasJobQueryHint,
+      embeddedAtsFrame,
+      canonicalUrl,
+      score: portal.ats ? 95 : 88,
     }
   }
 

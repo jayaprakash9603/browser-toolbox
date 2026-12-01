@@ -22,6 +22,7 @@ import {
   type PortalSignal,
   phrasesToRegex,
 } from './pageRules'
+import { boundedText } from './domAnalyzer'
 import type { ExtractedJobData, FormAnalysisResult, PortalMatchResult, SemanticSignals } from './types'
 
 export type DetectedPageType =
@@ -49,7 +50,9 @@ export interface PageDetectionInput {
   hasPasswordField: boolean
   hasStructuredJobPosting: boolean
   hasRecruitmentMetaDescription: boolean
-  portal: Pick<PortalMatchResult, 'matched' | 'isKnownPortal' | 'isAts' | 'isCareerPath' | 'portalName'>
+  portal: Pick<PortalMatchResult, 'matched' | 'isKnownPortal' | 'isAts' | 'isCareerPath' | 'portalName'> & {
+    embeddedAtsFrame?: string | null
+  }
   job: Pick<ExtractedJobData, 'jobTitle' | 'companyName' | 'jobLocation' | 'jobDescription' | 'jobId' | 'requisitionId' | 'employmentType' | 'experienceRequired'>
   applyButtonsCount: number
   hasJobDescriptionSection: boolean
@@ -160,11 +163,16 @@ export function detectPageType(
   const pathIsListing =
     matchesAny(rules.listingPathPatterns, input.pathname) !== null ||
     rules.listingQueryKeys.some((key) => new RegExp(`[?&]${key}=`, 'i').test(input.search))
-  const pathIsDetail = matchesAny(rules.detailPathPatterns, pathAndQuery) !== null
+  const pathIsDetail =
+    matchesAny(rules.detailPathPatterns, pathAndQuery) !== null ||
+    // ATS postings use /{company}/{id} (Lever, Ashby, SmartRecruiters); only on known ATS hosts.
+    (input.portal.isAts && matchesAny(rules.atsDetailPathPatterns, input.pathname) !== null) ||
+    rules.detailQueryKeys.some((key) => new RegExp(`[?&]${key}=`, 'i').test(input.search))
 
   // ---- Portal score -----------------------------------------------------------
   const portalSignals: Record<PortalSignal, boolean> = {
-    exactAtsHost: input.portal.matched && input.portal.isKnownPortal,
+    // An embedded ATS frame (iframe to a known ATS host) counts as an exact ATS signal.
+    exactAtsHost: input.portal.matched && (input.portal.isKnownPortal || Boolean(input.portal.embeddedAtsFrame)),
     recruitmentPath: input.portal.isCareerPath || pathIsListing || pathIsDetail,
     recruitmentTitle: titleIsRecruitment,
     jobDomStructure:
@@ -327,7 +335,7 @@ const RECRUITMENT_META_RE = /\b(career|careers|job|jobs|hiring|recruit|vacanc|op
 
 export interface PageDetectionParts {
   portal: PortalMatchResult
-  job: ExtractedJobData
+  job: PageDetectionInput['job']
   form: Pick<FormAnalysisResult, 'hasCaptcha' | 'formCount'>
   semantic: Pick<SemanticSignals, 'applyButtonsCount' | 'hasJobDescriptionSection'>
 }
@@ -341,7 +349,7 @@ export function collectPageDetectionInput(
   let hostname = ''
   let pathname = ''
   let search = ''
-  let restricted = false
+  let restricted: boolean
   try {
     const parsed = new URL(url)
     hostname = parsed.hostname.toLowerCase()
@@ -352,8 +360,7 @@ export function collectPageDetectionInput(
     restricted = true
   }
 
-  const body = doc.body
-  const textSample = (body?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 6000)
+  const textSample = boundedText(doc.body, 6000)
 
   // Distinct job cards: candidate containers that link to a job-looking URL (or carry a job id attribute).
   const jobLinkRes = rules.jobLinkHrefPatterns.map((p) => compileRuleRegex(p)).filter((r): r is RegExp => r !== null)

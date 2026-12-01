@@ -16,6 +16,7 @@
     // Overlay + vendor path fallback lives in tsconfig.msim.json so app `@/` stays src/.
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,

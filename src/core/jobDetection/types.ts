@@ -175,6 +175,8 @@ export interface ExtractedJobData {
   canonicalUrl: string
   portalName: string | null
   sourceStrategy: 'json_ld' | 'portal_dom' | 'microdata' | 'heuristic' | 'none'
+  /** Phase 3 detail fields. Every value is null/empty unless the page states it. */
+  details?: JobDetailFields
 }
 
 export interface ExtractedIdentifiers {
@@ -330,4 +332,31 @@ export interface SanitizedAiPagePayload {
     intent: number
     submission: number
   }
+}
+
+/** Module 5.5 fields. Never invented: a missing value is null (or an empty list). */
+export interface JobDetailFields {
+  department: string | null
+  team: string | null
+  seniority: string | null
+  experienceMin: number | null
+  experienceMax: number | null
+  salaryMin: number | null
+  salaryMax: number | null
+  salaryCurrency: string | null
+  salaryPeriod: 'year' | 'month' | 'hour' | null
+  postedDate: string | null
+  closingDate: string | null
+  benefits: string[]
+  requiredSkills: string[]
+  educationRequirements: string | null
+  certifications: string[]
+  hiringManager: string | null
+  openings: number | null
+  /** Where the company name came from, so weak guesses can be shown as such. */
+  companySource: 'structured' | 'dom' | 'label' | 'title' | 'og' | 'host' | null
+  /** False when structured data's title does not appear in the visible page. */
+  structuredTitleValidated: boolean | null
+  /** Fields filled by the AI fallback after grounding checks. */
+  aiAssistedFields: Array<'jobTitle' | 'companyName' | 'requiredSkills'>
 }

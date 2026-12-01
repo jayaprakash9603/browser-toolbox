@@ -1,17 +1,23 @@
 import {
   DEFAULT_DETECTION_SETTINGS,
+  addedNodesNeedScan,
   advanceApplicationState,
   analyzeDocument,
+  buildAiExtractionText,
   buildSanitizedAiPayload,
+  extractionNeedsAi,
+  groundAiExtraction,
+  mergeAiExtraction,
   classifyButtonIntent,
   createInitialSession,
+  createScanScheduler,
   extractButtonText,
-  matchJobPortal,
   type ApplicationSessionState,
   type DetectionSettings,
   type ExtractedJobData,
   type NormalizedBrowserEvent,
   type PageAnalysisSnapshot,
+  type ScanScheduler,
 } from '@/core/jobDetection'
 
 import { JobDetectorIndicator, type IndicatorViewModel } from './indicator'
@@ -223,7 +229,9 @@ async function startJobDetector(): Promise<void> {
   let weakPromptActive = false
   let queuedOffline = false
   const aiCheckedUrls = new Set<string>()
-  let mutationTimer: number | null = null
+  const aiExtractedUrls = new Set<string>()
+  // Debounced, coalesced scan requests from DOM mutations, route changes and startup.
+  let domScheduler: ScanScheduler | null = null
   let inputDebounceTimer: number | null = null
   let confirmationWatchTimer: number | null = null
   let observer: MutationObserver | null = null
@@ -399,20 +407,20 @@ async function startJobDetector(): Promise<void> {
     confirmationWatchTimer = window.setTimeout(poll, 1200)
   }
 
+  // Always observes the DOM (not only after a candidate page is found) so content that
+  // renders later on the same URL is still analysed. Only job-relevant additions schedule a scan.
+  function ensureDomObserver(): void {
+    if (observer || !document.body) return
+    observer = new MutationObserver((records) => {
+      const added = records.flatMap((record) => Array.from(record.addedNodes))
+      if (added.length > 0 && addedNodesNeedScan(added)) domScheduler?.request('DOM_MUTATION')
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  }
+
   function attachWatchersIfNeeded(): void {
     if (watchingActive) return
     watchingActive = true
-
-    observer = new MutationObserver(() => {
-      if (mutationTimer !== null) window.clearTimeout(mutationTimer)
-      mutationTimer = window.setTimeout(() => {
-        mutationTimer = null
-        runScan({ type: 'SNAPSHOT' })
-      }, 650)
-    })
-    if (document.body) {
-      observer.observe(document.body, { childList: true, subtree: true })
-    }
 
     // Delegated form metadata watcher (debounced — never captures keystrokes or values)
     document.addEventListener(
@@ -545,27 +553,51 @@ async function startJobDetector(): Promise<void> {
       })
     }
 
+    // AI extraction fallback: only when deterministic extraction misses title or description,
+    // and only with the user's AI setting on. Output is grounded and fills empty fields only.
+    if (settings.aiClassificationEnabled && extractionNeedsAi(snapshot.job) && !aiExtractedUrls.has(snapshot.portal.canonicalUrl)) {
+      aiExtractedUrls.add(snapshot.portal.canonicalUrl)
+      const excerpt = buildAiExtractionText(document)
+      if (excerpt.length >= 200) {
+        void sendRuntimeMessage<{ ok: boolean; data?: unknown }>({ type: 'JOB_DETECTOR_AI_EXTRACT', text: excerpt }).then((res) => {
+          if (!res?.ok || !lastSnapshot) return
+          const candidate = groundAiExtraction(res.data, excerpt)
+          const merged = mergeAiExtraction(lastSnapshot.job, candidate)
+          lastSnapshot = { ...lastSnapshot, job: merged }
+          if (session) {
+            session = {
+              ...session,
+              job: {
+                ...session.job,
+                jobTitle: session.job.jobTitle ?? merged.jobTitle,
+                companyName: session.job.companyName ?? merged.companyName,
+              },
+            }
+          }
+          refreshIndicator()
+        })
+      }
+    }
+
     refreshIndicator()
   }
 
-  // Fast-path check: exit cleanly if non-job URL AND no job/form DOM signals yet
-  const initialPortal = matchJobPortal(window.location.href, settings.customPortals, document)
-  const hasQuickFormHint = Boolean(
-    initialPortal.matched ||
-      document.querySelector('script[type="application/ld+json"], input[type="file"], form'),
-  )
-  if (hasQuickFormHint) {
-    runScan({ type: 'SNAPSHOT' })
-  }
+  domScheduler = createScanScheduler({
+    run: (reasons) => runScan({ type: reasons.includes('ROUTE_CHANGE') ? 'ROUTE_CHANGE' : 'SNAPSHOT' }),
+  })
+  // One analysis after load (debounced so client-rendered pages can settle), then
+  // mutation-driven rescans. Replaces the old form-only fast path, which missed
+  // job pages without a form or structured data.
+  domScheduler.request('INITIAL')
+  ensureDomObserver()
 
-  // Lightweight SPA URL watcher (no prototype patching, safe on all sites)
-  window.addEventListener('popstate', () => runScan({ type: 'ROUTE_CHANGE' }))
-  window.addEventListener('hashchange', () => runScan({ type: 'ROUTE_CHANGE' }))
+  // SPA route watcher. popstate/hashchange are immediate; pushState/replaceState are
+  // caught by the URL poll because isolated-world scripts cannot observe page-world history patches.
+  window.addEventListener('popstate', () => domScheduler?.request('ROUTE_CHANGE'))
+  window.addEventListener('hashchange', () => domScheduler?.request('ROUTE_CHANGE'))
   window.setInterval(() => {
-    if (window.location.href !== lastUrl) {
-      runScan({ type: 'ROUTE_CHANGE' })
-    }
-  }, 1500)
+    if (window.location.href !== lastUrl) domScheduler?.request('ROUTE_CHANGE')
+  }, 1000)
 
   // Live settings updates from side panel
   chrome.runtime.onMessage.addListener((raw: unknown) => {
@@ -575,11 +607,13 @@ async function startJobDetector(): Promise<void> {
       settings = msg.settings
       if (!settings.enabled) {
         indicator.hide()
+        domScheduler?.cancel()
         observer?.disconnect()
         observer = null
         watchingActive = false
       } else {
-        runScan({ type: 'SNAPSHOT' })
+        ensureDomObserver()
+        domScheduler?.request('SETTINGS')
       }
     }
     return false

@@ -3,7 +3,7 @@ import { collectPageDetectionInput, detectPageType } from './pageDetector'
 import { isDomainBlocked, matchJobPortal } from './portals'
 import { classifyPageDeterministic, computeConfidence } from './scoring'
 import { detectConfirmationSignals } from './submissionDetector'
-import { extractJobData } from './structuredData'
+import { extractJobData } from './jobExtraction'
 import {
   DEFAULT_DETECTION_SETTINGS,
   type DetectionSettings,
@@ -14,11 +14,16 @@ import {
 export * from './types'
 export * from './portals'
 export * from './structuredData'
+export * from './extractionDetails'
+export * from './jobExtraction'
+export * from './extractionFallback'
 export * from './domAnalyzer'
 export * from './submissionDetector'
 export * from './scoring'
 export * from './stateMachine'
 export * from './storage'
+export * from './portalRegistry'
+export * from './scanScheduler'
 export * from './pageRules'
 export * from './pageDetector'
 
@@ -146,7 +151,7 @@ export function buildSanitizedAiPayload(
   const scrubbedSnippet = rawSnippet
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
     .replace(/\+?\d[\d\s().-]{7,}\d/g, '[redacted-number]')
-    .replace(/\b(?:Bearer|eyJ)[A-Za-z0-9._-]{16,}\b/g, '[redacted-token]')
+    .replace(/\b(?:Bearer\s+[A-Za-z0-9._-]{16,}|eyJ[A-Za-z0-9._-]{16,})\b/g, '[redacted-token]')
 
   return {
     url: snapshot.portal.canonicalUrl,
@@ -173,3 +178,10 @@ export function buildSanitizedAiPayload(
     },
   }
 }
+export * from './savePrompt'
+export * from './applyRules'
+export * from './confirmationRules'
+export * from './formCompletion'
+export * from './eventQueue'
+export * from './diagnostics'
+export * from './privacyControls'

@@ -79,6 +79,10 @@ export interface PageDetectionRules {
   listingQueryKeys: string[]
   /** Path patterns indicating an individual job posting. */
   detailPathPatterns: string[]
+  /** Query keys that identify an individual posting (e.g. /viewjob?jobId=123). */
+  detailQueryKeys: string[]
+  /** Posting path shapes that are only meaningful on a recognized ATS host. */
+  atsDetailPathPatterns: string[]
   /** Anchor href patterns used to count job links on a listing page. */
   jobLinkHrefPatterns: string[]
   /** Minimum distinct job cards for the multi-job signal. */
@@ -180,7 +184,11 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
     '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|postings|requisition|requisitions|job-invite|job-details|job-detail|career|careers)/[^/?#]+',
     '(jobdetail|jobapply)\\.ftl',
     '(^|/)j/[A-Za-z0-9_-]+',
+    '(^|/)viewjob(\\?|/|$)',
   ],
+  /** Two-segment ATS posting paths, e.g. jobs.lever.co/{company}/{id}. Used only for ATS hosts. */
+  atsDetailPathPatterns: ['^/[^/?#]+/[^/?#]+/?$'],
+  detailQueryKeys: ['jobid', 'job_id', 'jk', 'vjk', 'jid', 'gh_jid', 'ashby_jid', 'currentjobid', 'reqid', 'req_id', 'requisitionid'],
 
   jobLinkHrefPatterns: [
     '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|requisition|job-invite|job-details|j)/[^/?#]+',
