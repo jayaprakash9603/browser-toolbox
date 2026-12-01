@@ -7,7 +7,7 @@
  * every change so stored analytics can be correlated with the rules that produced them.
  */
 
-export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-2'
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-4'
 
 export type PortalSignal =
   | 'exactAtsHost'
@@ -96,8 +96,10 @@ export interface PageDetectionRules {
   negativeRules: NegativeRule[]
 }
 
-const COMMON_NON_JOB_PATH =
-  '(^|/)(talent-?community|talent-?network|join-(our-)?talent|job-?alerts?|alerts|saved-?jobs|my-?applications|application-?history|candidate-?login|login|log-?in|signin|sign-in|register|signup|sign-up|dashboard|account|profile|my-?profile)(/|$)'
+const COMMON_NON_JOB_PATHS = [
+  '(^|/)(talent-?community|talent-?network|join-(our-)?talent|job-?alerts?|alerts|saved-?jobs|login|log-?in|signin|sign-in|register|signup|sign-up|dashboard|account|profile|my-?profile)(/|$)',
+  '(^|/)(my-?applications|application-?(history|status|tracker|center|hub)|applied-?jobs?|candidate-?(home|portal|dashboard|login)|careers?-?profile|applications/(dashboard|home|status|tracker|applied))(/|$)',
+]
 
 export const PAGE_DETECTION_RULES: PageDetectionRules = {
   version: PAGE_DETECTION_RULES_VERSION,
@@ -176,17 +178,15 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
     'search jobs',
     'explore jobs',
     'explore careers',
-    'google careers',
-    'careers at google',
-    'jobs at google',
-    'search for your career at google',
     'search for your career',
+    'dashboard',
+    'your applications',
   ],
 
   listingPathPatterns: [
     '(^|/)(jobs|job-search|search/jobs|careers|career|openings|job-openings|positions|opportunities|search|find-jobs|vacancies|browse-jobs|job-listings|open-positions|jobsearch\\.ftl|sf/careers/jobsearch|careers/search|careers/jobs)/?$',
     '(^|/)(search|jobs|careers)/?(\\?|#|$)',
-    '(^|/)(about/)?careers/applications(/jobs/results)?/?$',
+    '(^|/)careers/applications(/jobs/results)?/?$',
     '(^|/)jobs/results/?$',
     '(^|/)jobs/search/?$',
   ],
@@ -244,7 +244,7 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       id: 'non_job_recruitment_pages',
       category: 'NON_JOB_RECRUITMENT',
       penalty: 35,
-      pathPatterns: [COMMON_NON_JOB_PATH],
+      pathPatterns: COMMON_NON_JOB_PATHS,
       appliesTo: 'both',
     },
     {
@@ -257,6 +257,10 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
         'manage (your )?job alerts?',
         'saved jobs',
         'your application history',
+        'your applications',
+        'my applications',
+        'submitted \\(\\d+\\)',
+        'view your .{0,24}profile',
         'sign in to (apply|continue)',
         'create an account to apply',
       ],
@@ -356,7 +360,7 @@ const LISTING_HUB_SEGMENTS = new Set([
 ])
 
 const GENERIC_TITLE_PREFIX =
-  /^(search for your career|explore (your )?(next )?(job|jobs|career|careers|role|roles|openings)|find (your )?next (job|role)|browse (jobs|careers|openings)|(jobs?|careers?)\s+at\s+|(job|jobs|career|careers)\s+(details?|search|home|portal|board))\b/i
+  /^(hello|hi|hey|welcome)\b|^(search for your career|explore (your )?(next )?(job|jobs|career|careers|role|roles|openings)|find (your )?next (job|role)|browse (jobs|careers|openings)|(jobs?|careers?)\s+at\s+|(job|jobs|career|careers)\s+(details?|search|home|portal|board))\b/i
 
 function normalizeDetectedTitle(title: string): string {
   return title
@@ -368,7 +372,7 @@ function normalizeDetectedTitle(title: string): string {
 
 /**
  * True when a heading or document title is careers chrome, not an individual role.
- * Used so listing hubs (e.g. Google Careers applications) never count as a job title.
+ * Greeting headings ("Hello, Ada") and search-hub titles must not count as a job title.
  */
 export function isGenericJobTitle(title: string | null | undefined): boolean {
   if (!title) return true
@@ -385,9 +389,10 @@ export function isGenericJobTitle(title: string | null | undefined): boolean {
 
 /**
  * Search hubs and application boards (many jobs), not a single posting URL.
- * `/about/careers/applications/jobs/results/{id}` is a detail and returns false.
+ * `/careers/applications/jobs/results/{id}` is a detail and returns false.
  */
 export function isListingHubPath(pathname: string): boolean {
+  if (isCandidateTrackerPath(pathname)) return false
   const segments = pathname.toLowerCase().replace(/\/+$/, '').split('/').filter(Boolean)
   if (segments.length === 0) return false
   const last = segments[segments.length - 1] ?? ''
@@ -395,6 +400,46 @@ export function isListingHubPath(pathname: string): boolean {
   if (lastTwo === 'jobs/results' || lastTwo === 'jobs/search' || lastTwo === 'careers/applications') return true
   if (segments.includes('careers') && last === 'applications' && !segments.includes('results')) return true
   return LISTING_HUB_SEGMENTS.has(last) && segments.some((part) => part === 'careers' || part === 'jobs' || part === 'job')
+}
+
+const TRACKER_LAST_SEGMENTS = new Set(['dashboard', 'applied', 'userhome', 'user-home'])
+const CAREER_CONTEXT_SEGMENTS = new Set(['careers', 'career', 'jobs', 'job', 'applications', 'candidate', 'talent'])
+
+/**
+ * Candidate home / application-tracker URLs (jobs the person already applied to),
+ * not a public job posting or a job-search listing.
+ */
+export function isCandidateTrackerPath(pathname: string): boolean {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '')
+  const segments = normalized.split('/').filter(Boolean)
+  if (segments.length === 0) return false
+  const last = segments[segments.length - 1] ?? ''
+  if (/applications\/(dashboard|home|status|tracker|applied)(\/|$)/.test(normalized)) return true
+  if (
+    /(^|\/)(my-?applications?|my-?jobs|application-?(history|status|tracker|center|hub)|applied-?jobs?|candidate-?(home|portal|dashboard)|careers?-?profile|job-?tracker)(\/|$)/.test(
+      normalized,
+    )
+  ) {
+    return true
+  }
+  if (TRACKER_LAST_SEGMENTS.has(last) && segments.some((part) => CAREER_CONTEXT_SEGMENTS.has(part))) return true
+  return false
+}
+
+/**
+ * Copy that belongs on "jobs I already applied to" dashboards:
+ * status tabs such as Submitted (1) / Draft (0) / Archive (3).
+ * Greeting + profile CTAs alone are not enough — those also appear on search hubs.
+ */
+export function hasCandidateTrackerText(titleAndText: string): boolean {
+  const text = titleAndText.toLowerCase()
+  const submitted = /\bsubmitted\s*\(\d+\)/.test(text)
+  const draft = /\bdrafts?\s*\(\d+\)/.test(text)
+  const archive = /\barchiv(e|ed|ive)\s*\(\d+\)/.test(text)
+  const inProgress = /\b(in[- ]progress|pending)\s*\(\d+\)/.test(text)
+  if (submitted && (draft || archive || inProgress)) return true
+  if (/\b(your|my)\s+applications\b/.test(text) && (submitted || draft || archive)) return true
+  return false
 }
 
 export type ConfidenceBand =

@@ -120,19 +120,20 @@ describe('save payload (Module 4.4 / 14)', () => {
 
 describe('save prompt copy', () => {
   it('drops marketing titles and shows role, company, and facts', () => {
-    expect(usableDetectedTitle('Search for your career at Google.')).toBeNull()
+    expect(usableDetectedTitle('Search for your career at Acme.')).toBeNull()
+    expect(usableDetectedTitle('Hello, j!')).toBeNull()
     expect(formatDetectedJobCopy({
       jobTitle: 'Software Engineer, Backend',
-      companyName: 'Google',
+      companyName: 'Acme',
       jobLocation: 'Sunnyvale, CA',
       workMode: 'hybrid',
       employmentType: 'Full-time',
       salaryRange: null,
-      portalName: 'Google Careers',
+      portalName: 'Acme Careers',
     })).toMatchObject({
       kicker: 'Job found',
       headline: 'Software Engineer, Backend',
-      company: 'Google',
+      company: 'Acme',
       facts: 'Sunnyvale, CA · hybrid · Full-time',
     })
   })

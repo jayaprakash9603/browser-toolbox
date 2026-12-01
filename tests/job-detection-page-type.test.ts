@@ -9,6 +9,8 @@ import {
   compileRuleRegex,
   confidenceBand,
   detectPageType,
+  hasCandidateTrackerText,
+  isCandidateTrackerPath,
   isGenericJobTitle,
   isListingHubPath,
   phrasesToRegex,
@@ -269,30 +271,32 @@ describe('page-type scoring', () => {
     expect(detectPageType(base({ pathname: '/files/resume.pdf' })).ignoredReason).toBe('pdf_document')
   })
 
-  it('treats marketing and hub titles as generic, not as a role name', () => {
-    expect(isGenericJobTitle('Search for your career at Google.')).toBe(true)
-    expect(isGenericJobTitle('job details - Google')).toBe(true)
+  it('treats marketing, greetings, and hub titles as generic, not as a role name', () => {
+    expect(isGenericJobTitle('Search for your career at Acme.')).toBe(true)
+    expect(isGenericJobTitle('Hello, j!')).toBe(true)
+    expect(isGenericJobTitle('job details - Acme')).toBe(true)
     expect(isGenericJobTitle('Careers')).toBe(true)
     expect(isGenericJobTitle('Software Engineer, Backend')).toBe(false)
   })
 
-  it('recognizes Google Careers application hubs without treating /results/{id} as a list', () => {
+  it('recognizes careers search hubs without treating /results/{id} as a list', () => {
     expect(isListingHubPath('/about/careers/applications')).toBe(true)
-    expect(isListingHubPath('/about/careers/applications/jobs/results')).toBe(true)
-    expect(isListingHubPath('/about/careers/applications/jobs/results/123456-software-engineer')).toBe(false)
+    expect(isListingHubPath('/careers/applications/jobs/results')).toBe(true)
+    expect(isListingHubPath('/careers/applications/jobs/results/123456-software-engineer')).toBe(false)
+    expect(isListingHubPath('/careers/applications/dashboard')).toBe(false)
     expect(compileRuleRegex('(^|/)(about-us|about(?!/(careers?|jobs))|contact)(/|$)')).not.toBeNull()
   })
 
-  it('does not treat the Google Careers list URL as a job detail', () => {
+  it('does not treat a careers search list URL as a job detail', () => {
     const result = detectPageType(
       base({
-        url: 'https://www.google.com/about/careers/applications/',
-        hostname: 'www.google.com',
-        pathname: '/about/careers/applications/',
-        title: 'Search for your career at Google. - Google.',
-        textSample: 'Search for your career at Google. 48 jobs found Software Engineer Sunnyvale',
-        portal: { matched: true, isKnownPortal: true, isAts: false, isCareerPath: true, portalName: 'Google Careers' },
-        job: { ...base().job, jobTitle: 'Search for your career at Google.', companyName: 'Google' },
+        url: 'https://careers.acme.com/careers/applications/',
+        hostname: 'careers.acme.com',
+        pathname: '/careers/applications/',
+        title: 'Search for your career at Acme.',
+        textSample: 'Search for your career at Acme. 48 jobs found Software Engineer Sunnyvale',
+        portal: { matched: true, isKnownPortal: false, isAts: false, isCareerPath: true, portalName: 'Acme' },
+        job: { ...base().job, jobTitle: 'Search for your career at Acme.', companyName: 'Acme' },
         listing: {
           jobCardCount: 8,
           jobTitleLinkCount: 8,
@@ -306,6 +310,47 @@ describe('page-type scoring', () => {
     expect(result.pageType).toBe('JOB_LISTING')
     expect(result.popupAction).toBe('SHOW_LISTING_NOTICE')
     expect(result.isSaveCandidate).toBe(false)
+  })
+
+  it('treats applied-job dashboards as recruitment chrome, never a posting or list', () => {
+    expect(isCandidateTrackerPath('/careers/applications/dashboard')).toBe(true)
+    expect(isCandidateTrackerPath('/about/careers/applications/dashboard')).toBe(true)
+    expect(isCandidateTrackerPath('/my-applications')).toBe(true)
+    expect(isCandidateTrackerPath('/careers/applications')).toBe(false)
+    expect(isCandidateTrackerPath('/careers/applications/jobs/results/123-backend')).toBe(false)
+    expect(hasCandidateTrackerText('Hello, j! Applications Submitted (1) Draft (0) Archive (3)')).toBe(true)
+    expect(hasCandidateTrackerText('Search jobs. 48 jobs found. Software Engineer')).toBe(false)
+
+    const result = detectPageType(
+      base({
+        url: 'https://careers.acme.com/careers/applications/dashboard',
+        hostname: 'careers.acme.com',
+        pathname: '/careers/applications/dashboard',
+        title: 'Applications',
+        textSample: 'Hello, j! Help Acme get to know you. View your Careers Profile. Applications Submitted (1) Draft (0) Archive (3) Software Engineer II, Platform - Bengaluru Updated 2 minutes ago Submitted',
+        portal: { matched: true, isKnownPortal: false, isAts: false, isCareerPath: true, portalName: 'Acme' },
+        job: {
+          ...base().job,
+          jobTitle: 'Software Engineer II, Platform - Bengaluru',
+          companyName: 'Acme',
+          jobLocation: 'Bengaluru',
+          jobDescription: LONG_DESCRIPTION,
+        },
+        hasJobDescriptionSection: true,
+        listing: {
+          jobCardCount: 1,
+          jobTitleLinkCount: 0,
+          searchFilterControlCount: 0,
+          repeatedLocationCount: 1,
+          hasResultCountText: false,
+          hasEmptyResultsText: false,
+        },
+      }),
+    )
+    expect(result.pageType).toBe('RECRUITMENT_NON_JOB')
+    expect(result.popupAction).toBe('NONE')
+    expect(result.isSaveCandidate).toBe(false)
+    expect(result.negativeSignals).toEqual(expect.arrayContaining(['candidate_tracker']))
   })
 
   it('requires two independent listing signal groups for a high-confidence listing', () => {

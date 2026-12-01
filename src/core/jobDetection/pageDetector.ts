@@ -16,6 +16,8 @@ import {
   confidenceBand,
   type ConfidenceBand,
   type DetailSignal,
+  hasCandidateTrackerText,
+  isCandidateTrackerPath,
   isGenericJobTitle,
   isListingHubPath,
   type ListingSignal,
@@ -164,6 +166,8 @@ export function detectPageType(
   const keywordHits = (input.textSample.match(new RegExp(recruitmentWords.source, 'gi')) ?? []).length
 
   const listingHub = isListingHubPath(input.pathname)
+  const candidateTracker = isCandidateTrackerPath(input.pathname) || hasCandidateTrackerText(textHaystack)
+  if (candidateTracker) negative.push('candidate_tracker')
   const pathIsListing =
     listingHub ||
     matchesAny(rules.listingPathPatterns, input.pathname) !== null ||
@@ -270,7 +274,12 @@ export function detectPageType(
   const listingLooksReal = listingScore >= rules.popupMinScore.jobListing && independentGroups >= rules.listingMinIndependentGroups
   const multiJobListing =
     listingLooksReal && (input.listing.jobCardCount >= 3 || input.listing.jobTitleLinkCount >= 3)
-  if (multiJobListing || (listingLooksReal && (listingHub || listingScore >= detailScore))) {
+  // Applied-job dashboards and candidate homes are never a posting or a search list,
+  // even when they show one role card that looks like a complete job.
+  if (candidateTracker) {
+    pageType = 'RECRUITMENT_NON_JOB'
+    decisive = portalScore
+  } else if (multiJobListing || (listingLooksReal && (listingHub || listingScore >= detailScore))) {
     pageType = 'JOB_LISTING'
     decisive = listingScore
   } else if (detailGatePassed && detailScore >= rules.popupMinScore.jobDetail) {

@@ -111,6 +111,9 @@ export function analyzeDocument(
   } else if (!applicationClass && pageDetection.pageType === 'JOB_DETAIL' && pageDetection.popupAction === 'SHOW_SAVE_JOB_PROMPT') {
     resolvedClassification = 'JOB_DETAILS'
     resolvedCandidate = true
+  } else if (!applicationClass && pageDetection.pageType === 'RECRUITMENT_NON_JOB') {
+    resolvedClassification = 'NOT_JOB_RELATED'
+    resolvedCandidate = false
   }
 
   return {

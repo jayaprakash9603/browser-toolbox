@@ -8,14 +8,14 @@ const DESCRIPTION =
   'We are hiring a backend engineer to design reliable payment services, own on-call rotations and mentor engineers across the platform team in a hybrid setting. You will build APIs, review code, and partner with product and design on roadmap planning for the next two quarters.'
 
 function jobDoc(): Document {
-  const doc = document.implementation.createHTMLDocument('Software Engineer, Backend at Google')
+  const doc = document.implementation.createHTMLDocument('Software Engineer, Backend at Acme')
   const ld = doc.createElement('script')
   ld.type = 'application/ld+json'
   ld.textContent = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: 'Software Engineer, Backend',
-    hiringOrganization: { '@type': 'Organization', name: 'Google' },
+    hiringOrganization: { '@type': 'Organization', name: 'Acme' },
     description: DESCRIPTION,
     employmentType: 'FULL_TIME',
     jobLocation: { '@type': 'Place', address: { addressLocality: 'Sunnyvale' } },
@@ -28,17 +28,34 @@ function jobDoc(): Document {
 }
 
 function listingDoc(): Document {
-  const doc = document.implementation.createHTMLDocument('Search for your career at Google. - Google.')
+  const doc = document.implementation.createHTMLDocument('Search for your career at Acme.')
   const cards = [1, 2, 3, 4]
     .map(
       (i) => `<article class="job-card">
-        <a href="/about/careers/applications/jobs/results/${100 + i}-swe-${i}">Software Engineer ${i}</a>
+        <a href="/careers/applications/jobs/results/${100 + i}-swe-${i}">Software Engineer ${i}</a>
         <span class="location">Sunnyvale</span>
       </article>`,
     )
     .join('')
-  doc.body.innerHTML = `<h1>Search for your career at Google.</h1><p>48 jobs found</p>
+  doc.body.innerHTML = `<h1>Search for your career at Acme.</h1><p>48 jobs found</p>
     <input type="search" name="q" />${cards}`
+  return doc
+}
+
+function applicationsDashboardDoc(): Document {
+  const doc = document.implementation.createHTMLDocument('Applications')
+  doc.body.innerHTML = `
+    <h1>Hello, j!</h1>
+    <p>Help Acme get to know you. Your careers profile not only helps you apply to jobs quickly.</p>
+    <button>View your Careers Profile</button>
+    <h2>Applications</h2>
+    <button>Submitted (1)</button>
+    <button>Draft (0)</button>
+    <button>Archive (3)</button>
+    <article class="job-card">
+      <h3>Software Engineer II, Platform - Bengaluru</h3>
+      <span>Submitted</span>
+    </article>`
   return doc
 }
 
@@ -52,8 +69,8 @@ const opts = {
 }
 
 describe('in-page save toast', () => {
-  it('does not show a save prompt on the Google Careers applications list', () => {
-    const snap = analyzeDocument(listingDoc(), 'https://www.google.com/about/careers/applications/')
+  it('does not show a save prompt on a careers search list', () => {
+    const snap = analyzeDocument(listingDoc(), 'https://careers.acme.com/careers/applications/')
     const session = createInitialSession(snap)
     const model = buildJobDetectorIndicatorModel(session, snap, opts)
     expect(snap.classification).toBe('JOB_LISTING')
@@ -61,24 +78,34 @@ describe('in-page save toast', () => {
     expect(model.showSaveJob).toBeFalsy()
   })
 
+  it('does not show a save prompt on an applied-jobs dashboard', () => {
+    const snap = analyzeDocument(applicationsDashboardDoc(), 'https://careers.acme.com/careers/applications/dashboard')
+    const session = createInitialSession(snap)
+    const model = buildJobDetectorIndicatorModel(session, snap, opts)
+    expect(snap.pageDetection?.pageType).toBe('RECRUITMENT_NON_JOB')
+    expect(snap.isCandidateJobPage).toBe(false)
+    expect(model.visible).toBe(false)
+    expect(model.showSaveJob).toBeFalsy()
+  })
+
   it('shows the extracted role and company on a real job posting', () => {
     const snap = analyzeDocument(
       jobDoc(),
-      'https://www.google.com/about/careers/applications/jobs/results/123456789012-software-engineer-backend',
+      'https://careers.acme.com/careers/applications/jobs/results/123456789012-software-engineer-backend',
     )
     const session = createInitialSession(snap)
     const model = buildJobDetectorIndicatorModel(session, snap, opts)
     expect(model.visible).toBe(true)
     expect(model.showSaveJob).toBe(true)
     expect(model.headline).toBe('Software Engineer, Backend')
-    expect(model.subtitle).toMatch(/Google/)
+    expect(model.subtitle).toMatch(/Acme/)
     expect(model.detail).toMatch(/Sunnyvale/i)
   })
 
   it('disables save while posting and then shows saved copy', () => {
     const snap = analyzeDocument(
       jobDoc(),
-      'https://www.google.com/about/careers/applications/jobs/results/123456789012-software-engineer-backend',
+      'https://careers.acme.com/careers/applications/jobs/results/123456789012-software-engineer-backend',
     )
     const session = createInitialSession(snap)
     const saving = buildJobDetectorIndicatorModel(session, snap, { ...opts, saveStatus: 'saving' })

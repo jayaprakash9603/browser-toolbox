@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.01-2",
+  "version": "2026.12.01-4",
   "updatedAt": "2026-12-01",
   "portals": [
     { "id": "linkedin", "name": "LinkedIn", "kind": "job_board", "enabled": true, "hosts": ["linkedin.com"], "pathPatterns": ["^/jobs(/|$)", "/jobs/view", "/jobs/collections", "/jobs/search"] },
@@ -36,7 +36,6 @@
     { "id": "eurojobs", "name": "EuroJobs", "kind": "job_board", "enabled": true, "hosts": ["eurojobs.com"] },
     { "id": "otta", "name": "Welcome to the Jungle", "kind": "job_board", "enabled": true, "hosts": ["otta.com", "welcometothejungle.com"] },
     { "id": "yc_jobs", "name": "Work at a Startup", "kind": "job_board", "enabled": true, "hosts": ["workatastartup.com", "ycombinator.com"], "pathPatterns": ["/jobs", "/companies/.+/jobs"] },
-    { "id": "google_careers", "name": "Google Careers", "kind": "job_board", "enabled": true, "hosts": ["google.com"], "pathPatterns": ["/about/careers"] },
     { "id": "builtin", "name": "Built In", "kind": "job_board", "enabled": true, "hosts": ["builtin.com"], "pathPatterns": ["/job"] },
     { "id": "remoteok", "name": "Remote OK", "kind": "job_board", "enabled": true, "hosts": ["remoteok.com"] },
     { "id": "weworkremotely", "name": "We Work Remotely", "kind": "job_board", "enabled": true, "hosts": ["weworkremotely.com"] },

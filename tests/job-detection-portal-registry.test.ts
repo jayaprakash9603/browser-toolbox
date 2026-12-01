@@ -95,12 +95,13 @@ describe('host matching is exact or validated subdomain only', () => {
 })
 
 describe('Module 24 portal recognition scenarios', () => {
-  it('Google company careers page (company-owned path)', () => {
-    const r = matchJobPortal('https://www.google.com/about/careers/applications/jobs/results')
+  it('company-owned /careers path is generic company_careers, not a named portal', () => {
+    const r = matchJobPortal('https://www.example.com/about/careers/applications/jobs/results')
     expect(r.isCareerPath).toBe(true)
     expect(r.matched).toBe(true)
-    expect(r.portalId).toBe('google_careers')
-    expect(matchJobPortal('https://www.google.com/search?q=jobs').portalId).not.toBe('google_careers')
+    expect(r.portalId).toBe('company_careers')
+    expect(r.isKnownPortal).toBe(false)
+    expect(matchJobPortal('https://www.example.com/search?q=jobs').portalId).not.toBe('company_careers')
   })
 
   it('generic company /careers URL', () => {
