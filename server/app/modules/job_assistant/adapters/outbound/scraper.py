@@ -122,7 +122,7 @@ class SafeHttpJobScraper:
         self._client = http_client or SafeHttpClient(self._policy)
         self._min_host_interval_s = min_host_interval_s
         self._robots_ttl_s = robots_ttl_s
-        self._robots_cache: dict[str, tuple[float, RobotFileParser]] = {}
+        self._robots_cache: dict[str, tuple[float, RobotFileParser, bool]] = {}
         self._host_last_fetch: dict[str, float] = {}
         self._page_cache: dict[str, tuple[float, ScrapedJobPage]] = {}
 
@@ -134,8 +134,11 @@ class SafeHttpJobScraper:
         now = time.monotonic()
         cached = self._robots_cache.get(origin)
         if cached and now - cached[0] < self._robots_ttl_s:
-            return cached[1].can_fetch(self._policy.user_agent, url)
+            return (not cached[2]) and cached[1].can_fetch(self._policy.user_agent, url)
         parser = RobotFileParser()
+        # RFC 9309: an unreachable robots.txt, or a 5xx answer, means complete disallow.
+        # A 2xx answer is parsed; a 4xx answer means no restrictions.
+        deny_all = False
         try:
             robots_client = SafeHttpClient(
                 SafeHttpPolicy(max_bytes=200_000, timeout_s=5.0, user_agent=self._policy.user_agent)
@@ -146,13 +149,14 @@ class SafeHttpJobScraper:
                 await robots_client.aclose()
             if resp.status_code == 200:
                 parser.parse(resp.text().splitlines())
+            elif 500 <= resp.status_code < 600:
+                deny_all = True
             else:
                 parser.parse([])
         except Exception:
-            # When robots.txt is unreachable we conservatively allow standard public GET
-            parser.parse([])
-        self._robots_cache[origin] = (now, parser)
-        return parser.can_fetch(self._policy.user_agent, url)
+            deny_all = True
+        self._robots_cache[origin] = (now, parser, deny_all)
+        return (not deny_all) and parser.can_fetch(self._policy.user_agent, url)
 
     async def scrape(self, url: str) -> ScrapedJobPage:
         canonical = canonicalize_url(url) or url

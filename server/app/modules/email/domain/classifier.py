@@ -7,32 +7,44 @@ from dataclasses import dataclass
 
 EMAIL_TYPES: tuple[str, ...] = (
     "application_confirmation",
+    "application_under_review",
     "rejection",
     "interview_invitation",
     "interview_rescheduled",
     "interview_cancelled",
+    "interview_completed",
     "assessment_received",
     "assessment_completed",
     "offer_received",
     "offer_accepted",
     "offer_declined",
     "recruiter_info_request",
+    "on_hold",
+    "withdrawn",
+    "position_closed",
+    "job_cancelled",
     "marketing_or_unrelated",
 )
 
 EMAIL_TYPE_TO_STATUS: dict[str, str | None] = {
     "application_confirmation": "confirmed",
+    "application_under_review": "confirmed",
     "rejection": "rejected",
     "interview_invitation": "interview_scheduled",
     "interview_rescheduled": "interview_scheduled",
     # A cancelled interview is not a progress step. Leave the status to a person to decide.
     "interview_cancelled": None,
+    "interview_completed": "interviewing",
     "assessment_received": "assessment",
     "assessment_completed": "assessment",
     "offer_received": "offer",
     "offer_accepted": "accepted",
     "offer_declined": "withdrawn",
     "recruiter_info_request": None,
+    "on_hold": "confirmed",
+    "withdrawn": "withdrawn",
+    "position_closed": "withdrawn",
+    "job_cancelled": "withdrawn",
     "marketing_or_unrelated": None,
 }
 
@@ -208,6 +220,44 @@ _RECRUITER_INFO_PATTERNS = (
         r"\b(?:additional\s+information|could\s+you\s+(?:please\s+)?(?:share|confirm|provide)|salary\s+expectations|notice\s+period|work\s+authorization|availability\s+for\s+a\s+quick\s+call)\b",
         re.I,
     ),
+)
+
+_UNDER_REVIEW_PATTERNS = (
+    re.compile(
+        r"\b(?:application\s+is\s+(?:under|being)\s+review|currently\s+under\s+review)\b",
+        re.I,
+    ),
+)
+_INTERVIEW_COMPLETED_PATTERNS = (
+    re.compile(
+        r"\b(?:thank\s+you\s+for\s+(?:attending|taking\s+the\s+time)|"
+        r"interview\s+(?:is\s+)?complete)\b",
+        re.I,
+    ),
+)
+_ON_HOLD_PATTERNS = (
+    re.compile(
+        r"\b(?:application\s+(?:is\s+|has\s+been\s+)?(?:on\s+hold|paused)|"
+        r"role\s+is\s+on\s+hold)\b",
+        re.I,
+    ),
+)
+_WITHDRAWN_PATTERNS = (
+    re.compile(
+        r"\b(?:you\s+(?:have\s+)?withdrawn\s+your\s+application|"
+        r"application\s+has\s+been\s+withdrawn)\b",
+        re.I,
+    ),
+)
+_POSITION_CLOSED_PATTERNS = (
+    re.compile(
+        r"\b(?:position\s+has\s+been\s+closed|"
+        r"no\s+longer\s+hiring\s+for\s+this\s+(?:role|position))\b",
+        re.I,
+    ),
+)
+_JOB_CANCELLED_PATTERNS = (
+    re.compile(r"\b(?:(?:job|role|requisition)\s+has\s+been\s+cancell?ed)\b", re.I),
 )
 
 _APP_ID_RE = re.compile(
@@ -461,6 +511,19 @@ def classify_job_email(
 
     if not has_false_rejection and any(p.search(combined) for p in _REJECTION_PATTERNS):
         return _result("rejection", 0.91, "Matched explicit application rejection phrasing")
+
+    if any(p.search(combined) for p in _JOB_CANCELLED_PATTERNS):
+        return _result("job_cancelled", 0.88, "Matched job cancelled phrasing")
+    if any(p.search(combined) for p in _POSITION_CLOSED_PATTERNS):
+        return _result("position_closed", 0.88, "Matched position closed phrasing")
+    if any(p.search(combined) for p in _WITHDRAWN_PATTERNS):
+        return _result("withdrawn", 0.86, "Matched application withdrawn phrasing")
+    if any(p.search(combined) for p in _ON_HOLD_PATTERNS):
+        return _result("on_hold", 0.82, "Matched application on-hold phrasing")
+    if any(p.search(combined) for p in _INTERVIEW_COMPLETED_PATTERNS):
+        return _result("interview_completed", 0.80, "Matched interview completed phrasing")
+    if any(p.search(combined) for p in _UNDER_REVIEW_PATTERNS):
+        return _result("application_under_review", 0.84, "Matched under-review phrasing")
 
     if any(p.search(combined) for p in _CONFIRMATION_PATTERNS):
         return _result(

@@ -59,16 +59,22 @@ def _pkce_pair() -> tuple[str, str]:
 def _ja_email_kind(email_type: str) -> str:
     mapping = {
         "application_confirmation": "APPLICATION_CONFIRMATION",
+        "application_under_review": "APPLICATION_CONFIRMATION",
         "rejection": "REJECTION",
         "interview_invitation": "INTERVIEW",
         "interview_rescheduled": "INTERVIEW",
         "interview_cancelled": "INTERVIEW",
+        "interview_completed": "INTERVIEW",
         "assessment_received": "ASSESSMENT",
         "assessment_completed": "ASSESSMENT",
         "offer_received": "OFFER",
         "offer_accepted": "OFFER",
         "offer_declined": "OFFER",
         "recruiter_info_request": "RECRUITER_FOLLOWUP",
+        "on_hold": "RECRUITER_FOLLOWUP",
+        "withdrawn": "REJECTION",
+        "position_closed": "REJECTION",
+        "job_cancelled": "REJECTION",
     }
     return mapping.get(email_type, email_type.upper())
 
@@ -456,6 +462,7 @@ class EmailService:
                             email_date=msg.received_at or utcnow(),
                             confidence=min(cls.confidence, decision.confidence),
                             reference_number=cls.application_id or cls.requisition_id,
+                            interview_date=None,
                         )
                         if outcome.get("status_decision") == "conflict":
                             match_state = "conflict"

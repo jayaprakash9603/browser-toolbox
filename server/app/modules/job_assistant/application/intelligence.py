@@ -23,6 +23,16 @@ from app.modules.job_assistant.domain.confidence import (
     decide_browser_event_action,
     normalize_weights,
 )
+from app.modules.job_assistant.domain.field_inventory import sanitize_field_inventory
+from app.modules.job_assistant.domain.progress import STAGE_EVENT_TYPES, StageProgress, advance
+from app.modules.job_assistant.domain.ingest import (
+    MissingIdempotencyKey,
+    PayloadConflict,
+    InvalidConfidence,
+    payload_hash,
+    require_idempotency_key,
+    validate_confidence,
+)
 from app.modules.job_assistant.domain.dedupe import (
     DedupeCandidate,
     canonicalize_url,
@@ -175,14 +185,19 @@ class JobIntelligenceService:
         return saved
 
     async def ingest_browser_event(self, user_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-        idempotency_key = str(payload.get("idempotencyKey") or "").strip()
-        if not idempotency_key:
-            idempotency_key = f"ja_evt_{utcnow().timestamp()}"
+        # A missing key is rejected (MissingIdempotencyKey -> 422). A time-based fallback
+        # could never match a retry, so it would defeat the unique constraint.
+        idempotency_key = require_idempotency_key(payload.get("idempotencyKey"))
+        validate_confidence(payload.get("confidence") if isinstance(payload.get("confidence"), dict) else None)
+        incoming_hash = payload_hash(payload)
 
         async with self._uow() as work:
             repo = work.repo(JA_REPO)
             existing_evt = await repo.get_browser_event_by_key(user_id, idempotency_key)
             if existing_evt is not None:
+                stored_hash = (existing_evt.get("payload") or {}).get("payload_hash")
+                if stored_hash and stored_hash != incoming_hash:
+                    raise PayloadConflict("this idempotency key was already used with a different payload")
                 return {
                     "status": "deduplicated",
                     "event_id": existing_evt["id"],
@@ -192,6 +207,11 @@ class JobIntelligenceService:
                 }
 
             event_type = str(payload.get("eventType") or "JOB_VIEWED")
+            if event_type in STAGE_EVENT_TYPES:
+                # Stage events move the progress record only. They never reach the status gate.
+                return await self._record_stage_event(
+                    work, user_id, payload, idempotency_key, incoming_hash, event_type
+                )
             state = str(payload.get("state") or "VIEWING_JOB")
             classification = str(payload.get("classification") or "UNKNOWN")
             job_data = dict(payload.get("job") or {})
@@ -508,6 +528,8 @@ class JobIntelligenceService:
                     },
                 )
 
+            evidence = dict(payload.get("evidence") or {})
+            stage = str(payload.get("stage") or payload.get("chainStage") or "")[:48] or None
             evt_row = await repo.create_browser_event(
                 user_id,
                 {
@@ -521,11 +543,14 @@ class JobIntelligenceService:
                     "candidate_id": candidate_id,
                     "confidence_overall": overall_conf,
                     "submission_confidence": sub_conf,
+                    "stage": stage,
+                    "evidence": evidence,
                     "payload": {
                         "decision": decision.action,
                         "reason": decision.reason,
                         "portal": portal_name,
                         "form_summary": form_summary,
+                        "payload_hash": incoming_hash,
                     },
                 },
             )
@@ -586,6 +611,66 @@ class JobIntelligenceService:
             "application_id": application_id,
             "candidate_id": candidate_id,
             "review_required": candidate_id is not None,
+        }
+
+    async def _record_stage_event(
+        self,
+        work: Any,
+        user_id: str,
+        payload: dict[str, Any],
+        idempotency_key: str,
+        incoming_hash: str,
+        event_type: str,
+    ) -> dict[str, Any]:
+        """Stores one stage event and advances progress. Never changes an application's status."""
+        repo = work.repo(JA_REPO)
+        session_id = str(payload.get("sessionId") or "unknown")[:80]
+        current_row = await repo.get_stage_progress(user_id, session_id)
+        current = StageProgress(
+            highest_stage=int(current_row["highest_stage"]) if current_row else 0,
+            last_seq=int(current_row["last_seq"]) if current_row else -1,
+        )
+        advanced = advance(current, payload.get("stageIndex"), payload.get("seq"))
+        await repo.upsert_stage_progress(
+            user_id,
+            session_id,
+            highest_stage=advanced.highest_stage,
+            last_seq=advanced.last_seq,
+        )
+
+        kept_fields, dropped = sanitize_field_inventory(payload.get("fieldMetadata") or [])
+        evt_row = await repo.create_browser_event(
+            user_id,
+            {
+                "idempotency_key": idempotency_key,
+                "session_id": session_id,
+                "event_type": event_type[:40],
+                "state": str(payload.get("state") or "STAGE")[:32],
+                "classification": str(payload.get("classification") or "UNKNOWN")[:32],
+                "url": canonicalize_url(payload.get("url")),
+                "application_id": None,
+                "candidate_id": None,
+                "confidence_overall": None,
+                "submission_confidence": None,
+                "stage": f"STAGE_{advanced.highest_stage}",
+                "evidence": {"fieldInventory": kept_fields, "fieldsDropped": dropped},
+                "payload": {
+                    "decision": "stage_progress",
+                    "reason": "stage events never change application status",
+                    "highest_stage": advanced.highest_stage,
+                    "payload_hash": incoming_hash,
+                },
+            },
+        )
+        await work.commit()
+        return {
+            "status": "stage_recorded",
+            "reason": "stage events never change application status",
+            "event_id": evt_row["id"],
+            "application_id": None,
+            "candidate_id": None,
+            "review_required": False,
+            "highest_stage": advanced.highest_stage,
         }
 
     async def _upsert_job(
@@ -988,6 +1073,19 @@ class JobIntelligenceService:
             if detail is None:
                 raise NotFound("application")
 
+            from app.modules.job_assistant.domain.detection import (
+                EMAIL_TYPE_TO_DETAIL,
+                kanban_for_detail_status,
+            )
+
+            detail_status = EMAIL_TYPE_TO_DETAIL.get(sub_status or "") or EMAIL_TYPE_TO_DETAIL.get(
+                str(email_type or "").lower()
+            )
+            if detail_status and not proposed_status:
+                proposed_status = kanban_for_detail_status(
+                    detail_status, str(detail.get("status") or "applied")
+                )
+
             status_decision = "skip"
             if proposed_status:
                 status_decision = (
@@ -1005,8 +1103,13 @@ class JobIntelligenceService:
                 "latest_email_summary": f"{email_type}: {email_subject}"[:300],
                 "latest_email_at": email_date,
             }
-            if email_type == "APPLICATION_CONFIRMATION":
+            if detail_status:
+                patch["detail_status"] = detail_status
+            if email_type == "APPLICATION_CONFIRMATION" or (
+                sub_status or ""
+            ).startswith("application_"):
                 patch["email_confirmation_status"] = "confirmed"
+                patch["submission_status"] = "EMAIL_CONFIRMED"
                 if not detail.get("confirmation_received_at"):
                     patch["confirmation_received_at"] = email_date
             if reference_number and not detail.get("confirmation_reference"):

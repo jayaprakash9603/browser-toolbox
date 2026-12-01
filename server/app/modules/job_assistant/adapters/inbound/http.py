@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.container import ServiceKey, inject
 from app.core.http.access import AUTHENTICATED, CurrentPrincipal
-from app.core.http.problems import not_found, unprocessable
+from app.core.http.problems import ProblemError, conflict, not_found, unprocessable
 from app.core.ports import NotFound
 from app.core.query import CollectionQuery
 from app.core.query.http import Page, collection, collection_docs
@@ -29,7 +30,18 @@ from app.modules.job_assistant.api import (
 )
 from app.modules.job_assistant.application.intelligence import JobIntelligenceService
 from app.modules.job_assistant.application.service import JobAssistantService
+from app.modules.job_assistant.domain.ingest import (
+    InvalidConfidence,
+    MissingIdempotencyKey,
+    PayloadConflict,
+)
 from app.modules.job_assistant.domain.applications import APPLICATION_STATUSES, InvalidTransition
+from app.modules.job_assistant.domain.bands import DEFAULT_BANDS, capture_band
+from app.modules.job_assistant.domain.fetch_policy import FETCH_SERVER, decide_fetch
+from app.modules.job_assistant.domain.page_identity import identify_page
+
+MAX_BATCH_EVENTS = 20
+MAX_BATCH_BYTES = 64 * 1024
 
 JA_SERVICE = ServiceKey[JobAssistantService]("job_assistant.service")
 Assistant = Annotated[JobAssistantService, Depends(inject(JA_SERVICE))]
@@ -154,6 +166,85 @@ class ResolveReviewIn(BaseModel):
     job_title: str | None = Field(default=None, max_length=240)
     status: str | None = None
     merge_application_id: str | None = None
+
+
+class BrowserEventIn(BaseModel):
+    """One job-page event from the extension. Unknown keys are rejected (422).
+
+    Field names are snake_case; the endpoint dumps them back under their camelCase
+    aliases, which is the shape the intelligence service reads.
+    """
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    idempotency_key: str | None = Field(default=None, alias="idempotencyKey", max_length=160)
+    session_id: str | None = Field(default=None, alias="sessionId", max_length=80)
+    event_type: str | None = Field(default=None, alias="eventType", max_length=40)
+    state: str | None = Field(default=None, max_length=32)
+    classification: str | None = Field(default=None, max_length=32)
+    timestamp: str | None = Field(default=None, max_length=40)
+    url: str | None = Field(default=None, max_length=2000)
+    stage: str | None = Field(default=None, max_length=48)
+    chain_stage: str | None = Field(default=None, alias="chainStage", max_length=48)
+    event_id: str | None = Field(default=None, alias="eventId", max_length=160)
+    seq: int | None = Field(default=None, ge=0, le=10_000_000)
+    stage_index: int | None = Field(default=None, alias="stageIndex", ge=0, le=99)
+    schema_version: int | None = Field(default=None, alias="schemaVersion", ge=1, le=100)
+    rule_set_version: str | None = Field(default=None, alias="ruleSetVersion", max_length=40)
+    job: dict[str, Any] | None = None
+    identifiers: dict[str, Any] | None = None
+    form_summary: dict[str, Any] | None = Field(default=None, alias="formSummary")
+    submission: dict[str, Any] | None = None
+    confirmation: dict[str, Any] | None = None
+    confidence: dict[str, Any] | None = None
+    field_metadata: list[dict[str, Any]] | None = Field(default=None, alias="fieldMetadata", max_length=400)
+    evidence: dict[str, Any] | None = None
+
+
+class PageIdentityIn(BaseModel):
+    """Sanitized page features the extension may send. Counts and flags only; no page text beyond short headings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(default="", max_length=2000)
+    restricted: bool = False
+    hasCaptcha: bool = False
+    title: str = Field(default="", max_length=300)
+    headings: list[str] = Field(default_factory=list, max_length=8)
+    pathLooksCareers: bool = False
+    hostLooksCareers: bool = False
+    knownCareerSite: bool = False
+    atsHost: bool = False
+    embeddedAtsFrame: bool = False
+    distinctJobLinks: int = Field(default=0, ge=0, le=500)
+    searchFormWithJobAndLocation: bool = False
+    filterControlCount: int = Field(default=0, ge=0, le=500)
+    resultCountText: bool = False
+    careerNavLinkCount: int = Field(default=0, ge=0, le=500)
+    validJobPostingCount: int = Field(default=0, ge=0, le=50)
+    jobPostingMatchesVisibleTitle: bool = False
+    applyControl: bool = False
+    proseHeavy: bool = False
+
+
+class BrowserEventBatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    events: list[BrowserEventIn] = Field(min_length=1, max_length=MAX_BATCH_EVENTS)
+
+
+def _event_body(event: BrowserEventIn) -> dict[str, Any]:
+    return event.model_dump(by_alias=True, exclude_unset=True, exclude_none=True)
+
+
+def _map_ingest_error(exc: Exception) -> ProblemError:
+    if isinstance(exc, MissingIdempotencyKey):
+        return unprocessable("idempotency_key_required", str(exc))
+    if isinstance(exc, PayloadConflict):
+        return conflict("idempotency_conflict", str(exc))
+    if isinstance(exc, InvalidConfidence):
+        return unprocessable("invalid_confidence", str(exc))
+    raise exc
 
 
 class JsonEntityIn(BaseModel):
@@ -282,9 +373,32 @@ def build_router() -> APIRouter:
         openapi_extra=AUTHENTICATED,
     )
     async def ingest_application_event(
-        payload: JsonEntityIn, principal: CurrentPrincipal, intel: Intelligence
+        payload: BrowserEventIn, principal: CurrentPrincipal, intel: Intelligence
     ) -> dict[str, Any]:
-        return await intel.ingest_browser_event(principal.user_id, payload.model_dump())
+        try:
+            return await intel.ingest_browser_event(principal.user_id, _event_body(payload))
+        except (MissingIdempotencyKey, PayloadConflict, InvalidConfidence) as exc:
+            raise _map_ingest_error(exc) from exc
+
+    @router.post(
+        "/application-events/batch",
+        operation_id="jaIngestApplicationEventBatch",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def ingest_application_event_batch(
+        payload: BrowserEventBatchIn, principal: CurrentPrincipal, intel: Intelligence
+    ) -> dict[str, Any]:
+        bodies = [_event_body(event) for event in payload.events]
+        if len(json.dumps(bodies, default=str).encode("utf-8")) > MAX_BATCH_BYTES:
+            raise ProblemError(413, "batch_too_large", "Payload too large", "A batch may hold at most 64 KB.")
+        results: list[dict[str, Any]] = []
+        for body in bodies:
+            try:
+                results.append(await intel.ingest_browser_event(principal.user_id, body))
+            except (MissingIdempotencyKey, PayloadConflict, InvalidConfidence) as exc:
+                # One bad event does not fail the batch. Its key is reported so the client can drop it.
+                results.append({"status": "rejected", "reason": str(exc), "idempotency_key": body.get("idempotencyKey")})
+        return {"results": results}
 
     @router.post(
         "/scrape",
@@ -294,7 +408,34 @@ def build_router() -> APIRouter:
     async def scrape_job(
         payload: ScrapeIn, principal: CurrentPrincipal, intel: Intelligence
     ) -> dict[str, Any]:
-        return await intel.scrape_job_url(principal.user_id, url=payload.url, job_id=payload.job_id)
+        # Only public listing hosts are fetched. Session, application and confirmation pages
+        # are snapshot-only: the browser must send its sanitized snapshot instead.
+        decision = decide_fetch(payload.url)
+        if decision.action != FETCH_SERVER or decision.url is None:
+            raise conflict("snapshot_only", f"Send a page snapshot instead ({decision.reason}).")
+        return await intel.scrape_job_url(principal.user_id, url=decision.url, job_id=payload.job_id)
+
+    @router.post(
+        "/page-identity/rescore",
+        operation_id="jaRescorePageIdentity",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def rescore_page_identity(payload: PageIdentityIn, principal: CurrentPrincipal) -> dict[str, Any]:
+        # Re-derives identity from sanitized features. The client's own band is never the write gate.
+        data = payload.model_dump()
+        data["headings"] = [str(h)[:160] for h in data["headings"]]
+        result = identify_page(data)
+        return {
+            "kind": result.kind,
+            "score": result.score,
+            "band": capture_band(result.score),
+            "displayAllowed": result.display_allowed,
+            "detailGate": result.detail_gate,
+            "strongFamilies": result.strong_families,
+            "reasons": result.reasons,
+            "ruleSetVersion": DEFAULT_BANDS.version,
+            "userId": principal.user_id,
+        }
 
     @router.post(
         "/analyze",
@@ -606,6 +747,70 @@ def build_router() -> APIRouter:
             created_at=app.created_at,
             updated_at=app.updated_at,
         )
+
+    @router.post(
+        "/detection/sessions",
+        operation_id="jaUpsertDetectionSession",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def upsert_detection_session(
+        payload: JsonEntityIn, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        return await service.upsert_detection_session(principal.user_id, payload.model_dump())
+
+    @router.get(
+        "/detection/sessions/{session_id}",
+        operation_id="jaGetDetectionSession",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def get_detection_session(
+        session_id: str, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        try:
+            return await service.get_detection_session(principal.user_id, session_id)
+        except NotFound as error:
+            raise not_found("Detection session") from error
+
+    @router.get(
+        "/applications/{application_id}/timeline",
+        operation_id="jaApplicationTimeline",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def application_timeline(
+        application_id: str, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        try:
+            return await service.application_timeline(principal.user_id, application_id)
+        except NotFound as error:
+            raise not_found("Application") from error
+
+    @router.post(
+        "/email-verification/schedule",
+        operation_id="jaScheduleEmailVerification",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def schedule_email_verification(
+        payload: JsonEntityIn, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        try:
+            return await service.schedule_email_verification(
+                principal.user_id, payload.model_dump()
+            )
+        except NotFound as error:
+            raise not_found("Application") from error
+
+    @router.get(
+        "/email-verification/{task_id}",
+        operation_id="jaGetEmailVerification",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def get_email_verification(
+        task_id: str, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        try:
+            return await service.get_email_verification_task(principal.user_id, task_id)
+        except NotFound as error:
+            raise not_found("Email verification task") from error
 
     _crud_routes(router, "companies", COMPANIES_RESOURCE, "/companies")
     _crud_routes(router, "resumes", RESUMES_RESOURCE, "/resumes")

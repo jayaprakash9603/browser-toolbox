@@ -22,8 +22,11 @@ from app.modules.job_assistant.adapters.outbound.models import (
     JaCaptureCandidateRow,
     JaCompanyRow,
     JaContactRow,
+    JaDetectionSessionRow,
     JaDetectionSettingsRow,
+    JaStageProgressRow,
     JaDocumentRow,
+    JaEmailVerificationTaskRow,
     JaFormSnapshotRow,
     JaInterviewRow,
     JaJobMatchAnalysisRow,
@@ -621,6 +624,38 @@ class SqlJobAssistantRepository:
     async def create_browser_event(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
         row = JaBrowserEventRow(user_id=user_id, **_assignable(JaBrowserEventRow, data))
         self._session.add(row)
+        await self._session.flush()
+        return _row_dict(row)
+
+    async def get_stage_progress(self, user_id: str, client_session_id: str) -> dict[str, Any] | None:
+        row = await self._session.scalar(
+            select(JaStageProgressRow).where(
+                JaStageProgressRow.user_id == user_id,
+                JaStageProgressRow.client_session_id == client_session_id,
+            )
+        )
+        return _row_dict(row) if row else None
+
+    async def upsert_stage_progress(
+        self, user_id: str, client_session_id: str, *, highest_stage: int, last_seq: int
+    ) -> dict[str, Any]:
+        row = await self._session.scalar(
+            select(JaStageProgressRow).where(
+                JaStageProgressRow.user_id == user_id,
+                JaStageProgressRow.client_session_id == client_session_id,
+            )
+        )
+        if row is None:
+            row = JaStageProgressRow(
+                user_id=user_id,
+                client_session_id=client_session_id,
+                highest_stage=highest_stage,
+                last_seq=last_seq,
+            )
+            self._session.add(row)
+        else:
+            row.highest_stage = highest_stage
+            row.last_seq = last_seq
         await self._session.flush()
         return _row_dict(row)
 
@@ -1411,6 +1446,158 @@ class SqlJobAssistantRepository:
             await self._session.scalars(stmt.order_by(JaResumeImprovementRow.created_at.desc()))
         ).all()
         return [_row_dict(r) for r in rows]
+
+    async def upsert_detection_session(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        client_id = str(data.get("client_session_id") or "").strip()[:80]
+        if not client_id:
+            raise ValueError("client_session_id is required")
+        row = await self._session.scalar(
+            select(JaDetectionSessionRow).where(
+                JaDetectionSessionRow.user_id == user_id,
+                JaDetectionSessionRow.deleted_at.is_(None),
+                JaDetectionSessionRow.client_session_id == client_id,
+            )
+        )
+        assignable = _assignable(JaDetectionSessionRow, data)
+        if row is None:
+            row = JaDetectionSessionRow(user_id=user_id, **assignable)
+            self._session.add(row)
+        else:
+            for key, value in assignable.items():
+                setattr(row, key, value)
+        await self._session.flush()
+        return _row_dict(row)
+
+    async def get_detection_session(
+        self, user_id: str, session_id: str
+    ) -> dict[str, Any] | None:
+        row = await get_owned(self._session, JaDetectionSessionRow, user_id, session_id)
+        if row is None:
+            row = await self._session.scalar(
+                select(JaDetectionSessionRow).where(
+                    JaDetectionSessionRow.user_id == user_id,
+                    JaDetectionSessionRow.deleted_at.is_(None),
+                    JaDetectionSessionRow.client_session_id == session_id,
+                )
+            )
+        return _row_dict(row) if row else None
+
+    async def list_detection_sessions(
+        self, user_id: str, *, application_id: str | None = None, limit: int = 50
+    ) -> list[dict[str, Any]]:
+        stmt = owned(JaDetectionSessionRow, user_id)
+        if application_id:
+            stmt = stmt.where(JaDetectionSessionRow.application_id == application_id)
+        rows = (
+            await self._session.scalars(
+                stmt.order_by(JaDetectionSessionRow.updated_at.desc()).limit(limit)
+            )
+        ).all()
+        return [_row_dict(row) for row in rows]
+
+    async def list_application_timeline(
+        self, user_id: str, application_id: str
+    ) -> list[dict[str, Any]]:
+        events = (
+            await self._session.scalars(
+                select(JaApplicationEventRow)
+                .where(
+                    JaApplicationEventRow.user_id == user_id,
+                    JaApplicationEventRow.application_id == application_id,
+                )
+                .order_by(JaApplicationEventRow.created_at.asc())
+            )
+        ).all()
+        browser = (
+            await self._session.scalars(
+                select(JaBrowserEventRow)
+                .where(
+                    JaBrowserEventRow.user_id == user_id,
+                    JaBrowserEventRow.application_id == application_id,
+                )
+                .order_by(JaBrowserEventRow.created_at.asc())
+            )
+        ).all()
+        items: list[dict[str, Any]] = []
+        for row in events:
+            items.append(
+                {
+                    "source": "application_event",
+                    "kind": row.kind,
+                    "created_at": row.created_at,
+                    "payload": dict(row.payload or {}),
+                    "confidence": row.confidence,
+                }
+            )
+        for browser_row in browser:
+            items.append(
+                {
+                    "source": "browser_event",
+                    "kind": browser_row.event_type,
+                    "created_at": browser_row.created_at,
+                    "stage": browser_row.stage,
+                    "evidence": dict(browser_row.evidence or {}),
+                    "url": browser_row.url,
+                    "confidence": browser_row.confidence_overall,
+                }
+            )
+        items.sort(key=lambda item: item["created_at"] or utcnow())
+        return items
+
+    async def create_email_verification_task(
+        self, user_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        existing = await self._session.scalar(
+            select(JaEmailVerificationTaskRow).where(
+                JaEmailVerificationTaskRow.user_id == user_id,
+                JaEmailVerificationTaskRow.deleted_at.is_(None),
+                JaEmailVerificationTaskRow.application_id == data["application_id"],
+                JaEmailVerificationTaskRow.status.in_(("pending", "running")),
+            )
+        )
+        if existing is not None:
+            return _row_dict(existing)
+        row = JaEmailVerificationTaskRow(
+            user_id=user_id, **_assignable(JaEmailVerificationTaskRow, data)
+        )
+        self._session.add(row)
+        await self._session.flush()
+        return _row_dict(row)
+
+    async def get_email_verification_task(
+        self, user_id: str, task_id: str
+    ) -> dict[str, Any] | None:
+        row = await get_owned(self._session, JaEmailVerificationTaskRow, user_id, task_id)
+        return _row_dict(row) if row else None
+
+    async def list_due_email_verification_tasks(
+        self, *, before: datetime, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        rows = (
+            await self._session.scalars(
+                select(JaEmailVerificationTaskRow)
+                .where(
+                    JaEmailVerificationTaskRow.deleted_at.is_(None),
+                    JaEmailVerificationTaskRow.status == "pending",
+                    JaEmailVerificationTaskRow.next_run_at.is_not(None),
+                    JaEmailVerificationTaskRow.next_run_at <= before,
+                )
+                .order_by(JaEmailVerificationTaskRow.next_run_at.asc())
+                .limit(limit)
+            )
+        ).all()
+        return [_row_dict(row) for row in rows]
+
+    async def update_email_verification_task(
+        self, user_id: str, task_id: str, data: dict[str, Any]
+    ) -> dict[str, Any] | None:
+        row = await get_owned(self._session, JaEmailVerificationTaskRow, user_id, task_id)
+        if row is None:
+            return None
+        for key, value in _assignable(JaEmailVerificationTaskRow, data).items():
+            setattr(row, key, value)
+        await self._session.flush()
+        return _row_dict(row)
 
 
 def _model_for(resource: ResourceName) -> type[Any]:

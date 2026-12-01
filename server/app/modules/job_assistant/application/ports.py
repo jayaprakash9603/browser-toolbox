@@ -162,6 +162,46 @@ class JobAssistantRepository(Protocol):
 
     async def create_browser_event(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]: ...
 
+    async def get_stage_progress(
+        self, user_id: str, client_session_id: str
+    ) -> dict[str, Any] | None: ...
+
+    async def upsert_stage_progress(
+        self, user_id: str, client_session_id: str, *, highest_stage: int, last_seq: int
+    ) -> dict[str, Any]: ...
+
+    async def upsert_detection_session(
+        self, user_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]: ...
+
+    async def get_detection_session(
+        self, user_id: str, session_id: str
+    ) -> dict[str, Any] | None: ...
+
+    async def list_detection_sessions(
+        self, user_id: str, *, application_id: str | None = None, limit: int = 50
+    ) -> list[dict[str, Any]]: ...
+
+    async def list_application_timeline(
+        self, user_id: str, application_id: str
+    ) -> list[dict[str, Any]]: ...
+
+    async def create_email_verification_task(
+        self, user_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]: ...
+
+    async def get_email_verification_task(
+        self, user_id: str, task_id: str
+    ) -> dict[str, Any] | None: ...
+
+    async def list_due_email_verification_tasks(
+        self, *, before: datetime, limit: int = 20
+    ) -> list[dict[str, Any]]: ...
+
+    async def update_email_verification_task(
+        self, user_id: str, task_id: str, data: dict[str, Any]
+    ) -> dict[str, Any] | None: ...
+
     async def list_review_candidates(
         self, user_id: str, *, review_state: str | None = "pending", limit: int = 100
     ) -> list[dict[str, Any]]: ...

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import suppress
+from datetime import timedelta
 from typing import Any
 
 from app.core.clock import utcnow
@@ -20,6 +22,7 @@ from app.modules.job_assistant.domain.dedupe import (
     compute_dedupe_fingerprint,
     extract_domain,
 )
+from app.modules.job_assistant.domain.detection import email_retry_delays_minutes
 
 
 class JobAssistantService:
@@ -362,6 +365,8 @@ class JobAssistantService:
                             "status": "applied",
                             "applied_at": matched_app.get("applied_at") or now,
                             "manual_status_override": True,
+                            "submission_status": "SUBMISSION_PENDING",
+                            "email_confirmation_status": "pending",
                         },
                     )
                     work.collect(
@@ -412,7 +417,13 @@ class JobAssistantService:
                         "requisition_id": requisition_id[:120] if requisition_id else None,
                         "applied_at": now if status == "applied" else None,
                         "dedupe_fingerprint": fingerprint,
-                        "detection_confidence": (extra_job_fields or {}).get("detection_confidence"),
+                        "detection_confidence": (extra_job_fields or {}).get(
+                            "detection_confidence"
+                        ),
+                        "submission_status": (
+                            "SUBMISSION_PENDING" if status == "applied" else "NOT_SUBMITTED"
+                        ),
+                        "email_confirmation_status": "pending" if status == "applied" else "none",
                     },
                 )
                 await repo.record_application_event(
@@ -511,9 +522,11 @@ class JobAssistantService:
     async def mark_detected_applied(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
         """Record a high-confidence final Apply/Submit click as applied.
 
-        Upgrades an existing saved row for the same canonical URL.
+        Upgrades an existing saved row for the same canonical URL. Email
+        confirmation is scheduled separately so the Kanban status stays Applied
+        until a confirmation page or mailbox match upgrades it.
         """
-        return await self.track_external_job(
+        result = await self.track_external_job(
             user_id,
             title=str(data["title"]),
             company_name=data.get("company_name"),
@@ -535,3 +548,99 @@ class JobAssistantService:
             },
             application_source="browser_applied",
         )
+        app_id = result.get("application_id")
+        if app_id:
+            with suppress(NotFound):
+                await self.schedule_email_verification(
+                    user_id,
+                    {"application_id": app_id, "submission_status": "SUBMISSION_PENDING"},
+                )
+        return result
+
+    async def upsert_detection_session(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        payload = {
+            "client_session_id": data.get("client_session_id") or data.get("sessionId"),
+            "chain_stage": data.get("chain_stage") or data.get("chainStage") or "JOB_DETAILS",
+            "progress_state": data.get("progress_state") or data.get("state") or "IDLE",
+            "job_title": data.get("job_title") or data.get("jobTitle"),
+            "company_name": data.get("company_name") or data.get("companyName"),
+            "canonical_url": canonicalize_url(
+                data.get("canonical_url") or data.get("canonicalUrl") or data.get("url")
+            ),
+            "original_listing_url": data.get("original_listing_url")
+            or data.get("originalListingUrl"),
+            "application_id": data.get("application_id") or data.get("applicationId"),
+            "redirect_urls": data.get("redirect_urls") or data.get("redirectUrls") or [],
+            "evidence": data.get("evidence") or {},
+            "snapshot": data.get("snapshot") or {},
+        }
+        async with self._uow() as work:
+            row = await work.repo(JA_REPO).upsert_detection_session(user_id, payload)
+            await work.commit()
+        return row
+
+    async def get_detection_session(self, user_id: str, session_id: str) -> dict[str, Any]:
+        async with self._uow() as work:
+            row = await work.repo(JA_REPO).get_detection_session(user_id, session_id)
+        if row is None:
+            raise NotFound("detection session")
+        return row
+
+    async def application_timeline(self, user_id: str, application_id: str) -> dict[str, Any]:
+        async with self._uow() as work:
+            repo = work.repo(JA_REPO)
+            app = await repo.get_application(user_id, application_id)
+            if app is None:
+                raise NotFound("application")
+            items = await repo.list_application_timeline(user_id, application_id)
+            sessions = await repo.list_detection_sessions(
+                user_id, application_id=application_id, limit=10
+            )
+        return {
+            "application_id": application_id,
+            "items": items,
+            "sessions": sessions,
+        }
+
+    async def schedule_email_verification(
+        self, user_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        application_id = str(data.get("application_id") or "").strip()
+        if not application_id:
+            raise NotFound("application")
+        delays = email_retry_delays_minutes()
+        next_run = utcnow() + timedelta(minutes=delays[0])
+        async with self._uow() as work:
+            repo = work.repo(JA_REPO)
+            app = await repo.get_application(user_id, application_id)
+            if app is None:
+                raise NotFound("application")
+            task = await repo.create_email_verification_task(
+                user_id,
+                {
+                    "application_id": application_id,
+                    "detection_session_id": data.get("detection_session_id"),
+                    "status": "pending",
+                    "attempt": 0,
+                    "max_attempts": len(delays),
+                    "next_run_at": next_run,
+                    "search_query": data.get("search_query"),
+                },
+            )
+            await repo.update_application(
+                user_id,
+                application_id,
+                {
+                    "email_confirmation_status": "pending",
+                    "submission_status": data.get("submission_status") or "SUBMISSION_PENDING",
+                },
+            )
+            await work.commit()
+        return task
+
+    async def get_email_verification_task(self, user_id: str, task_id: str) -> dict[str, Any]:
+        async with self._uow() as work:
+            row = await work.repo(JA_REPO).get_email_verification_task(user_id, task_id)
+        if row is None:
+            raise NotFound("email verification task")
+        return row

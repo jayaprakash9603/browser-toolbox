@@ -373,6 +373,16 @@ class JaApplicationRow(JaEntity):
     latest_email_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     manual_status_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     notes: Mapped[str | None] = mapped_column(Text())
+    submission_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="NOT_SUBMITTED"
+    )
+    detail_status: Mapped[str | None] = mapped_column(String(48))
+    detection_session_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
+    detection_evidence: Mapped[dict[str, Any]] = mapped_column(
+        JsonType, nullable=False, default=dict
+    )
+    gmail_permalink: Mapped[str | None] = mapped_column(String(500))
+    matched_email_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
     dedupe_fingerprint: Mapped[str | None] = mapped_column(String(128), index=True)
     interview_stage: Mapped[str | None] = mapped_column(String(64))
     outcome: Mapped[str | None] = mapped_column(String(40))
@@ -510,4 +520,58 @@ class JaBrowserEventRow(JaBase, IdMixin, TimestampMixin, UserOwnedMixin):
     candidate_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
     confidence_overall: Mapped[float | None] = mapped_column(Float())
     submission_confidence: Mapped[float | None] = mapped_column(Float())
+    stage: Mapped[str | None] = mapped_column(String(48))
+    evidence: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
     payload: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+
+
+class JaStageProgressRow(JaEntity):
+    """Highest stage and last sequence seen per browser session. Never holds an application status."""
+
+    __tablename__ = "ja_stage_progress"
+    __table_args__ = (UniqueConstraint("user_id", "client_session_id", name="uq_ja_stage_progress_session"),)
+
+    client_session_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    highest_stage: Mapped[int] = mapped_column(Integer(), nullable=False, default=0)
+    last_seq: Mapped[int] = mapped_column(Integer(), nullable=False, default=-1)
+
+
+class JaDetectionSessionRow(JaEntity):
+    __tablename__ = "ja_detection_sessions"
+    __table_args__ = (
+        Index("ix_ja_detection_sessions_user_updated", "user_id", "updated_at"),
+        Index("ix_ja_detection_sessions_user_app", "user_id", "application_id"),
+    )
+
+    client_session_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    chain_stage: Mapped[str] = mapped_column(String(48), nullable=False, default="JOB_DETAILS")
+    progress_state: Mapped[str] = mapped_column(String(32), nullable=False, default="IDLE")
+    job_title: Mapped[str | None] = mapped_column(String(240))
+    company_name: Mapped[str | None] = mapped_column(String(160))
+    canonical_url: Mapped[str | None] = mapped_column(String(1000))
+    original_listing_url: Mapped[str | None] = mapped_column(String(1000))
+    application_id: Mapped[str | None] = mapped_column(String(ID_LENGTH), index=True)
+    redirect_urls: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    evidence: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+
+
+class JaEmailVerificationTaskRow(JaEntity):
+    __tablename__ = "ja_email_verification_tasks"
+    __table_args__ = (
+        Index("ix_ja_email_verification_due", "status", "next_run_at"),
+        Index("ix_ja_email_verification_user_app", "user_id", "application_id"),
+    )
+
+    application_id: Mapped[str] = mapped_column(String(ID_LENGTH), nullable=False, index=True)
+    detection_session_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=4)
+    next_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_error: Mapped[str | None] = mapped_column(String(400))
+    search_query: Mapped[str | None] = mapped_column(String(500))
+    matched_message_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))
+    gmail_permalink: Mapped[str | None] = mapped_column(String(500))
+    result: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
