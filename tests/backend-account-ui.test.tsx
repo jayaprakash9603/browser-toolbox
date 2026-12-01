@@ -6,8 +6,11 @@ import type { ReactNode } from 'react'
 
 import { RouterProvider } from '@/app/router'
 import type { BackendAccountSnapshot, BackendPublicState } from '@/core/backend'
+import { AccountManagementPage } from '@/app/pages/account-workspace/AccountManagementPage'
+import { SecurityPrivacyPage } from '@/app/pages/account-workspace/SecurityPrivacyPage'
 import { AccountPage } from '@/features/backend/account/AccountPage'
 import { LoginPage } from '@/features/backend/auth/LoginPage'
+import { AccountAvatar } from '@/features/backend/components/AccountAvatar'
 import { BackendProfileButton } from '@/features/backend/components/BackendProfileButton'
 import { TooltipProvider } from '@/shared/components/ui/tooltip'
 
@@ -17,12 +20,15 @@ const account: BackendAccountSnapshot = {
   displayName: 'Sevastiyan Popov',
   verified: false,
   roles: ['user'],
+  avatarUrl: null,
+  avatarUploaded: false,
 }
 
 const hooks = vi.hoisted(() => ({
   logout: vi.fn(async () => undefined),
   syncAccount: vi.fn(async () => undefined),
   login: vi.fn(async () => undefined),
+  loginWithGoogle: vi.fn(async () => undefined),
   request: vi.fn(),
   auth: {
     account: null as BackendAccountSnapshot | null,
@@ -35,12 +41,20 @@ const hooks = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('@/tools/career/job-assistant/api', () => ({
+  useFullProfile: () => ({ data: { skills: [], extra: {} }, isLoading: false }),
+  useDetailedResumes: () => ({ data: [], isLoading: false }),
+  useEmailSyncStatus: () => ({ data: { accounts: [] }, isLoading: false }),
+  useUpdateFullProfile: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}))
+
 vi.mock('@/features/backend/hooks', () => ({
   useAuth: () => ({
     account: hooks.auth.account,
     session: hooks.auth.isAuthenticated ? { verified: true } : null,
     connection: hooks.auth.connection,
     login: hooks.login,
+    loginWithGoogle: hooks.loginWithGoogle,
     logout: hooks.logout,
     register: vi.fn(),
     syncAccount: hooks.syncAccount,
@@ -91,6 +105,7 @@ afterEach(() => {
   hooks.logout.mockReset()
   hooks.syncAccount.mockReset()
   hooks.login.mockReset()
+  hooks.loginWithGoogle.mockReset()
   hooks.request.mockReset()
   hooks.auth.account = null
   hooks.auth.isAuthenticated = false
@@ -127,7 +142,7 @@ describe('BackendProfileButton', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '#/settings')
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(screen.getByText('seva@example.com')).toBeInTheDocument()
-    expect(screen.getByText('Sevastiyan Popov')).toBeInTheDocument()
+    expect(screen.getAllByText('Sevastiyan Popov').length).toBeGreaterThan(0)
   })
 
   it('signs out and returns home', async () => {
@@ -161,36 +176,130 @@ describe('AccountPage', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '#/auth/login')
   })
 
-  it('renders profile fields from GET /users/me when authenticated', async () => {
+  it('renders the workspace overview when authenticated', async () => {
     hooks.backend.baseUrl = 'http://127.0.0.1:8080'
     hooks.backend.connection = 'authenticated'
     hooks.auth.connection = 'authenticated'
     hooks.auth.isAuthenticated = true
     hooks.auth.account = account
-    hooks.request.mockResolvedValue({
-      status: 200,
-      headers: {},
-      body: JSON.stringify({
-        id: 'u1',
-        email: 'seva@example.com',
-        display_name: 'Sevastiyan Popov',
-        verified: false,
-        status: 'active',
-        roles: ['user'],
-        permissions: [],
-        must_change_password: false,
-        created_at: '2026-01-15T12:00:00.000Z',
-        last_login_at: '2026-11-27T10:00:00.000Z',
-      }),
+    hooks.request.mockImplementation(async (message: { path: string }) => {
+      if (message.path === '/api/v1/users/me') {
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify({
+            id: 'u1',
+            email: 'seva@example.com',
+            display_name: 'Sevastiyan Popov',
+            verified: false,
+            status: 'active',
+            roles: ['user'],
+            permissions: [],
+            must_change_password: false,
+            created_at: '2026-01-15T12:00:00.000Z',
+            last_login_at: '2026-11-27T10:00:00.000Z',
+            avatar_url: null,
+            avatar_uploaded: false,
+          }),
+        }
+      }
+      if (message.path.startsWith('/api/v1/auth/sessions') || message.path.startsWith('/api/v1/notifications')) {
+        return { status: 200, headers: {}, body: '[]' }
+      }
+      return { status: 200, headers: {}, body: '{}' }
     })
 
     renderWithApp(<AccountPage />)
 
-    expect(await screen.findByDisplayValue('Sevastiyan Popov')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sevastiyan Popov' })).toBeInTheDocument()
     expect(screen.getAllByText('seva@example.com').length).toBeGreaterThan(0)
-    expect(screen.getByText('Unverified')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save name' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Update password' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit profile' })).toHaveAttribute('href', '#/account/personal')
+    expect(screen.getAllByRole('link', { name: 'Profile Overview' }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('AccountAvatar', () => {
+  it('renders a photo when Google or an uploaded URL is present', () => {
+    renderWithApp(
+      <AccountAvatar account={{ ...account, avatarUrl: 'https://example.com/photo.png' }} />,
+    )
+    const photo = document.querySelector('img')
+    expect(photo).toHaveAttribute('src', 'https://example.com/photo.png')
+    expect(photo).toHaveAttribute('referrerpolicy', 'no-referrer')
+  })
+})
+
+describe('SecurityPrivacyPage', () => {
+  it('lists sessions and keeps 2FA disabled', async () => {
+    hooks.backend.baseUrl = 'http://127.0.0.1:8080'
+    hooks.backend.connection = 'authenticated'
+    hooks.auth.connection = 'authenticated'
+    hooks.auth.isAuthenticated = true
+    hooks.auth.account = account
+    hooks.request.mockImplementation(async (message: { path: string }) => {
+      if (message.path === '/api/v1/auth/sessions') {
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify([
+            {
+              id: 's1',
+              current: true,
+              remember: true,
+              created_at: '2026-11-01T00:00:00.000Z',
+              last_seen_at: '2026-11-27T10:00:00.000Z',
+              expires_at: '2026-12-01T00:00:00.000Z',
+              user_agent: 'Chrome',
+            },
+          ]),
+        }
+      }
+      return { status: 200, headers: {}, body: '[]' }
+    })
+
+    renderWithApp(<SecurityPrivacyPage />)
+    expect(await screen.findByText('Chrome')).toBeInTheDocument()
+    expect(screen.getByText('This device')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Not available' })).toBeDisabled()
+  })
+})
+
+describe('AccountManagementPage', () => {
+  it('shows account status and a danger zone without fake billing', async () => {
+    hooks.backend.baseUrl = 'http://127.0.0.1:8080'
+    hooks.backend.connection = 'authenticated'
+    hooks.auth.connection = 'authenticated'
+    hooks.auth.isAuthenticated = true
+    hooks.auth.account = account
+    hooks.request.mockImplementation(async (message: { path: string }) => {
+      if (message.path === '/api/v1/users/me') {
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify({
+            id: 'u1',
+            email: 'seva@example.com',
+            display_name: 'Sevastiyan Popov',
+            verified: false,
+            status: 'active',
+            roles: ['user'],
+            permissions: [],
+            must_change_password: false,
+            created_at: null,
+            last_login_at: null,
+          }),
+        }
+      }
+      return { status: 200, headers: {}, body: '{}' }
+    })
+
+    renderWithApp(<AccountManagementPage />)
+    expect(await screen.findByRole('heading', { name: 'Account Management' })).toBeInTheDocument()
+    expect(screen.getByText('active')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Danger Zone' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument()
+    expect(screen.queryByText(/\$19/)).not.toBeInTheDocument()
   })
 })
 
@@ -209,5 +318,17 @@ describe('LoginPage', () => {
       'href',
       '#/auth/register',
     )
+  })
+
+  it('shows Continue with Google when the backend advertises Google sign-in', async () => {
+    hooks.backend.baseUrl = 'http://127.0.0.1:8080'
+    hooks.backend.connection = 'connected_unauthenticated'
+    hooks.request.mockResolvedValue({
+      status: 200,
+      headers: {},
+      body: JSON.stringify({ methods: ['password', 'google'] }),
+    })
+    renderWithApp(<LoginPage />)
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeEnabled()
   })
 })
