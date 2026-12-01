@@ -72,6 +72,32 @@ def test_save_detected_rejects_out_of_range_confidence() -> None:
         assert response.status_code == 422
 
 
+def test_lookup_job_by_url_reports_saved_posting() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        created = api.post(f"{BASE}/jobs/save-detected", json=_payload(), headers=headers).json()
+        hit = api.get(
+            f"{BASE}/jobs/by-url",
+            params={"url": "https://boards.greenhouse.io/acme/jobs/123?utm_source=x"},
+            headers=headers,
+        )
+        assert hit.status_code == 200, hit.text
+        body = hit.json()
+        assert body["saved"] is True
+        assert body["application_id"] == created["application_id"]
+        assert body["status"] == "saved"
+        fetched = api.get(f"{BASE}/jobs/{created['job_id']}", headers=headers)
+        assert fetched.status_code == 200, fetched.text
+
+        miss = api.get(
+            f"{BASE}/jobs/by-url",
+            params={"url": "https://boards.greenhouse.io/acme/jobs/does-not-exist"},
+            headers=headers,
+        )
+        assert miss.status_code == 200, miss.text
+        assert miss.json()["saved"] is False
+
+
 def test_save_detected_requires_title() -> None:
     with client({"job_assistant": {"enabled": True}}) as api:
         headers = signed_in(api)

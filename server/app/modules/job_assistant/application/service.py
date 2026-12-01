@@ -4,6 +4,7 @@ from typing import Any
 
 from app.core.clock import utcnow
 from app.core.events.model import DomainEvent
+from app.core.events.realtime import RealtimeBroker
 from app.core.ports import NotFound, UowFactory
 from app.core.query import CollectionQuery, PageResult
 from app.modules.job_assistant.api import (
@@ -22,8 +23,14 @@ from app.modules.job_assistant.domain.dedupe import (
 
 
 class JobAssistantService:
-    def __init__(self, uow: UowFactory) -> None:
+    def __init__(self, uow: UowFactory, realtime: RealtimeBroker | None = None) -> None:
         self._uow = uow
+        self._realtime = realtime
+
+    async def _publish(self, user_id: str, event_type: str, data: dict[str, Any]) -> None:
+        if self._realtime is None:
+            return
+        await self._realtime.publish(event_type, data, user_id=user_id)
 
     async def create_job(self, user_id: str, data: dict[str, Any]) -> JobRecord:
         async with self._uow() as work:
@@ -299,10 +306,13 @@ class JobAssistantService:
         salary_range: str | None,
         status: str = "saved",
         extra_job_fields: dict[str, Any] | None = None,
+        application_source: str | None = None,
     ) -> dict[str, Any]:
         canon = canonicalize_url(canonical_url or url)
         domain = extract_domain(canon)
         now = utcnow()
+        app_source = (application_source or "discovery")[:40]
+        result: dict[str, Any]
         async with self._uow() as work:
             repo = work.repo(JA_REPO)
             existing_job = await repo.find_job_by_canonical_url(user_id, canon) if canon else None
@@ -317,7 +327,7 @@ class JobAssistantService:
                         "location": location[:160] if location else None,
                         "work_mode": work_mode[:32] if work_mode else None,
                         "employment_type": employment_type[:48] if employment_type else None,
-                        "source": (source or "discovery")[:40],
+                        "source": (source or app_source)[:40],
                         "external_id": external_id[:120] if external_id else None,
                         "url": url,
                         "canonical_url": canon,
@@ -338,6 +348,7 @@ class JobAssistantService:
                     for a in existing_apps
                     if (a.get("job_id") and a.get("job_id") == job_id)
                     or (canon and canonicalize_url(a.get("job_url")) == canon)
+                    or (canon and canonicalize_url(a.get("application_url")) == canon)
                 ),
                 None,
             )
@@ -365,67 +376,107 @@ class JobAssistantService:
                         )
                     )
                     await work.commit()
-                    return {
+                    result = {
                         "application_id": app_id,
                         "job_id": job_id,
                         "status": "applied",
                         "already_existed": True,
                     }
-                return {
-                    "application_id": app_id,
-                    "job_id": job_id,
-                    "status": str(matched_app.get("status") or "saved"),
-                    "already_existed": True,
-                }
-
-            fingerprint = compute_dedupe_fingerprint(
-                company_name=company_name,
-                job_title=title,
-                canonical_url=canon,
-                requisition_id=requisition_id,
-                external_application_id=None,
-            )
-            created_app = await repo.create_application(
-                user_id,
-                {
-                    "job_id": job_id,
-                    "title": title[:240],
-                    "company_name": company_name[:160] if company_name else None,
-                    "company_domain": domain,
-                    "status": status,
-                    "source": "discovery",
-                    "portal_name": source[:80] if source else None,
-                    "job_url": canon or url,
-                    "application_url": canon or url,
-                    "requisition_id": requisition_id[:120] if requisition_id else None,
-                    "applied_at": now if status == "applied" else None,
-                    "dedupe_fingerprint": fingerprint,
-                },
-            )
-            await repo.record_application_event(
-                user_id,
-                created_app.id,
-                kind="tracked_from_discovery",
-                actor="user",
-                payload={"source": source, "status": status},
-            )
-            work.collect(
-                DomainEvent(
-                    name=APPLICATION_CHANGED_EVENT,
-                    user_id=user_id,
-                    payload={
-                        "application_id": created_app.id,
-                        "status": created_app.status,
-                        "action": "created",
+                else:
+                    result = {
+                        "application_id": app_id,
+                        "job_id": job_id,
+                        "status": str(matched_app.get("status") or "saved"),
+                        "already_existed": True,
+                    }
+            else:
+                fingerprint = compute_dedupe_fingerprint(
+                    company_name=company_name,
+                    job_title=title,
+                    canonical_url=canon,
+                    requisition_id=requisition_id,
+                    external_application_id=None,
+                )
+                created_app = await repo.create_application(
+                    user_id,
+                    {
+                        "job_id": job_id,
+                        "title": title[:240],
+                        "company_name": company_name[:160] if company_name else None,
+                        "company_domain": domain,
+                        "status": status,
+                        "source": app_source,
+                        "portal_name": source[:80] if source else None,
+                        "job_url": canon or url,
+                        "application_url": canon or url,
+                        "requisition_id": requisition_id[:120] if requisition_id else None,
+                        "applied_at": now if status == "applied" else None,
+                        "dedupe_fingerprint": fingerprint,
+                        "detection_confidence": (extra_job_fields or {}).get("detection_confidence"),
                     },
                 )
-            )
-            await work.commit()
+                await repo.record_application_event(
+                    user_id,
+                    created_app.id,
+                    kind="tracked_from_discovery",
+                    actor="user",
+                    payload={"source": source, "status": status},
+                )
+                work.collect(
+                    DomainEvent(
+                        name=APPLICATION_CHANGED_EVENT,
+                        user_id=user_id,
+                        payload={
+                            "application_id": created_app.id,
+                            "status": created_app.status,
+                            "action": "created",
+                        },
+                    )
+                )
+                await work.commit()
+                result = {
+                    "application_id": created_app.id,
+                    "job_id": job_id,
+                    "status": created_app.status,
+                    "already_existed": False,
+                }
+        await self._publish(
+            user_id,
+            "ja.application.updated",
+            {
+                "application_id": result["application_id"],
+                "status": result["status"],
+                "already_existed": result["already_existed"],
+            },
+        )
+        return result
+
+    async def lookup_job_by_url(self, user_id: str, url: str) -> dict[str, Any]:
+        """Return the existing application for a posting URL, if the user already saved it."""
+        canon = canonicalize_url(url)
+        async with self._uow() as work:
+            repo = work.repo(JA_REPO)
+            job = await repo.find_job_by_canonical_url(user_id, canon) if canon else None
+            apps = await repo.list_applications_enriched(user_id, limit=500)
+        job_id = str(job["id"]) if job else None
+        matched = next(
+            (
+                a
+                for a in apps
+                if (job_id and a.get("job_id") == job_id)
+                or (canon and canonicalize_url(a.get("job_url")) == canon)
+                or (canon and canonicalize_url(a.get("application_url")) == canon)
+            ),
+            None,
+        )
+        saved = matched is not None or job is not None
+        matched_job_id = str(matched["job_id"]) if matched and matched.get("job_id") else None
         return {
-            "application_id": created_app.id,
-            "job_id": job_id,
-            "status": created_app.status,
-            "already_existed": False,
+            "saved": saved,
+            "canonical_url": canon,
+            "application_id": str(matched["id"]) if matched else None,
+            "job_id": job_id or matched_job_id,
+            "status": str(matched["status"]) if matched else ("saved" if job is not None else None),
         }
 
     async def save_detected_job(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -454,4 +505,5 @@ class JobAssistantService:
                 "source_type": data.get("source_type") or "browser_detected",
                 "detection_confidence": data.get("detection_confidence"),
             },
+            application_source="browser_detected",
         )

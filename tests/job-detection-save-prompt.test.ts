@@ -39,6 +39,14 @@ describe('save prompt action matrix (Module 4.4)', () => {
     expect(decideSavePromptView(input('SHOW_LISTING_NOTICE', { enabled: false }))).toEqual({ kind: 'NONE' })
   })
 
+  it('does not prompt a posting URL that is already saved', () => {
+    const state = applySavePromptChoice(emptySavePromptState(), URL_A, 'SAVE_JOB', NOW)
+    expect(decideSavePromptView(input('SHOW_SAVE_JOB_PROMPT', { state }))).toEqual({ kind: 'NONE' })
+    expect(
+      decideSavePromptView(input('SHOW_SAVE_JOB_PROMPT', { state, canonicalUrl: 'https://other.example/job/2' })).kind,
+    ).toBe('SAVE_PROMPT')
+  })
+
   it('stops prompting a URL the user ignored', () => {
     const state = applySavePromptChoice(emptySavePromptState(), URL_A, 'IGNORE', NOW)
     expect(decideSavePromptView(input('SHOW_SAVE_JOB_PROMPT', { state }))).toEqual({ kind: 'NONE' })
@@ -67,10 +75,11 @@ describe('save prompt action matrix (Module 4.4)', () => {
     expect(state.ignoredUrls.length).toBe(500)
   })
 
-  it('SAVE_JOB and VIEW_DETAILS leave the stored prompt state unchanged', () => {
-    const base = emptySavePromptState()
-    expect(applySavePromptChoice(base, URL_A, 'SAVE_JOB', NOW)).toBe(base)
-    expect(applySavePromptChoice(base, URL_A, 'VIEW_DETAILS', NOW)).toBe(base)
+  it('SAVE_JOB records the URL so the prompt does not return', () => {
+    const saved = applySavePromptChoice(emptySavePromptState(), URL_A, 'SAVE_JOB', NOW)
+    expect(saved.savedUrls).toEqual([URL_A])
+    expect(decideSavePromptView(input('SHOW_SAVE_JOB_PROMPT', { state: saved }))).toEqual({ kind: 'NONE' })
+    expect(applySavePromptChoice(emptySavePromptState(), URL_A, 'VIEW_DETAILS', NOW).savedUrls).toEqual([])
   })
 })
 

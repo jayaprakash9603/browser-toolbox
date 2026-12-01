@@ -2,7 +2,13 @@
  * View-model for the in-page Job Assistant toast.
  * Listing pages never surface a save prompt; they are ingested silently.
  */
-import { decideSavePromptView, emptySavePromptState, formatDetectedJobCopy, usableDetectedTitle } from './savePrompt'
+import {
+  decideSavePromptView,
+  emptySavePromptState,
+  formatDetectedJobCopy,
+  type SavePromptState,
+  usableDetectedTitle,
+} from './savePrompt'
 import type { ApplicationSessionState, PageAnalysisSnapshot } from './types'
 
 export type IndicatorTone = 'neutral' | 'progress' | 'watching' | 'success' | 'warning' | 'error'
@@ -38,6 +44,7 @@ export interface IndicatorModelOptions {
   saveError?: string | null
   promptEnabled?: boolean
   now?: number
+  promptState?: SavePromptState
 }
 
 const hidden = (state: ApplicationSessionState['state']): IndicatorViewModel => ({
@@ -159,7 +166,7 @@ export function buildJobDetectorIndicatorModel(
     enabled: opts.promptEnabled ?? opts.showIndicator,
     popupAction,
     canonicalUrl: snapshot.portal.canonicalUrl || snapshot.url,
-    state: emptySavePromptState(),
+    state: opts.promptState ?? emptySavePromptState(),
     now: opts.now ?? Date.now(),
   })
 

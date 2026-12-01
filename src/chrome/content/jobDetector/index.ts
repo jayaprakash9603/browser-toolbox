@@ -4,7 +4,10 @@ import {
   advanceApplicationState,
   analyzeDocument,
   buildAiExtractionText,
+  buildSaveDetectedPayload,
   buildSanitizedAiPayload,
+  canonicalizeJobUrl,
+  emptySavePromptState,
   extractionNeedsAi,
   groundAiExtraction,
   mergeAiExtraction,
@@ -12,11 +15,14 @@ import {
   createInitialSession,
   createScanScheduler,
   extractButtonText,
+  rememberSavedJobUrl,
+  usableDetectedTitle,
   type ApplicationSessionState,
   type DetectionSettings,
   type ExtractedJobData,
   type NormalizedBrowserEvent,
   type PageAnalysisSnapshot,
+  type SavePromptState,
   type ScanScheduler,
 } from '@/core/jobDetection'
 import {
@@ -51,6 +57,32 @@ interface BackgroundTabContext {
   data?: {
     inheritedJob?: Partial<ExtractedJobData> | null
     settings?: DetectionSettings
+  }
+}
+
+interface BackendHttpAck {
+  ok?: boolean
+  data?: { status?: number; body?: string }
+}
+
+const SAVED_URLS_KEY = 'ja_saved_job_urls_v1'
+
+async function backendJson<T>(
+  path: string,
+  init: { method?: 'GET' | 'POST'; json?: unknown; idempotencyKey?: string } = {},
+): Promise<T | null> {
+  const res = await sendRuntimeMessage<BackendHttpAck>({
+    type: 'BACKEND_REQUEST',
+    path,
+    method: init.method ?? (init.json !== undefined ? 'POST' : 'GET'),
+    json: init.json,
+    idempotencyKey: init.idempotencyKey,
+  })
+  if (!res?.ok || !res.data || (res.data.status ?? 0) >= 400) return null
+  try {
+    return JSON.parse(res.data.body || 'null') as T
+  } catch {
+    return null
   }
 }
 
@@ -104,6 +136,43 @@ async function startJobDetector(): Promise<void> {
   let saveStatus: SaveJobUiStatus = 'idle'
   let saveError: string | null = null
   let hideAfterSaveTimer: number | null = null
+  let promptState: SavePromptState = emptySavePromptState()
+  const lookedUpUrls = new Set<string>()
+  const pendingLookups = new Set<string>()
+
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    const stored = await chrome.storage.local.get(SAVED_URLS_KEY).catch(() => ({}))
+    const list = (stored as Record<string, unknown>)[SAVED_URLS_KEY]
+    if (Array.isArray(list)) {
+      promptState = {
+        ...promptState,
+        savedUrls: list.filter((item): item is string => typeof item === 'string').slice(-500),
+      }
+    }
+  }
+
+  const persistSavedUrls = (): void => {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return
+    void chrome.storage.local.set({ [SAVED_URLS_KEY]: promptState.savedUrls }).catch(() => undefined)
+  }
+
+  const rememberUrls = (urls: Array<string | null | undefined>): void => {
+    let next = promptState
+    for (const raw of urls) {
+      const value = raw?.trim()
+      if (!value) continue
+      next = rememberSavedJobUrl(next, value)
+      try {
+        next = rememberSavedJobUrl(next, canonicalizeJobUrl(value))
+      } catch {
+        /* ignore */
+      }
+    }
+    if (next !== promptState) {
+      promptState = next
+      persistSavedUrls()
+    }
+  }
   const aiCheckedUrls = new Set<string>()
   const aiExtractedUrls = new Set<string>()
   // Debounced, coalesced scan requests from DOM mutations, route changes and startup.
@@ -132,57 +201,76 @@ async function startJobDetector(): Promise<void> {
       if (!session || !lastSnapshot || saveStatus === 'saving' || saveStatus === 'saved') return
       const next = advanceApplicationState(session, lastSnapshot, { type: 'SNAPSHOT' })
       session = next.session
+      const portalId = lastSnapshot.portal.portalId
+      const canonical = session.job.canonicalUrl || lastSnapshot.portal.canonicalUrl || window.location.href
+      const payload = buildSaveDetectedPayload({
+        title: usableDetectedTitle(session.job.jobTitle),
+        company: session.job.companyName,
+        location: session.job.jobLocation,
+        workMode: session.job.workMode,
+        employmentType: session.job.employmentType,
+        portalName: session.job.portalName || lastSnapshot.portal.portalName,
+        portalId: lastSnapshot.portal.portalId,
+        pageType: lastSnapshot.pageDetection?.pageType ?? lastSnapshot.classification,
+        canonicalUrl: canonical,
+        url: window.location.href,
+        requisitionId: session.job.requisitionId || session.job.jobId,
+        description: session.job.jobDescription,
+        salaryRange: session.job.salaryRange,
+        detectionConfidence: lastSnapshot.confidence.jobIdentityConfidence || lastSnapshot.confidence.overallScore,
+      })
+      if (!payload) {
+        saveStatus = 'error'
+        saveError = 'Could not save this job. Missing title.'
+        refreshIndicator()
+        return
+      }
       saveStatus = 'saving'
       saveError = null
       refreshIndicator()
-      const manualSave: NormalizedBrowserEvent = {
-        idempotencyKey: `ja_save_${session.sessionId}_${Date.now().toString(36)}`,
-        sessionId: session.sessionId,
-        eventType: 'JOB_VIEWED',
-        state: 'VIEWING_JOB',
-        classification: lastSnapshot.classification,
-        timestamp: new Date().toISOString(),
-        job: session.job,
-        identifiers: session.confirmation.identifiers,
-        formSummary: {
-          totalFields: lastSnapshot.form.totalFields,
-          populatedFields: session.maxPopulatedFields,
-          requiredFields: lastSnapshot.form.requiredFields,
-          requiredPopulated: lastSnapshot.form.requiredPopulated,
-          candidateFieldsPopulated: session.maxCandidateFields,
-          applicationQuestionsCompleted: session.applicationQuestionsCompleted,
-          categoriesPopulated: lastSnapshot.form.categoriesPopulated,
-          isMultiStep: lastSnapshot.form.wizard.isMultiStep,
-          stepsVisited: session.stepsVisited,
-          resumeUploaded: session.resumeUploaded,
-          resumeFileName: session.resumeFileName,
-          resumeFileType: session.resumeFileType,
-          coverLetterUploaded: lastSnapshot.form.coverLetterUploaded,
+      void backendJson<{ application_id?: string; already_existed?: boolean }>(
+        '/api/v1/ja/jobs/save-detected',
+        {
+          method: 'POST',
+          json: payload,
+          idempotencyKey: `ja_save_${session.sessionId}_${canonical}`,
         },
-        submission: {
-          buttonText: 'Save Job',
-          confirmationSurface: 'none',
-          matchedPhrases: [],
-          failureReason: null,
-        },
-        confidence: lastSnapshot.confidence,
-        fieldMetadata: [],
-      }
-      void emitEvent(manualSave).then((ack) => {
-        const saved = Boolean(ack?.ok) || Boolean(ack?.data?.queuedOffline)
-        if (saved) {
-          saveStatus = 'saved'
+      ).then((saved) => {
+        if (!saved) {
+          saveStatus = 'error'
+          saveError = 'Could not save this job. Try again.'
           refreshIndicator()
-          if (hideAfterSaveTimer !== null) window.clearTimeout(hideAfterSaveTimer)
-          hideAfterSaveTimer = window.setTimeout(() => {
-            hideAfterSaveTimer = null
-            indicator.dismissForUrl(window.location.href)
-          }, 1400)
           return
         }
-        saveStatus = 'error'
-        saveError = 'Could not save this job. Try again.'
+        if (saved.application_id) trackedApplicationId = saved.application_id
+        rememberUrls([canonical, window.location.href, payload.canonical_url, payload.url])
+        saveStatus = 'saved'
         refreshIndicator()
+        if (hideAfterSaveTimer !== null) window.clearTimeout(hideAfterSaveTimer)
+        hideAfterSaveTimer = window.setTimeout(() => {
+          hideAfterSaveTimer = null
+          indicator.dismissForUrl(window.location.href)
+        }, 1400)
+        void backendJson('/api/v1/discovery/ingest/browser', {
+          method: 'POST',
+          json: {
+            mark_saved: true,
+            jobs: [
+              {
+                source: (portalId || 'browser_capture').slice(0, 40),
+                job_title: payload.title,
+                company_name: payload.company_name || 'Unknown',
+                job_url: payload.canonical_url || payload.url,
+                location: payload.location,
+                work_mode: payload.work_mode,
+                employment_type: payload.employment_type,
+                job_description: payload.description,
+                requisition_id: payload.requisition_id,
+                salary_range: payload.salary_range,
+              },
+            ],
+          },
+        })
       })
     },
     onConfirmApplied: () => {
@@ -249,6 +337,7 @@ async function startJobDetector(): Promise<void> {
 
   function refreshIndicator(): void {
     if (!session || !lastSnapshot) return
+    const canonical = lastSnapshot.portal.canonicalUrl || lastSnapshot.url
     const model = buildJobDetectorIndicatorModel(session, lastSnapshot, {
       showIndicator: settings.showInPageIndicator,
       promptOnWeakSignal: settings.promptOnWeakSignal,
@@ -258,6 +347,8 @@ async function startJobDetector(): Promise<void> {
       isTopFrame: window === window.top,
       saveStatus,
       saveError,
+      promptEnabled: settings.showInPageIndicator && !pendingLookups.has(canonical),
+      promptState,
     })
     indicator.render(model, window.location.href)
   }
@@ -390,6 +481,21 @@ async function startJobDetector(): Promise<void> {
     })
     const snapshot = applyInheritedJob(rawSnapshot)
     lastSnapshot = snapshot
+    const canonical = snapshot.portal.canonicalUrl || snapshot.job.canonicalUrl || currentUrl
+    if (snapshot.pageDetection?.pageType === 'JOB_DETAIL' && !lookedUpUrls.has(canonical)) {
+      lookedUpUrls.add(canonical)
+      pendingLookups.add(canonical)
+      void backendJson<{ saved?: boolean; canonical_url?: string | null }>(
+        `/api/v1/ja/jobs/by-url?url=${encodeURIComponent(canonical)}`,
+      )
+        .then((hit) => {
+          if (hit?.saved) rememberUrls([canonical, currentUrl, hit.canonical_url])
+        })
+        .finally(() => {
+          pendingLookups.delete(canonical)
+          refreshIndicator()
+        })
+    }
 
     if (!snapshot.isCandidateJobPage && !session) {
       indicator.hide()

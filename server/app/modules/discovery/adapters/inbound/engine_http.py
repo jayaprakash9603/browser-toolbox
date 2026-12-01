@@ -167,6 +167,7 @@ class BrowserIngestIn(BaseModel):
     jobs: list[BrowserJobItemIn] = Field(min_length=1, max_length=50)
     search_id: str | None = None
     resume_id: str | None = None
+    mark_saved: bool = False
 
 
 class ToggleStateIn(BaseModel):
@@ -584,6 +585,7 @@ def build_engine_router() -> APIRouter:
             [j.model_dump() for j in payload.jobs],
             search_id=payload.search_id,
             resume_id=payload.resume_id,
+            mark_saved=payload.mark_saved,
         )
 
     # --- Discovered Jobs Feed, Details & Actions ---

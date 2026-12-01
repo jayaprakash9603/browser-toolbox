@@ -126,19 +126,6 @@ def build_resume_router() -> APIRouter:
         )
 
     @router.get(
-        "/jobs/{job_id}",
-        operation_id="jaGetJob",
-        openapi_extra=AUTHENTICATED,
-    )
-    async def get_job(
-        job_id: str, principal: CurrentPrincipal, service: AssistantSvc
-    ) -> dict[str, Any]:
-        try:
-            return await service.get_job(principal.user_id, job_id)
-        except NotFound as error:
-            raise not_found("Job") from error
-
-    @router.get(
         "/resumes/detailed",
         operation_id="jaListResumesDetailed",
         openapi_extra=AUTHENTICATED,

@@ -1022,6 +1022,7 @@ class DiscoveryOrchestrator:
         *,
         search_id: str | None = None,
         resume_id: str | None = None,
+        mark_saved: bool = False,
     ) -> dict[str, Any]:
         """User-authorized browser-assisted ingestion from LinkedIn, Naukri, Indeed, etc."""
         live_apps, lookup_available = await self._sync.load_live_application_dicts(user_id)
@@ -1069,6 +1070,7 @@ class DiscoveryOrchestrator:
                         "matched_application_id": app_match["matched_application_id"],
                         "matched_application_stage": app_match["matched_stage"],
                         "application_match_reason": app_match["application_match_reason"],
+                        "is_saved": mark_saved,
                     },
                 )
                 await work.commit()
@@ -1131,6 +1133,20 @@ class DiscoveryOrchestrator:
                 },
             )
             await work.commit()
+
+        if self._realtime is not None:
+            await self._realtime.publish(
+                "discovery.search.completed",
+                {
+                    "searchId": target_search_id,
+                    "status": "COMPLETED",
+                    "totalJobsDiscovered": len(ingested),
+                    "jobsProcessed": len(ingested),
+                    "jobsMatched": matched_ingested,
+                    "message": "Browser job saved",
+                },
+                user_id=user_id,
+            )
 
         return {"search_id": target_search_id, "ingested_count": len(ingested), "items": ingested}
 

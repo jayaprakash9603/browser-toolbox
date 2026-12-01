@@ -85,7 +85,13 @@ class JobAssistantModule(Module):
         ctx.repositories.register(
             JA_REPO, lambda session: SqlJobAssistantRepository(session, cursors)
         )
-        ctx.provide(JA_SERVICE, lambda c: JobAssistantService(c.resolve(UOW)))
+        ctx.provide(
+            JA_SERVICE,
+            lambda c: JobAssistantService(
+                c.resolve(UOW),
+                realtime=c.resolve(REALTIME) if c.has(REALTIME) else None,
+            ),
+        )
         ctx.provide(JA_APPLICATION_LOOKUP, lambda c: c.resolve(JA_SERVICE))
 
         blob_store = LocalResumeBlobStore()

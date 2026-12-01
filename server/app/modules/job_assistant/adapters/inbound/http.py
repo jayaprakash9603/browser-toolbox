@@ -86,6 +86,14 @@ class SaveDetectedOut(BaseModel):
     already_existed: bool
 
 
+class JobByUrlOut(BaseModel):
+    saved: bool
+    canonical_url: str | None
+    application_id: str | None
+    job_id: str | None
+    status: str | None
+
+
 class ApplicationIn(BaseModel):
     job_id: str | None = None
     company_id: str | None = None
@@ -408,6 +416,32 @@ def build_router() -> APIRouter:
     ) -> SaveDetectedOut:
         result = await service.save_detected_job(principal.user_id, payload.model_dump())
         return SaveDetectedOut(**result)
+
+    @router.get(
+        "/jobs/by-url",
+        operation_id="jaLookupJobByUrl",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def lookup_job_by_url(
+        principal: CurrentPrincipal,
+        service: Assistant,
+        url: Annotated[str, Query(min_length=8, max_length=1000)],
+    ) -> JobByUrlOut:
+        result = await service.lookup_job_by_url(principal.user_id, url)
+        return JobByUrlOut(**result)
+
+    @router.get(
+        "/jobs/{job_id}",
+        operation_id="jaGetJob",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def get_job(
+        job_id: str, principal: CurrentPrincipal, service: Assistant
+    ) -> dict[str, Any]:
+        try:
+            return await service.get_job(principal.user_id, job_id)
+        except NotFound as error:
+            raise not_found("Job") from error
 
     @router.get(
         "/applications",

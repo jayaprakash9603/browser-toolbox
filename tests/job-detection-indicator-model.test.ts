@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 
-import { analyzeDocument, createInitialSession } from '@/core/jobDetection'
+import { analyzeDocument, createInitialSession, emptySavePromptState } from '@/core/jobDetection'
 import { buildJobDetectorIndicatorModel } from '@/core/jobDetection/indicatorModel'
 
 const DESCRIPTION =
@@ -100,6 +100,21 @@ describe('in-page save toast', () => {
     expect(model.headline).toBe('Software Engineer, Backend')
     expect(model.subtitle).toMatch(/Acme/)
     expect(model.detail).toMatch(/Sunnyvale/i)
+  })
+
+  it('hides the save toast when this posting URL is already saved', () => {
+    const snap = analyzeDocument(
+      jobDoc(),
+      'https://careers.acme.com/careers/applications/jobs/results/123456789012-software-engineer-backend',
+    )
+    const session = createInitialSession(snap)
+    const canonical = snap.portal.canonicalUrl || snap.url
+    const model = buildJobDetectorIndicatorModel(session, snap, {
+      ...opts,
+      promptState: { ...emptySavePromptState(), savedUrls: [canonical] },
+    })
+    expect(model.visible).toBe(false)
+    expect(model.showSaveJob).toBeFalsy()
   })
 
   it('disables save while posting and then shows saved copy', () => {

@@ -22,15 +22,33 @@ export type SavePromptView =
 export interface SavePromptState {
   /** Canonical URLs the user chose to ignore. Never prompted again. */
   ignoredUrls: string[]
+  /** Canonical URLs already saved to Job Assistant. Never prompted again. */
+  savedUrls: string[]
   /** canonical URL -> epoch ms before which the prompt stays hidden. */
   snoozedUntil: Record<string, number>
 }
 
 export const REMIND_LATER_MS = 24 * 60 * 60 * 1000
 const MAX_IGNORED_URLS = 500
+const MAX_SAVED_URLS = 500
 
 export function emptySavePromptState(): SavePromptState {
-  return { ignoredUrls: [], snoozedUntil: {} }
+  return { ignoredUrls: [], savedUrls: [], snoozedUntil: {} }
+}
+
+/** True when this posting URL is already in the tracker. */
+export function isSavedJobUrl(state: SavePromptState, canonicalUrl: string): boolean {
+  const needle = canonicalUrl.trim()
+  if (!needle) return false
+  return (state.savedUrls ?? []).includes(needle)
+}
+
+/** Records a saved posting URL so the save toast is not shown again. */
+export function rememberSavedJobUrl(state: SavePromptState, canonicalUrl: string): SavePromptState {
+  const url = canonicalUrl.trim()
+  const savedUrls = state.savedUrls ?? []
+  if (!url || savedUrls.includes(url)) return state
+  return { ...state, savedUrls: [...savedUrls, url].slice(-MAX_SAVED_URLS) }
 }
 
 export interface SavePromptInput {
@@ -51,6 +69,7 @@ export function decideSavePromptView(input: SavePromptInput): SavePromptView {
   if (input.popupAction === 'SHOW_LISTING_NOTICE') return { kind: 'LISTING_NOTICE' }
   if (input.popupAction !== 'SHOW_SAVE_JOB_PROMPT') return { kind: 'NONE' }
   if (input.state.ignoredUrls.includes(input.canonicalUrl)) return { kind: 'NONE' }
+  if (isSavedJobUrl(input.state, input.canonicalUrl)) return { kind: 'NONE' }
   const snoozed = input.state.snoozedUntil[input.canonicalUrl]
   if (typeof snoozed === 'number' && input.now < snoozed) return { kind: 'NONE' }
   return { kind: 'SAVE_PROMPT', actions: SAVE_PROMPT_ACTIONS }
@@ -58,9 +77,8 @@ export function decideSavePromptView(input: SavePromptInput): SavePromptView {
 
 /**
  * Applies the user's choice to the stored prompt state. Returns a new object.
- * SAVE_JOB and VIEW_DETAILS do not change the prompt state; the caller performs
- * the save or navigation. The state change for SAVE_JOB is that the prompt is
- * dismissed for this URL (the job now exists in the tracker).
+ * SAVE_JOB records the URL as already saved so the toast does not return.
+ * VIEW_DETAILS does not change prompt state; the caller opens Job Assistant.
  */
 export function applySavePromptChoice(
   state: SavePromptState,
@@ -79,6 +97,7 @@ export function applySavePromptChoice(
       snoozedUntil: { ...state.snoozedUntil, [canonicalUrl]: now + REMIND_LATER_MS },
     }
   }
+  if (choice === 'SAVE_JOB') return rememberSavedJobUrl(state, canonicalUrl)
   return state
 }
 
