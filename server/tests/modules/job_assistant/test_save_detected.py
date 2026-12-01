@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from tests.support import client, signed_in
+
+BASE = "/api/v1/ja"
+
+
+def _payload(**overrides: object) -> dict[str, object]:
+    body: dict[str, object] = {
+        "title": "Backend Engineer",
+        "company_name": "Acme",
+        "source": "Greenhouse",
+        "portal_type": "greenhouse",
+        "source_type": "browser_detected",
+        "url": "https://boards.greenhouse.io/acme/jobs/123?utm_source=x",
+        "canonical_url": "https://boards.greenhouse.io/acme/jobs/123",
+        "detection_confidence": 82.0,
+    }
+    body.update(overrides)
+    return body
+
+
+def test_save_detected_creates_saved_job_and_never_applied() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        response = api.post(f"{BASE}/jobs/save-detected", json=_payload(), headers=headers)
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["status"] == "saved"
+        assert body["already_existed"] is False
+
+        app = api.get(f"{BASE}/applications/{body['application_id']}", headers=headers)
+        assert app.status_code == 200, app.text
+        assert app.json()["status"] == "saved"
+        assert app.json()["applied_at"] is None
+
+
+def test_save_detected_is_idempotent_per_canonical_url() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        first = api.post(f"{BASE}/jobs/save-detected", json=_payload(), headers=headers).json()
+        second = api.post(
+            f"{BASE}/jobs/save-detected",
+            json=_payload(title="Backend Engineer (repost)"),
+            headers=headers,
+        )
+        assert second.status_code == 201, second.text
+        assert second.json()["application_id"] == first["application_id"]
+        assert second.json()["already_existed"] is True
+
+
+def test_save_detected_ignores_client_supplied_status() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        response = api.post(
+            f"{BASE}/jobs/save-detected",
+            json={**_payload(canonical_url="https://boards.greenhouse.io/acme/jobs/999"), "status": "applied"},
+            headers=headers,
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["status"] == "saved"
+
+
+def test_save_detected_rejects_out_of_range_confidence() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        response = api.post(
+            f"{BASE}/jobs/save-detected",
+            json=_payload(detection_confidence=150),
+            headers=headers,
+        )
+        assert response.status_code == 422
+
+
+def test_save_detected_requires_title() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        response = api.post(f"{BASE}/jobs/save-detected", json=_payload(title=""), headers=headers)
+        assert response.status_code == 422

@@ -60,6 +60,32 @@ class JobOut(BaseModel):
     created_at: datetime
 
 
+class SaveDetectedIn(BaseModel):
+    """Body for POST /jobs/save-detected. Has no status field: saving never sets "applied"."""
+
+    title: str = Field(min_length=1, max_length=240)
+    company_name: str | None = Field(default=None, max_length=160)
+    location: str | None = Field(default=None, max_length=160)
+    work_mode: str | None = Field(default=None, max_length=32)
+    employment_type: str | None = Field(default=None, max_length=48)
+    source: str | None = Field(default=None, max_length=80)
+    portal_type: str = Field(default="generic", min_length=1, max_length=40)
+    source_type: Literal["browser_detected"] = "browser_detected"
+    url: str = Field(min_length=1, max_length=1000)
+    canonical_url: str = Field(min_length=1, max_length=1000)
+    requisition_id: str | None = Field(default=None, max_length=120)
+    description: str | None = Field(default=None, max_length=12000)
+    salary_range: str | None = Field(default=None, max_length=120)
+    detection_confidence: float = Field(ge=0, le=100)
+
+
+class SaveDetectedOut(BaseModel):
+    application_id: str
+    job_id: str
+    status: str
+    already_existed: bool
+
+
 class ApplicationIn(BaseModel):
     job_id: str | None = None
     company_id: str | None = None
@@ -370,6 +396,18 @@ def build_router() -> APIRouter:
             url=job.url,
             created_at=job.created_at,
         )
+
+    @router.post(
+        "/jobs/save-detected",
+        status_code=status.HTTP_201_CREATED,
+        operation_id="jaSaveDetectedJob",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def save_detected_job(
+        payload: SaveDetectedIn, principal: CurrentPrincipal, service: Assistant
+    ) -> SaveDetectedOut:
+        result = await service.save_detected_job(principal.user_id, payload.model_dump())
+        return SaveDetectedOut(**result)
 
     @router.get(
         "/applications",

@@ -25,7 +25,8 @@ EMAIL_TYPE_TO_STATUS: dict[str, str | None] = {
     "rejection": "rejected",
     "interview_invitation": "interview_scheduled",
     "interview_rescheduled": "interview_scheduled",
-    "interview_cancelled": "interviewing",
+    # A cancelled interview is not a progress step. Leave the status to a person to decide.
+    "interview_cancelled": None,
     "assessment_received": "assessment",
     "assessment_completed": "assessment",
     "offer_received": "offer",
@@ -131,11 +132,16 @@ _OFFER_RECEIVED_PATTERNS = (
     ),
     re.compile(r"\b(?:formal\s+offer\s+letter|offer\s+of\s+employment|job\s+offer\s+from)\b", re.I),
     re.compile(r"\b(?:compensation\s+package|review\s+and\s+sign\s+your\s+offer)\b", re.I),
+    # "We are pleased to offer you the position of ..." (offer phrased with the verb directly)
+    re.compile(
+        r"\b(?:pleased|excited|thrilled|delighted|happy)\s+to\s+offer\s+you\s+(?:the|a|an)\s+(?:position|role|job)\b",
+        re.I,
+    ),
 )
 
 _OFFER_ACCEPTED_PATTERNS = (
     re.compile(
-        r"\b(?:welcome\s+to\s+the\s+team|offer\s+(?:has\s+been\s+)?accepted|signed\s+offer\s+letter\s+received)\b",
+        r"\b(?:welcome\s+to\s+the\s+team|offer\s+(?:has\s+been\s+)?accepted|signed\s+offer\s+letter\s+received|thank\s+you\s+for\s+accepting\s+(?:our|the)\s+offer)\b",
         re.I,
     ),
 )
@@ -150,7 +156,7 @@ _INTERVIEW_CANCELLED_PATTERNS = (
 
 _INTERVIEW_RESCHEDULED_PATTERNS = (
     re.compile(
-        r"\b(?:reschedul(?:e|ed|ing)\s+(?:your|our|the)\s+(?:interview|call|chat)|updated\s+interview\s+(?:time|invitation))\b",
+        r"\b(?:reschedul(?:e|ed|ing)\s+(?:your|our|the)\s+(?:interview|call|chat)|(?:your|our|the)\s+(?:interview|call|chat)\s+(?:has\s+been|was|is)\s+reschedul(?:ed|e)|updated\s+interview\s+(?:time|invitation))\b",
         re.I,
     ),
 )
@@ -217,7 +223,8 @@ _MEETING_LINK_RE = re.compile(
     re.I,
 )
 _INTERVIEW_DT_RE = re.compile(
-    r"\b(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?(?:\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?(?:\s*[A-Z]{2,4})?)?",
+    # Month-first ("Dec 8, 2026") or day-first ("8 December 2026"). The day must not run into a year.
+    r"\b(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}(?!\d)(?:st|nd|rd|th)?|\d{1,2}(?!\d)(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)(?:,?\s+\d{4})?(?:\s+(?:at\s+)?\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?(?:\s*[A-Z]{2,4})?)?",
     re.I,
 )
 
@@ -393,10 +400,28 @@ def classify_job_email(
         )
 
     def _result(email_type: str, confidence: float, reasoning: str) -> EmailClassification:
+        # The company alone (often taken from the sender domain) is not a reference to the application or role.
+        # A role named in the subject ("Update on your Product Engineer application") also counts.
+        # The subject may also name the application with a company ("application at Acme").
+        subject_role = re.search(
+            r"\b(?:your|the)\s+[A-Za-z][A-Za-z0-9/()&+'-]*(?:\s+[A-Za-z0-9/()&+'-]+){0,5}\s+(?:application|role|position)\b"
+            r"|(?i:application|role|position)\s+(?i:at|with|for)\s+[A-Z]",
+            subject or "",
+            re.I,
+        )
+        has_reference = bool(subject_role) or any(
+            entities[key] for key in ("job_title", "application_id", "requisition_id")
+        )
+        suggested = EMAIL_TYPE_TO_STATUS.get(email_type)
+        if email_type == "rejection" and not has_reference:
+            # Phase 9: a rejection must name the role, company or application. Otherwise a person decides.
+            suggested = None
+            confidence = min(confidence, 0.6)
+            reasoning = "Rejection phrasing without a role, company or application reference; needs review"
         return EmailClassification(
             is_job_related=email_type != "marketing_or_unrelated",
             email_type=email_type,
-            suggested_status=EMAIL_TYPE_TO_STATUS.get(email_type),
+            suggested_status=suggested,
             confidence=confidence,
             company_name=entities["company_name"],
             company_domain=entities["company_domain"],

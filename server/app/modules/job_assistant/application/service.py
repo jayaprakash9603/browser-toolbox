@@ -298,6 +298,7 @@ class JobAssistantService:
         description: str | None,
         salary_range: str | None,
         status: str = "saved",
+        extra_job_fields: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         canon = canonicalize_url(canonical_url or url)
         domain = extract_domain(canon)
@@ -324,6 +325,7 @@ class JobAssistantService:
                         "description_raw": description,
                         "description_clean": description,
                         "salary_range_text": salary_range[:120] if salary_range else None,
+                        **(extra_job_fields or {}),
                     },
                 )
                 job_id = created_job.id
@@ -425,3 +427,31 @@ class JobAssistantService:
             "status": created_app.status,
             "already_existed": False,
         }
+
+    async def save_detected_job(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Phase 4: save a job from the page detector.
+
+        Saving never creates or upgrades an application to "applied". The status is
+        fixed to "saved" here, so a caller cannot submit a different status.
+        """
+        return await self.track_external_job(
+            user_id,
+            title=str(data["title"]),
+            company_name=data.get("company_name"),
+            location=data.get("location"),
+            work_mode=data.get("work_mode"),
+            employment_type=data.get("employment_type"),
+            source=data.get("source"),
+            external_id=None,
+            url=data.get("url"),
+            canonical_url=data.get("canonical_url"),
+            requisition_id=data.get("requisition_id"),
+            description=data.get("description"),
+            salary_range=data.get("salary_range"),
+            status="saved",
+            extra_job_fields={
+                "portal_type": data.get("portal_type"),
+                "source_type": data.get("source_type") or "browser_detected",
+                "detection_confidence": data.get("detection_confidence"),
+            },
+        )
