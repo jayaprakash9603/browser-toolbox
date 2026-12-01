@@ -106,6 +106,12 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['color', 'accent', 'theme'],
   },
   {
+    id: 'reduceMotion',
+    labelKey: 'workspace.appearance.reduceMotion',
+    fallbackLabel: 'Reduce motion',
+    keywords: ['animation', 'motion', 'accessibility', 'reduce'],
+  },
+  {
     id: 'adblockEnabled',
     labelKey: 'settings.adblockEnabled',
     fallbackLabel: 'Ad blocker',
@@ -238,5 +244,14 @@ export const SETTINGS_SEARCH_ICON: LucideIcon = SettingsIcon
 export function settingsSearchRoute(entryId: string): string {
   if (entryId === 'account') return '/account'
   if (entryId === 'keyboardShortcuts') return '/settings/keyboard-shortcuts'
+  if (
+    entryId === 'theme' ||
+    entryId === 'density' ||
+    entryId === 'showToolAppHeader' ||
+    entryId === 'palette' ||
+    entryId === 'reduceMotion'
+  ) {
+    return buildRoute('/account/appearance', { focus: entryId })
+  }
   return buildRoute('/settings', { focus: entryId })
 }

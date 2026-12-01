@@ -44,6 +44,9 @@ scripts/react-devtools/build-log.txt
 .vitest-full.json
 .tmp/
 .reference-repos/
+
+# Stitch forgot-password mock embeds a ~1MB base64 image; keep the zip as source of truth
+/design/stitch/stitch_browser_tool_box_workspace/forgot_password_browser_tool_box/code.html
 **/__pycache__/
 *.py[cod]
 

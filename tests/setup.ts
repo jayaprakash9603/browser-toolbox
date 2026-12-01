@@ -171,6 +171,10 @@ const chromeMock = {
     onClicked: makeEvent(),
   },
   sidePanel: { setPanelBehavior: vi.fn(async () => undefined), open: vi.fn(async () => undefined) },
+  identity: {
+    getRedirectURL: vi.fn(() => 'https://test-extension-id.chromiumapp.org/'),
+    launchWebAuthFlow: vi.fn(async () => ''),
+  },
   commands: {
     onCommand: makeEvent(),
     getAll: vi.fn(async () => [{ name: 'toggle-pip', shortcut: 'Alt+P' }]),

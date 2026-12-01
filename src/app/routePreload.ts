@@ -15,12 +15,13 @@ export function preloadRouteFromHash(): void {
     void import('@/app/pages/HomePage')
     return
   }
-  if (path === '/settings') {
+  if (path === '/settings' || path.startsWith('/settings/')) {
+    void import('@/app/pages/account-workspace/AccountWorkspaceRoute')
     void import('@/app/pages/SettingsPage')
     return
   }
-  if (path === '/account') {
-    void import('@/features/backend/account/AccountPage')
+  if (path === '/account' || path.startsWith('/account/')) {
+    void import('@/app/pages/account-workspace/AccountWorkspaceRoute')
     return
   }
   if (path === '/report-issue') {
@@ -64,7 +65,7 @@ export function preloadRouteFromHash(): void {
 export function preloadAppPages(): void {
   void import('@/app/pages/HomePage')
   void import('@/app/pages/SettingsPage')
-  void import('@/features/backend/account/AccountPage')
+  void import('@/app/pages/account-workspace/AccountWorkspaceRoute')
   void import('@/app/pages/settings/KeyboardShortcutsPage')
   void import('@/app/pages/CategoryPage')
   void import('@/app/pages/AllToolsPage')

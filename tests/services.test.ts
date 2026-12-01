@@ -36,6 +36,12 @@ describe('settingsService', () => {
     expect(next.showToolAppHeader).toBe(false)
   })
 
+  it('turns reduce-motion on when the user asks for it', async () => {
+    const next = await updateSettings({ reduceMotion: true })
+    expect(next.reduceMotion).toBe(true)
+    expect((await getSettings()).reduceMotion).toBe(true)
+  })
+
   it('turns the app header on tool pages only when enabled', async () => {
     const next = await updateSettings({ showToolAppHeader: true })
     expect(next.showToolAppHeader).toBe(true)

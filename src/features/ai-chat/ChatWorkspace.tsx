@@ -51,7 +51,7 @@ function statusLabel(chunk: BackendStreamChunk): string | undefined {
   return undefined
 }
 
-export function ChatWorkspace() {
+export function ChatWorkspace({ railClassName }: { railClassName?: string } = {}) {
   const { account } = useAuth()
   const queryClient = useQueryClient()
   const [conversationId, setConversationId] = useState<string | null>(null)
@@ -256,6 +256,7 @@ export function ChatWorkspace() {
         disabled={busy}
         onNew={startNewChat}
         onSelect={(id) => void openConversation(id)}
+        className={railClassName}
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex h-10 shrink-0 items-center border-b border-border/70 px-4">

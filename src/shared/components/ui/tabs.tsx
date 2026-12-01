@@ -277,6 +277,8 @@ function TabsList({
             'relative w-full min-w-0 scroll-px-2',
             resolved === 'attached' &&
               'overflow-x-auto overscroll-x-contain scrollbar-none justify-start',
+            resolved === 'underline' &&
+              'overflow-x-auto overscroll-x-contain scrollbar-none justify-start [&_[role=tab]]:shrink-0',
             resolved === 'attached' &&
               distribution === 'expand' &&
               '[&_[role=tab]]:shrink-0 [&_[role=tab]]:min-w-max',

@@ -21,6 +21,7 @@ const firefoxExtensionId =
 
 const chromiumPermissions = [
   'sidePanel',
+  'identity',
   'storage',
   'clipboardWrite',
   'contextMenus',

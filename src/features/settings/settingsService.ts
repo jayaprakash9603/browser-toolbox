@@ -26,6 +26,8 @@ export interface Settings {
    * Off by default so tools keep the extra vertical space and expose search next to About.
    */
   showToolAppHeader: boolean
+  /** User preference that shortens motion even when the OS does not request it. */
+  reduceMotion: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clipboardRetentionDays: 0,
   contextMenu: DEFAULT_CONTEXT_MENU_VISIBILITY,
   showToolAppHeader: false,
+  reduceMotion: false,
 }
 
 export function isPageClipboardCaptureOn(settings: Partial<Settings> | undefined): boolean {
@@ -58,6 +61,7 @@ export async function getSettings(): Promise<Settings> {
   }
   merged.contextMenu = resolveContextMenuVisibility(merged)
   merged.showToolAppHeader = merged.showToolAppHeader === true
+  merged.reduceMotion = merged.reduceMotion === true
   return merged
 }
 

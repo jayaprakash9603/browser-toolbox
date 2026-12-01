@@ -18,16 +18,21 @@ export function ChatHistoryRail({
   disabled,
   onNew,
   onSelect,
+  className,
 }: {
   conversations: ChatConversation[]
   activeId: string | null
   disabled: boolean
   onNew: () => void
   onSelect: (id: string) => void
+  className?: string
 }) {
   return (
     <nav
-      className="flex w-44 shrink-0 flex-col border-r border-border/70 bg-muted/20"
+      className={cn(
+        'flex w-44 shrink-0 flex-col border-r border-border/70 bg-muted/20',
+        className,
+      )}
       aria-label="Chat history"
     >
       <div className="flex items-center justify-between gap-1 px-2 py-2">

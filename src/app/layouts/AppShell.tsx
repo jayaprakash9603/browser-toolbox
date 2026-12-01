@@ -69,8 +69,13 @@ const ResetPasswordPage = lazy(() =>
 const VerifyEmailPage = lazy(() =>
   import('@/features/backend/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })),
 )
-const AccountPage = lazy(() =>
-  import('@/features/backend/account/AccountPage').then((m) => ({ default: m.AccountPage })),
+const AccountWorkspaceRoute = lazy(() =>
+  import('@/app/pages/account-workspace/AccountWorkspaceRoute').then((m) => ({
+    default: m.AccountWorkspaceRoute,
+  })),
+)
+const OnboardingPage = lazy(() =>
+  import('@/features/backend/auth/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
 )
 
 function isHomePath(path: string) {
@@ -278,17 +283,23 @@ export function AppShell({ children }: { children?: ReactNode }) {
 function renderRoute(path: string) {
   if (path === '/' || path === '') return <HomePage />
   if (path === '/report-issue') return <ReportIssuePage />
-  if (path === '/settings') return <SettingsPage />
-  if (path === '/account') return <AccountPage />
+  if (path === '/settings#appearance') return <AccountWorkspaceRoute path="/account/appearance" />
+  if (path === '/settings') return <AccountWorkspaceRoute path={path} toolbox={<SettingsPage />} />
+  if (path === '/account' || path.startsWith('/account/')) {
+    return <AccountWorkspaceRoute path={path} />
+  }
   if (path === '/auth/login') return <LoginPage />
   if (path === '/auth/register') return <RegisterPage />
   if (path === '/auth/forgot') return <ForgotPasswordPage />
   if (path === '/auth/reset') return <ResetPasswordPage />
   if (path === '/auth/verify') return <VerifyEmailPage />
+  if (path === '/auth/onboarding') return <OnboardingPage />
   if (path.startsWith('/ai/assistant')) return renderTool('career.job-assistant')
   if (path.startsWith('/career/job-assistant')) return renderTool('career.job-assistant')
   if (path === '/admin' || path.startsWith('/admin/')) return renderTool('admin.console')
-  if (path === '/settings/keyboard-shortcuts') return <KeyboardShortcutsPage />
+  if (path === '/settings/keyboard-shortcuts') {
+    return <AccountWorkspaceRoute path={path} toolbox={<KeyboardShortcutsPage />} />
+  }
   if (path === '/favorites') return <HomePage section="favorites" />
   if (path === '/recent') return <HomePage section="recent" />
   if (path === '/tools') return <AllToolsPage />
@@ -317,7 +328,7 @@ function renderTool(toolId: string) {
 
 function getLoadingVariant(path: string): AppLoadingSkeletonVariant {
   if (path === '/report-issue') return 'settings'
-  if (path === '/settings' || path === '/settings/keyboard-shortcuts' || path === '/account')
+  if (path === '/settings' || path === '/settings/keyboard-shortcuts' || path === '/account' || path.startsWith('/account/'))
     return 'settings'
   if (path.startsWith('/auth/')) return 'settings'
   if (path === '/favorites' || path === '/recent' || path === '/tools') return 'collection'

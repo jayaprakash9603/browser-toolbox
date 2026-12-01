@@ -39,6 +39,7 @@ export function ThemeApplicator() {
       const palette = settings.palette ?? DEFAULT_PALETTE
 
       root.classList.toggle('dark', dark)
+      root.classList.toggle('reduce-motion', settings.reduceMotion === true)
       root.dataset.palette = palette
       root.dataset.density = settings.density ?? 'comfortable'
       if (root.classList.contains('one-panel-page-draw-see-through')) {

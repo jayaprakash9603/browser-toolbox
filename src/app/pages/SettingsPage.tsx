@@ -1,6 +1,4 @@
-import '@/app/pages/settings/palette-i18n'
 import {
-  BrushIcon,
   ClipboardIcon,
   CpuIcon,
   FormInputIcon,
@@ -24,25 +22,13 @@ import { clearRecentTools } from '@/features/recent-tools/recentToolsService'
 import {
   resetSettings,
   updateSettings,
-  type Density,
   type Settings,
-  type ThemeMode,
 } from '@/features/settings/settingsService'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
-import { BackButton } from '@/shared/components/BackButton'
-import { PalettePicker } from '@/shared/components/settings/PalettePicker'
-import type { PaletteId } from '@/shared/lib/theme/palettes'
 import { AppLoadingSkeleton } from '@/shared/components/AppLoadingSkeleton'
 import { Button } from '@/shared/components/ui/button'
 import { NumberField, parseNumberInRange } from '@/shared/components/NumberField'
 import { Switch } from '@/shared/components/ui/switch'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/components/ui/select'
 import { AdblockSettingsSection } from '@/app/pages/settings/AdblockSettingsSection'
 import { FormMemorySettingsSection } from '@/app/pages/settings/FormMemorySettingsSection'
 import { RecorderSettingsSection } from '@/app/pages/settings/RecorderSettingsSection'
@@ -80,7 +66,6 @@ export default function SettingsPage() {
   }
 
   const sections: { id: string; icon: LucideIcon; label: string }[] = [
-    { id: 'appearance', icon: BrushIcon, label: t('settings.groupAppearance') },
     { id: 'adblock', icon: ShieldCheckIcon, label: t('settings.adblockSection') },
     { id: 'protection', icon: ShieldIcon, label: t('settings.protectionSection') },
     { id: 'integrations', icon: PlugIcon, label: 'Integrations' },
@@ -97,18 +82,11 @@ export default function SettingsPage() {
 
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto">
-      <div className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        <div className="flex items-center gap-2 px-4 py-3">
-          <BackButton />
-          <div className="min-w-0">
-            <h1 className="text-base leading-tight font-semibold">{t('settings.title')}</h1>
-            <p className="truncate text-xs text-muted-foreground">{t('settings.description')}</p>
-          </div>
+      <div className="mx-auto flex max-w-4xl flex-col gap-6 px-1 pb-8">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('settings.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('settings.description')}</p>
         </div>
-
-      </div>
-
-      <div className="flex flex-col gap-6 p-4 pb-8">
         <nav aria-label={t('settings.jumpTo')} className="flex flex-wrap gap-2">
           {sections.map(({ id, icon: Icon, label }) => (
             <button
@@ -122,70 +100,6 @@ export default function SettingsPage() {
             </button>
           ))}
         </nav>
-
-        <SettingsGroup
-          id="appearance"
-          icon={BrushIcon}
-          title={t('settings.groupAppearance')}
-          description={t('settings.groupAppearanceDescription')}
-        >
-          <SettingsRow searchId="theme" label={t('settings.theme')} description={t('settings.themeDescription')}>
-            <Select
-              value={settings.theme}
-              onValueChange={(value) => void update({ theme: value as ThemeMode })}
-            >
-              <SelectTrigger className="w-[9.5rem]" aria-label={t('settings.theme')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="light">{t('settings.light')}</SelectItem>
-                <SelectItem value="dark">{t('settings.dark')}</SelectItem>
-                <SelectItem value="system">{t('settings.system')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </SettingsRow>
-
-          <SettingsRow searchId="density" label={t('settings.density')} description={t('settings.densityDescription')}>
-            <Select
-              value={settings.density}
-              onValueChange={(value) => void update({ density: value as Density })}
-            >
-              <SelectTrigger className="w-[9.5rem]" aria-label={t('settings.density')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="compact">{t('settings.compact')}</SelectItem>
-                <SelectItem value="comfortable">{t('settings.comfortable')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </SettingsRow>
-
-          <SettingsRow
-            searchId="showToolAppHeader"
-            label={t('settings.showToolAppHeader')}
-            description={t('settings.showToolAppHeaderDescription')}
-          >
-            <Switch
-              checked={settings.showToolAppHeader}
-              onCheckedChange={(checked) => void update({ showToolAppHeader: checked })}
-              aria-label={t('settings.showToolAppHeader')}
-            />
-          </SettingsRow>
-
-          <SettingsRow
-            searchId="palette"
-            stacked
-            label={t('settings.palette')}
-            description={t('settings.paletteDescription')}
-          >
-            <div className="@container">
-              <PalettePicker
-                value={settings.palette}
-                onChange={(palette) => void update({ palette: palette as PaletteId })}
-              />
-            </div>
-          </SettingsRow>
-        </SettingsGroup>
 
         <SettingsGroup
           id="adblock"

@@ -56,6 +56,12 @@ interface ToolPageProps {
   settingsItem?: ToolPageMenuItem
   backTo?: string
   contentClassName?: string
+  /** Applied to the outer tool shell (header + body). */
+  surfaceClassName?: string
+  headerClassName?: string
+  titleClassName?: string
+  iconWrapperClassName?: string
+  showHeaderSeparator?: boolean
   /** Persist tool state before opening the same deep link in a new browser tab. */
   onBeforeOpenNewTab?: () => void | Promise<void>
 }
@@ -68,6 +74,11 @@ export function ToolPage({
   settingsItem,
   backTo = `/categories/${getUserCategoryIdForTool(tool)}`,
   contentClassName,
+  surfaceClassName,
+  headerClassName,
+  titleClassName,
+  iconWrapperClassName,
+  showHeaderSeparator = true,
   onBeforeOpenNewTab,
 }: ToolPageProps) {
   const Icon = tool.icon
@@ -252,24 +263,34 @@ export function ToolPage({
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="sticky top-0 z-10 flex shrink-0 items-center gap-2.5 bg-background/85 px-4 py-2.5 backdrop-blur-md">
+    <div className={cn('flex h-full flex-col', surfaceClassName)}>
+      <header
+        className={cn(
+          'sticky top-0 z-10 flex shrink-0 items-center gap-2.5 bg-background/85 px-4 py-2.5 backdrop-blur-md',
+          headerClassName,
+        )}
+      >
         {!inWorkspace && <BackButton to={backTo} className="shrink-0" />}
         {!inWorkspace && (
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 shadow-sm">
+          <div
+            className={cn(
+              'flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 shadow-sm',
+              iconWrapperClassName,
+            )}
+          >
             <Icon className="size-4 text-primary" aria-hidden />
           </div>
         )}
         <div className="min-w-0 flex-1">
           {inWorkspace ? (
-            <h2 className="truncate text-sm font-semibold tracking-tight">{name}</h2>
+            <h2 className={cn('truncate text-sm font-semibold tracking-tight', titleClassName)}>{name}</h2>
           ) : (
-            <h1 className="truncate text-[15px] font-semibold tracking-tight">{name}</h1>
+            <h1 className={cn('truncate text-[15px] font-semibold tracking-tight', titleClassName)}>{name}</h1>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">{toolbar}</div>
       </header>
-      <Separator />
+      {showHeaderSeparator ? <Separator /> : null}
       {body}
     </div>
   )

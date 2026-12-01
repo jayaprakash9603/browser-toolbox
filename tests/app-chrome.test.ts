@@ -29,6 +29,19 @@ describe('app chrome on tool routes', () => {
     expect(shouldShowAppShellHeader('/settings', { chromeless: false, showToolAppHeader: false })).toBe(
       true,
     )
+    expect(shouldShowAppShellHeader('/account', { chromeless: false, showToolAppHeader: false })).toBe(
+      true,
+    )
+    expect(
+      shouldShowAppShellHeader('/account/personal', { chromeless: false, showToolAppHeader: false }),
+    ).toBe(true)
+    expect(shouldShowAppShellHeader('/auth/login', { chromeless: false, showToolAppHeader: false })).toBe(
+      false,
+    )
+    expect(shouldShowAppShellHeader('/admin', { chromeless: false, showToolAppHeader: true })).toBe(false)
+    expect(shouldShowAppShellHeader('/admin/users', { chromeless: false, showToolAppHeader: true })).toBe(
+      false,
+    )
     expect(
       shouldShowAppShellHeader(analyzer.route, { chromeless: true, showToolAppHeader: true }),
     ).toBe(false)
