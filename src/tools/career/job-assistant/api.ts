@@ -1028,19 +1028,32 @@ export function useLiveJobAssistantSync() {
   useEffect(() => {
     let active = true
 
-    void sendMessage<{ context: LiveTabContext | null }>({
-      type: 'JOB_DETECTOR_GET_TAB_CONTEXT',
-    }).then((res) => {
-      if (active && res?.context) {
-        setLiveTab(res.context)
-      }
-    })
+    const loadActiveTab = (): void => {
+      void sendMessage<{ context: LiveTabContext | null }>({
+        type: 'JOB_DETECTOR_GET_TAB_CONTEXT',
+      }).then((res) => {
+        if (active) setLiveTab(res?.context ?? null)
+      })
+    }
+
+    const isActiveBrowserTab = (tabId: number): Promise<boolean> => {
+      if (typeof chrome === 'undefined' || !chrome.tabs?.query) return Promise.resolve(true)
+      return new Promise((resolve) => {
+        chrome.tabs.query({ active: true, lastFocusedWindow: true }, (tabs) => {
+          resolve(tabs[0]?.id === tabId)
+        })
+      })
+    }
+
+    loadActiveTab()
 
     const onRuntimeMessage = (message: unknown) => {
       if (typeof message !== 'object' || message === null) return false
       const msg = message as { type?: string; context?: LiveTabContext }
       if (msg.type === 'JOB_DETECTOR_TAB_UPDATE' && msg.context) {
-        setLiveTab(msg.context)
+        void isActiveBrowserTab(msg.context.tabId).then((isActive) => {
+          if (active && isActive) setLiveTab(msg.context ?? null)
+        })
       }
       return false
     }
@@ -1048,6 +1061,11 @@ export function useLiveJobAssistantSync() {
     if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
       chrome.runtime.onMessage.addListener(onRuntimeMessage)
     }
+    chrome.tabs?.onActivated?.addListener(loadActiveTab)
+    const onTabUpdated = (_tabId: number, info: { status?: string }) => {
+      if (info.status === 'complete') loadActiveTab()
+    }
+    chrome.tabs?.onUpdated?.addListener(onTabUpdated)
 
     let clearTimer: number | undefined
     const setTransientActivity = (label: string, ms = 3500) => {
@@ -1115,6 +1133,8 @@ export function useLiveJobAssistantSync() {
       if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
         chrome.runtime.onMessage.removeListener(onRuntimeMessage)
       }
+      chrome.tabs?.onActivated?.removeListener(loadActiveTab)
+      chrome.tabs?.onUpdated?.removeListener(onTabUpdated)
     }
   }, [client])
 

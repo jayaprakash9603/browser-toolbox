@@ -1,4 +1,5 @@
 import { enqueueOutbox } from '@/core/backend/outbox'
+import { clearPersistedSession } from '@/core/jobDetection/sessionPersistence'
 import { loadDetectionSettings, saveDetectionSettings } from '@/core/jobDetection/storage'
 import type {
   DetectionSettings,
@@ -109,11 +110,12 @@ async function pushSettingsToOpenTabs(settings: DetectionSettings): Promise<void
   }
 }
 
-function shouldDeduplicateEvent(key: string): boolean {
+function shouldDeduplicateEvent(key: string, tabId?: number | null): boolean {
   const now = Date.now()
-  const prev = recentIdempotency.get(key)
+  const scoped = tabId != null ? `${tabId}:${key}` : key
+  const prev = recentIdempotency.get(scoped)
   if (prev && now - prev < 15_000) return true
-  recentIdempotency.set(key, now)
+  recentIdempotency.set(scoped, now)
   if (recentIdempotency.size > 300) {
     for (const [k, ts] of recentIdempotency) {
       if (now - ts > 60_000) recentIdempotency.delete(k)
@@ -295,6 +297,7 @@ export function registerJobDetector(): void {
     tabContexts.delete(tabId)
     parentHandoffByTab.delete(tabId)
     void persistTabContexts()
+    void clearPersistedSession(tabId)
   })
 
   chrome.notifications?.onButtonClicked?.addListener((notifId, buttonIndex) => {
@@ -348,8 +351,9 @@ export function registerJobDetector(): void {
     const tabId = sender.tab?.id ?? (message as { tabId?: number }).tabId
     if (tabId == null) {
       const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
-      const activeCtx = active?.id != null ? tabContexts.get(active.id) ?? null : null
-      return { settings, context: activeCtx, inheritedJob: null }
+      const activeId = active?.id
+      const activeCtx = activeId != null ? tabContexts.get(activeId) ?? null : null
+      return { settings, context: activeCtx, inheritedJob: null, tabId: activeId ?? null }
     }
     const existing = tabContexts.get(tabId)
     const handoff = parentHandoffByTab.get(tabId)
@@ -357,6 +361,7 @@ export function registerJobDetector(): void {
       settings,
       context: existing ?? null,
       inheritedJob: handoff ?? existing?.job ?? null,
+      tabId,
     }
   })
 
@@ -419,7 +424,7 @@ export function registerJobDetector(): void {
       job: mergedJob,
     }
 
-    if (shouldDeduplicateEvent(enrichedEvent.idempotencyKey)) {
+    if (shouldDeduplicateEvent(enrichedEvent.idempotencyKey, tabId)) {
       return {
         applicationId: existingCtx?.applicationId ?? null,
         reviewRequired: existingCtx?.reviewRequired ?? false,

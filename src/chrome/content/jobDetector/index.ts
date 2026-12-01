@@ -64,6 +64,7 @@ interface BackgroundTabContext {
   data?: {
     inheritedJob?: Partial<ExtractedJobData> | null
     settings?: DetectionSettings
+    tabId?: number | null
   }
 }
 
@@ -121,6 +122,7 @@ function sendRuntimeMessage<T>(payload: Record<string, unknown>): Promise<T | nu
 async function startJobDetector(): Promise<void> {
   let settings: DetectionSettings = { ...DEFAULT_DETECTION_SETTINGS }
   let inheritedJob: Partial<ExtractedJobData> | null = null
+  let ownTabId: number | null = null
 
   const contextRes = await sendRuntimeMessage<BackgroundTabContext>({
     type: 'JOB_DETECTOR_GET_TAB_CONTEXT',
@@ -130,6 +132,7 @@ async function startJobDetector(): Promise<void> {
   if (contextRes?.ok && contextRes.data) {
     if (contextRes.data.settings) settings = contextRes.data.settings
     if (contextRes.data.inheritedJob) inheritedJob = contextRes.data.inheritedJob
+    if (typeof contextRes.data.tabId === 'number') ownTabId = contextRes.data.tabId
   }
 
   if (!settings.enabled) return
@@ -143,7 +146,7 @@ async function startJobDetector(): Promise<void> {
       canonicalUrl: inheritedJob?.canonicalUrl,
       originalJobUrl: inheritedJob?.originalJobUrl,
     },
-    window.location.href,
+    ownTabId,
   )
   let lastSnapshot: PageAnalysisSnapshot | null = null
   let lastUrl = window.location.href
@@ -626,7 +629,7 @@ async function startJobDetector(): Promise<void> {
     attachWatchersIfNeeded()
 
     if (!session) {
-      session = createInitialSession(snapshot)
+      session = { ...createInitialSession(snapshot), tabId: ownTabId ?? undefined }
     } else if (
       !shouldReusePersistedSession(session, {
         jobTitle: snapshot.job.jobTitle,
@@ -637,7 +640,7 @@ async function startJobDetector(): Promise<void> {
         originalJobUrl: snapshot.job.originalJobUrl,
       })
     ) {
-      session = createInitialSession(snapshot)
+      session = { ...createInitialSession(snapshot), tabId: ownTabId ?? undefined }
     }
 
     const transition = advanceApplicationState(
@@ -645,8 +648,8 @@ async function startJobDetector(): Promise<void> {
       snapshot,
       urlChanged && interaction?.type === 'SNAPSHOT' ? { type: 'ROUTE_CHANGE' } : interaction,
     )
-    session = transition.session
-    void persistSession(session)
+    session = ownTabId != null ? { ...transition.session, tabId: ownTabId } : transition.session
+    void persistSession(session, ownTabId)
     void backendJson('/api/v1/ja/detection/sessions', {
       method: 'POST',
       json: {

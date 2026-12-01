@@ -9,6 +9,12 @@ import {
 } from '@/core/jobDetection/confidenceEngine'
 import { createInitialSession } from '@/core/jobDetection/stateMachine'
 import { analyzeDocument } from '@/core/jobDetection'
+import {
+  readTabSession,
+  removeTabSession,
+  writeTabSession,
+  type TabSessionMap,
+} from '@/core/jobDetection/sessionPersistence'
 
 function makeDoc(html: string, title = 'Staff Engineer at Acme'): Document {
   const doc = document.implementation.createHTMLDocument(title)
@@ -96,6 +102,27 @@ describe('explainable confidence engine', () => {
     expect(result.nextExpectedStage).toBe('JOB_DETAILS')
     expect(result.jobIdentityConfidence).toBe(details.confidence)
     expect(result.dimensions.application_form.confidence).toBe(0)
+  })
+})
+
+describe('per-tab session map', () => {
+  it('never returns another tab session, even on the same host', () => {
+    const snap = analyzeDocument(
+      makeDoc(`<main><h1>Staff Engineer</h1><div data-company="true">Acme</div>
+        <div data-job-description="true">${'Build backend services with Python and FastAPI. '.repeat(8)}</div></main>`),
+      'https://boards.greenhouse.io/acme/jobs/12345',
+    )
+    const tabA = { ...createInitialSession(snap, 1000, 'jas_tab_a'), tabId: 11 }
+    const tabB = { ...createInitialSession(snap, 2000, 'jas_tab_b'), tabId: 22 }
+    let map: TabSessionMap = {}
+    map = writeTabSession(map, 11, tabA)
+    map = writeTabSession(map, 22, tabB)
+    expect(readTabSession(map, 11)?.sessionId).toBe('jas_tab_a')
+    expect(readTabSession(map, 22)?.sessionId).toBe('jas_tab_b')
+    expect(readTabSession(map, 11)?.sessionId).not.toBe(readTabSession(map, 22)?.sessionId)
+    map = removeTabSession(map, 11)
+    expect(readTabSession(map, 11)).toBeNull()
+    expect(readTabSession(map, 22)?.sessionId).toBe('jas_tab_b')
   })
 })
 

@@ -99,6 +99,26 @@ export interface SerializedChainSession {
   tabId?: number
 }
 
+export function sessionToHint(session: {
+  job: JobIdentityHint
+}): JobIdentityHint {
+  return {
+    jobTitle: session.job.jobTitle,
+    companyName: session.job.companyName,
+    requisitionId: session.job.requisitionId,
+    jobId: session.job.jobId,
+    canonicalUrl: session.job.canonicalUrl,
+    originalJobUrl: session.job.originalJobUrl,
+  }
+}
+
+export function shouldReusePersistedSession(
+  stored: { job: JobIdentityHint },
+  incoming: JobIdentityHint,
+): boolean {
+  return decideChainLink(sessionToHint(stored), incoming).action === 'same_session'
+}
+
 export function mergeRedirectUrl(session: SerializedChainSession, url: string): SerializedChainSession {
   const trimmed = url.trim()
   if (!trimmed || session.redirectUrls.includes(trimmed)) return session
