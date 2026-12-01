@@ -16,6 +16,8 @@ const account = {
   displayName: 'Jordan Patel',
   verified: true,
   roles: ['user'],
+  avatarUrl: null,
+  avatarUploaded: false,
 }
 
 afterEach(() => {

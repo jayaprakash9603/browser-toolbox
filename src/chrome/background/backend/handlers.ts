@@ -5,6 +5,7 @@ import { createLogger } from '@/core/logging'
 import { registerMessageHandler } from '@/core/messaging'
 import type { ExtensionMessage } from '@/core/messaging/types'
 
+import { googleLogin } from './googleLogin'
 import {
   applyAccountSnapshot,
   applyAuthTokens,
@@ -259,6 +260,11 @@ export function registerBackendHandlers(): void {
     const body = (await response.json()) as Parameters<typeof applyAuthTokens>[0]
     await applyAuthTokens(body)
     return getPublicState()
+  })
+
+  registerMessageHandler('BACKEND_GOOGLE_LOGIN', async (message) => {
+    const payload = message as Extract<ExtensionMessage, { type: 'BACKEND_GOOGLE_LOGIN' }>
+    return googleLogin(payload.remember ?? true)
   })
 
   registerMessageHandler('BACKEND_REGISTER', async (message) => {

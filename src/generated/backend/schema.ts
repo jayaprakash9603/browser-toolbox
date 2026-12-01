@@ -1707,6 +1707,10 @@ export interface components {
             last_login_at: string | null;
             /** Locked Until */
             locked_until: string | null;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Avatar Uploaded */
+            avatar_uploaded: boolean;
         };
         /** ApplicationIn */
         ApplicationIn: {

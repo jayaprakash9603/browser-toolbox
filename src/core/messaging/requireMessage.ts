@@ -2,7 +2,7 @@ import { parseBackendProblem } from '@/core/backend/problem'
 import type { ExtensionMessage, ExtensionResponse } from './types'
 
 function fallbackError(type: string): string {
-  if (type === 'BACKEND_LOGIN') {
+  if (type === 'BACKEND_LOGIN' || type === 'BACKEND_GOOGLE_LOGIN') {
     return 'Sign-in failed. Save & connect your backend URL first, then try again.'
   }
   if (type === 'BACKEND_CONFIGURE') {

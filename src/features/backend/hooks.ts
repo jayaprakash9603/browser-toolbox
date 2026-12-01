@@ -32,6 +32,22 @@ export function useAuth() {
     [refresh],
   )
 
+  const loginWithGoogle = useCallback(
+    async (remember = true) => {
+      const next = await sendMessageRequired<BackendPublicState>({
+        type: 'BACKEND_GOOGLE_LOGIN',
+        remember,
+      })
+      if (next.connection !== 'authenticated') {
+        throw new Error(
+          'Signed in on the server, but the extension is not connected. Use Settings → Integrations → Save & connect.',
+        )
+      }
+      await refresh()
+    },
+    [refresh],
+  )
+
   const logout = useCallback(async () => {
     await sendMessageRequired({ type: 'BACKEND_LOGOUT' })
     await refresh()
@@ -54,6 +70,7 @@ export function useAuth() {
     session: state.session,
     connection: state.connection,
     login,
+    loginWithGoogle,
     logout,
     register,
     syncAccount,

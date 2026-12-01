@@ -142,7 +142,15 @@ async function refreshTokensOnce(): Promise<boolean> {
       access_token: string
       refresh_token: string
       expires_in: number
-      user?: { id: string; email: string; display_name: string | null; verified: boolean; roles: string[] }
+      user?: {
+        id: string
+        email: string
+        display_name: string | null
+        verified: boolean
+        roles: string[]
+        avatar_url?: string | null
+        avatar_uploaded?: boolean
+      }
     }
     await storeRefreshToken(body.refresh_token)
     setSession(
@@ -155,6 +163,8 @@ async function refreshTokensOnce(): Promise<boolean> {
             displayName: body.user.display_name,
             verified: body.user.verified,
             roles: body.user.roles,
+            avatarUrl: body.user.avatar_url ?? null,
+            avatarUploaded: body.user.avatar_uploaded === true,
           }
         : getAccount(),
     )
@@ -284,7 +294,15 @@ export async function applyAuthTokens(body: {
   access_token: string
   refresh_token: string
   expires_in: number
-  user: { id: string; email: string; display_name: string | null; verified: boolean; roles: string[] }
+  user: {
+    id: string
+    email: string
+    display_name: string | null
+    verified: boolean
+    roles: string[]
+    avatar_url?: string | null
+    avatar_uploaded?: boolean
+  }
 }): Promise<void> {
   await storeRefreshToken(body.refresh_token)
   setSession(body.access_token, Date.now() + body.expires_in * 1000, {
@@ -293,6 +311,8 @@ export async function applyAuthTokens(body: {
     displayName: body.user.display_name,
     verified: body.user.verified,
     roles: body.user.roles,
+    avatarUrl: body.user.avatar_url ?? null,
+    avatarUploaded: body.user.avatar_uploaded === true,
   })
   dispatch({ type: 'SESSION_VALID' })
   broadcast()

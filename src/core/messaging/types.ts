@@ -495,6 +495,7 @@ export type ExtensionMessage =
   | { type: 'BACKEND_RETRY' }
   | { type: 'BACKEND_TEST_CONNECTION'; baseUrl: string }
   | { type: 'BACKEND_LOGIN'; email: string; password: string; remember?: boolean }
+  | { type: 'BACKEND_GOOGLE_LOGIN'; remember?: boolean }
   | { type: 'BACKEND_REGISTER'; email: string; password: string; displayName?: string }
   | { type: 'BACKEND_LOGOUT' }
   | { type: 'BACKEND_FORGOT_PASSWORD'; email: string }
@@ -778,6 +779,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'BACKEND_RETRY',
   'BACKEND_TEST_CONNECTION',
   'BACKEND_LOGIN',
+  'BACKEND_GOOGLE_LOGIN',
   'BACKEND_REGISTER',
   'BACKEND_LOGOUT',
   'BACKEND_FORGOT_PASSWORD',

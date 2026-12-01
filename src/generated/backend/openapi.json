@@ -9967,6 +9967,21 @@
               }
             ],
             "title": "Locked Until"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "avatar_uploaded": {
+            "type": "boolean",
+            "title": "Avatar Uploaded"
           }
         },
         "type": "object",
@@ -9980,7 +9995,9 @@
           "must_change_password",
           "created_at",
           "last_login_at",
-          "locked_until"
+          "locked_until",
+          "avatar_url",
+          "avatar_uploaded"
         ],
         "title": "AdminUserOut"
       },
