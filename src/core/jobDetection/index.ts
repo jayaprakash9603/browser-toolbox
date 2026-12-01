@@ -1,4 +1,5 @@
 import { analyzeApplicationForms, analyzeSemanticSignals } from './domAnalyzer'
+import { collectPageDetectionInput, detectPageType } from './pageDetector'
 import { isDomainBlocked, matchJobPortal } from './portals'
 import { classifyPageDeterministic, computeConfidence } from './scoring'
 import { detectConfirmationSignals } from './submissionDetector'
@@ -18,6 +19,8 @@ export * from './submissionDetector'
 export * from './scoring'
 export * from './stateMachine'
 export * from './storage'
+export * from './pageRules'
+export * from './pageDetector'
 
 export function analyzeDocument(
   doc: Document,
@@ -100,6 +103,9 @@ export function analyzeDocument(
     confidence,
     needsAiClassification: needsAi && settings.aiClassificationEnabled,
     isCandidateJobPage,
+    pageDetection: detectPageType(
+      collectPageDetectionInput(doc, pageUrl, { portal, job, form, semantic }),
+    ),
   }
 }
 

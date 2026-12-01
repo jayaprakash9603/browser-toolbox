@@ -229,6 +229,11 @@ export interface PageAnalysisSnapshot {
   confidence: ConfidenceBreakdown
   needsAiClassification: boolean
   isCandidateJobPage: boolean
+  /**
+   * Advisory page-type result (portal / listing / detail scores, negative penalties,
+   * popup action). Additive: `classification` above is unchanged by it.
+   */
+  pageDetection?: import('./pageDetector').PageDetectionResult
 }
 
 export interface SubmissionAttemptContext {

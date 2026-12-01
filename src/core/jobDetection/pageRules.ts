@@ -1,0 +1,323 @@
+/**
+ * Versioned, configurable rule set for page-type recognition (portal / listing /
+ * job-detail / negative evidence). Pure data + tiny helpers: no DOM, no network.
+ *
+ * Changing a weight or pattern here changes detection behaviour without touching
+ * the scoring engine in `pageDetector.ts`. Bump PAGE_DETECTION_RULES_VERSION on
+ * every change so stored analytics can be correlated with the rules that produced them.
+ */
+
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-1'
+
+export type PortalSignal =
+  | 'exactAtsHost'
+  | 'recruitmentPath'
+  | 'recruitmentTitle'
+  | 'jobDomStructure'
+  | 'recruitmentMetadata'
+  | 'jobVisibleText'
+
+export type ListingSignal =
+  | 'multipleJobCards'
+  | 'multipleJobTitleLinks'
+  | 'searchFilterControls'
+  | 'repeatedLocation'
+  | 'resultCount'
+  | 'listingUrl'
+  | 'portalSignature'
+
+export type DetailSignal =
+  | 'jobTitle'
+  | 'jobDescription'
+  | 'company'
+  | 'location'
+  | 'applyAction'
+  | 'jobIdentifier'
+  | 'employmentOrExperience'
+  | 'detailUrl'
+  | 'portalSignature'
+
+export type NegativeCategory =
+  | 'NON_JOB_RECRUITMENT' // talent community, alerts, saved jobs, login, dashboards
+  | 'GENERAL_SITE' // about, press, blog, pricing, docs ...
+  | 'ADVICE' // interview tips, career advice articles
+  | 'TECHNICAL' // unsupported schemes, PDFs, CAPTCHAs
+  | 'SEARCH_ENGINE'
+
+export interface NegativeRule {
+  id: string
+  category: NegativeCategory
+  /** Points subtracted from listing and/or detail scores (ignored when hardBlock). */
+  penalty: number
+  /** Block the page entirely (score forced to 0, type = IGNORED). */
+  hardBlock?: boolean
+  /**
+   * Every dimension that is specified must match (AND across host/path/text;
+   * any pattern within one dimension is enough, OR within the list).
+   */
+  /** Regex sources matched against the pathname. */
+  pathPatterns?: string[]
+  /** Regex sources matched against the page title + visible text sample. */
+  textPatterns?: string[]
+  /** Regex sources matched against the hostname. */
+  hostPatterns?: string[]
+  /** Which page scores this penalty applies to. */
+  appliesTo: 'listing' | 'detail' | 'both'
+}
+
+export interface PageDetectionRules {
+  version: string
+  portalWeights: Record<PortalSignal, number>
+  listingWeights: Record<ListingSignal, number>
+  detailWeights: Record<DetailSignal, number>
+  /** Keywords (plain words, escaped before use) that signal recruitment content. */
+  recruitmentKeywords: string[]
+  /** Generic titles that must not count as a job title (e.g. the careers landing page heading). */
+  genericTitles: string[]
+  /** Path / query patterns indicating a listing (search results) page. */
+  listingPathPatterns: string[]
+  listingQueryKeys: string[]
+  /** Path patterns indicating an individual job posting. */
+  detailPathPatterns: string[]
+  /** Anchor href patterns used to count job links on a listing page. */
+  jobLinkHrefPatterns: string[]
+  /** Minimum distinct job cards for the multi-job signal. */
+  listingMinCards: number
+  /** Minimum independent positive listing signal groups for a high-confidence listing. */
+  listingMinIndependentGroups: number
+  /** Score bands from the spec: [lower bound inclusive, band id]. */
+  popupMinScore: { jobDetail: number; jobListing: number }
+  /** Scores in this inclusive range may be sent to the AI classifier (ambiguous band). */
+  aiFallbackRange: [number, number]
+  negativeRules: NegativeRule[]
+}
+
+const COMMON_NON_JOB_PATH =
+  '(^|/)(talent-?community|talent-?network|join-(our-)?talent|job-?alerts?|alerts|saved-?jobs|my-?applications|application-?history|candidate-?login|login|log-?in|signin|sign-in|register|signup|sign-up|dashboard|account|profile|my-?profile)(/|$)'
+
+export const PAGE_DETECTION_RULES: PageDetectionRules = {
+  version: PAGE_DETECTION_RULES_VERSION,
+
+  portalWeights: {
+    exactAtsHost: 35,
+    recruitmentPath: 20,
+    recruitmentTitle: 10,
+    jobDomStructure: 15,
+    recruitmentMetadata: 10,
+    jobVisibleText: 10,
+  },
+
+  listingWeights: {
+    multipleJobCards: 25,
+    multipleJobTitleLinks: 20,
+    searchFilterControls: 15,
+    repeatedLocation: 10,
+    resultCount: 10,
+    listingUrl: 10,
+    portalSignature: 10,
+  },
+
+  detailWeights: {
+    jobTitle: 15,
+    jobDescription: 20,
+    company: 10,
+    location: 10,
+    applyAction: 15,
+    jobIdentifier: 10,
+    employmentOrExperience: 5,
+    detailUrl: 10,
+    portalSignature: 5,
+  },
+
+  recruitmentKeywords: [
+    'career',
+    'careers',
+    'job',
+    'jobs',
+    'hiring',
+    'recruit',
+    'recruitment',
+    'vacancy',
+    'vacancies',
+    'opening',
+    'openings',
+    'opportunity',
+    'opportunities',
+    'position',
+    'positions',
+    'talent',
+    'apply',
+    'applicant',
+    'candidate',
+    'requisition',
+    'employment',
+    'work with us',
+    'join our team',
+  ],
+
+  genericTitles: ['careers', 'career', 'jobs', 'job search', 'open positions', 'openings', 'home', 'welcome'],
+
+  listingPathPatterns: [
+    '(^|/)(jobs|job-search|search/jobs|careers|career|openings|job-openings|positions|opportunities|search|find-jobs|vacancies|browse-jobs|job-listings|open-positions|jobsearch\\.ftl|sf/careers/jobsearch|careers/search|careers/jobs)/?$',
+    '(^|/)(search|jobs|careers)/?(\\?|#|$)',
+  ],
+  listingQueryKeys: [
+    'q',
+    'keywords',
+    'keyword',
+    'search',
+    'location',
+    'city',
+    'remote',
+    'department',
+    'team',
+    'jobtype',
+    'workplace',
+    'employmenttype',
+  ],
+
+  detailPathPatterns: [
+    '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|postings|requisition|requisitions|job-invite|job-details|job-detail|career|careers)/[^/?#]+',
+    '(jobdetail|jobapply)\\.ftl',
+    '(^|/)j/[A-Za-z0-9_-]+',
+  ],
+
+  jobLinkHrefPatterns: [
+    '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|requisition|job-invite|job-details|j)/[^/?#]+',
+    '(jobdetail|jobapply|viewjob)\\.(ftl|jsp|aspx)?',
+    '[?&](jk|jid|jobid|job_id|gh_jid|ashby_jid|currentjobid|reqid|req_id|requisitionid)=',
+  ],
+
+  listingMinCards: 2,
+  listingMinIndependentGroups: 2,
+  popupMinScore: { jobDetail: 60, jobListing: 60 },
+  aiFallbackRange: [40, 59],
+
+  negativeRules: [
+    {
+      id: 'search_engine_results',
+      category: 'SEARCH_ENGINE',
+      penalty: 100,
+      hardBlock: true,
+      hostPatterns: ['(^|\\.)(google|bing|duckduckgo|yahoo|baidu|yandex)\\.[a-z.]+$'],
+      pathPatterns: ['^/search(\\?|/|$)', '^/web(\\?|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'non_job_recruitment_pages',
+      category: 'NON_JOB_RECRUITMENT',
+      penalty: 35,
+      pathPatterns: [COMMON_NON_JOB_PATH],
+      appliesTo: 'both',
+    },
+    {
+      id: 'non_job_recruitment_text',
+      category: 'NON_JOB_RECRUITMENT',
+      penalty: 35,
+      textPatterns: [
+        'join (our )?talent (community|network)',
+        'create (a )?job alert',
+        'manage (your )?job alerts?',
+        'saved jobs',
+        'your application history',
+        'sign in to (apply|continue)',
+        'create an account to apply',
+      ],
+      appliesTo: 'both',
+    },
+    {
+      id: 'employer_and_agency_pages',
+      category: 'NON_JOB_RECRUITMENT',
+      penalty: 30,
+      textPatterns: [
+        'for (employers|recruiters)',
+        'post a job',
+        'recruitment agency',
+        'staffing agency',
+        'employee referral (program|bonus)',
+      ],
+      appliesTo: 'both',
+    },
+    {
+      id: 'general_company_pages',
+      category: 'GENERAL_SITE',
+      penalty: 30,
+      pathPatterns: [
+        '(^|/)(about|about-us|contact|contact-us|press|news|investors?|investor-relations|pricing|docs?|documentation|support|help|products?|privacy|terms|legal)(/|$)',
+      ],
+      appliesTo: 'both',
+    },
+    {
+      id: 'advice_and_blog_articles',
+      category: 'ADVICE',
+      penalty: 40,
+      pathPatterns: ['(^|/)(blog|articles?|insights|career-advice|interview-tips|resources|guides)(/|$)'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'advice_text',
+      category: 'ADVICE',
+      penalty: 40,
+      textPatterns: ['how to (write|prepare|ace)', 'interview tips', 'career advice', 'resume tips'],
+      appliesTo: 'both',
+    },
+    {
+      id: 'site_homepage',
+      category: 'GENERAL_SITE',
+      penalty: 20,
+      pathPatterns: ['^/?$'],
+      appliesTo: 'detail',
+    },
+    {
+      id: 'pdf_document',
+      category: 'TECHNICAL',
+      penalty: 100,
+      hardBlock: true,
+      pathPatterns: ['\\.pdf$'],
+      appliesTo: 'both',
+    },
+  ],
+}
+
+/**
+ * Validates a rule-supplied regex source before it is compiled. Rejects oversized
+ * patterns and the nested-quantifier shapes that cause catastrophic backtracking
+ * (e.g. `(a+)+`, `(a|b*)*`). Returns null when the pattern is unsafe or invalid.
+ */
+export function compileRuleRegex(source: string, flags = 'i'): RegExp | null {
+  if (typeof source !== 'string' || source.length === 0 || source.length > 300) return null
+  // A group whose body contains a quantifier, itself followed by a quantifier.
+  if (/\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)(?:[+*]|\{\d*,?\d*\})/.test(source)) return null
+  // Backreferences are a common backtracking amplifier and not needed by any rule.
+  if (/\\[1-9]/.test(source)) return null
+  try {
+    return new RegExp(source, flags)
+  } catch {
+    return null
+  }
+}
+
+/** Builds a case-insensitive word-boundary regex from plain phrases (escaped, never user regex). */
+export function phrasesToRegex(phrases: readonly string[]): RegExp {
+  const escaped = phrases
+    .map((p) => p.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))
+    .filter(Boolean)
+  return new RegExp(`(?<![a-z0-9])(?:${escaped.join('|')})(?![a-z0-9])`, 'i')
+}
+
+export type ConfidenceBand =
+  | 'IGNORE' // 0-19
+  | 'MONITOR' // 20-39
+  | 'CONTINUE_ANALYSIS' // 40-59
+  | 'RECOGNIZED' // 60-74
+  | 'HIGH' // 75-89
+  | 'VERY_HIGH' // 90-100
+
+export function confidenceBand(score: number): ConfidenceBand {
+  if (score >= 90) return 'VERY_HIGH'
+  if (score >= 75) return 'HIGH'
+  if (score >= 60) return 'RECOGNIZED'
+  if (score >= 40) return 'CONTINUE_ANALYSIS'
+  if (score >= 20) return 'MONITOR'
+  return 'IGNORE'
+}
