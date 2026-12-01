@@ -30,6 +30,7 @@ import {
   useUploadResumeFile,
 } from './api'
 import { JaSectionHeader } from './layout/JaSectionHeader'
+import { JA_CARD_CLASSES, JA_PANEL_PADDING } from './layout/tokens'
 import { exportResumeAsAtsPdf } from './resume/exportPdf'
 
 export function ResumePanel() {
@@ -145,7 +146,8 @@ export function ResumePanel() {
   const formattingRisks = readability.formatting_risks ?? []
 
   return (
-    <div className="space-y-4 p-4">
+    <div className={`mx-auto w-full max-w-[1100px] space-y-4 ${JA_PANEL_PADDING}`}>
+      <div className={`${JA_CARD_CLASSES} space-y-4 p-4 md:p-6`}>
       <JaSectionHeader
         title="Resumes and versions"
         description="Upload PDF, DOCX, TXT, or Markdown resumes. Every edit or AI tailoring creates a new immutable version."
@@ -561,6 +563,7 @@ export function ResumePanel() {
           ) : null}
         </div>
       ) : null}
+      </div>
     </div>
   )
 }

@@ -2,12 +2,9 @@ import {
   ActivityIcon,
   AwardIcon,
   CalendarClockIcon,
-  CheckCircle2Icon,
   ClipboardCheckIcon,
-  ClockIcon,
   FileSpreadsheetIcon,
   TrendingUpIcon,
-  XCircleIcon,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts'
 
@@ -27,6 +24,7 @@ import {
   kanbanColumnForStatus,
 } from '../statusColumns'
 import { JaSectionHeader } from '../layout/JaSectionHeader'
+import { JA_CARD_CLASSES, JA_PANEL_PADDING } from '../layout/tokens'
 import { useDashboardOverview } from './api'
 
 const chartConfig = {
@@ -65,27 +63,21 @@ export function DashboardPanel({ onSelectApplication }: { onSelectApplication?: 
       : [{ day: 'Now', applications: kpis.applications_total, interviews: kpis.interviews_scheduled }]
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-5">
+    <div className={`mx-auto flex w-full max-w-[1200px] flex-col gap-5 ${JA_PANEL_PADDING}`}>
       <JaSectionHeader
         title="Insights"
         description="Funnel, response and outcome metrics across the applications you track."
+        actions={
+          <span className="rounded-md border border-border bg-muted/50 px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
+            {data.period || '30D'}
+          </span>
+        }
       />
-      {/* 7 KPI Cards */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Total Applied"
           value={kpis.applications_total}
           icon={<FileSpreadsheetIcon className="size-3.5 text-primary" />}
-        />
-        <KpiCard
-          label="This Month"
-          value={kpis.applications_this_month ?? 0}
-          icon={<TrendingUpIcon className="size-3.5 text-blue-500" />}
-        />
-        <KpiCard
-          label="Confirmed"
-          value={kpis.confirmed_applications ?? 0}
-          icon={<CheckCircle2Icon className="size-3.5 text-emerald-500" />}
         />
         <KpiCard
           label="Interviews"
@@ -98,21 +90,15 @@ export function DashboardPanel({ onSelectApplication }: { onSelectApplication?: 
           icon={<AwardIcon className="size-3.5 text-green-500" />}
         />
         <KpiCard
-          label="Rejections"
-          value={kpis.rejections ?? 0}
-          icon={<XCircleIcon className="size-3.5 text-rose-500" />}
-        />
-        <KpiCard
-          label="Pending Reply"
-          value={kpis.pending_responses ?? 0}
-          sub={kpis.response_rate != null ? `${kpis.response_rate}% reply rate` : undefined}
-          icon={<ClockIcon className="size-3.5 text-amber-500" />}
+          label="Response rate"
+          value={kpis.response_rate ?? 0}
+          sub={kpis.response_rate != null ? 'Percent replied' : 'No replies yet'}
+          icon={<TrendingUpIcon className="size-3.5 text-blue-500" />}
         />
       </div>
 
-      {/* Pipeline Funnel + Portal Breakdown */}
       <div className="grid gap-3 md:grid-cols-2">
-        <section className="rounded-lg border border-border/60 bg-card/40 p-3">
+        <section className={`${JA_CARD_CLASSES} p-4`}>
           <div className="mb-2.5 flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Pipeline Stage Funnel
@@ -148,7 +134,7 @@ export function DashboardPanel({ onSelectApplication }: { onSelectApplication?: 
           </div>
         </section>
 
-        <section className="rounded-lg border border-border/60 bg-card/40 p-3">
+        <section className={`${JA_CARD_CLASSES} p-4`}>
           <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Applications by Portal
           </h2>
@@ -184,7 +170,7 @@ export function DashboardPanel({ onSelectApplication }: { onSelectApplication?: 
       </div>
 
       {/* Daily Trend Chart */}
-      <section className="rounded-lg border border-border/60 bg-card/40 p-3">
+      <section className={`${JA_CARD_CLASSES} p-4`}>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Daily Application Trend ({data.period})
@@ -209,7 +195,7 @@ export function DashboardPanel({ onSelectApplication }: { onSelectApplication?: 
       {/* Live Operational Lists */}
       <div className="grid gap-3 md:grid-cols-2">
         {/* Upcoming Interviews & Pending Assessments */}
-        <section className="space-y-3 rounded-lg border border-border/60 bg-card/40 p-3">
+        <section className={`${JA_CARD_CLASSES} space-y-3 p-4`}>
           <div>
             <h2 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <CalendarClockIcon className="size-3.5 text-indigo-500" />
@@ -269,7 +255,16 @@ export function DashboardPanel({ onSelectApplication }: { onSelectApplication?: 
         </section>
 
         {/* Recent Applications & Activity */}
-        <section className="space-y-2.5 rounded-lg border border-border/60 bg-card/40 p-3">
+        <section className={`${JA_CARD_CLASSES} space-y-2.5 p-4`}>
+          <p className="text-xs text-muted-foreground">
+            This month {kpis.applications_this_month ?? 0}
+            {' · '}
+            Confirmed {kpis.confirmed_applications ?? 0}
+            {' · '}
+            Rejections {kpis.rejections ?? 0}
+            {' · '}
+            Pending reply {kpis.pending_responses ?? 0}
+          </p>
           <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <ActivityIcon className="size-3.5 text-primary" />
             Recent Applications
@@ -322,12 +317,12 @@ function KpiCard({
   icon?: React.ReactNode
 }) {
   return (
-    <article className="rounded-lg border border-border/60 bg-card/60 p-2.5">
+    <article className={`${JA_CARD_CLASSES} flex flex-col justify-between gap-1 p-4`}>
       <div className="flex items-center justify-between gap-1">
         <p className="truncate text-xs text-muted-foreground">{label}</p>
         {icon}
       </div>
-      <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p>
       {sub ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p> : null}
     </article>
   )

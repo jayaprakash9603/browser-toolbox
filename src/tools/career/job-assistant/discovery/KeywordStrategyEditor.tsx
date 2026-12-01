@@ -5,6 +5,7 @@ import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
+import { JA_CARD_CLASSES } from '../layout/tokens'
 import type { KeywordStrategy } from './api'
 
 type ChipFieldKey =
@@ -62,7 +63,7 @@ export function KeywordStrategyEditor({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border/70 bg-card/30 p-3">
+    <div className={`${JA_CARD_CLASSES} space-y-3 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5">

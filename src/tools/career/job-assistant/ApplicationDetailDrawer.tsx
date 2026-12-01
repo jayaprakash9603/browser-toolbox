@@ -149,7 +149,7 @@ export function ApplicationDetailDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:w-[440px] sm:max-w-[440px]">
         {/* Sticky Drawer Header */}
         <SheetHeader className="shrink-0 border-b px-4 py-3 text-left">
           <div className="flex items-start justify-between gap-2 pr-6">
@@ -232,9 +232,131 @@ export function ApplicationDetailDrawer({
           </div>
         </SheetHeader>
 
-        {/* Scrollable 5-Section Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 text-xs">
-          {/* SECTION 1: Job Info */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 pb-6 text-xs">
+          {/* Email timeline first (Stitch drawer body). */}
+          <section className="space-y-2.5">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <MailIcon className="size-3.5" />
+              Linked Email Updates ({emailUpdates.data?.length ?? 0})
+            </h3>
+            {emailUpdates.isLoading ? (
+              <p className="text-muted-foreground">Loading linked emails…</p>
+            ) : (emailUpdates.data?.length ?? 0) === 0 ? (
+              <p className="rounded-lg border border-dashed p-2.5 text-muted-foreground">
+                No matched emails yet. Sync your mailbox from the header or Settings to link confirmations, interviews, and decisions automatically.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {(emailUpdates.data ?? []).map((msg) => (
+                  <li key={msg.id} className="space-y-1 rounded-lg border bg-card p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="secondary" className="text-xs capitalize">
+                        {msg.email_type.replace(/_/g, ' ')}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {msg.received_at ? new Date(msg.received_at).toLocaleDateString() : ''}
+                      </span>
+                    </div>
+                    <p className="font-medium text-foreground">{msg.subject}</p>
+                    {msg.sender_email ? (
+                      <p className="text-xs text-muted-foreground">
+                        From: {msg.sender_name ? `${msg.sender_name} <${msg.sender_email}>` : msg.sender_email}
+                      </p>
+                    ) : null}
+                    <p className="line-clamp-2 text-xs text-muted-foreground">{msg.snippet}</p>
+                    {msg.extracted_payload?.meeting_link || msg.extracted_payload?.assessment_link ? (
+                      <a
+                        href={
+                          msg.extracted_payload.meeting_link ||
+                          msg.extracted_payload.assessment_link ||
+                          '#'
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        <ExternalLinkIcon className="size-3" />
+                        Open meeting / assessment link
+                      </a>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <Separator />
+
+          <section className="space-y-3">
+            <PersonalNotesEditor
+              key={app.id}
+              applicationId={app.id}
+              initialNotes={app.notes ?? ''}
+            />
+
+            <div className="space-y-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <ClockIcon className="size-3.5" />
+                Activity Timeline
+              </h3>
+              {(detail?.interviews?.length ?? 0) > 0 ? (
+                <div className="space-y-1.5">
+                  {detail?.interviews.map((iv) => (
+                    <div
+                      key={iv.id}
+                      className="flex items-start gap-2 rounded-md border border-indigo-500/30 bg-indigo-500/5 p-2"
+                    >
+                      <CalendarIcon className="mt-0.5 size-3.5 shrink-0 text-indigo-500" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium capitalize text-foreground">{iv.kind}</p>
+                        {iv.scheduled_at ? (
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(iv.scheduled_at).toLocaleString()}
+                          </p>
+                        ) : null}
+                        {iv.prep_notes ? (
+                          <p className="text-xs text-muted-foreground">{iv.prep_notes}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {(detail?.events?.length ?? 0) === 0 ? (
+                <p className="text-muted-foreground">No timeline events recorded yet.</p>
+              ) : (
+                <ol className="relative ml-2 space-y-2.5 border-l border-border pl-3.5">
+                  {(detail?.events ?? []).map((ev) => (
+                    <li key={ev.id} className="relative">
+                      <span className="absolute top-1 -left-[19px] size-2 rounded-full bg-primary" />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium capitalize text-foreground">
+                          {ev.kind.replace(/_/g, ' ')}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(ev.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        By {ev.actor}
+                        {ev.payload && typeof ev.payload.to_status === 'string'
+                          ? ` → ${formatStatusLabel(ev.payload.to_status)}`
+                          : ''}
+                        {ev.payload && typeof ev.payload.subject === 'string'
+                          ? ` · ${ev.payload.subject}`
+                          : ''}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </section>
+
+          <Separator />
+
+          {/* Job Info */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -434,133 +556,10 @@ export function ApplicationDetailDrawer({
             ) : null}
           </section>
 
-          <Separator />
-
-          {/* SECTION 4: Linked Email Activity */}
-          <section className="space-y-2.5">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <MailIcon className="size-3.5" />
-              Linked Email Updates ({emailUpdates.data?.length ?? 0})
-            </h3>
-            {emailUpdates.isLoading ? (
-              <p className="text-muted-foreground">Loading linked emails…</p>
-            ) : (emailUpdates.data?.length ?? 0) === 0 ? (
-              <p className="rounded-lg border border-dashed p-2.5 text-muted-foreground">
-                No matched emails yet. Sync your mailbox from the header or Settings to link confirmations, interviews, and decisions automatically.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {(emailUpdates.data ?? []).map((msg) => (
-                  <li key={msg.id} className="rounded-lg border bg-card p-2.5 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge variant="secondary" className="text-xs capitalize">
-                        {msg.email_type.replace(/_/g, ' ')}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {msg.received_at ? new Date(msg.received_at).toLocaleDateString() : ''}
-                      </span>
-                    </div>
-                    <p className="font-medium text-foreground">{msg.subject}</p>
-                    {msg.sender_email ? (
-                      <p className="text-xs text-muted-foreground">
-                        From: {msg.sender_name ? `${msg.sender_name} <${msg.sender_email}>` : msg.sender_email}
-                      </p>
-                    ) : null}
-                    <p className="line-clamp-2 text-xs text-muted-foreground">{msg.snippet}</p>
-                    {msg.extracted_payload?.meeting_link || msg.extracted_payload?.assessment_link ? (
-                      <a
-                        href={
-                          msg.extracted_payload.meeting_link ||
-                          msg.extracted_payload.assessment_link ||
-                          '#'
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                      >
-                        <ExternalLinkIcon className="size-3" />
-                        Open meeting / assessment link
-                      </a>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <Separator />
-
-          {/* SECTION 5: Notes & Chronological Timeline */}
-          <section className="space-y-3">
-            <PersonalNotesEditor
-              key={app.id}
-              applicationId={app.id}
-              initialNotes={app.notes ?? ''}
-            />
-
-            <div className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                <ClockIcon className="size-3.5" />
-                Activity Timeline
-              </h3>
-              {(detail?.interviews?.length ?? 0) > 0 ? (
-                <div className="space-y-1.5">
-                  {detail?.interviews.map((iv) => (
-                    <div
-                      key={iv.id}
-                      className="flex items-start gap-2 rounded-md border border-indigo-500/30 bg-indigo-500/5 p-2"
-                    >
-                      <CalendarIcon className="mt-0.5 size-3.5 shrink-0 text-indigo-500" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium capitalize text-foreground">{iv.kind}</p>
-                        {iv.scheduled_at ? (
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(iv.scheduled_at).toLocaleString()}
-                          </p>
-                        ) : null}
-                        {iv.prep_notes ? (
-                          <p className="text-xs text-muted-foreground">{iv.prep_notes}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-
-              {(detail?.events?.length ?? 0) === 0 ? (
-                <p className="text-muted-foreground">No timeline events recorded yet.</p>
-              ) : (
-                <ol className="relative ml-2 space-y-2.5 border-l border-border pl-3.5">
-                  {(detail?.events ?? []).map((ev) => (
-                    <li key={ev.id} className="relative">
-                      <span className="absolute -left-[19px] top-1 size-2 rounded-full bg-primary" />
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium capitalize text-foreground">
-                          {ev.kind.replace(/_/g, ' ')}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(ev.created_at).toLocaleString()}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        By {ev.actor}
-                        {ev.payload && typeof ev.payload.to_status === 'string'
-                          ? ` → ${formatStatusLabel(ev.payload.to_status)}`
-                          : ''}
-                        {ev.payload && typeof ev.payload.subject === 'string'
-                          ? ` · ${ev.payload.subject}`
-                          : ''}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          </section>
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex shrink-0 items-center justify-between border-t bg-muted/20 px-4 py-2.5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-card px-4 py-3">
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <HashIcon className="size-3" />
             ID {app.id.slice(0, 8)}

@@ -1,17 +1,11 @@
 import {
-  BarChart2Icon,
-  Columns3Icon,
-  CompassIcon,
   DownloadIcon,
-  InboxIcon,
-  ListIcon,
   Loader2Icon,
+  PlusIcon,
   RadarIcon,
   RefreshCwIcon,
   SendIcon,
   SettingsIcon,
-  SparklesIcon,
-  UserIcon,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -42,7 +36,20 @@ import { DashboardPanel } from './dashboard/DashboardPanel'
 import { useIngestBrowserJobs } from './discovery/api'
 import { DiscoveryFeedPanel } from './discovery/DiscoveryFeedPanel'
 import { KanbanBoard } from './KanbanBoard'
+import './layout/ja-stitch.css'
+import { JA_SEGMENT_ICONS, JaSegmented } from './layout/JaSegmented'
 import { JaStatusPill } from './layout/JaStatusPill'
+import { JA_PAGE_INSET, JA_PAGE_INSET_X, JA_TAB_PANEL } from './layout/tokens'
+import {
+  isJaAppTab,
+  isJaProfileTab,
+  JA_TABS,
+  primaryFromTab,
+  type JaAppTab,
+  type JaPrimaryTab,
+  type JaProfileTab,
+  type JaTabId,
+} from './layout/navigation'
 import { ProfilePanel } from './ProfilePanel'
 import { QuickAddJobForm } from './QuickAddJobForm'
 import { ResumePanel } from './ResumePanel'
@@ -50,23 +57,12 @@ import { ReviewQueuePanel } from './ReviewQueuePanel'
 import { SettingsPanel } from './SettingsPanel'
 
 const TOOL_ID = 'career.job-assistant'
-const TABS = [
-  'pipeline',
-  'list',
-  'review',
-  'discovery',
-  'dashboard',
-  'assistant',
-  'profile',
-  'settings',
-] as const
-type TabId = (typeof TABS)[number]
 
 export default function JobAssistantTool() {
   const tool = toolRegistry.getRegistered(TOOL_ID)
   const { path, search, navKey } = useRouter()
-  const defaultTab: TabId = path.startsWith('/ai/assistant') ? 'assistant' : 'pipeline'
-  const [tab, setTab] = useDeepLinkTab<TabId>('tab', TABS, defaultTab)
+  const defaultTab: JaTabId = path.startsWith('/ai/assistant') ? 'assistant' : 'pipeline'
+  const [tab, setTab] = useDeepLinkTab<JaTabId>('tab', JA_TABS, defaultTab)
 
   const applications = useApplications()
   const browserReview = useReviewQueue()
@@ -80,13 +76,18 @@ export default function JobAssistantTool() {
   const [navSnapshot, setNavSnapshot] = useState({ search, navKey })
   const [selectedId, setSelectedId] = useState<string | null>(() => parseSearchParam(search, 'app'))
   const [actionToast, setActionToast] = useState<string | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [lastAppTab, setLastAppTab] = useState<JaAppTab>('pipeline')
+  const [lastProfileTab, setLastProfileTab] = useState<JaProfileTab>('profile')
 
-  // Deep-link support (?app=<applicationId>) from desktop notifications and in-page pill
   if (navSnapshot.search !== search || navSnapshot.navKey !== navKey) {
     setNavSnapshot({ search, navKey })
     const fromUrl = parseSearchParam(search, 'app')
     if (fromUrl) setSelectedId(fromUrl)
   }
+
+  if (isJaAppTab(tab) && tab !== lastAppTab) setLastAppTab(tab)
+  if (isJaProfileTab(tab) && tab !== lastProfileTab) setLastProfileTab(tab)
 
   const rows = useMemo(() => applications.data?.data ?? [], [applications.data?.data])
   const selected = useMemo(
@@ -96,6 +97,7 @@ export default function JobAssistantTool() {
 
   const reviewCount = (browserReview.data?.length ?? 0) + (emailReview.data?.length ?? 0)
   const connectedGmail = emailStatus.data?.accounts?.find((acc) => acc.provider === 'gmail')?.address
+  const primary = primaryFromTab(tab)
 
   const showToast = (msg: string) => {
     setActionToast(msg)
@@ -177,6 +179,13 @@ export default function JobAssistantTool() {
     }
   }
 
+  const handlePrimaryChange = (value: string) => {
+    const next = value as JaPrimaryTab
+    if (next === 'applications') setTab(lastAppTab)
+    else if (next === 'profile') setTab(lastProfileTab)
+    else setTab(next)
+  }
+
   if (!tool) return null
 
   const liveJobLabel =
@@ -185,59 +194,163 @@ export default function JobAssistantTool() {
         liveTab.classification.replace(/_/g, ' ')
       : null
 
+  const statusBusy = Boolean(activityLabel || emailSync.isPending || exportExcel.isPending)
+  const statusLabel = activityLabel
+    ? activityLabel
+    : emailSync.isPending
+      ? 'Syncing mailbox…'
+      : exportExcel.isPending
+        ? 'Generating Excel workbook…'
+        : liveJobLabel
+          ? liveJobLabel
+          : 'Auto-tracking active'
+
+  const headerActions = (
+    <>
+      {statusBusy || liveJobLabel ? (
+        <JaStatusPill
+          tone={statusBusy ? 'info' : 'live'}
+          live
+          className="hidden max-w-[180px] md:inline-flex"
+        >
+          {statusLabel}
+        </JaStatusPill>
+      ) : (
+        <span className="ja-auto-pill hidden md:inline-flex">
+          <RadarIcon className="size-3.5 shrink-0" aria-hidden />
+          Auto-tracking active
+        </span>
+      )}
+      <span
+        className="size-2 shrink-0 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none md:hidden"
+        title={statusLabel}
+        aria-label={statusLabel}
+      />
+      {liveJobLabel ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="hidden gap-1.5 text-primary hover:bg-primary/10 hover:text-primary lg:inline-flex"
+          disabled={ingestBrowser.isPending}
+          onClick={() => void handleSendToDiscovery()}
+        >
+          {ingestBrowser.isPending ? (
+            <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
+          ) : (
+            <SendIcon className="size-3.5" aria-hidden />
+          )}
+          Send to Discovery
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="ja-btn-secondary hidden gap-2 rounded-md md:inline-flex"
+        disabled={emailSync.isPending}
+        onClick={() => void handleSyncEmail()}
+      >
+        {emailSync.isPending ? (
+          <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
+        ) : (
+          <RefreshCwIcon className="size-3.5" aria-hidden />
+        )}
+        <span className="hidden lg:inline">Sync email</span>
+        <span className="lg:hidden">Sync</span>
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="ja-btn-secondary hidden gap-2 rounded-md md:inline-flex"
+        disabled={exportExcel.isPending}
+        onClick={() => void handleExportExcel()}
+      >
+        {exportExcel.isPending ? (
+          <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
+        ) : (
+          <DownloadIcon className="size-3.5" aria-hidden />
+        )}
+        <span className="hidden lg:inline">Export Excel</span>
+        <span className="lg:hidden">Export</span>
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        className="ja-btn-primary gap-2 rounded-md px-4"
+        aria-label="Add Job"
+        onClick={() => setAddOpen(true)}
+      >
+        <PlusIcon className="size-4" aria-hidden />
+        <span className="md:hidden">Add</span>
+        <span className="hidden md:inline">Add Job</span>
+      </Button>
+      <Button
+        type="button"
+        size="icon"
+        variant="outline"
+        className="ja-btn-secondary hidden size-9 shrink-0 rounded-md sm:inline-flex"
+        aria-label="Job Assistant settings"
+        onClick={() => setTab('settings')}
+      >
+        <SettingsIcon className="size-4" aria-hidden />
+      </Button>
+    </>
+  )
+
   return (
     <AuthGate>
-      <ToolPage tool={tool} contentClassName="flex min-h-0 flex-col p-0">
-        {/* Toolbar: live activity on the left, the two bulk actions on the right. */}
-        <div
-          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card/60 px-4 py-2.5"
-          aria-label="Job Assistant status and actions"
-          role="toolbar"
-        >
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {activityLabel || emailSync.isPending || exportExcel.isPending ? (
-              <JaStatusPill tone="info" live>
-                {activityLabel ||
-                  (emailSync.isPending ? 'Syncing mailbox…' : 'Generating Excel workbook…')}
-              </JaStatusPill>
-            ) : liveJobLabel ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (liveTab?.applicationId) setSelectedId(liveTab.applicationId)
-                  }}
-                  className="min-w-0 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  aria-label={`Open ${liveJobLabel}`}
-                >
-                  <JaStatusPill tone="live" live className="max-w-[240px] hover:brightness-95">
-                    {liveJobLabel}
-                  </JaStatusPill>
-                </button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="gap-1.5 text-primary hover:bg-primary/10 hover:text-primary"
-                  disabled={ingestBrowser.isPending}
-                  onClick={() => void handleSendToDiscovery()}
-                  title="Send this job page to Discovery for resume matching and application history check"
-                >
-                  {ingestBrowser.isPending ? (
-                    <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
-                  ) : (
-                    <SendIcon className="size-3.5" aria-hidden />
-                  )}
-                  Send to Discovery
-                </Button>
-              </>
-            ) : (
-              <JaStatusPill tone="success" icon={RadarIcon}>
-                Auto-tracking active
-              </JaStatusPill>
-            )}
+      <div data-ja-stitch className="flex h-full min-h-0 flex-col">
+      <ToolPage
+        tool={tool}
+        surfaceClassName="bg-[var(--ja-canvas,hsl(var(--background)))]"
+        headerClassName="ja-stitch-header z-30 bg-card/100 px-4 py-0 backdrop-blur-none md:px-6"
+        titleClassName="text-lg font-semibold tracking-tight"
+        iconWrapperClassName="ja-stitch-tool-icon size-7 rounded-md border-0"
+        showHeaderSeparator={false}
+        contentClassName="flex min-h-0 flex-col bg-[var(--ja-canvas,hsl(var(--background)))] p-0"
+        actions={headerActions}
+        menuItems={[
+          {
+            id: 'sync-email',
+            label: 'Sync email',
+            icon: RefreshCwIcon,
+            disabled: emailSync.isPending,
+            onSelect: () => void handleSyncEmail(),
+          },
+          {
+            id: 'export-excel',
+            label: 'Export Excel',
+            icon: DownloadIcon,
+            disabled: exportExcel.isPending,
+            onSelect: () => void handleExportExcel(),
+          },
+          ...(liveJobLabel
+            ? [
+                {
+                  id: 'send-discovery',
+                  label: 'Send to Discovery',
+                  icon: SendIcon,
+                  disabled: ingestBrowser.isPending,
+                  onSelect: () => void handleSendToDiscovery(),
+                },
+              ]
+            : []),
+        ]}
+        settingsItem={{
+          id: 'ja-settings',
+          label: 'Job Assistant settings',
+          icon: SettingsIcon,
+          onSelect: () => setTab('settings'),
+        }}
+      >
+        {connectedGmail || actionToast ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 md:px-6">
             {connectedGmail ? (
-              <JaStatusPill tone="success">Gmail connected · {connectedGmail}</JaStatusPill>
+              <JaStatusPill tone="success" className="max-w-[min(100%,16rem)]">
+                Gmail · {connectedGmail}
+              </JaStatusPill>
             ) : null}
             {actionToast ? (
               <span role="status" className="truncate text-xs font-medium text-foreground">
@@ -245,130 +358,136 @@ export default function JobAssistantTool() {
               </span>
             ) : null}
           </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={emailSync.isPending}
-              onClick={() => void handleSyncEmail()}
-            >
-              {emailSync.isPending ? (
-                <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
-              ) : (
-                <RefreshCwIcon className="size-3.5" aria-hidden />
-              )}
-              Sync email
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={exportExcel.isPending}
-              onClick={() => void handleExportExcel()}
-            >
-              {exportExcel.isPending ? (
-                <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
-              ) : (
-                <DownloadIcon className="size-3.5" aria-hidden />
-              )}
-              Export Excel
-            </Button>
-          </div>
-        </div>
+        ) : null}
 
         <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value as TabId)}
-          className="flex min-h-0 flex-1 flex-col"
+          value={primary}
+          onValueChange={handlePrimaryChange}
+          className="ja-stitch-tabs flex min-h-0 flex-1 flex-col gap-0"
         >
           <TabsList
-            variant="attached"
+            variant="underline"
             aria-label="Job Assistant sections"
-            className="shrink-0 justify-start overflow-x-auto px-4 py-2"
+            className="ja-primary-tabs h-auto w-full max-w-none shrink-0 justify-start gap-6 overflow-x-auto"
           >
-            <TabsTrigger value="pipeline" className="gap-1">
-              <Columns3Icon className="size-3.5" aria-hidden />
-              Pipeline
-            </TabsTrigger>
-            <TabsTrigger value="list" className="gap-1">
-              <ListIcon className="size-3.5" aria-hidden />
-              List
-            </TabsTrigger>
-            <TabsTrigger value="review" className="gap-1">
-              <InboxIcon className="size-3.5" aria-hidden />
-              Review
+            <TabsTrigger value="applications" className="gap-1.5">
+              Applications
               {reviewCount > 0 ? (
                 <Badge
                   variant="secondary"
-                  className="ml-0.5 h-5 min-w-5 bg-amber-500/20 px-1.5 text-xs text-amber-700 dark:text-amber-300"
+                  className="h-5 min-w-5 bg-amber-500/20 px-1.5 text-xs text-amber-700 dark:text-amber-300"
                   aria-label={`${reviewCount} items need review`}
                 >
                   {reviewCount}
                 </Badge>
               ) : null}
             </TabsTrigger>
-            <TabsTrigger value="discovery" className="gap-1">
-              <CompassIcon className="size-3.5" aria-hidden />
-              Discovery
+            <TabsTrigger value="discovery">
+              Discover
             </TabsTrigger>
-            <TabsTrigger value="dashboard" className="gap-1">
-              <BarChart2Icon className="size-3.5" aria-hidden />
+            <TabsTrigger value="dashboard">
               Insights
             </TabsTrigger>
-            <TabsTrigger value="assistant" className="gap-1">
-              <SparklesIcon className="size-3.5" aria-hidden />
+            <TabsTrigger value="assistant">
               Assistant
             </TabsTrigger>
-            <TabsTrigger value="profile" className="gap-1">
-              <UserIcon className="size-3.5" aria-hidden />
-              Profile
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="gap-1">
-              <SettingsIcon className="size-3.5" aria-hidden />
-              Settings
+            <TabsTrigger value="profile">
+              <span className="md:hidden">Profile</span>
+              <span className="hidden md:inline">Profile &amp; Resumes</span>
             </TabsTrigger>
           </TabsList>
 
           <TabsContent
-            value="pipeline"
-            className="mt-0 min-h-0 flex-1 data-[state=active]:flex data-[state=active]:flex-col"
+            value="applications"
+            className={JA_TAB_PANEL}
           >
-            {applications.isLoading ? (
-              <AppLoadingSkeleton variant="tool" label="Applications" />
-            ) : (
-              <div className="min-h-0 flex-1 overflow-hidden p-2">
-                <KanbanBoard
-                  applications={rows}
-                  onSelect={(id) => {
-                    setSelectedId(id)
-                  }}
+            {tab === 'pipeline' ? (
+              applications.isLoading ? (
+                <AppLoadingSkeleton variant="tool" label="Applications" />
+              ) : (
+                <div className={`min-h-0 flex-1 overflow-hidden ${JA_PAGE_INSET}`}>
+                  <KanbanBoard
+                    applications={rows}
+                    toolbarLead={
+                      <JaSegmented
+                        ariaLabel="Applications view"
+                        value={isJaAppTab(tab) ? tab : 'pipeline'}
+                        onChange={setTab}
+                        options={[
+                          {
+                            value: 'pipeline',
+                            icon: JA_SEGMENT_ICONS.board,
+                            label: (
+                              <>
+                                <span className="md:hidden">Focus</span>
+                                <span className="hidden md:inline">Board</span>
+                              </>
+                            ),
+                          },
+                          { value: 'list', icon: JA_SEGMENT_ICONS.list, label: 'List' },
+                          {
+                            value: 'review',
+                            icon: JA_SEGMENT_ICONS.review,
+                            label: 'Review',
+                            badge: reviewCount,
+                          },
+                        ]}
+                      />
+                    }
+                    onSelect={(id) => {
+                      setSelectedId(id)
+                    }}
+                  />
+                </div>
+              )
+            ) : null}
+            {tab === 'list' || tab === 'review' ? (
+              <div className={`flex shrink-0 ${JA_PAGE_INSET_X} pt-3`}>
+                <JaSegmented
+                  ariaLabel="Applications view"
+                  value={isJaAppTab(tab) ? tab : 'pipeline'}
+                  onChange={setTab}
+                  options={[
+                    {
+                      value: 'pipeline',
+                      icon: JA_SEGMENT_ICONS.board,
+                      label: (
+                        <>
+                          <span className="md:hidden">Focus</span>
+                          <span className="hidden md:inline">Board</span>
+                        </>
+                      ),
+                    },
+                    { value: 'list', icon: JA_SEGMENT_ICONS.list, label: 'List' },
+                    { value: 'review', icon: JA_SEGMENT_ICONS.review, label: 'Review', badge: reviewCount },
+                  ]}
                 />
               </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="list" className="mt-0 min-h-0 flex-1 overflow-auto">
-            {applications.isLoading ? (
-              <AppLoadingSkeleton variant="tool" label="Applications" />
-            ) : (
-              <ApplicationListView
-                applications={rows}
-                onSelect={(id) => {
-                  setSelectedId(id)
-                }}
-              />
-            )}
-          </TabsContent>
-
-          <TabsContent value="review" className="mt-0 min-h-0 flex-1 overflow-auto">
-            <ReviewQueuePanel applications={rows} />
+            ) : null}
+            {tab === 'list' ? (
+              <div className="min-h-0 flex-1 overflow-auto">
+                {applications.isLoading ? (
+                  <AppLoadingSkeleton variant="tool" label="Applications" />
+                ) : (
+                  <ApplicationListView
+                    applications={rows}
+                    onSelect={(id) => {
+                      setSelectedId(id)
+                    }}
+                  />
+                )}
+              </div>
+            ) : null}
+            {tab === 'review' ? (
+              <div className="min-h-0 flex-1 overflow-auto">
+                <ReviewQueuePanel applications={rows} />
+              </div>
+            ) : null}
           </TabsContent>
 
           <TabsContent
             value="discovery"
-            className="mt-0 min-h-0 flex-1 data-[state=active]:flex data-[state=active]:flex-col"
+            className={JA_TAB_PANEL}
           >
             <DiscoveryFeedPanel
               liveProgress={discoveryProgress}
@@ -376,28 +495,43 @@ export default function JobAssistantTool() {
             />
           </TabsContent>
 
-          <TabsContent value="dashboard" className="mt-0 min-h-0 flex-1 overflow-auto">
+          <TabsContent value="dashboard" className={`${JA_TAB_PANEL} overflow-auto`}>
             <DashboardPanel onSelectApplication={(id) => setSelectedId(id)} />
           </TabsContent>
 
           <TabsContent
             value="assistant"
-            className="mt-0 min-h-0 flex-1 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
+            className={`${JA_TAB_PANEL} overflow-hidden`}
           >
-            <ChatWorkspace />
+            <div className="flex min-h-0 flex-1 flex-col">
+              <ChatWorkspace railClassName="hidden md:flex md:w-[260px]" />
+            </div>
           </TabsContent>
 
-          <TabsContent value="profile" className="mt-0 min-h-0 flex-1 overflow-auto">
-            <ProfilePanel />
-            <ResumePanel />
-          </TabsContent>
-
-          <TabsContent value="settings" className="mt-0 min-h-0 flex-1 overflow-auto">
-            <SettingsPanel />
+          <TabsContent value="profile" className={`${JA_TAB_PANEL} overflow-auto`}>
+            <div className={`flex shrink-0 flex-wrap items-center gap-2 ${JA_PAGE_INSET_X} pt-3 pb-2`}>
+              <JaSegmented
+                ariaLabel="Profile sections"
+                value={isJaProfileTab(tab) ? tab : 'profile'}
+                onChange={setTab}
+                options={[
+                  { value: 'profile', label: 'Profile' },
+                  { value: 'settings', label: 'Settings' },
+                ]}
+              />
+            </div>
+            {tab === 'settings' ? (
+              <SettingsPanel />
+            ) : (
+              <>
+                <ProfilePanel />
+                <ResumePanel />
+              </>
+            )}
           </TabsContent>
         </Tabs>
 
-        {tab === 'pipeline' || tab === 'list' ? <QuickAddJobForm /> : null}
+        <QuickAddJobForm open={addOpen} onOpenChange={setAddOpen} />
 
         <ApplicationDetailDrawer
           application={selected}
@@ -407,6 +541,7 @@ export default function JobAssistantTool() {
           }}
         />
       </ToolPage>
+      </div>
     </AuthGate>
   )
 }

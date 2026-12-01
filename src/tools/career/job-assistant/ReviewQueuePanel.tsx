@@ -27,6 +27,7 @@ import {
 } from './api'
 import { JaEmptyState } from './layout/JaEmptyState'
 import { JaSectionHeader } from './layout/JaSectionHeader'
+import { JA_CARD_CLASSES, JA_PANEL_PADDING } from './layout/tokens'
 import { KANBAN_COLUMN_META, KANBAN_COLUMNS } from './statusColumns'
 
 export function ReviewQueuePanel({ applications }: { applications: ApplicationRow[] }) {
@@ -41,7 +42,7 @@ export function ReviewQueuePanel({ applications }: { applications: ApplicationRo
   const totalCount = browserItems.length + emailItems.length
 
   return (
-    <div className="space-y-5 p-4 md:p-5">
+    <div className={`mx-auto w-full max-w-[1040px] space-y-5 ${JA_PANEL_PADDING}`}>
       <JaSectionHeader
         title="Review queue"
         description="Low-confidence detections, suspected duplicates, unmatched job emails and manual-status conflicts wait here before they change your pipeline."
@@ -149,7 +150,7 @@ function BrowserReviewCard({
       : null
 
   return (
-    <div className="space-y-2.5 rounded-lg border bg-card p-3 shadow-sm">
+    <div className={`${JA_CARD_CLASSES} space-y-2.5 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
@@ -296,7 +297,7 @@ function EmailReviewCard({
   const [targetStatus, setTargetStatus] = useState(message.suggested_status ?? 'confirmed')
 
   return (
-    <div className="space-y-2.5 rounded-lg border bg-card p-3 shadow-sm">
+    <div className={`${JA_CARD_CLASSES} space-y-2.5 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           {isConflict ? (

@@ -16,19 +16,17 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  CalendarIcon,
   CheckCircle2Icon,
   ClockIcon,
   EyeOffIcon,
-  GlobeIcon,
+  GripVerticalIcon,
   HashIcon,
   LockIcon,
   MailCheckIcon,
-  MapPinIcon,
-  MoreHorizontalIcon,
   SearchIcon,
+  SlidersHorizontalIcon,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
@@ -44,13 +42,20 @@ import { Input } from '@/shared/components/ui/input'
 
 import { type ApplicationRow, useTransitionApplication } from './api'
 import {
-  formatStatusLabel,
   KANBAN_COLUMN_META,
   KANBAN_COLUMNS,
   kanbanColumnForStatus,
   type KanbanColumn,
 } from './statusColumns'
 import { JaEmptyState } from './layout/JaEmptyState'
+import {
+  JA_FIELD_CLASSES,
+  JA_KANBAN_CARD_CLASSES,
+  JA_KANBAN_COLUMN_CLASSES,
+  JA_STAGE_PILL_ACTIVE,
+  JA_STAGE_PILL_BASE,
+} from './layout/tokens'
+import { useMinWidth } from './layout/useMinWidth'
 
 function companyInitials(company?: string | null, title?: string | null): string {
   const src = (company || title || '?').trim()
@@ -69,9 +74,12 @@ function formatShortDate(iso?: string | null): string | null {
 export function KanbanBoard({
   applications,
   onSelect,
+  toolbarLead,
 }: {
   applications: ApplicationRow[]
   onSelect: (id: string) => void
+  /** Stitch sub-toolbar lead control (Board / List / Review segment). */
+  toolbarLead?: ReactNode
 }) {
   const transition = useTransitionApplication()
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -80,6 +88,9 @@ export function KanbanBoard({
   const [confirmFilter, setConfirmFilter] = useState<'all' | 'confirmed' | 'pending'>('all')
   const [hideEmpty, setHideEmpty] = useState(false)
   const [hideTerminal, setHideTerminal] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [focusColumn, setFocusColumn] = useState<KanbanColumn>('applied')
+  const isMd = useMinWidth(768)
   const laneRefs = useRef<Partial<Record<KanbanColumn, HTMLDivElement | null>>>({})
 
   // Pointer drag for mouse/touch, keyboard drag (Space/Enter to lift, arrows to move, Space/Enter to drop)
@@ -160,6 +171,7 @@ export function KanbanBoard({
   }
 
   const jumpToLane = (col: KanbanColumn) => {
+    setFocusColumn(col)
     const el = laneRefs.current[col]
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
@@ -168,95 +180,140 @@ export function KanbanBoard({
 
   const activeCard = applications.find((row) => row.id === activeId)
 
+  const filterCount =
+    (portalFilter !== 'all' ? 1 : 0) +
+    (confirmFilter !== 'all' ? 1 : 0) +
+    (hideEmpty ? 1 : 0) +
+    (hideTerminal ? 1 : 0) +
+    (search.trim() ? 1 : 0)
+
+  const boardColumns = isMd ? visibleColumns : visibleColumns.filter((col) => col === focusColumn)
+  // Stitch: extra filter controls stay behind the Filters button at every width.
+  const showFilters = filtersOpen
+
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      {/* Compact filter + stage jump toolbar */}
-      <div className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-border/60 bg-card/60 p-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="relative min-w-[140px] flex-1">
-            <SearchIcon className="pointer-events-none absolute left-2 top-1.5 size-3.5 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search role, company, skill, ID…"
-              className="h-8 pl-7 text-xs"
-            />
-          </div>
-          {portals.length > 0 ? (
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="flex shrink-0 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {toolbarLead ? <div className="min-w-0 shrink-0">{toolbarLead}</div> : null}
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-1">
+            <div className="relative min-w-[160px] w-[240px] max-w-full flex-1 sm:flex-none">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search role, company, skill..."
+                className={`${JA_FIELD_CLASSES} rounded-md border-border bg-card pl-9 text-[13px]`}
+              />
+            </div>
             <select
-              aria-label="Filter by portal"
-              value={portalFilter}
-              onChange={(e) => setPortalFilter(e.target.value)}
-              className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
+              aria-label="Filter by confirmation"
+              value={confirmFilter}
+              onChange={(e) => setConfirmFilter(e.target.value as 'all' | 'confirmed' | 'pending')}
+              className={`${JA_FIELD_CLASSES} hidden min-w-0 rounded-md border bg-card px-3 text-[13px] text-muted-foreground sm:inline-flex`}
             >
-              <option value="all">All portals</option>
-              {portals.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
+              <option value="all">All confirmations</option>
+              <option value="confirmed">Confirmed only</option>
+              <option value="pending">Unconfirmed</option>
             </select>
-          ) : null}
-          <select
-            aria-label="Filter by confirmation"
-            value={confirmFilter}
-            onChange={(e) => setConfirmFilter(e.target.value as 'all' | 'confirmed' | 'pending')}
-            className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-          >
-            <option value="all">All confirmations</option>
-            <option value="confirmed">Confirmed only</option>
-            <option value="pending">Unconfirmed</option>
-          </select>
-          <Button
-            type="button"
-            size="sm"
-            variant={hideEmpty ? 'secondary' : 'ghost'}
-            className="h-8 px-2 text-xs"
-            onClick={() => setHideEmpty((v) => !v)}
-          >
-            <EyeOffIcon className="mr-1 size-3" />
-            Hide empty
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={hideTerminal ? 'secondary' : 'ghost'}
-            className="h-8 px-2 text-xs"
-            onClick={() => setHideTerminal((v) => !v)}
-          >
-            Active only
-          </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={`ja-btn-secondary h-9 gap-2 rounded-md px-3 text-[13px] font-medium md:inline-flex ${filtersOpen ? 'bg-muted' : ''}`}
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+            >
+              <SlidersHorizontalIcon className="size-4 text-muted-foreground" aria-hidden />
+              <span className="hidden sm:inline">Filters</span>
+              {filterCount > 0 ? ` (${filterCount})` : ''}
+            </Button>
+          </div>
         </div>
 
-        {/* Horizontal stage-jump pill strip */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+        {showFilters ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {portals.length > 0 ? (
+              <select
+                aria-label="Filter by portal"
+                value={portalFilter}
+                onChange={(e) => setPortalFilter(e.target.value)}
+                className={`${JA_FIELD_CLASSES} rounded-md border bg-card px-2 text-[13px] text-foreground`}
+              >
+                <option value="all">All portals</option>
+                {portals.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <select
+              aria-label="Filter by confirmation"
+              value={confirmFilter}
+              onChange={(e) => setConfirmFilter(e.target.value as 'all' | 'confirmed' | 'pending')}
+              className={`${JA_FIELD_CLASSES} rounded-md border bg-card px-2 text-[13px] text-foreground sm:hidden`}
+            >
+              <option value="all">All confirmations</option>
+              <option value="confirmed">Confirmed only</option>
+              <option value="pending">Unconfirmed</option>
+            </select>
+            <Button
+              type="button"
+              size="sm"
+              variant={hideEmpty ? 'secondary' : 'ghost'}
+              className="h-9 px-2 text-xs"
+              onClick={() => setHideEmpty((v) => !v)}
+            >
+              <EyeOffIcon className="mr-1 size-3" />
+              Hide empty
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={hideTerminal ? 'secondary' : 'ghost'}
+              className="h-9 px-2 text-xs"
+              onClick={() => setHideTerminal((v) => !v)}
+            >
+              Active only
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {KANBAN_COLUMNS.map((col) => {
             const meta = KANBAN_COLUMN_META[col]
             const count = byColumn[col].length
+            const active = !isMd && col === focusColumn
             return (
               <button
                 key={col}
                 type="button"
                 onClick={() => jumpToLane(col)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-background/80 px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className={`${JA_STAGE_PILL_BASE} ${active ? JA_STAGE_PILL_ACTIVE : 'hover:border-border hover:text-foreground'}`}
               >
-                <span className={`size-1.5 rounded-full ${meta.dotClass}`} />
+                <span className={`size-2 rounded-full ${meta.dotClass}`} />
                 <span>{meta.shortLabel}</span>
-                <span className="tabular-nums text-foreground/80">{count}</span>
+                <span className="tabular-nums text-muted-foreground">{count}</span>
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* Horizontally scrollable 9-stage Kanban lanes */}
       <DndContext
         sensors={sensors}
         onDragStart={(event) => setActiveId(String(event.active.id))}
         onDragEnd={onDragEnd}
       >
-        <div className="flex min-h-0 flex-1 gap-2.5 overflow-x-auto pb-2 snap-x">
-          {visibleColumns.length === 0 ? (
+        <div
+          className={
+            isMd
+              ? 'flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2 snap-x'
+              : 'flex min-h-0 flex-1 flex-col overflow-y-auto'
+          }
+        >
+          {boardColumns.length === 0 ? (
             <div className="flex flex-1 items-center justify-center">
               <JaEmptyState
                 icon={SearchIcon}
@@ -266,13 +323,14 @@ export function KanbanBoard({
               />
             </div>
           ) : (
-            visibleColumns.map((column) => (
+            boardColumns.map((column) => (
               <Column
                 key={column}
                 id={column}
                 items={byColumn[column]}
                 onSelect={onSelect}
                 onQuickMove={(id, status) => void transition.mutateAsync({ id, status })}
+                fullWidth={!isMd}
                 laneRef={(el) => {
                   laneRefs.current[column] = el
                 }}
@@ -292,12 +350,14 @@ function Column({
   onSelect,
   onQuickMove,
   laneRef,
+  fullWidth = false,
 }: {
   id: KanbanColumn
   items: ApplicationRow[]
   onSelect: (id: string) => void
   onQuickMove: (id: string, status: KanbanColumn) => void
   laneRef: (el: HTMLDivElement | null) => void
+  fullWidth?: boolean
 }) {
   const { setNodeRef, isOver } = useDroppable({ id })
   const meta = KANBAN_COLUMN_META[id]
@@ -308,19 +368,17 @@ function Column({
         setNodeRef(el)
         laneRef(el)
       }}
-      className={`flex min-h-0 w-[252px] shrink-0 snap-start flex-col rounded-lg border border-t-2 bg-muted/20 transition-colors ${meta.accentBorderClass} ${isOver ? 'bg-primary/5 ring-2 ring-primary/40' : ''}`}
+      className={`${JA_KANBAN_COLUMN_CLASSES} min-h-0 snap-start transition-colors ${isOver ? 'ring-2 ring-primary/30' : ''} ${fullWidth ? 'w-full' : 'w-[min(16.5rem,calc(50%-0.5rem))] min-w-[220px] lg:w-[264px] lg:min-w-[264px]'}`}
     >
-      <div className="flex items-center justify-between border-b px-2.5 py-2">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex items-center justify-between px-1">
+        <div className="flex min-w-0 items-center gap-2">
           <span className={`size-2 shrink-0 rounded-full ${meta.dotClass}`} />
-          <span className="truncate text-xs font-semibold text-foreground">{meta.label}</span>
+          <span className="truncate text-sm font-semibold text-foreground">{meta.label}</span>
         </div>
-        <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
-          {items.length}
-        </span>
+        <span className="text-xs font-medium tabular-nums text-muted-foreground">{items.length}</span>
       </div>
       <SortableContext id={id} items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-        <ul className="min-h-24 flex-1 space-y-2 overflow-y-auto p-2">
+        <ul className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto">
           {items.length === 0 ? (
             <li className="rounded-md border border-dashed border-border/50 px-2 py-5 text-center text-xs text-muted-foreground/70">
               Drop here
@@ -396,28 +454,23 @@ function CardPreview({
           onSelect?.(row.id)
         }
       }}
-      className="group cursor-grab rounded-lg border border-border/70 bg-card p-2.5 text-left text-xs shadow-sm transition-all hover:border-primary/40 hover:shadow active:cursor-grabbing"
+      className={`group cursor-grab text-left text-xs active:cursor-grabbing ${JA_KANBAN_CARD_CLASSES}`}
     >
-      {/* Top row: monogram + company + role + quick actions */}
-      <div className="flex items-start gap-2">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
-          {companyInitials(row.company_name, row.title)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1">
-            <p className="truncate text-xs font-medium text-muted-foreground">
-              {row.company_name || 'Unknown company'}
-            </p>
-            {row.manual_status_override ? (
-              <LockIcon
-                className="size-2.5 shrink-0 text-muted-foreground/80"
-                aria-label="Manual status lock"
-              />
-            ) : null}
+      <div className="flex items-start justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded bg-muted text-[11px] font-semibold text-foreground/80">
+            {companyInitials(row.company_name, row.title)}
           </div>
-          <p className="line-clamp-2 font-semibold leading-snug text-foreground">
-            {row.title ?? 'Untitled role'}
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold leading-tight text-foreground">
+              {row.title ?? 'Untitled role'}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {[row.company_name || 'Unknown company', row.job_location || row.work_mode]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
         </div>
         {onQuickMove ? (
           <DropdownMenu>
@@ -427,9 +480,9 @@ function CardPreview({
                 aria-label="Move stage"
                 onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="rounded p-0.5 text-muted-foreground opacity-60 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100"
+                className="shrink-0 text-muted-foreground opacity-70 hover:text-foreground"
               >
-                <MoreHorizontalIcon className="size-3.5" />
+                <GripVerticalIcon className="size-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -452,30 +505,34 @@ function CardPreview({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+        ) : (
+          <GripVerticalIcon className="size-4 shrink-0 text-muted-foreground/50" aria-hidden />
+        )}
+        {row.manual_status_override ? (
+          <LockIcon className="sr-only" aria-label="Status manually set" />
         ) : null}
       </div>
 
-      {/* Location / portal / work mode */}
-      <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        {row.portal_name ? (
-          <span className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-medium text-foreground/80">
-            <GlobeIcon className="size-2.5" />
+      <div className="flex items-center justify-between gap-2 pt-1">
+        {confidencePct !== null ? (
+          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+            {confidencePct}% match
+          </span>
+        ) : (
+          <span />
+        )}
+        <span className="text-[11px] tabular-nums text-muted-foreground">{dateLabel ?? '—'}</span>
+      </div>
+
+      {row.portal_name ? (
+        <div className="flex flex-wrap gap-1">
+          <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
             {row.portal_name}
           </span>
-        ) : null}
-        {row.work_mode ? (
-          <span className="rounded bg-muted/70 px-1.5 py-0.5 capitalize">{row.work_mode}</span>
-        ) : null}
-        {row.job_location ? (
-          <span className="inline-flex max-w-[130px] items-center gap-0.5 truncate">
-            <MapPinIcon className="size-2.5 shrink-0" />
-            <span className="truncate">{row.job_location}</span>
-          </span>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
-      {/* Confirmation + Reference ID */}
-      <div className="mt-2 flex flex-wrap items-center gap-1">
+      <div className="mt-1 flex flex-wrap items-center gap-1">
         {emailConfirmed ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
             <MailCheckIcon className="size-2.5" />
@@ -522,16 +579,6 @@ function CardPreview({
         </p>
       ) : null}
 
-      {/* Footer: date + confidence */}
-      <div className="mt-2 flex items-center justify-between border-t border-border/40 pt-1.5 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <CalendarIcon className="size-2.5" />
-          {dateLabel ?? formatStatusLabel(row.status)}
-        </span>
-        {confidencePct !== null ? (
-          <span className="tabular-nums text-muted-foreground/80">{confidencePct}% match</span>
-        ) : null}
-      </div>
     </div>
   )
 }

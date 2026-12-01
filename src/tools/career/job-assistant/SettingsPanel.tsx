@@ -23,6 +23,7 @@ import { Input } from '@/shared/components/ui/input'
 import { Switch } from '@/shared/components/ui/switch'
 
 import { EmailAccountsSection } from './email/EmailAccountsSection'
+import { JA_CARD_CLASSES, JA_PANEL_PADDING } from './layout/tokens'
 
 const WEIGHT_LABELS: Array<{ key: keyof ConfidenceWeights; label: string; hint: string }> = [
   { key: 'recognizedPortal', label: 'Portal / ATS domain match', hint: '55+ built-in portals & careers URLs' },
@@ -108,9 +109,8 @@ export function SettingsPanel() {
   }
 
   return (
-    <div className="space-y-4 p-4 md:p-5">
-      {/* Detection Controls */}
-      <section className="space-y-3 rounded-lg border border-border/60 bg-card/40 p-3.5">
+    <div className={`mx-auto w-full max-w-[1100px] space-y-4 ${JA_PANEL_PADDING}`}>
+      <section className={`${JA_CARD_CLASSES} space-y-3 p-4 md:p-6`}>
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -164,7 +164,7 @@ export function SettingsPanel() {
 
       {/* Custom Portal URLs & Domain Blocklist */}
       <div className="grid gap-3 md:grid-cols-2">
-        <section className="space-y-2.5 rounded-lg border border-border/60 bg-card/40 p-3.5">
+        <section className={`${JA_CARD_CLASSES} space-y-2.5 p-4`}>
           <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <GlobeIcon className="size-3.5" />
             Custom Job Portal Domains
@@ -219,7 +219,7 @@ export function SettingsPanel() {
           ) : null}
         </section>
 
-        <section className="space-y-2.5 rounded-lg border border-border/60 bg-card/40 p-3.5">
+        <section className={`${JA_CARD_CLASSES} space-y-2.5 p-4`}>
           <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <ShieldBanIcon className="size-3.5" />
             Ignored / Blocked Domains
@@ -265,7 +265,7 @@ export function SettingsPanel() {
       </div>
 
       {/* Configurable Confidence Scoring Weights */}
-      <section className="space-y-2.5 rounded-lg border border-border/60 bg-card/40 p-3.5">
+      <section className={`${JA_CARD_CLASSES} space-y-2.5 p-4 md:p-6`}>
         <div className="flex items-center justify-between">
           <div>
             <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

@@ -38,6 +38,7 @@ import { Switch } from '@/shared/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 
 import { type LiveDiscoveryProgress, useDetailedResumes } from '../api'
+import { JA_CARD_CLASSES, JA_PANEL_PADDING } from '../layout/tokens'
 import { ResumeImprovementDialog } from '../resume/ResumeImprovementDialog'
 import {
   type DiscoveredJobResult,
@@ -366,31 +367,36 @@ export function DiscoveryFeedPanel({
     { label: 'Relevant', value: kpis.data?.highly_relevant ?? 0, accent: 'text-emerald-600 dark:text-emerald-400' },
     { label: 'Strong Match', value: kpis.data?.strong_resume_matches ?? 0, accent: 'text-blue-600 dark:text-blue-400' },
     { label: 'Already Applied', value: kpis.data?.already_applied ?? 0, accent: 'text-amber-600 dark:text-amber-400' },
-    { label: 'New Today', value: kpis.data?.new_today ?? 0, accent: 'text-purple-600 dark:text-purple-400' },
-    { label: 'Saved', value: kpis.data?.saved_jobs ?? 0, accent: 'text-primary' },
+  ]
+  const extraKpis = [
+    { label: 'New today', value: kpis.data?.new_today ?? 0 },
+    { label: 'Saved', value: kpis.data?.saved_jobs ?? 0 },
   ]
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <div className={`mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col gap-4 overflow-y-auto ${JA_PANEL_PADDING}`}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpiCards.map((card) => (
-          <div
-            key={card.label}
-            className="rounded-lg border border-border/60 bg-card/40 px-2.5 py-2"
-          >
+          <div key={card.label} className={`${JA_CARD_CLASSES} px-4 py-3`}>
             <p className="text-xs font-medium text-muted-foreground">{card.label}</p>
-            <p className={`mt-0.5 text-lg font-bold tabular-nums ${card.accent}`}>
+            <p className={`mt-0.5 text-2xl font-semibold tabular-nums ${card.accent}`}>
               {card.value}
             </p>
           </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+        {extraKpis.map((card) => (
+          <span key={card.label} className="rounded-full border border-border bg-card px-2.5 py-1 tabular-nums">
+            {card.label} {card.value}
+          </span>
         ))}
       </div>
 
       {/* AI Natural-Language Search Assistant */}
       <form
         onSubmit={(e) => void handlePromptAssist(e)}
-        className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/[0.03] p-2.5"
+        className={`${JA_CARD_CLASSES} flex flex-wrap items-center gap-2 border-primary/25 bg-primary/[0.03] p-3`}
       >
         <Wand2Icon className="size-4 shrink-0 text-primary" aria-hidden />
         <Input
@@ -441,20 +447,23 @@ export function DiscoveryFeedPanel({
         onValueChange={(v) => setSubTab(v as typeof subTab)}
         className="flex min-h-0 flex-1 flex-col gap-3"
       >
-        <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="discover" className="gap-1 text-xs">
+        <TabsList
+          variant="underline"
+          className="h-auto min-h-11 w-full justify-start gap-4 overflow-x-auto [&_[role=tab]]:min-h-11 [&_[role=tab]]:shrink-0"
+        >
+          <TabsTrigger value="discover" className="gap-1 px-0 text-xs">
             <CompassIcon className="size-3.5" aria-hidden />
-            Discover ({totalJobs})
+            Jobs ({totalJobs})
           </TabsTrigger>
-          <TabsTrigger value="profiles" className="gap-1 text-xs">
+          <TabsTrigger value="profiles" className="gap-1 px-0 text-xs">
             <SlidersHorizontalIcon className="size-3.5" aria-hidden />
             Profiles & Keywords
           </TabsTrigger>
-          <TabsTrigger value="sources" className="gap-1 text-xs">
+          <TabsTrigger value="sources" className="gap-1 px-0 text-xs">
             <Building2Icon className="size-3.5" aria-hidden />
             Companies & Sources
           </TabsTrigger>
-          <TabsTrigger value="history" className="gap-1 text-xs">
+          <TabsTrigger value="history" className="gap-1 px-0 text-xs">
             <HistoryIcon className="size-3.5" aria-hidden />
             History & Compare
           </TabsTrigger>
@@ -703,7 +712,7 @@ export function DiscoveryFeedPanel({
                 return (
                   <li
                     key={item.result_id}
-                    className="space-y-2 rounded-lg border border-border/60 bg-background/90 p-3 transition-colors hover:border-border"
+                    className={`${JA_CARD_CLASSES} space-y-2 p-4 transition-colors hover:border-foreground/20`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-1">
@@ -920,7 +929,6 @@ export function DiscoveryFeedPanel({
 
         {/* TAB 2: PROFILES & KEYWORD STRATEGY */}
         <TabsContent value="profiles" className="mt-0 space-y-4">
-          {/* Existing Profiles Strip */}
           {profiles.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {profiles.map((p) => (
@@ -953,9 +961,10 @@ export function DiscoveryFeedPanel({
             </div>
           ) : null}
 
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
           <form
             onSubmit={(e) => void handleSaveProfile(e)}
-            className="space-y-3 rounded-lg border border-border/70 bg-card/30 p-3"
+            className={`${JA_CARD_CLASSES} space-y-3 p-4 lg:col-span-7`}
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold">Search Profile & Recurring Schedule</h3>
@@ -1080,6 +1089,7 @@ export function DiscoveryFeedPanel({
             </div>
           </form>
 
+          <div className="lg:col-span-5">
           <KeywordStrategyEditor
             strategy={effectiveStrategy}
             onChange={setDraftStrategy}
@@ -1097,6 +1107,8 @@ export function DiscoveryFeedPanel({
                 })
             }}
           />
+          </div>
+          </div>
         </TabsContent>
 
         {/* TAB 3: COMPANIES & SOURCES CAPABILITY MATRIX */}

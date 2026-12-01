@@ -2,11 +2,25 @@ import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/shared/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog'
 import { Input } from '@/shared/components/ui/input'
 
 import { useCreateApplication, useQuickAddJob } from './api'
 
-export function QuickAddJobForm() {
+export function QuickAddJobForm({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const quickAdd = useQuickAddJob()
   const createApplication = useCreateApplication()
   const [title, setTitle] = useState('')
@@ -26,42 +40,52 @@ export function QuickAddJobForm() {
     }
     setTitle('')
     setCompany('')
+    onOpenChange(false)
   }
 
   return (
-    <form
-      className="flex flex-wrap items-end gap-2 border-t bg-muted/10 p-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void submit()
-      }}
-    >
-      <Input
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        placeholder="Job title"
-        className="min-w-40 flex-1"
-        aria-label="Job title"
-      />
-      <Input
-        value={company}
-        onChange={(event) => setCompany(event.target.value)}
-        placeholder="Company"
-        className="min-w-32 flex-1"
-        aria-label="Company"
-      />
-      <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={alsoTrack}
-          onChange={(event) => setAlsoTrack(event.target.checked)}
-        />
-        Track as application
-      </label>
-      <Button type="submit" size="sm" disabled={!title.trim() || pending}>
-        <PlusIcon className="size-3.5" aria-hidden />
-        Quick add
-      </Button>
-    </form>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add job</DialogTitle>
+          <DialogDescription>Save a role to your pipeline. Tracking is optional.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void submit()
+          }}
+        >
+          <Input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Job title"
+            aria-label="Job title"
+            autoFocus
+          />
+          <Input
+            value={company}
+            onChange={(event) => setCompany(event.target.value)}
+            placeholder="Company"
+            aria-label="Company"
+          />
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={alsoTrack}
+              onChange={(event) => setAlsoTrack(event.target.checked)}
+            />
+            Track as application
+          </label>
+          <DialogFooter>
+            <Button type="submit" disabled={!title.trim() || pending} className="gap-1.5">
+              <PlusIcon className="size-3.5" aria-hidden />
+              Add job
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

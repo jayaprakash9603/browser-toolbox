@@ -1,0 +1,214 @@
+/**
+ * Job Assistant — Google Stitch workspace tokens (scoped).
+ * Reference: design/stitch/stitch_job_assistant_ui_ux_design/job_assistant_design_system.md
+ */
+
+[data-ja-stitch] {
+  --ja-canvas: #f8f9fb;
+  --ja-surface: #ffffff;
+  --ja-surface-secondary: #f3f4f6;
+  --ja-border: #e5e7eb;
+  --ja-border-strong: #d1d5db;
+  --ja-text-primary: #111827;
+  --ja-text-secondary: #4b5563;
+  --ja-text-muted: #6b7280;
+  --ja-primary: #dc2626;
+  --ja-primary-hover: #b91c1c;
+  --ja-primary-tint: #fef2f2;
+  --ja-emerald-tint: #ecfdf5;
+  --ja-on-emerald-tint: #005236;
+  --ja-amber-tint: #fffbeb;
+  --ja-on-amber-tint: #653e00;
+
+  /* Hex tokens — One Panel Tailwind maps bg-* to var(--color-*), which is var(--primary) not hsl(). */
+  --background: #f8f9fb;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #dc2626;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #4b5563;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #f3f4f6;
+  --accent-foreground: #111827;
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: #dc2626;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  background-color: var(--ja-canvas);
+  color: var(--ja-text-primary);
+}
+
+.dark [data-ja-stitch] {
+  --ja-canvas: #0f1115;
+  --ja-surface: #16181d;
+  --ja-surface-secondary: #1c1f26;
+  --ja-border: #2a2f3a;
+  --ja-border-strong: #3d4454;
+  --ja-text-primary: #f3f4f6;
+  --ja-text-secondary: #9ca3af;
+  --ja-text-muted: #6b7280;
+  --ja-primary-tint: rgb(220 38 38 / 0.12);
+  --ja-emerald-tint: rgb(16 185 129 / 0.15);
+  --ja-on-emerald-tint: #6ee7b7;
+  --ja-amber-tint: rgb(245 158 11 / 0.15);
+  --ja-on-amber-tint: #fcd34d;
+
+  --background: #0f1115;
+  --foreground: #f3f4f6;
+  --card: #16181d;
+  --card-foreground: #f3f4f6;
+  --primary: #f87171;
+  --primary-foreground: #ffffff;
+  --muted: #1c1f26;
+  --muted-foreground: #9ca3af;
+  --border: #2a2f3a;
+  --input: #2a2f3a;
+  --ring: #f87171;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+[data-ja-stitch] .ja-stitch-header {
+  height: 3.5rem;
+  border-bottom: 1px solid var(--ja-border);
+  background: var(--ja-surface);
+  padding-inline: 1rem;
+}
+
+@media (min-width: 768px) {
+  [data-ja-stitch] .ja-stitch-header {
+    padding-inline: 1.5rem;
+  }
+}
+
+[data-ja-stitch] .ja-stitch-tool-icon {
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background: var(--ja-primary);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+}
+
+[data-ja-stitch] .ja-stitch-tool-icon svg {
+  color: #fff;
+}
+
+/* TabsList renders a wrapper around [role=tablist]; target the list itself. */
+[data-ja-stitch] .ja-primary-tabs {
+  /* Stitch nav uses spacing 2xl = 24px between labels. */
+  gap: 1.5rem !important;
+  background: var(--ja-surface);
+  padding-inline: 1rem;
+}
+
+@media (min-width: 768px) {
+  [data-ja-stitch] .ja-primary-tabs {
+    padding-inline: 1.5rem;
+  }
+}
+
+[data-ja-stitch] .ja-primary-tabs > span.pointer-events-none {
+  display: none !important;
+}
+
+[data-ja-stitch] .ja-primary-tabs > [role='tab'] {
+  min-height: 2.75rem;
+  margin: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.75rem 0 !important;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ja-text-secondary) !important;
+}
+
+[data-ja-stitch] .ja-primary-tabs > [role='tab'][data-state='active'] {
+  color: var(--ja-text-primary) !important;
+  border-bottom-color: var(--ja-primary);
+  box-shadow: none;
+}
+
+/* TabsContent defaults to attached-card padding; Stitch underline panels are flush to the canvas. */
+[data-ja-stitch] .ja-stitch-tabs > [role='tabpanel'] {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+[data-ja-stitch] .ja-btn-secondary {
+  height: 2.25rem;
+  border: 1px solid var(--ja-border);
+  background: var(--ja-surface);
+  color: var(--ja-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+[data-ja-stitch] .ja-btn-secondary:hover {
+  background: var(--ja-surface-secondary);
+}
+
+[data-ja-stitch] .ja-btn-primary {
+  height: 2.25rem;
+  background: var(--ja-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+[data-ja-stitch] .ja-btn-primary:hover {
+  background: var(--ja-primary-hover);
+}
+
+[data-ja-stitch] .ja-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--ja-border);
+  border-radius: 9999px;
+  background: var(--ja-emerald-tint);
+  color: var(--ja-on-emerald-tint);
+  padding: 0.25rem 0.75rem;
+  font-size: 12px;
+  font-weight: 500;
+}

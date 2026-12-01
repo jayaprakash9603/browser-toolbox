@@ -9,6 +9,7 @@ import { Textarea } from '@/shared/components/ui/textarea'
 
 import { useFullProfile, useUpdateFullProfile } from './api'
 import { JaSectionHeader } from './layout/JaSectionHeader'
+import { JA_CARD_CLASSES, JA_PANEL_PADDING } from './layout/tokens'
 
 type FormState = {
   full_name: string
@@ -106,7 +107,8 @@ export function ProfilePanel() {
   }
 
   return (
-    <form onSubmit={(e) => void handleSave(e)} className="space-y-4 border-b border-border/60 p-4 md:p-5">
+    <form onSubmit={(e) => void handleSave(e)} className={`mx-auto w-full max-w-[1100px] space-y-4 ${JA_PANEL_PADDING}`}>
+      <div className={`${JA_CARD_CLASSES} space-y-4 p-4 md:p-6`}>
       <JaSectionHeader
         title="Candidate profile"
         description="Used for job discovery defaults, resume matching, and form autofill."
@@ -139,7 +141,7 @@ export function ProfilePanel() {
         </p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="prof-name" className="text-xs">Full Name</Label>
           <Input
@@ -238,6 +240,7 @@ export function ProfilePanel() {
           onChange={(e) => setField('summary', e.target.value)}
           placeholder="Concise overview of your career impact and core domains…"
         />
+      </div>
       </div>
     </form>
   )
