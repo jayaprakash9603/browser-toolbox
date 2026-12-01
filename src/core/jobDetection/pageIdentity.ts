@@ -7,11 +7,11 @@
  *
  * Rules:
  *  - Evidence families are capped once each, so one repeated signal cannot inflate the score.
- *  - A popup needs score >= IDENTITY_DISPLAY_THRESHOLD, at least two strong families,
+ *  - A popup needs score >= the display threshold, at least two strong families,
  *    and a content family for that page type. Hostname, path and headings never open a popup alone.
  *  - Structured job data counts only on a single-job page. On a list it is a penalty.
- *  - A landing page displays only with BOTH a careers host and a job search (keyword +
- *    location). A careers host with a generic search box stays below the threshold.
+ *  - A landing page displays with a careers host OR careers path, plus content (job search
+ *    or careers navigation). A careers host with a generic search box stays below the threshold.
  *
  * Weights are design proposals checked against live samples (Apple search, Microsoft
  * location list, Microsoft job detail, Microsoft careers home). Calibration must confirm them.
@@ -19,8 +19,10 @@
 
 import { CAPTURE_BANDS } from './bands'
 
-/** The identity prompt needs the shared PROMPT band (70 by default, see rules/bands.json). */
+/** Save-job identity still uses the shared PROMPT band (70 by default). */
 export const IDENTITY_DISPLAY_THRESHOLD = CAPTURE_BANDS.promptMin
+/** Informational “careers / job list detected” toasts use the silent band (60). */
+export const IDENTITY_INFO_THRESHOLD = CAPTURE_BANDS.silentMin
 /** Minimum points for a family to count as a strong, contributing signal. */
 export const STRONG_FAMILY_POINTS = 5
 /** A list needs at least this many distinct job-detail links in the main content. */
@@ -35,7 +37,7 @@ export type IdentityFamily = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I'
 
 export const IDENTITY_FAMILY_WEIGHTS: Record<IdentityFamily, number> = {
   A: 10, // URL path matches a careers or job section (supporting)
-  B: 5, // hostname: careers or jobs subdomain, or known career site (never sufficient alone)
+  B: 10, // hostname: careers or jobs subdomain, or known career site (never sufficient alone)
   C: 20, // ATS fingerprint: known ATS host or an embedded ATS frame (content)
   D: 30, // repeated job-detail links inside the main content (content); 15 for exactly two
   E: 10, // search form with job vocabulary AND a location field
@@ -48,10 +50,10 @@ export const IDENTITY_FAMILY_WEIGHTS: Record<IdentityFamily, number> = {
 /** Landing pages use their own weights: a careers host plus a job search is the signal. */
 export const LANDING_FAMILY_WEIGHTS = {
   A: 10, // careers path (for example /careers/)
-  B: 20, // careers or jobs host, or a known career site
+  B: 20, // careers or jobs host, known career site, or a careers path (surface)
   E: 25, // job search with keyword and location fields (content family for a landing page)
-  I: 10, // headings or title use career words
-  J: 15, // careers navigation: three or more links to career sections
+  I: 15, // headings or title use career words
+  J: 20, // careers navigation: three or more links to career sections
 } as const
 
 export interface PageIdentityInput {
@@ -127,20 +129,21 @@ export function identifyPage(input: PageIdentityInput): PageIdentityResult {
   const headingText = [input.title, ...input.headings].join(' ')
   const hasCareerHeading = CAREER_WORDS.test(headingText)
   const careerHost = input.hostLooksCareers || input.knownCareerSite
+  const careersSurface = careerHost || input.pathLooksCareers
   const singlePosting = input.validJobPostingCount === 1 && input.jobPostingMatchesVisibleTitle
 
   // ---- Single job detail -------------------------------------------------------
-  const detailGate =
+  const schemaDetail =
     singlePosting &&
     links < LIST_MIN_JOB_LINKS &&
     (input.applyControl || input.atsHost || input.embeddedAtsFrame || input.pathLooksCareers) &&
     (careerHost || input.pathLooksCareers || input.atsHost || input.embeddedAtsFrame)
 
   // ---- Landing --------------------------------------------------------------------
-  // Careers host plus a job search with keyword and location. Nothing else can open it.
+  // Careers host or /careers path, plus a job search or careers navigation.
   const landingFamilies = {
     A: input.pathLooksCareers ? LANDING_FAMILY_WEIGHTS.A : 0,
-    B: careerHost ? LANDING_FAMILY_WEIGHTS.B : 0,
+    B: careersSurface ? LANDING_FAMILY_WEIGHTS.B : 0,
     E: input.searchFormWithJobAndLocation ? LANDING_FAMILY_WEIGHTS.E : 0,
     I: hasCareerHeading ? LANDING_FAMILY_WEIGHTS.I : 0,
     J: input.careerNavLinkCount >= 3 ? LANDING_FAMILY_WEIGHTS.J : 0,
@@ -149,10 +152,11 @@ export function identifyPage(input: PageIdentityInput): PageIdentityResult {
   const landingStrong = Object.entries(landingFamilies)
     .filter(([, v]) => v >= STRONG_FAMILY_POINTS)
     .map(([k]) => k)
+  const landingContent = landingFamilies.E > 0 || landingFamilies.J > 0
   const landingDisplay =
     landingFamilies.B > 0 &&
-    landingFamilies.E > 0 &&
-    landingScore >= IDENTITY_DISPLAY_THRESHOLD &&
+    landingContent &&
+    landingScore >= IDENTITY_INFO_THRESHOLD &&
     landingStrong.length >= 2
 
   // ---- List and single-job families --------------------------------------------------
@@ -181,7 +185,14 @@ export function identifyPage(input: PageIdentityInput): PageIdentityResult {
 
   const listGate = links >= LIST_MIN_JOB_LINKS || (input.searchFormWithJobAndLocation && (input.resultCountText || input.filterControlCount >= 2))
   const listContent = families.C >= STRONG_FAMILY_POINTS || families.D >= 15
-  const listDisplay = listGate && listContent && clamp(score) >= IDENTITY_DISPLAY_THRESHOLD && strongFamilies.length >= 2
+  const listDisplay = listGate && listContent && clamp(score) >= IDENTITY_INFO_THRESHOLD && strongFamilies.length >= 2
+
+  const atsDetail =
+    (input.atsHost || input.embeddedAtsFrame) &&
+    links < LIST_MIN_JOB_LINKS &&
+    !listGate &&
+    (input.applyControl || input.pathLooksCareers)
+  const detailGate = schemaDetail || atsDetail
 
   if (input.proseHeavy && families.D === 0 && families.H === 0 && families.E === 0) {
     score = Math.min(score, 40)

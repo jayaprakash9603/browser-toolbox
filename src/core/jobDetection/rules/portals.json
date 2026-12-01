@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.01-6",
+  "version": "2026.12.01-7",
   "updatedAt": "2026-12-01",
   "portals": [
     { "id": "linkedin", "name": "LinkedIn", "kind": "job_board", "enabled": true, "hosts": ["linkedin.com"], "pathPatterns": ["^/jobs(/|$)", "/jobs/view", "/jobs/collections", "/jobs/search"] },
@@ -83,7 +83,7 @@
   ],
   "companyCareers": {
     "subdomainLabels": ["careers", "career", "jobs", "job", "apply", "talent", "talentacquisition", "recruiting", "recruitment", "hiring", "join", "joinus", "workwithus", "opportunities", "employment", "jobopenings", "jobportal"],
-    "pathTokens": ["careers?", "jobs?", "job-openings?", "open-positions?", "open-roles?", "recruitment", "opportunities", "vacancies", "positions?", "requisitions?", "join-us", "work-with-us", "hiring", "apply", "candidate", "talent", "job-search", "career-opportunities", "karriere[n]?", "carrieres", "empleos", "emplois", "stellenangebote", "vagas", "vacatures"],
+    "pathTokens": ["careers?", "careersection", "jobs?", "job-openings?", "open-positions?", "open-roles?", "recruitment", "opportunities", "vacancies", "positions?", "requisitions?", "join-us", "work-with-us", "hiring", "apply", "candidate", "talent", "job-search", "career-opportunities", "karriere[n]?", "carrieres", "empleos", "emplois", "stellenangebote", "vagas", "vacatures"],
     "jobQueryKeys": ["gh_jid", "ashby_jid", "lever-source", "jobid", "job_id", "currentjobid", "reqid", "req_id", "requisitionid", "openingid", "vacancyid", "jk", "vjk", "jid"]
   }
 }

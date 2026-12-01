@@ -23,9 +23,10 @@ LIST_MIN_JOB_LINKS = 3
 LIST_MAX_COUNTED_LINKS = 50
 STRONG_FAMILY_POINTS = 5
 IDENTITY_DISPLAY_THRESHOLD = DEFAULT_BANDS.prompt_min
+IDENTITY_INFO_THRESHOLD = DEFAULT_BANDS.silent_min
 
-FAMILY_WEIGHTS = {"A": 10, "B": 5, "C": 20, "D": 30, "E": 10, "F": 5, "G": 5, "H": 20, "I": 5}
-LANDING_WEIGHTS = {"A": 10, "B": 20, "E": 25, "I": 10, "J": 15}
+FAMILY_WEIGHTS = {"A": 10, "B": 10, "C": 20, "D": 30, "E": 10, "F": 5, "G": 5, "H": 20, "I": 5}
+LANDING_WEIGHTS = {"A": 10, "B": 20, "E": 25, "I": 15, "J": 20}
 
 CAREER_WORDS = re.compile(
     r"\b(careers?|jobs?|openings?|vacancies|hiring|open roles|search jobs|job search)\b",
@@ -71,6 +72,7 @@ def identify_page(data: Mapping[str, Any]) -> IdentityResult:
     title = str(data.get("title") or "")
     has_career_heading = CAREER_WORDS.search(" ".join([title, *headings])) is not None
     career_host = _flag(data, "hostLooksCareers") or _flag(data, "knownCareerSite")
+    careers_surface = career_host or _flag(data, "pathLooksCareers")
     single_posting = _count(data, "validJobPostingCount") == 1 and _flag(
         data, "jobPostingMatchesVisibleTitle"
     )
@@ -81,7 +83,7 @@ def identify_page(data: Mapping[str, Any]) -> IdentityResult:
     filters = _count(data, "filterControlCount")
     nav_links = _count(data, "careerNavLinkCount")
 
-    detail_gate = (
+    schema_detail = (
         single_posting
         and links < LIST_MIN_JOB_LINKS
         and (_flag(data, "applyControl") or ats or path_careers)
@@ -90,17 +92,18 @@ def identify_page(data: Mapping[str, Any]) -> IdentityResult:
 
     landing = {
         "A": LANDING_WEIGHTS["A"] if path_careers else 0,
-        "B": LANDING_WEIGHTS["B"] if career_host else 0,
+        "B": LANDING_WEIGHTS["B"] if careers_surface else 0,
         "E": LANDING_WEIGHTS["E"] if search else 0,
         "I": LANDING_WEIGHTS["I"] if has_career_heading else 0,
         "J": LANDING_WEIGHTS["J"] if nav_links >= 3 else 0,
     }
     landing_score = _clamp(sum(landing.values()))
     landing_strong = [k for k, v in landing.items() if v >= STRONG_FAMILY_POINTS]
+    landing_content = landing["E"] > 0 or landing["J"] > 0
     landing_display = (
         landing["B"] > 0
-        and landing["E"] > 0
-        and landing_score >= IDENTITY_DISPLAY_THRESHOLD
+        and landing_content
+        and landing_score >= IDENTITY_INFO_THRESHOLD
         and len(landing_strong) >= 2
     )
 
@@ -138,9 +141,14 @@ def identify_page(data: Mapping[str, Any]) -> IdentityResult:
     list_display = (
         list_gate
         and list_content
-        and _clamp(score) >= IDENTITY_DISPLAY_THRESHOLD
+        and _clamp(score) >= IDENTITY_INFO_THRESHOLD
         and len(strong) >= 2
     )
+
+    ats_detail = ats and links < LIST_MIN_JOB_LINKS and not list_gate and (
+        _flag(data, "applyControl") or path_careers
+    )
+    detail_gate = schema_detail or ats_detail
 
     if (
         _flag(data, "proseHeavy")

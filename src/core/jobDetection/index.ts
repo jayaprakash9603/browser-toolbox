@@ -101,6 +101,7 @@ export function analyzeDocument(
   const pageDetection = detectPageType(
     collectPageDetectionInput(doc, pageUrl, { portal, job, form, semantic }),
   )
+  const pageIdentity = detectPageIdentity(doc, pageUrl, { atsHost: Boolean(portal.isAts) })
   const applicationClass =
     classification === 'JOB_APPLICATION_FORM' ||
     classification === 'APPLICATION_REVIEW' ||
@@ -108,7 +109,8 @@ export function analyzeDocument(
     classification === 'APPLICATION_FAILURE'
   let resolvedClassification = classification
   let resolvedCandidate = isCandidateJobPage
-  if (!applicationClass && (pageDetection.pageType === 'JOB_LISTING' || pageDetection.pageType === 'JOB_LISTING_EMPTY')) {
+  // Search/filter fields on a list are not an application form.
+  if (pageDetection.pageType === 'JOB_LISTING' || pageDetection.pageType === 'JOB_LISTING_EMPTY') {
     resolvedClassification = 'JOB_LISTING'
     resolvedCandidate = true
   } else if (!applicationClass && pageDetection.pageType === 'JOB_DETAIL' && pageDetection.popupAction === 'SHOW_SAVE_JOB_PROMPT') {
@@ -117,6 +119,20 @@ export function analyzeDocument(
   } else if (!applicationClass && pageDetection.pageType === 'RECRUITMENT_NON_JOB') {
     resolvedClassification = 'NOT_JOB_RELATED'
     resolvedCandidate = false
+  }
+  if (
+    pageDetection.pageType !== 'RECRUITMENT_NON_JOB' &&
+    pageDetection.pageType !== 'IGNORED' &&
+    (pageIdentity.displayAllowed || pageIdentity.detailGate)
+  ) {
+    resolvedCandidate = true
+  }
+  if (
+    pageIdentity.displayAllowed &&
+    (pageIdentity.kind === 'JOB_LIST' || pageIdentity.kind === 'CAREERS_LANDING') &&
+    resolvedClassification === 'JOB_APPLICATION_FORM'
+  ) {
+    resolvedClassification = 'JOB_LISTING'
   }
 
   try {
@@ -161,7 +177,7 @@ export function analyzeDocument(
     needsAiClassification: needsAi && settings.aiClassificationEnabled,
     isCandidateJobPage: resolvedCandidate,
     pageDetection,
-    pageIdentity: detectPageIdentity(doc, pageUrl, { atsHost: Boolean(portal.isAts) }),
+    pageIdentity,
   }
 }
 
@@ -249,3 +265,4 @@ export * from './submissionEvents'
 export * from './gmailLinks'
 export * from './pageIdentity'
 export * from './knownCareerSites'
+export * from './detectLog'

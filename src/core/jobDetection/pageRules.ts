@@ -9,7 +9,7 @@
 
 import { CAPTURE_BANDS } from './bands'
 
-export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-8'
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-9'
 
 export type PortalSignal =
   | 'exactAtsHost'
@@ -209,7 +209,7 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
   ],
 
   listingPathPatterns: [
-    '(^|/)(jobs|job-search|search/jobs|careers|career|openings|job-openings|positions|opportunities|search|find-jobs|vacancies|browse-jobs|job-listings|open-positions|jobsearch\\.ftl|sf/careers/jobsearch|careers/search|careers/jobs)/?$',
+    '(^|/)(jobs|job-search|search/jobs|careers|career|openings|job-openings|positions|opportunities|search|find-jobs|vacancies|browse-jobs|job-listings|open-positions|jobsearch\\.ftl|joblist\\.ftl|sf/careers/jobsearch|careers/search|careers/jobs)/?$',
     '(^|/)(search|jobs|careers)/?(\\?|#|$)',
     '(^|/)careers/applications(/jobs/results)?/?$',
     '(^|/)jobs/results/?$',
@@ -246,8 +246,9 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
   jobLinkHrefPatterns: [
     '(^|/)(job|jobs|position|positions|opening|openings|vacancy|vacancies|posting|requisition|job-invite|job-details|j)/[^/?#]+',
     '(^|/)jobs/results/[^/?#]+',
-    '(jobdetail|jobapply|viewjob)\\.(ftl|jsp|aspx)?',
+    '(jobdetail|jobapply|joblist|viewjob)\\.(ftl|jsp|aspx)?',
     '[?&](jk|jid|jobid|job_id|gh_jid|ashby_jid|currentjobid|reqid|req_id|requisitionid)=',
+    '[?&]job=\\d{3,}',
   ],
 
   listingMinCards: 2,

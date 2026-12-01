@@ -11,7 +11,7 @@
         "searchFormWithJobAndLocation": true,
         "careerNavLinkCount": 5
       },
-      "expected": { "kind": "CAREERS_LANDING", "score": 70, "displayAllowed": true, "detailGate": false }
+      "expected": { "kind": "CAREERS_LANDING", "score": 80, "displayAllowed": true, "detailGate": false }
     },
     {
       "name": "careers_host_with_generic_search",
@@ -21,7 +21,7 @@
         "headings": ["Careers"],
         "careerNavLinkCount": 4
       },
-      "expected": { "kind": "CAREERS_LANDING", "score": 45, "displayAllowed": false, "detailGate": false }
+      "expected": { "kind": "CAREERS_LANDING", "score": 55, "displayAllowed": false, "detailGate": false }
     },
     {
       "name": "careers_host_only",
@@ -38,7 +38,7 @@
         "resultCountText": true,
         "filterControlCount": 3
       },
-      "expected": { "kind": "JOB_LIST", "score": 60, "displayAllowed": false, "detailGate": false }
+      "expected": { "kind": "JOB_LIST", "score": 65, "displayAllowed": true, "detailGate": false }
     },
     {
       "name": "short_list_without_filters",
@@ -47,7 +47,7 @@
         "title": "Jobs in India",
         "distinctJobLinks": 3
       },
-      "expected": { "kind": "JOB_LIST", "score": 40, "displayAllowed": false, "detailGate": false }
+      "expected": { "kind": "JOB_LIST", "score": 45, "displayAllowed": false, "detailGate": false }
     },
     {
       "name": "single_job_detail_with_valid_posting",
@@ -60,7 +60,7 @@
         "jobPostingMatchesVisibleTitle": true,
         "applyControl": true
       },
-      "expected": { "kind": "JOB_DETAIL", "score": 40, "displayAllowed": false, "detailGate": true }
+      "expected": { "kind": "JOB_DETAIL", "score": 45, "displayAllowed": false, "detailGate": true }
     },
     {
       "name": "jobposting_on_a_list_is_a_penalty",
@@ -73,7 +73,7 @@
         "jobPostingMatchesVisibleTitle": true,
         "applyControl": true
       },
-      "expected": { "kind": "JOB_LIST", "score": 30, "displayAllowed": false, "detailGate": false }
+      "expected": { "kind": "JOB_LIST", "score": 35, "displayAllowed": false, "detailGate": false }
     },
     {
       "name": "advice_article_is_not_recruitment",
@@ -82,7 +82,7 @@
         "pathLooksCareers": true,
         "title": "How to write a careers page"
       },
-      "expected": { "kind": "CAREERS_LANDING", "score": 20, "displayAllowed": false, "detailGate": false }
+      "expected": { "kind": "CAREERS_LANDING", "score": 45, "displayAllowed": false, "detailGate": false }
     },
     {
       "name": "restricted_page_is_never_identified",

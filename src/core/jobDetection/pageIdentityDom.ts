@@ -3,13 +3,27 @@
  * link hrefs, control labels and JSON-LD. It never reads form values or input contents.
  */
 
-import { companyCareerPathRegex, companyCareerSubdomainRegex } from './portalRegistry'
+import { companyCareerPathRegex, companyCareerSubdomainRegex, DEFAULT_PORTAL_REGISTRY } from './portalRegistry'
 import { matchKnownCareerSite } from './knownCareerSites'
+import { compileRuleRegex, PAGE_DETECTION_RULES } from './pageRules'
 import { identifyPage, type PageIdentityInput, type PageIdentityResult } from './pageIdentity'
 
-/** Hrefs that look like one job posting: a job-like path segment or a job id query key. */
-const JOB_HREF_RE =
-  /(^|\/)(job|jobs|details|detail|position|positions|opening|openings|posting|postings|requisition|vacancy|vacancies)\/[^/?#]+|[?&](jk|jid|jobid|job_id|gh_jid|ashby_jid|currentjobid|reqid|req_id|requisitionid)=/i
+const JOB_HREF_RES = PAGE_DETECTION_RULES.jobLinkHrefPatterns
+  .map((source) => compileRuleRegex(source))
+  .filter((re): re is RegExp => re !== null)
+
+function hrefLooksLikeJob(target: string): boolean {
+  return JOB_HREF_RES.some((re) => re.test(target))
+}
+
+const ATS_HOST_RE = (() => {
+  const hosts = DEFAULT_PORTAL_REGISTRY.portals
+    .filter((portal) => portal.kind === 'ats' && portal.enabled)
+    .flatMap((portal) => portal.hosts)
+    .map((host) => host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (hosts.length === 0) return /$^/
+  return new RegExp(`(?:^|\\.)(?:${hosts.join('|')})$`, 'i')
+})()
 
 const CAREER_NAV_RE =
   /\b(locations?|professions?|programs?|jobs?|teams?|students?|benefits?|culture|life at|hiring|apply|talent|open roles|careers?|internships?|graduates?|search)\b/i
@@ -18,7 +32,6 @@ const JOB_VOCAB_RE = /\b(job|jobs|keyword|keywords|role|roles|title|position|pos
 const LOCATION_VOCAB_RE = /\b(location|locations|city|country|region|state|where|zip|postcode)\b/i
 const APPLY_RE = /^(apply( now| for (this )?job| for this role)?|easy apply|apply to job|apply)$/i
 const RESULT_COUNT_RE = /\b(\d[\d,]*|no)\s+(results?|jobs?|openings?|positions?|vacancies)\b/i
-const ATS_HOST_RE = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|smartrecruiters\.com|icims\.com)$/i
 
 export interface PageIdentityDomOptions {
   /** True when the existing portal matcher recognised an ATS host. */
@@ -126,7 +139,7 @@ export function collectPageIdentityInput(doc: Document, url: string, options: Pa
       if (resolved.protocol !== 'https:' && resolved.protocol !== 'http:') continue
       const target = `${resolved.pathname}${resolved.search}`
       if (`${resolved.origin}${resolved.pathname}` === `${parsed?.origin ?? ''}${pathname}`) continue
-      if (!JOB_HREF_RE.test(target)) continue
+      if (!hrefLooksLikeJob(target)) continue
       jobHrefs.add(resolved.href)
     } catch {
       /* unparsable href */

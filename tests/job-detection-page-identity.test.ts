@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 
-import { identifyPage, IDENTITY_DISPLAY_THRESHOLD, type PageIdentityInput } from '@/core/jobDetection/pageIdentity'
+import {
+  identifyPage,
+  IDENTITY_DISPLAY_THRESHOLD,
+  IDENTITY_INFO_THRESHOLD,
+  type PageIdentityInput,
+} from '@/core/jobDetection/pageIdentity'
 import { detectPageIdentity } from '@/core/jobDetection/pageIdentityDom'
 import { matchKnownCareerSite } from '@/core/jobDetection/knownCareerSites'
 
@@ -52,6 +57,20 @@ describe('careers landing pages', () => {
       base({ hostLooksCareers: true, title: 'Careers', headings: ['Careers'], careerNavLinkCount: 4 }),
     )
     expect(result.displayAllowed).toBe(false)
+  })
+
+  it('displays for a /careers path with heading and careers navigation (no careers subdomain)', () => {
+    const result = identifyPage(
+      base({
+        url: 'https://www.acme.test/careers/',
+        pathLooksCareers: true,
+        title: 'Careers | Acme',
+        headings: ['Careers'],
+        careerNavLinkCount: 4,
+      }),
+    )
+    expect(result.kind).toBe('CAREERS_LANDING')
+    expect(result.displayAllowed).toBe(true)
   })
 
   it('never displays on a hostname or path match alone', () => {
@@ -139,6 +158,20 @@ describe('single job detail pages', () => {
     const result = identifyPage(base({ title: 'Senior Engineer - Acme', headings: ['Senior Engineer'], applyControl: true }))
     expect(result.detailGate).toBe(false)
   })
+
+  it('an ATS job-detail path with Apply and no JSON-LD still passes the detail gate', () => {
+    const result = identifyPage(
+      base({
+        pathLooksCareers: true,
+        atsHost: true,
+        title: 'Backend Engineer',
+        headings: ['Backend Engineer'],
+        applyControl: true,
+      }),
+    )
+    expect(result.kind).toBe('JOB_DETAIL')
+    expect(result.detailGate).toBe(true)
+  })
 })
 
 describe('spoof and noise cases', () => {
@@ -149,8 +182,8 @@ describe('spoof and noise cases', () => {
 
   it('a long advice article is capped and does not display', () => {
     const result = identifyPage(base({ proseHeavy: true, pathLooksCareers: true, title: 'How to write a careers page' }))
-    expect(result.score).toBeLessThanOrEqual(40)
     expect(result.displayAllowed).toBe(false)
+    expect(result.score).toBeLessThan(IDENTITY_INFO_THRESHOLD)
   })
 
   it('repeated identical links count once (carousel clones)', () => {
@@ -174,6 +207,17 @@ describe('spoof and noise cases', () => {
     expect(result.displayAllowed).toBe(false)
     // The hidden form must add no search evidence (family E), only the host can count.
     expect(result.families.E ?? 0).toBe(0)
+  })
+
+  it('counts ATS jobdetail.ftl links as a job list', () => {
+    const doc = document.implementation.createHTMLDocument('Job List')
+    const rows = [1, 2, 3, 4]
+      .map((id) => `<li><a href="jobdetail.ftl?job=${100 + id}">Platform Engineer ${id}</a></li>`)
+      .join('')
+    doc.body.innerHTML = `<main><h1>Search for jobs</h1><p>12 jobs found</p><ul>${rows}</ul></main>`
+    const result = detectPageIdentity(doc, 'https://company.taleo.net/careersection/ex/joblist.ftl', { atsHost: true })
+    expect(result.kind).toBe('JOB_LIST')
+    expect(result.displayAllowed).toBe(true)
   })
 
   it('a visible job search with keyword and location fields is recognised from the DOM', () => {

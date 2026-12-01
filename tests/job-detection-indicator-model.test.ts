@@ -79,7 +79,55 @@ describe('in-page save toast', () => {
     const session = createInitialSession(snap)
     const model = buildJobDetectorIndicatorModel(session, snap, opts)
     expect(snap.classification).toBe('JOB_LISTING')
-    expect(model.visible).toBe(false)
+    expect(model.showSaveJob).toBeFalsy()
+    if (model.visible) {
+      expect(model.headline).toMatch(/Job list detected|Careers page detected/)
+    }
+  })
+
+  it('shows Careers page detected on a company /careers path with search and nav', () => {
+    const doc = document.implementation.createHTMLDocument('Careers | Acme')
+    doc.body.innerHTML = `<nav>
+        <a href="/careers">Careers</a><a href="/careers/locations">Locations</a><a href="/careers/teams">Teams</a>
+      </nav>
+      <main>
+        <h1>Careers</h1>
+        <form>
+          <input placeholder="Job title or keyword" />
+          <input placeholder="City or location" />
+        </form>
+      </main>`
+    const snap = analyzeDocument(doc, 'https://www.acme.test/careers/')
+    const session = createInitialSession(snap)
+    const model = buildJobDetectorIndicatorModel(session, snap, opts)
+    expect(snap.pageIdentity?.kind).toBe('CAREERS_LANDING')
+    expect(snap.pageIdentity?.displayAllowed).toBe(true)
+    expect(model.visible).toBe(true)
+    expect(model.headline).toBe('Careers page detected')
+    expect(model.showSaveJob).toBeFalsy()
+  })
+
+  it('shows Job list detected on an ATS list with job-detail links', () => {
+    const doc = document.implementation.createHTMLDocument('Job List')
+    const rows = [101, 102, 103, 104]
+      .map((id) => `<li><a href="jobdetail.ftl?job=${id}">Software Engineer ${id}</a></li>`)
+      .join('')
+    doc.body.innerHTML = `<main>
+        <h1>Search for jobs</h1>
+        <p>24 jobs found</p>
+        <form>
+          <input placeholder="Keyword" name="keyword" />
+          <input placeholder="Location" name="location" />
+        </form>
+        <ul>${rows}</ul>
+      </main>`
+    const snap = analyzeDocument(doc, 'https://company.taleo.net/careersection/ex/joblist.ftl')
+    const session = createInitialSession(snap)
+    const model = buildJobDetectorIndicatorModel(session, snap, opts)
+    expect(snap.pageIdentity?.kind).toBe('JOB_LIST')
+    expect(snap.pageIdentity?.displayAllowed).toBe(true)
+    expect(model.visible).toBe(true)
+    expect(model.headline).toBe('Job list detected')
     expect(model.showSaveJob).toBeFalsy()
   })
 

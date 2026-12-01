@@ -95,7 +95,7 @@ def test_rescore_endpoint_returns_the_same_result_as_the_domain() -> None:
         assert response.status_code == 200, response.text
         body = response.json()
         assert body["kind"] == "CAREERS_LANDING"
-        assert body["score"] == 70
+        assert body["score"] == 80
         assert body["band"] == "PROMPT"
         assert body["displayAllowed"] is True
 

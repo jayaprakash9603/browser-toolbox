@@ -1,0 +1,26 @@
+---
+description: Job Assistant detection is generic. Never add company, host, or URL-specific rules.
+alwaysApply: true
+---
+
+# Job Assistant is generic
+
+Job Assistant detects and tracks applications on **any** careers, ATS, or job-board site. Detection is pattern-based (path tokens, ATS registry, field dictionaries, identity families). It is not a list of companies.
+
+Never add, special-case, or hard-code:
+
+- A company name, brand, or employer (including examples the user pasted)
+- A hostname or full URL (`radware.com`, `*.taleo.net/careersection/ex/...`, Google Careers, and so on)
+- DOM selectors, copy, or flow that only exist on one employer’s site
+
+When a live page is the example, extract the **generic** signal (careers path, `joblist.ftl` / `jobdetail.ftl`, ATS host from `portals.json`, job-id query, Apply control, list vs landing identity) and encode that in shared rules.
+
+```ts
+// BAD — employer or URL fork
+if (host.includes('radware') || url.includes('/careersection/ex/joblist.ftl')) { ... }
+
+// GOOD — shared path / ATS / identity rules
+if (pathLooksCareers || portal.isAts) { ... }
+```
+
+Put new path tokens in `rules/portals.json` / `pageRules.ts`, new ATS hosts in the portal registry, and scoring in `pageIdentity` / `scoring`. Do not add a per-site module.

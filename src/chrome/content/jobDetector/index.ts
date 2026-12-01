@@ -17,6 +17,7 @@ import {
   extractButtonText,
   FORM_MEMORY_FILLED_EVENT,
   loadPersistedSession,
+  logJobDetection,
   persistSession,
   rememberSavedJobUrl,
   shouldAutoMarkApplied,
@@ -419,6 +420,54 @@ async function startJobDetector(): Promise<void> {
       promptState,
     })
     indicator.render(model, window.location.href)
+    const identity = lastSnapshot.pageIdentity
+    const detection = lastSnapshot.pageDetection
+    const signals = lastSnapshot.confidence.signals
+    logJobDetection({
+      url: lastSnapshot.url,
+      shown: model.visible,
+      indicator: model.visible
+        ? `${model.headline} · ${model.detail ?? ''} · ${model.confidence ?? ''}`
+        : 'hidden',
+      why: identity?.reasons ?? [],
+      identity: identity
+        ? {
+            kind: identity.kind,
+            score: identity.score,
+            displayAllowed: identity.displayAllowed,
+            detailGate: identity.detailGate,
+            families: identity.families,
+          }
+        : null,
+      page: detection
+        ? {
+            type: detection.pageType,
+            popup: detection.popupAction,
+            scores: detection.scores,
+            plus: detection.positiveSignals,
+            minus: detection.negativeSignals,
+          }
+        : null,
+      class: lastSnapshot.classification,
+      candidate: lastSnapshot.isCandidateJobPage,
+      portal: {
+        matched: lastSnapshot.portal.matched,
+        ats: lastSnapshot.portal.isAts,
+        careerPath: lastSnapshot.portal.isCareerPath,
+        name: lastSnapshot.portal.portalName,
+        score: lastSnapshot.portal.score,
+      },
+      confidence: {
+        overall: lastSnapshot.confidence.overallScore,
+        identity: lastSnapshot.confidence.jobIdentityConfidence,
+        intent: lastSnapshot.confidence.intentConfidence,
+        hits: (Object.keys(signals) as Array<keyof typeof signals>).filter((key) => signals[key]),
+      },
+      job: { title: lastSnapshot.job.jobTitle, company: lastSnapshot.job.companyName },
+      fields: lastSnapshot.form.fields.slice(0, 16).map(
+        (field) => `${field.category}:${field.label.slice(0, 40)}${field.populated ? '*' : ''}`,
+      ),
+    })
   }
 
   function applyInheritedJob(snap: PageAnalysisSnapshot): PageAnalysisSnapshot {

@@ -7,12 +7,15 @@ import {
   decideSavePromptView,
   emptySavePromptState,
   formatDetectedJobCopy,
+  isSavedJobUrl,
   type SavePromptState,
   usableDetectedTitle,
 } from './savePrompt'
 import type { ApplicationSessionState, PageAnalysisSnapshot } from './types'
 
 function isActiveApplicationSurface(snapshot: PageAnalysisSnapshot): boolean {
+  const kind = snapshot.pageIdentity?.kind
+  if (kind === 'JOB_LIST' || kind === 'CAREERS_LANDING') return false
   const classification = snapshot.classification
   if (classification === 'APPLICATION_REVIEW' || classification === 'JOB_APPLICATION_FORM') return true
   try {
@@ -199,11 +202,13 @@ export function buildJobDetectorIndicatorModel(
   }
 
   const popupAction = snapshot.pageDetection?.popupAction ?? 'NONE'
+  const promptState = opts.promptState ?? emptySavePromptState()
+  const canonicalUrl = snapshot.portal.canonicalUrl || snapshot.url
   const promptView = decideSavePromptView({
     enabled: opts.promptEnabled ?? opts.showIndicator,
     popupAction,
-    canonicalUrl: snapshot.portal.canonicalUrl || snapshot.url,
-    state: opts.promptState ?? emptySavePromptState(),
+    canonicalUrl,
+    state: promptState,
     now: opts.now ?? Date.now(),
   })
 
@@ -226,11 +231,33 @@ export function buildJobDetectorIndicatorModel(
     }
   }
 
+  if (identity?.detailGate && isSavedJobUrl(promptState, canonicalUrl)) {
+    return hidden(session.state)
+  }
+
+  if (identity?.detailGate && promptView.kind !== 'SAVE_PROMPT') {
+    const title = usableDetectedTitle(session.job.jobTitle)
+    return {
+      visible: true,
+      tone: 'neutral',
+      state: session.state,
+      headline: title ? `Job detected · ${title}` : 'Job detected',
+      subtitle: copy.company || snapshot.portal.portalName || safeHostname(snapshot.url),
+      detail: copy.facts || `Confidence ${identity.score}%`,
+      confidence: snapshot.confidence.jobIdentityConfidence || identity.score,
+      queuedOffline: opts.queuedOffline,
+    }
+  }
+
   if (promptView.kind === 'LISTING_NOTICE') {
     return hidden(session.state)
   }
 
-  if (promptView.kind === 'SAVE_PROMPT' && identity && !identity.detailGate) {
+  if (
+    promptView.kind === 'SAVE_PROMPT' &&
+    identity &&
+    (identity.kind === 'JOB_LIST' || identity.kind === 'CAREERS_LANDING')
+  ) {
     return hidden(session.state)
   }
 
