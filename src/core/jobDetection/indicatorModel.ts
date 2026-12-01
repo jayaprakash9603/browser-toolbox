@@ -23,16 +23,20 @@ function isActiveApplicationSurface(snapshot: PageAnalysisSnapshot): boolean {
 }
 
 /**
- * Tracking popups (progress, field counts) only show on a recognised job page or once the
- * user has actually typed or uploaded something. A careers landing page with a search box
- * therefore never shows "Tracking application 30% match" before any field is filled.
- * Pages without identity data keep the previous behaviour.
+ * Tracking popups only show on a job application surface. Matching name/location/search
+ * fields on a profile or generic site is not enough, even when those fields are filled.
  */
 function identityAllowsTracking(snapshot: PageAnalysisSnapshot, session: ApplicationSessionState): boolean {
+  if (
+    snapshot.classification === 'JOB_APPLICATION_FORM' ||
+    snapshot.classification === 'APPLICATION_REVIEW'
+  ) {
+    return true
+  }
+  if (session.resumeUploaded && snapshot.portal.matched) return true
   const identity = snapshot.pageIdentity
-  if (!identity) return true
-  if (identity.detailGate || identity.displayAllowed) return true
-  return session.maxPopulatedFields > 0 || session.resumeUploaded
+  if (identity?.detailGate && (session.maxPopulatedFields > 0 || session.resumeUploaded)) return true
+  return false
 }
 
 function safeHostname(url: string): string {

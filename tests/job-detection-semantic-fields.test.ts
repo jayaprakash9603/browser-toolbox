@@ -8,6 +8,7 @@ import { recordFieldChange, emptyProvenance } from '@/core/jobDetection/fieldTra
 
 describe('semantic field dictionary', () => {
   it('maps labels onto 12 groups without using document order', () => {
+    expect(classifySemanticGroup('Search GitHub')).toBeNull()
     expect(classifySemanticGroup('Years of Experience')).toBe('experience')
     expect(classifySemanticGroup('Upload Resume')).toBe('resume')
     expect(classifySemanticGroup('Work authorization')).toBe('work_authorization')

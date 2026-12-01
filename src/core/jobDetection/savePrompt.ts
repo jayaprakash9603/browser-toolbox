@@ -7,7 +7,7 @@
  * "applied": saving a job is always status "saved".
  */
 import type { PageDetectionResult } from './pageDetector'
-import { isGenericJobTitle } from './pageRules'
+import { isGenericJobTitle, isProfileLikeHeading } from './pageRules'
 import type { ExtractedJobData } from './types'
 
 export const SAVE_PROMPT_ACTIONS = ['SAVE_JOB', 'VIEW_DETAILS', 'IGNORE', 'REMIND_LATER'] as const
@@ -171,7 +171,7 @@ function trimOrNull(value: string | null | undefined, max: number): string | nul
 
 export function usableDetectedTitle(title: string | null | undefined): string | null {
   const trimmed = title?.replace(/\s+/g, ' ').trim() ?? ''
-  if (!trimmed || isGenericJobTitle(trimmed)) return null
+  if (!trimmed || isGenericJobTitle(trimmed) || isProfileLikeHeading(trimmed)) return null
   return trimmed
 }
 

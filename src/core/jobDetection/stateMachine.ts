@@ -214,6 +214,12 @@ export function advanceApplicationState(
 
   let nextState: ApplicationProgressState = prev.state
   let eventType: NormalizedBrowserEvent['eventType'] | null = null
+  const applicationSurface =
+    snapshot.classification === 'JOB_APPLICATION_FORM' ||
+    snapshot.classification === 'APPLICATION_REVIEW' ||
+    interaction?.buttonIntent === 'OPEN_APPLY' ||
+    interaction?.buttonIntent === 'NEXT_STEP' ||
+    interaction?.buttonIntent === 'FINAL_SUBMIT'
 
   // Direct user confirmation from weak-signal prompt
   if (interaction?.type === 'USER_CONFIRM') {
@@ -265,6 +271,7 @@ export function advanceApplicationState(
   }
   // Form progression states (never cross into submitted!)
   else if (
+    applicationSurface &&
     snapshot.form.hasApplicationForm &&
     (snapshot.form.wizard.isReviewStep ||
       (snapshot.form.requiredFields > 0 &&
@@ -275,12 +282,13 @@ export function advanceApplicationState(
       nextState = 'FORM_COMPLETED'
       eventType = 'FORM_COMPLETED'
     }
-  } else if (resumeUploaded && !prev.resumeUploaded) {
+  } else if (applicationSurface && resumeUploaded && !prev.resumeUploaded) {
     if (STATE_RANK[prev.state] < STATE_RANK.RESUME_UPLOADED) {
       nextState = 'RESUME_UPLOADED'
     }
     eventType = 'RESUME_UPLOADED'
   } else if (
+    applicationSurface &&
     snapshot.form.hasApplicationForm &&
     (maxPopulatedFields >= 2 || maxCandidateFields >= 1 || interaction?.buttonIntent === 'NEXT_STEP')
   ) {
@@ -289,7 +297,7 @@ export function advanceApplicationState(
       eventType = 'FORM_IN_PROGRESS'
     }
   } else if (
-    snapshot.form.hasApplicationForm ||
+    (applicationSurface && snapshot.form.hasApplicationForm) ||
     (interaction?.type === 'BUTTON_CLICK' && interaction.buttonIntent === 'OPEN_APPLY')
   ) {
     if (STATE_RANK[prev.state] < STATE_RANK.APPLICATION_STARTED) {

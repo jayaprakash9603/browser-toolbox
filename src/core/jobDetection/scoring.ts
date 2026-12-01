@@ -1,4 +1,4 @@
-import { isGenericJobTitle } from './pageRules'
+import { isGenericJobTitle, isProfileLikeHeading } from './pageRules'
 import {
   DEFAULT_CONFIDENCE_WEIGHTS,
   type ConfidenceBreakdown,
@@ -10,6 +10,11 @@ import {
   type PortalMatchResult,
   type SemanticSignals,
 } from './types'
+
+/** URL step of the detection chain: careers/ATS path or a recognised job host. */
+export function recruitmentUrlMatched(portal: PortalMatchResult): boolean {
+  return Boolean(portal.isKnownPortal || portal.isAts || portal.isCareerPath || portal.matched)
+}
 
 export interface ScoringInputs {
   portal: PortalMatchResult
@@ -31,14 +36,32 @@ export function computeConfidence(inputs: ScoringInputs): ConfidenceBreakdown {
     ...(inputs.weights ?? {}),
   }
 
+  const urlMatched = recruitmentUrlMatched(inputs.portal)
+  const descriptionSection = inputs.semantic.hasJobDescriptionSection
+  const applyAction = inputs.semantic.applyButtonsCount > 0
+  const requisition = Boolean(inputs.semantic.hasRequisitionText || inputs.job.jobId || inputs.job.requisitionId)
+  const structuredJob =
+    inputs.job.sourceStrategy === 'json_ld' || inputs.job.sourceStrategy === 'portal_dom'
+  const rawTitle = Boolean(
+    inputs.job.jobTitle &&
+      inputs.job.jobTitle.length >= 3 &&
+      !isGenericJobTitle(inputs.job.jobTitle) &&
+      !isProfileLikeHeading(inputs.job.jobTitle),
+  )
+  // Title only counts after an earlier chain step (URL, description, apply, req, or schema).
+  const titleCorroborated = urlMatched || descriptionSection || applyAction || requisition || structuredJob
+  const longDescription = Boolean(inputs.job.jobDescription && inputs.job.jobDescription.length >= 160)
+  const companyFromHost = inputs.job.details?.companySource === 'host'
+
   const signals: Record<keyof ConfidenceWeights, boolean> = {
-    recognizedPortal: inputs.portal.isKnownPortal || inputs.portal.isAts || inputs.portal.isCareerPath,
-    jobTitle: Boolean(inputs.job.jobTitle && inputs.job.jobTitle.length >= 3 && !isGenericJobTitle(inputs.job.jobTitle)),
-    companyName: Boolean(inputs.job.companyName && inputs.job.companyName.length >= 2),
-    jobDescription: Boolean(
-      (inputs.job.jobDescription && inputs.job.jobDescription.length >= 160) ||
-        inputs.semantic.hasJobDescriptionSection,
+    recognizedPortal: urlMatched,
+    jobTitle: rawTitle && titleCorroborated,
+    companyName: Boolean(
+      inputs.job.companyName &&
+        inputs.job.companyName.length >= 2 &&
+        (urlMatched || structuredJob || !companyFromHost),
     ),
+    jobDescription: descriptionSection || (longDescription && (urlMatched || structuredJob)),
     applicationForm: inputs.form.hasApplicationForm,
     candidateFieldsPopulated: inputs.form.candidateFieldsPopulated >= 2 || inputs.form.populatedFields >= 3,
     resumeUploaded: inputs.form.resume.uploaded,
@@ -46,6 +69,7 @@ export function computeConfidence(inputs: ScoringInputs): ConfidenceBreakdown {
     submissionButtonInteracted: inputs.submissionInteracted,
     confirmationMessage: inputs.confirmation.strong,
   }
+  const chainBeforeFields = signals.recognizedPortal || signals.jobTitle || signals.jobDescription || applyAction
 
   const weightTotal =
     Object.values(weights).reduce((acc, value) => acc + Math.max(0, value), 0) || 100
@@ -77,9 +101,9 @@ export function computeConfidence(inputs: ScoringInputs): ConfidenceBreakdown {
   if (signals.jobTitle) jobIdentityRaw += 35
   if (signals.companyName) jobIdentityRaw += 30
   if (signals.jobDescription) jobIdentityRaw += 20
-  if (inputs.job.jobLocation) jobIdentityRaw += 8
-  if (inputs.job.jobId || inputs.job.requisitionId) jobIdentityRaw += 7
-  const jobIdentityConfidence = clamp(jobIdentityRaw)
+  if (inputs.job.jobLocation && chainBeforeFields) jobIdentityRaw += 8
+  if ((inputs.job.jobId || inputs.job.requisitionId) && chainBeforeFields) jobIdentityRaw += 7
+  let jobIdentityConfidence = clamp(jobIdentityRaw)
 
   let intentRaw = 0
   if (inputs.form.hasApplicationForm) intentRaw += 30
@@ -88,7 +112,16 @@ export function computeConfidence(inputs: ScoringInputs): ConfidenceBreakdown {
   if (signals.resumeUploaded) intentRaw += 25
   if (signals.applicationQuestionsCompleted) intentRaw += 10
   if (inputs.form.wizard.isReviewStep || inputs.form.wizard.isFinalStep) intentRaw += 5
-  const intentConfidence = clamp(intentRaw)
+  // Fields without URL / title / description are profile chrome, not an application.
+  if (!chainBeforeFields && (inputs.form.hasApplicationForm || inputs.form.populatedFields > 0)) {
+    intentRaw = Math.max(0, intentRaw - 45)
+  }
+  let intentConfidence = clamp(intentRaw)
+  if (!chainBeforeFields) {
+    intentConfidence = Math.min(intentConfidence, 20)
+    jobIdentityConfidence = Math.min(jobIdentityConfidence, 20)
+    overallScore = Math.min(overallScore, 24)
+  }
 
   let submissionRaw = 0
   if (inputs.confirmation.strong) {
@@ -151,11 +184,18 @@ export function classifyPageDeterministic(
     return { classification: 'APPLICATION_SUCCESS', needsAi: false, isCandidateJobPage: true }
   }
 
-  if (form.hasApplicationForm && form.wizard.isReviewStep) {
+  const applicationChain =
+    confidence.signals.recognizedPortal ||
+    confidence.signals.jobTitle ||
+    confidence.signals.jobDescription ||
+    semantic.applyButtonsCount > 0 ||
+    semantic.hasRequisitionText
+
+  if (form.hasApplicationForm && form.wizard.isReviewStep && applicationChain) {
     return { classification: 'APPLICATION_REVIEW', needsAi: false, isCandidateJobPage: true }
   }
 
-  if (form.hasApplicationForm) {
+  if (form.hasApplicationForm && applicationChain) {
     return { classification: 'JOB_APPLICATION_FORM', needsAi: false, isCandidateJobPage: true }
   }
 

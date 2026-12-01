@@ -26,7 +26,7 @@ const FIELD_CATEGORY_RULES: ReadonlyArray<[FieldCategory, RegExp]> = [
   ],
   [
     'professional',
-    /\b(current[- ]?company|employer|organization|designation|current[- ]?title|job[- ]?title|role|total[- ]?experience|relevant[- ]?experience|years?[- ]?of[- ]?experience|current[- ]?(?:ctc|salary|compensation)|expected[- ]?(?:ctc|salary|compensation)|desired[- ]?salary|notice[- ]?period|linkedin|github|portfolio|website|personal[- ]?site)\b/i,
+    /\b(current[- ]?company|employer|organization|designation|current[- ]?title|job[- ]?title|total[- ]?experience|relevant[- ]?experience|years?[- ]?of[- ]?experience|current[- ]?(?:ctc|salary|compensation)|expected[- ]?(?:ctc|salary|compensation)|desired[- ]?salary|notice[- ]?period|(linkedin|github|portfolio)(\s*(url|profile|username|handle|link))?|personal[- ]?site|website)\b/i,
   ],
   [
     'education',
@@ -215,7 +215,14 @@ export function isSensitiveField(el: Element, combinedLabel: string): boolean {
   return SENSITIVE_FIELD_RE.test(attrs)
 }
 
+/** Site chrome (header search, filters) is never an application field. */
+function isSiteChromeField(label: string, fieldType: string): boolean {
+  if (fieldType === 'search' || fieldType === 'searchbox') return true
+  return /\b(search|filter|jump\s+to|find a (repositor|file|user|project)|type \/ to)\b/i.test(label)
+}
+
 function classifyFieldCategory(label: string, fieldType: string, accept: string): FieldCategory {
+  if (isSiteChromeField(label, fieldType)) return 'other'
   if (fieldType === 'file') {
     if (/\b(cover[- ]?letter|motivation)\b/i.test(label)) return 'cover_letter'
     if (/\b(resume|\bcv\b|curriculum)\b/i.test(label) || /\.(pdf|docx?)/i.test(accept)) return 'resume'

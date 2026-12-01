@@ -78,6 +78,19 @@ describe('24-scenario chain evaluation', () => {
       expectType: ['NOT_JOB_RELATED'],
     },
     {
+      id: 'social-profile',
+      title: 'ada-lovelace · CodeHost',
+      url: 'https://codehost.example/ada-lovelace',
+      html: `<h1>Ada Lovelace ada-lovelace · she/her</h1>
+        <p>3 followers · 7 following</p>
+        <button>Edit profile</button>
+        <input type="search" aria-label="Search CodeHost" name="q" value="jobs" />
+        <label>Website</label><input name="website" value="https://example.test" />
+        <label>Location</label><input name="city" value="Bengaluru" />
+        <label>GitHub profile</label><input name="github" value="ada" />`,
+      expectType: ['NOT_JOB_RELATED'],
+    },
+    {
       id: 'apply-form',
       title: 'Apply - Staff Engineer',
       url: 'https://boards.greenhouse.io/acme/jobs/12345/application',

@@ -9,7 +9,7 @@
 
 import { CAPTURE_BANDS } from './bands'
 
-export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-7'
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-8'
 
 export type PortalSignal =
   | 'exactAtsHost'
@@ -410,6 +410,18 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
       appliesTo: 'both',
     },
     {
+      id: 'social_profile_identity',
+      category: 'SOCIAL_FEED',
+      penalty: 50,
+      textPatterns: [
+        '\\d+\\s+followers',
+        '\\d+\\s+following',
+        '\\b(he|she|they)/(him|her|them)\\b',
+        'edit profile',
+      ],
+      appliesTo: 'both',
+    },
+    {
       id: 'forum_community',
       category: 'FORUM_COMMUNITY',
       penalty: 30,
@@ -476,6 +488,10 @@ const LISTING_HUB_SEGMENTS = new Set([
 const GENERIC_TITLE_PREFIX =
   /^(hello|hi|hey|welcome)\b|^(search for your career|explore (your )?(next )?(job|jobs|career|careers|role|roles|openings)|find (your )?next (job|role)|browse (jobs|careers|openings)|(jobs?|careers?)\s+at\s+|(job|jobs|career|careers)\s+(details?|search|home|portal|board))\b/i
 
+/** Profile chrome in a heading: pronouns, @handles, follower counts — not a job title. */
+const PROFILE_HEADING_RE =
+  /\b(he|she|they|xe|ze)\/(him|her|them|hir|zir)\b|\b(followers?|following|contributions?)\b|(^|\s)@[\w.-]{2,}\b/i
+
 function normalizeDetectedTitle(title: string): string {
   return title
     .replace(/\s+/g, ' ')
@@ -499,6 +515,15 @@ export function isGenericJobTitle(title: string | null | undefined): boolean {
     if (GENERIC_TITLE_PREFIX.test(value)) return true
   }
   return false
+}
+
+/**
+ * True when a heading is a person or social-profile identity, not a role.
+ * Used so a profile name cannot satisfy the job-title step of the detection chain.
+ */
+export function isProfileLikeHeading(title: string | null | undefined): boolean {
+  if (!title) return false
+  return PROFILE_HEADING_RE.test(title.replace(/\s+/g, ' ').trim())
 }
 
 /**

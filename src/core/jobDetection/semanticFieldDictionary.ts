@@ -33,7 +33,7 @@ export const SEMANTIC_FIELD_GROUPS: readonly SemanticFieldGroup[] = [
 
 const GROUP_PATTERNS: Record<SemanticFieldGroup, RegExp> = {
   identity: /\b(first[- ]?name|last[- ]?name|full[- ]?name|given[- ]?name|family[- ]?name|legal[- ]?name|preferred[- ]?name)\b/i,
-  contact: /\b(e-?mail|phone|mobile|telephone|contact[- ]?number|linkedin|github|portfolio|website)\b/i,
+  contact: /\b(e-?mail|phone|mobile|telephone|contact[- ]?number|(linkedin|github|portfolio)(\s*(url|profile|username|handle|link))?|personal[- ]?website)\b/i,
   location: /\b(city|state|province|postal|zip[- ]?code|country|current[- ]?location|address|street)\b/i,
   work_authorization:
     /\b(work[- ]?authori[sz]ation|visa|sponsorship|legally[- ]?authorized|eligible[- ]?to[- ]?work|citizen|right[- ]?to[- ]?work)\b/i,
@@ -52,6 +52,7 @@ const GROUP_PATTERNS: Record<SemanticFieldGroup, RegExp> = {
 export function classifySemanticGroup(label: string): SemanticFieldGroup | null {
   const text = label.replace(/\s+/g, ' ').trim()
   if (!text) return null
+  if (/\b(search|filter|jump\s+to)\b/i.test(text)) return null
   for (const group of SEMANTIC_FIELD_GROUPS) {
     if (GROUP_PATTERNS[group].test(text)) return group
   }

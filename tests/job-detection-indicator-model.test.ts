@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 
-import { analyzeDocument, createInitialSession, emptySavePromptState } from '@/core/jobDetection'
+import {
+  advanceApplicationState,
+  analyzeDocument,
+  createInitialSession,
+  emptySavePromptState,
+} from '@/core/jobDetection'
 import { buildJobDetectorIndicatorModel } from '@/core/jobDetection/indicatorModel'
 
 const DESCRIPTION =
@@ -100,6 +105,32 @@ describe('in-page save toast', () => {
     expect(model.headline).toBe('Job detected · Software Engineer, Backend')
     expect(model.subtitle).toMatch(/Acme/)
     expect(model.detail).toMatch(/Sunnyvale/i)
+  })
+
+  it('does not show tracking on a social profile even when search and profile fields match', () => {
+    const doc = document.implementation.createHTMLDocument('ada-lovelace · CodeHost')
+    doc.body.innerHTML = `<main>
+      <h1>Ada Lovelace ada-lovelace · she/her</h1>
+      <p>3 followers · 7 following</p>
+      <button>Edit profile</button>
+      <form>
+        <input type="search" aria-label="Search or jump to" name="q" value="jobs" />
+        <label for="web">Website</label><input id="web" name="website" value="https://example.test" />
+        <label for="city">Location</label><input id="city" name="city" value="Bengaluru" />
+        <label for="gh">GitHub profile</label><input id="gh" name="github" value="ada" />
+        <label for="email">Email</label><input id="email" type="email" value="ada@example.test" />
+      </form>
+    </main>`
+    const snap = analyzeDocument(doc, 'https://codehost.example/ada-lovelace')
+    const session = createInitialSession(snap)
+    const after = advanceApplicationState(session, snap, { type: 'SNAPSHOT' })
+    const model = buildJobDetectorIndicatorModel(after.session, snap, opts)
+    expect(snap.classification).toBe('NOT_JOB_RELATED')
+    expect(snap.confidence.intentConfidence).toBeLessThan(30)
+    expect(snap.confidence.signals.jobTitle).toBe(false)
+    expect(snap.confidence.signals.recognizedPortal).toBe(false)
+    expect(model.visible).toBe(false)
+    expect(model.headline).not.toMatch(/Tracking active/i)
   })
 
   it('hides the save toast when this posting URL is already saved', () => {
