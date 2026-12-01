@@ -37,12 +37,21 @@ export interface ApplyDecision {
 const EXPLICIT_APPLY: readonly RegExp[] = [
   /^apply$/,
   /^apply now$/,
+  /^apply today$/,
   /^apply (?:for|to) (?:this|the) (?:job|role|position|opening|vacancy)$/,
   /^easy apply$/,
   /^quick apply$/,
+  /^1[- ]click apply$/,
   /^start (?:your |my )?application$/,
   /^apply (?:on|at|via) (?:the )?(?:company|employer)(?:'s)? (?:site|website|career site|careers page)$/,
   /^apply externally$/,
+  /^submit (?:my |your |the )?application$/,
+  /^send (?:my |your |the )?application$/,
+  /^complete (?:my |your |the )?application$/,
+  /^finish (?:my |your |the )?application$/,
+  /^confirm (?:and|&) apply$/,
+  /^submit (?:and|&) apply$/,
+  /^apply (?:and|&) submit$/,
 ]
 
 const AMBIGUOUS_APPLY: readonly RegExp[] = [
@@ -128,7 +137,7 @@ export function classifyApplyDestination(href: string | null | undefined, pageUr
   return target.href === page.href ? 'same_page' : 'unknown'
 }
 
-/** Clicking Apply opens an application flow; it never changes the job's status (Module 6). */
+/** Clicking Apply on a posting starts the session; it never marks the job applied (Module 6). */
 export function applyClickEffect(decision: ApplyDecision): {
   progressState: 'APPLICATION_STARTED' | null
   changesJobStatus: false
@@ -137,4 +146,23 @@ export function applyClickEffect(decision: ApplyDecision): {
     progressState: decision.intent === 'APPLY_CONFIRMED' ? 'APPLICATION_STARTED' : null,
     changesJobStatus: false,
   }
+}
+
+/** Job-identity % at or above this, plus a final Apply/Submit click, auto-saves as applied. */
+export const AUTO_MARK_APPLIED_IDENTITY_MIN = 70
+
+/**
+ * True when the user clicked a final apply/submit control and the posting is
+ * identified strongly enough to record it as applied without waiting for a
+ * confirmation page.
+ */
+export function shouldAutoMarkApplied(input: {
+  buttonIntent: 'OPEN_APPLY' | 'NEXT_STEP' | 'REVIEW_STEP' | 'FINAL_SUBMIT' | 'NONE'
+  jobIdentityConfidence: number
+  title: string | null | undefined
+}): boolean {
+  if (input.buttonIntent !== 'FINAL_SUBMIT') return false
+  if (input.jobIdentityConfidence < AUTO_MARK_APPLIED_IDENTITY_MIN) return false
+  const title = input.title?.replace(/\s+/g, ' ').trim() ?? ''
+  return title.length >= 3
 }

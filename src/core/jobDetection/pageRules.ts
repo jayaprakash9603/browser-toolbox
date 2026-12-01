@@ -7,7 +7,7 @@
  * every change so stored analytics can be correlated with the rules that produced them.
  */
 
-export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-4'
+export const PAGE_DETECTION_RULES_VERSION = '2026.12.01-5'
 
 export type PortalSignal =
   | 'exactAtsHost'
@@ -181,6 +181,11 @@ export const PAGE_DETECTION_RULES: PageDetectionRules = {
     'search for your career',
     'dashboard',
     'your applications',
+    'review your application',
+    'review application',
+    'application review',
+    'submit application',
+    'submit your application',
   ],
 
   listingPathPatterns: [
@@ -409,6 +414,27 @@ const CAREER_CONTEXT_SEGMENTS = new Set(['careers', 'career', 'jobs', 'job', 'ap
  * Candidate home / application-tracker URLs (jobs the person already applied to),
  * not a public job posting or a job-search listing.
  */
+const APPLY_FLOW_SEGMENT = /^(apply|application|applications)$/
+const APPLY_END_STEP = /^(review|submit|confirm|summary|preview|checkout)$/
+
+/**
+ * Last step of an application wizard (review / submit / confirm), identified from
+ * the path alone. Host-agnostic: `/apply/{id}/review`, `/applications/apply/{id}/review`,
+ * `/review-application`. Not a posting and not a tracker dashboard.
+ */
+export function isApplicationEndPath(pathname: string): boolean {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '')
+  const segments = normalized.split('/').filter(Boolean)
+  if (segments.length === 0) return false
+  const last = segments[segments.length - 1] ?? ''
+  const inApplyFlow = segments.some((part) => APPLY_FLOW_SEGMENT.test(part) || part.startsWith('apply-'))
+  if (APPLY_END_STEP.test(last) && inApplyFlow) return true
+  const joined = segments.join('/')
+  return /(^|\/)(review-application|application-review|review-and-submit|submit-application|confirm-application)(\/|$)/.test(
+    joined,
+  )
+}
+
 export function isCandidateTrackerPath(pathname: string): boolean {
   const normalized = pathname.toLowerCase().replace(/\/+$/, '')
   const segments = normalized.split('/').filter(Boolean)

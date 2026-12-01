@@ -17,6 +17,7 @@ import {
   type ConfidenceBand,
   type DetailSignal,
   hasCandidateTrackerText,
+  isApplicationEndPath,
   isCandidateTrackerPath,
   isGenericJobTitle,
   isListingHubPath,
@@ -303,8 +304,10 @@ export function detectPageType(
   }
 
   const band = confidenceBand(decisive)
-  const popupAction: PagePopupAction =
-    pageType === 'JOB_DETAIL' && detailScore >= rules.popupMinScore.jobDetail
+  const applicationEnd = isApplicationEndPath(input.pathname)
+  const popupAction: PagePopupAction = applicationEnd
+    ? 'NONE'
+    : pageType === 'JOB_DETAIL' && detailScore >= rules.popupMinScore.jobDetail
       ? 'SHOW_SAVE_JOB_PROMPT'
       : pageType === 'JOB_LISTING' && listingScore >= rules.popupMinScore.jobListing
         ? 'SHOW_LISTING_NOTICE'

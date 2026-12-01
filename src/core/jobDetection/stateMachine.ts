@@ -1,3 +1,5 @@
+import { AUTO_MARK_APPLIED_IDENTITY_MIN } from './applyRules'
+import { usableDetectedTitle } from './savePrompt'
 import type {
   ApplicationProgressState,
   ApplicationSessionState,
@@ -59,7 +61,7 @@ function mergeJobData(
     return b.length > a.length ? b : a
   }
   return {
-    jobTitle: next.jobTitle || prev.jobTitle,
+    jobTitle: usableDetectedTitle(next.jobTitle) || prev.jobTitle || next.jobTitle,
     companyName: next.companyName || prev.companyName,
     companyDomain: next.companyDomain || prev.companyDomain,
     jobLocation: next.jobLocation || prev.jobLocation,
@@ -233,13 +235,17 @@ export function advanceApplicationState(
     nextState = 'CONFIRMED'
     eventType = prev.state === 'CONFIRMED' ? null : 'CONFIRMATION_DETECTED'
   }
-  // Explicit submission attempt (awaiting confirmation)
+  // Explicit submission attempt. High job-identity + final Apply/Submit is enough
+  // to record the job as applied without waiting for a confirmation page.
   else if (
     interaction?.type === 'FORM_SUBMIT' ||
     (interaction?.type === 'BUTTON_CLICK' && interaction.buttonIntent === 'FINAL_SUBMIT')
   ) {
-    nextState = 'SUBMISSION_ATTEMPTED'
-    eventType = 'SUBMISSION_ATTEMPTED'
+    const highIdentity =
+      snapshot.confidence.jobIdentityConfidence >= AUTO_MARK_APPLIED_IDENTITY_MIN &&
+      Boolean(usableDetectedTitle(mergedJob.jobTitle))
+    nextState = highIdentity ? 'APPLICATION_SUBMITTED' : 'SUBMISSION_ATTEMPTED'
+    eventType = highIdentity ? 'APPLICATION_SUBMITTED' : 'SUBMISSION_ATTEMPTED'
   }
   // Post-attempt redirect or form disappearance without validation error -> APPLICATION_SUBMITTED / CONFIRMATION_PENDING
   else if (

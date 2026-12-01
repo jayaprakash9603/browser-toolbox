@@ -10,6 +10,7 @@ import {
   confidenceBand,
   detectPageType,
   hasCandidateTrackerText,
+  isApplicationEndPath,
   isCandidateTrackerPath,
   isGenericJobTitle,
   isListingHubPath,
@@ -318,6 +319,7 @@ describe('page-type scoring', () => {
     expect(isCandidateTrackerPath('/my-applications')).toBe(true)
     expect(isCandidateTrackerPath('/careers/applications')).toBe(false)
     expect(isCandidateTrackerPath('/careers/applications/jobs/results/123-backend')).toBe(false)
+    expect(isCandidateTrackerPath('/about/careers/applications/apply/abc-123/review')).toBe(false)
     expect(hasCandidateTrackerText('Hello, j! Applications Submitted (1) Draft (0) Archive (3)')).toBe(true)
     expect(hasCandidateTrackerText('Search jobs. 48 jobs found. Software Engineer')).toBe(false)
 
@@ -351,6 +353,28 @@ describe('page-type scoring', () => {
     expect(result.popupAction).toBe('NONE')
     expect(result.isSaveCandidate).toBe(false)
     expect(result.negativeSignals).toEqual(expect.arrayContaining(['candidate_tracker']))
+  })
+
+  it('recognizes generic application review/submit paths as the end of an apply flow', () => {
+    expect(isApplicationEndPath('/jobs/4412/apply/review')).toBe(true)
+    expect(isApplicationEndPath('/about/careers/applications/apply/abc-123/review')).toBe(true)
+    expect(isApplicationEndPath('/application/review')).toBe(true)
+    expect(isApplicationEndPath('/review-application')).toBe(true)
+    expect(isApplicationEndPath('/jobs/4412/apply')).toBe(false)
+    expect(isApplicationEndPath('/careers/applications/dashboard')).toBe(false)
+    expect(isApplicationEndPath('/careers/applications/jobs/results/123-backend')).toBe(false)
+
+    const review = detectPageType(
+      base({
+        url: 'https://careers.acme.com/jobs/4412/apply/review',
+        hostname: 'careers.acme.com',
+        pathname: '/jobs/4412/apply/review',
+        title: 'Review your application',
+        textSample: 'Review your application. Consent. Apply.',
+      }),
+    )
+    expect(review.popupAction).toBe('NONE')
+    expect(review.isSaveCandidate).toBe(false)
   })
 
   it('requires two independent listing signal groups for a high-confidence listing', () => {

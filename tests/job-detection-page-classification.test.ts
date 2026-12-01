@@ -141,6 +141,22 @@ describe('Module 24 page classification', () => {
     }
   })
 
+  it('treats a generic apply/review URL as an application review, not a posting to save', () => {
+    const doc = document.implementation.createHTMLDocument('Review your application')
+    doc.body.innerHTML = `
+      <p>I consent to the processing of my information.</p>
+      <button>Cancel</button>
+      <button>Back</button>
+      <button>Apply</button>`
+    const snap = analyzeDocument(
+      doc,
+      'https://careers.acme.com/about/careers/applications/apply/abc-123/review',
+    )
+    expect(snap.classification).toBe('APPLICATION_REVIEW')
+    expect(snap.isCandidateJobPage).toBe(true)
+    expect(snap.pageDetection?.popupAction).toBe('NONE')
+  })
+
   it('one complete job classifies as a detail with a save prompt', () => {
     const snap = analyzeDocument(jobDoc('Backend Engineer', { location: 'Bengaluru', identifier: 'REQ-1' }), 'https://jobs.lever.co/acme/abc-123')
     expect(snap.pageDetection?.pageType).toBe('JOB_DETAIL')

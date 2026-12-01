@@ -1,14 +1,16 @@
 import { scanConfirmationPhrases } from './confirmationRules'
 import { querySelectorAllDeep } from './domAnalyzer'
+import { isApplicationEndPath } from './pageRules'
 import type {
   ButtonIntent,
   ConfirmationSignals,
   ExtractedIdentifiers,
   FormAnalysisResult,
+  PageClassification,
 } from './types'
 
 const FINAL_SUBMIT_RE =
-  /\b(submit\s+(?:your\s+|my\s+)?application|send\s+(?:my\s+|your\s+)?application|complete\s+(?:my\s+|your\s+)?application|finish\s+(?:and\s+submit|application)|confirm\s+and\s+apply|submit\s+my\s+application|submit\s+now|apply\s+and\s+submit)\b/i
+  /\b(submit\s+(?:your\s+|my\s+|the\s+)?application|send\s+(?:my\s+|your\s+|the\s+)?application|complete\s+(?:my\s+|your\s+|the\s+)?application|finish\s+(?:and\s+submit|(?:my\s+|your\s+|the\s+)?application)|confirm\s+and\s+apply|submit\s+and\s+apply|apply\s+and\s+submit|submit\s+now|send\s+now)\b/i
 
 const GENERIC_SUBMIT_RE = /^(submit|confirm|finish|send|complete)$/i
 
@@ -19,7 +21,31 @@ const NEXT_STEP_RE =
   /\b(save\s+and\s+continue|save\s*&\s*continue|next\s+step|continue\s+application|next|continue|proceed)\b/i
 
 const OPEN_APPLY_RE =
-  /\b(apply\s+now|apply\s+for\s+this\s+(?:job|role|position)|easy\s+apply|quick\s+apply|start\s+application|apply\s+on\s+company|apply\s+externally|^apply$)\b/i
+  /\b(apply\s+now|apply\s+today|apply\s+for\s+this\s+(?:job|role|position|opening|vacancy)|easy\s+apply|quick\s+apply|1[- ]click\s+apply|start\s+(?:your\s+|my\s+)?application|apply\s+on\s+company|apply\s+externally|^apply$)\b/i
+
+export interface ButtonIntentContext {
+  hasPriorApplicationInteraction?: boolean
+  pageUrl?: string
+  classification?: PageClassification
+}
+
+function pathnameFrom(url: string | undefined): string {
+  if (!url) return ''
+  try {
+    return new URL(url).pathname
+  } catch {
+    return ''
+  }
+}
+
+function isApplicationEndContext(
+  form: FormAnalysisResult,
+  context: ButtonIntentContext,
+): boolean {
+  if (form.wizard.isReviewStep || form.wizard.isFinalStep) return true
+  if (context.classification === 'APPLICATION_REVIEW') return true
+  return isApplicationEndPath(pathnameFrom(context.pageUrl))
+}
 
 const CONFIRMATION_PHRASES: ReadonlyArray<[string, RegExp]> = [
   ['Application submitted successfully', /\bapplication\s+(?:was\s+|has\s+been\s+)?submitted(?:\s+successfully)?\b/i],
@@ -65,8 +91,11 @@ export function extractButtonText(el: Element): string {
 export function classifyButtonIntent(
   el: Element,
   form: FormAnalysisResult,
-  hasPriorApplicationInteraction = false,
+  context: boolean | ButtonIntentContext = false,
 ): ButtonIntent {
+  const ctx: ButtonIntentContext =
+    typeof context === 'boolean' ? { hasPriorApplicationInteraction: context } : context
+  const hasPriorApplicationInteraction = Boolean(ctx.hasPriorApplicationInteraction)
   const text = extractButtonText(el)
   if (!text) return 'NONE'
 
@@ -92,24 +121,30 @@ export function classifyButtonIntent(
   // Generic "Submit" / "Confirm" / "Finish" is FINAL_SUBMIT only when tied to a job application form
   if (GENERIC_SUBMIT_RE.test(text)) {
     if (
-      (insideForm || isSubmitControl) &&
-      (form.hasApplicationForm ||
-        form.populatedFields >= 1 ||
-        form.resume.uploaded ||
-        form.wizard.isFinalStep ||
-        hasPriorApplicationInteraction)
+      isApplicationEndContext(form, ctx) ||
+      ((insideForm || isSubmitControl) &&
+        (form.hasApplicationForm ||
+          form.populatedFields >= 1 ||
+          form.resume.uploaded ||
+          form.wizard.isFinalStep ||
+          hasPriorApplicationInteraction))
     ) {
       return 'FINAL_SUBMIT'
     }
     return 'NONE'
   }
 
-  // "Apply" / "Apply Now" inside an already-filled application form/modal (e.g. LinkedIn Easy Apply 1-step)
+  // "Apply" / "Apply Now" — final submit on a review/last step; otherwise opens the flow
   if (OPEN_APPLY_RE.test(text)) {
+    if (el instanceof HTMLAnchorElement && el.target === '_blank') {
+      return 'OPEN_APPLY'
+    }
+    if (isApplicationEndContext(form, ctx)) {
+      return 'FINAL_SUBMIT'
+    }
     if (
       insideForm &&
-      (form.populatedFields >= 2 || form.resume.uploaded || form.wizard.isFinalStep) &&
-      !(el instanceof HTMLAnchorElement && el.target === '_blank')
+      (form.populatedFields >= 2 || form.resume.uploaded || form.wizard.isFinalStep)
     ) {
       return 'FINAL_SUBMIT'
     }

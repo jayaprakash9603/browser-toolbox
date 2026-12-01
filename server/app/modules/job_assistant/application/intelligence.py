@@ -236,6 +236,7 @@ class JobIntelligenceService:
                 has_title=bool(job_title),
                 has_company=bool(company_name),
                 is_manual_save=is_manual_save,
+                job_identity_confidence=identity_conf,
             )
 
             existing_apps = await repo.list_applications_enriched(user_id, limit=250)

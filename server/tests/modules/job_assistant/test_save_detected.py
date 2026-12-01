@@ -98,6 +98,30 @@ def test_lookup_job_by_url_reports_saved_posting() -> None:
         assert miss.json()["saved"] is False
 
 
+def test_mark_applied_detected_creates_applied_and_upgrades_saved() -> None:
+    with client({"job_assistant": {"enabled": True}}) as api:
+        headers = signed_in(api)
+        saved = api.post(f"{BASE}/jobs/save-detected", json=_payload(), headers=headers)
+        assert saved.status_code == 201, saved.text
+        assert saved.json()["status"] == "saved"
+
+        applied = api.post(
+            f"{BASE}/jobs/mark-applied-detected",
+            json=_payload(),
+            headers=headers,
+        )
+        assert applied.status_code == 201, applied.text
+        body = applied.json()
+        assert body["status"] == "applied"
+        assert body["application_id"] == saved.json()["application_id"]
+        assert body["already_existed"] is True
+
+        app = api.get(f"{BASE}/applications/{body['application_id']}", headers=headers)
+        assert app.status_code == 200, app.text
+        assert app.json()["status"] == "applied"
+        assert app.json()["applied_at"] is not None
+
+
 def test_save_detected_requires_title() -> None:
     with client({"job_assistant": {"enabled": True}}) as api:
         headers = signed_in(api)

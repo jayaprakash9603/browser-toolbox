@@ -417,6 +417,18 @@ def build_router() -> APIRouter:
         result = await service.save_detected_job(principal.user_id, payload.model_dump())
         return SaveDetectedOut(**result)
 
+    @router.post(
+        "/jobs/mark-applied-detected",
+        status_code=status.HTTP_201_CREATED,
+        operation_id="jaMarkDetectedApplied",
+        openapi_extra=AUTHENTICATED,
+    )
+    async def mark_detected_applied(
+        payload: SaveDetectedIn, principal: CurrentPrincipal, service: Assistant
+    ) -> SaveDetectedOut:
+        result = await service.mark_detected_applied(principal.user_id, payload.model_dump())
+        return SaveDetectedOut(**result)
+
     @router.get(
         "/jobs/by-url",
         operation_id="jaLookupJobByUrl",

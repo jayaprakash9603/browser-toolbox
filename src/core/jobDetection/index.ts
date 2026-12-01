@@ -1,6 +1,7 @@
 import { analyzeApplicationForms, analyzeSemanticSignals } from './domAnalyzer'
 import { collectPageDetectionInput, detectPageType } from './pageDetector'
 import { isDomainBlocked, matchJobPortal } from './portals'
+import { isApplicationEndPath } from './pageRules'
 import { classifyPageDeterministic, computeConfidence } from './scoring'
 import { detectConfirmationSignals } from './submissionDetector'
 import { extractJobData } from './jobExtraction'
@@ -47,7 +48,7 @@ export function analyzeDocument(
   const portal = matchJobPortal(pageUrl, settings.customPortals, doc)
   const blocked = isDomainBlocked(pageUrl, settings.blockedDomains)
   if (blocked) {
-    const emptyForm = analyzeApplicationForms(doc)
+    const emptyForm = analyzeApplicationForms(doc, pageUrl)
     const emptyJob = extractJobData(doc, pageUrl, portal)
     const emptySemantic = analyzeSemanticSignals(doc, pageUrl)
     const emptyConf = detectConfirmationSignals(doc, pageUrl, false)
@@ -77,7 +78,7 @@ export function analyzeDocument(
 
   const submissionInteracted = Boolean(options?.submissionInteracted)
   const job = extractJobData(doc, pageUrl, portal)
-  const form = analyzeApplicationForms(doc)
+  const form = analyzeApplicationForms(doc, pageUrl)
   const semantic = analyzeSemanticSignals(doc, pageUrl)
   const confirmation = detectConfirmationSignals(doc, pageUrl, submissionInteracted)
 
@@ -114,6 +115,19 @@ export function analyzeDocument(
   } else if (!applicationClass && pageDetection.pageType === 'RECRUITMENT_NON_JOB') {
     resolvedClassification = 'NOT_JOB_RELATED'
     resolvedCandidate = false
+  }
+
+  try {
+    if (
+      isApplicationEndPath(new URL(pageUrl).pathname) &&
+      resolvedClassification !== 'APPLICATION_SUCCESS' &&
+      resolvedClassification !== 'APPLICATION_FAILURE'
+    ) {
+      resolvedClassification = 'APPLICATION_REVIEW'
+      resolvedCandidate = true
+    }
+  } catch {
+    /* ignore invalid URLs */
   }
 
   return {

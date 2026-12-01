@@ -62,6 +62,7 @@ def decide_browser_event_action(
     has_title: bool,
     has_company: bool,
     is_manual_save: bool = False,
+    job_identity_confidence: float = 0.0,
 ) -> IngestionDecision:
     """Strict submission gate: high form-fill scores alone never create an applied record."""
     if event_type == "USER_CONFIRMED_SAVE":
@@ -83,6 +84,12 @@ def decide_browser_event_action(
         "APPLICATION_SUBMITTED",
         "CONFIRMATION_PENDING",
     ):
+        if has_title and job_identity_confidence >= 70:
+            return IngestionDecision(
+                "create_or_update_application",
+                "applied",
+                "high_identity_final_apply",
+            )
         if submission_confidence >= 65 and has_title and has_company:
             return IngestionDecision(
                 "create_or_update_application", "applied", "submission_detected"

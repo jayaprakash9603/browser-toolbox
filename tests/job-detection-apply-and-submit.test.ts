@@ -6,6 +6,7 @@ import {
   classifyApplyCandidate,
   classifyApplyDestination,
   scanConfirmationPhrases,
+  shouldAutoMarkApplied,
   type ApplyCandidate,
 } from '@/core/jobDetection'
 import { classifyButtonIntent } from '@/core/jobDetection/submissionDetector'
@@ -133,6 +134,57 @@ describe('final-submit context (Module 8.1)', () => {
     document.body.innerHTML = ''
     const el = button("I'm Interested")
     expect(classifyButtonIntent(el, emptyForm)).toBe('NONE')
+  })
+
+  it.each(['Apply', 'Apply now', 'Submit', 'Submit application', 'Send application', 'Confirm and apply'])(
+    '"%s" on a review path is the final submit',
+    (label) => {
+      document.body.innerHTML = ''
+      const el = button(label)
+      const intent = classifyButtonIntent(el, emptyForm, {
+        pageUrl: 'https://careers.example.com/jobs/4412/apply/abc/review',
+      })
+      expect(intent).toBe('FINAL_SUBMIT')
+    },
+  )
+
+  it('"Apply now" on a posting is still open-apply, not a final submit', () => {
+    document.body.innerHTML = ''
+    const el = button('Apply now')
+    expect(classifyButtonIntent(el, emptyForm, { pageUrl: PAGE })).toBe('OPEN_APPLY')
+  })
+})
+
+describe('auto-mark applied on high-confidence final apply', () => {
+  it('requires a final submit, identity ≥ 70, and a title', () => {
+    expect(
+      shouldAutoMarkApplied({
+        buttonIntent: 'FINAL_SUBMIT',
+        jobIdentityConfidence: 85,
+        title: 'Backend Engineer',
+      }),
+    ).toBe(true)
+    expect(
+      shouldAutoMarkApplied({
+        buttonIntent: 'OPEN_APPLY',
+        jobIdentityConfidence: 85,
+        title: 'Backend Engineer',
+      }),
+    ).toBe(false)
+    expect(
+      shouldAutoMarkApplied({
+        buttonIntent: 'FINAL_SUBMIT',
+        jobIdentityConfidence: 69,
+        title: 'Backend Engineer',
+      }),
+    ).toBe(false)
+    expect(
+      shouldAutoMarkApplied({
+        buttonIntent: 'FINAL_SUBMIT',
+        jobIdentityConfidence: 90,
+        title: '  ',
+      }),
+    ).toBe(false)
   })
 })
 

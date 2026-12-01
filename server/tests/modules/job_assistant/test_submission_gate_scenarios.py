@@ -56,6 +56,30 @@ def _decide(**overrides: object):
         ("abandoned application", {"event_type": "FORM_IN_PROGRESS", "state": "FORM_IN_PROGRESS", "overall_confidence": 35.0}, "record_only", None),
         # Manual save from a detail page → saved, never applied.
         ("manual save", {"event_type": "JOB_VIEWED", "state": "VIEWING_JOB", "is_manual_save": True}, "create_or_update_application", "saved"),
+        # High job-identity + final Apply/Submit → applied even before a confirmation page.
+        (
+            "high identity final apply",
+            {
+                "event_type": "APPLICATION_SUBMITTED",
+                "state": "APPLICATION_SUBMITTED",
+                "submission_confidence": 45.0,
+                "job_identity_confidence": 85.0,
+            },
+            "create_or_update_application",
+            "applied",
+        ),
+        # Same click with weak identity still needs review.
+        (
+            "weak identity final apply",
+            {
+                "event_type": "APPLICATION_SUBMITTED",
+                "state": "APPLICATION_SUBMITTED",
+                "submission_confidence": 45.0,
+                "job_identity_confidence": 40.0,
+            },
+            "create_review_candidate",
+            "applied",
+        ),
     ],
 )
 def test_gate_scenario(scenario: str, kwargs: dict[str, object], expected_action: str, expected_target: str | None) -> None:

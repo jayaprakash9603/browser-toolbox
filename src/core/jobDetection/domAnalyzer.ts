@@ -1,3 +1,4 @@
+import { isApplicationEndPath } from './pageRules'
 import type {
   FieldCategory,
   FieldMetadata,
@@ -54,6 +55,8 @@ const APPLY_KEYWORD_PATTERNS: ReadonlyArray<[string, RegExp]> = [
   ['Complete Application', /\bcomplete\s+(?:my\s+|your\s+)?application\b/i],
   ['Finish Application', /\bfinish\s+(?:and\s+submit|application)\b/i],
   ['Confirm and Apply', /\bconfirm\s+and\s+apply\b/i],
+  ['Submit and Apply', /\bsubmit\s+and\s+apply\b/i],
+  ['Apply', /^apply$/i],
 ]
 
 const FORM_KEYWORD_PATTERNS: ReadonlyArray<[string, RegExp]> = [
@@ -247,7 +250,7 @@ function detectUploadedResumeFromDom(doc: Document): { fileName: string | null; 
   return { fileName: null, uploaded: false }
 }
 
-function detectWizardInfo(doc: Document): WizardStepInfo {
+function detectWizardInfo(doc: Document, pageUrl = ''): WizardStepInfo {
   const progressEls = querySelectorAllDeep<HTMLElement>(
     doc,
     '[role="progressbar"], progress, [class*="stepper"], [class*="wizard"], [class*="progress-step"], [data-automation-id*="progressBar"]',
@@ -282,8 +285,14 @@ function detectWizardInfo(doc: Document): WizardStepInfo {
     }
   }
 
+  let path = ''
+  try {
+    path = pageUrl ? new URL(pageUrl).pathname : ''
+  } catch {
+    path = ''
+  }
   const headings = [...doc.querySelectorAll('h1, h2, h3')].map((h) => h.textContent || '').join(' ')
-  const isReviewStep = REVIEW_HEADING_RE.test(headings)
+  const isReviewStep = REVIEW_HEADING_RE.test(headings) || isApplicationEndPath(path)
   const isMultiStep = Boolean(
     (totalSteps && totalSteps >= 2) ||
       progressEls.length > 0 ||
@@ -317,7 +326,7 @@ function detectValidationErrors(doc: Document): { hasErrors: boolean; summary: s
   return { hasErrors: false, summary: null }
 }
 
-export function analyzeApplicationForms(doc: Document): FormAnalysisResult {
+export function analyzeApplicationForms(doc: Document, pageUrl = ''): FormAnalysisResult {
   const nativeControls = querySelectorAllDeep<HTMLElement>(
     doc,
     'input, textarea, select, [role="combobox"], [role="listbox"], [role="textbox"], [contenteditable="true"]',
@@ -454,7 +463,7 @@ export function analyzeApplicationForms(doc: Document): FormAnalysisResult {
     (f) => (f.category === 'application_question' || f.category === 'eligibility') && f.populated,
   ).length
 
-  const wizard = detectWizardInfo(doc)
+  const wizard = detectWizardInfo(doc, pageUrl)
   const errors = detectValidationErrors(doc)
   const hasCaptcha = Boolean(
     doc.querySelector('iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="turnstile"], .g-recaptcha, .h-captcha') ||

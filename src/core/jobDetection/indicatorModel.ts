@@ -2,6 +2,7 @@
  * View-model for the in-page Job Assistant toast.
  * Listing pages never surface a save prompt; they are ingested silently.
  */
+import { isApplicationEndPath } from './pageRules'
 import {
   decideSavePromptView,
   emptySavePromptState,
@@ -10,6 +11,16 @@ import {
   usableDetectedTitle,
 } from './savePrompt'
 import type { ApplicationSessionState, PageAnalysisSnapshot } from './types'
+
+function isActiveApplicationSurface(snapshot: PageAnalysisSnapshot): boolean {
+  const classification = snapshot.classification
+  if (classification === 'APPLICATION_REVIEW' || classification === 'JOB_APPLICATION_FORM') return true
+  try {
+    return isApplicationEndPath(new URL(snapshot.url).pathname)
+  } catch {
+    return false
+  }
+}
 
 export type IndicatorTone = 'neutral' | 'progress' | 'watching' | 'success' | 'warning' | 'error'
 export type SaveJobUiStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -171,6 +182,10 @@ export function buildJobDetectorIndicatorModel(
   })
 
   if (promptView.kind === 'LISTING_NOTICE') {
+    return hidden(session.state)
+  }
+
+  if (isActiveApplicationSurface(snapshot)) {
     return hidden(session.state)
   }
 

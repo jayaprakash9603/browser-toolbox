@@ -507,3 +507,31 @@ class JobAssistantService:
             },
             application_source="browser_detected",
         )
+
+    async def mark_detected_applied(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Record a high-confidence final Apply/Submit click as applied.
+
+        Upgrades an existing saved row for the same canonical URL.
+        """
+        return await self.track_external_job(
+            user_id,
+            title=str(data["title"]),
+            company_name=data.get("company_name"),
+            location=data.get("location"),
+            work_mode=data.get("work_mode"),
+            employment_type=data.get("employment_type"),
+            source=data.get("source"),
+            external_id=None,
+            url=data.get("url"),
+            canonical_url=data.get("canonical_url"),
+            requisition_id=data.get("requisition_id"),
+            description=data.get("description"),
+            salary_range=data.get("salary_range"),
+            status="applied",
+            extra_job_fields={
+                "portal_type": data.get("portal_type"),
+                "source_type": data.get("source_type") or "browser_detected",
+                "detection_confidence": data.get("detection_confidence"),
+            },
+            application_source="browser_applied",
+        )

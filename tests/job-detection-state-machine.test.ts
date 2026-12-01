@@ -183,4 +183,47 @@ describe('application intent & submission state machine', () => {
     expect(next.session.state).toBe('CONFIRMED')
     expect(next.event?.identifiers.referenceNumber).toBe('REF-7721')
   })
+
+  it('marks a high-identity review Apply click as submitted without waiting for confirmation', () => {
+    const reviewDoc = makeDoc(`
+      <main>
+        <h1>Backend Engineer</h1>
+        <div data-company="true">Acme</div>
+        <p>I consent to the processing of my information.</p>
+        <button id="applyBtn">Apply</button>
+      </main>
+    `)
+    const snap = analyzeDocument(
+      reviewDoc,
+      'https://careers.acme.com/jobs/4412/apply/abc/review',
+    )
+    expect(snap.classification).toBe('APPLICATION_REVIEW')
+    expect(snap.form.wizard.isReviewStep).toBe(true)
+    const applyBtn = reviewDoc.getElementById('applyBtn')!
+    expect(
+      classifyButtonIntent(applyBtn, snap.form, { pageUrl: snap.url, classification: snap.classification }),
+    ).toBe('FINAL_SUBMIT')
+
+    const session = createInitialSession(snap, 1000)
+    session.confidence = {
+      ...session.confidence,
+      jobIdentityConfidence: 85,
+    }
+    const next = advanceApplicationState(
+      {
+        ...session,
+        job: { ...session.job, jobTitle: 'Backend Engineer', companyName: 'Acme' },
+        confidence: { ...session.confidence, jobIdentityConfidence: 85 },
+      },
+      {
+        ...snap,
+        job: { ...snap.job, jobTitle: 'Backend Engineer', companyName: 'Acme' },
+        confidence: { ...snap.confidence, jobIdentityConfidence: 85 },
+      },
+      { type: 'BUTTON_CLICK', buttonIntent: 'FINAL_SUBMIT', buttonText: 'Apply' },
+      2000,
+    )
+    expect(next.session.state).toBe('APPLICATION_SUBMITTED')
+    expect(next.event?.eventType).toBe('APPLICATION_SUBMITTED')
+  })
 })
