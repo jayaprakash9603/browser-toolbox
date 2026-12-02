@@ -141,8 +141,11 @@ export function WebNotesOverlay() {
           ? comments.filter((item) => item.type !== 'text')
           : comments.filter((item) => item.type === 'text')
     const next = filterComments(typed, filter, query, tagFilters)
-    if (!settings.showResolved && filter !== 'resolved') return next.filter((item) => item.status !== 'resolved')
-    return next
+    const visible = !settings.showResolved && filter !== 'resolved' ? next.filter((item) => item.status !== 'resolved') : next
+    if (filter === 'all') {
+      return [...visible].sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.updatedAt - a.updatedAt)
+    }
+    return visible
   }, [comments, filter, query, tagFilters, typeFilter, settings.showResolved])
 
   const summary = useMemo(() => summarizeComments(comments), [comments])
@@ -345,14 +348,18 @@ export function WebNotesOverlay() {
 
   useEffect(() => {
     if (!menuId) return
-    const onWindowClick = () => setMenuId(null)
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element | null
+      if (target?.closest('[data-wn-ui="menu"], button[aria-label="More options"]')) return
+      setMenuId(null)
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuId(null)
     }
-    window.addEventListener('click', onWindowClick)
+    window.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      window.removeEventListener('click', onWindowClick)
+      window.removeEventListener('pointerdown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [menuId])

@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+
 import { Button } from '@msim/components/ui/button'
 import { Textarea } from '@msim/components/ui/textarea'
 import {
@@ -15,6 +18,41 @@ import { DEFAULT_TAGS, HIGHLIGHT_COLORS, relativeTime, type WebNoteComment, type
 import { cn } from '@/shared/utils/cn'
 
 import { copy } from './copy'
+
+const MENU_WIDTH = 224
+
+function useCommentMenuPlacement(open: boolean, anchorRef: RefObject<HTMLButtonElement | null>) {
+  const [placement, setPlacement] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!open || !anchorRef.current) {
+      setPlacement(null)
+      return
+    }
+    const update = () => {
+      const anchor = anchorRef.current
+      if (!anchor) return
+      const rect = anchor.getBoundingClientRect()
+      const margin = 8
+      const spaceBelow = window.innerHeight - rect.bottom - margin
+      const spaceAbove = rect.top - margin
+      const openBelow = spaceBelow >= 180 || spaceBelow >= spaceAbove
+      const maxHeight = Math.min(360, openBelow ? spaceBelow : spaceAbove)
+      const top = openBelow ? rect.bottom + 4 : Math.max(margin, rect.top - maxHeight - 4)
+      const left = Math.max(margin, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - margin))
+      setPlacement({ top, left, maxHeight: Math.max(120, maxHeight) })
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+    }
+  }, [open, anchorRef])
+
+  return placement
+}
 
 export function CommentCard({
   comment,
@@ -61,6 +99,112 @@ export function CommentCard({
   onReply: () => void
   onToggleExpand: () => void
 }) {
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const menuPlacement = useCommentMenuPlacement(menuOpen, menuButtonRef)
+  const menuPortal = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.wn') : null
+
+  const menuChrome = menuOpen && menuPlacement ? (
+    <div
+      className="border-border bg-popover scrollbar-thin fixed z-[70] w-56 rounded-lg border p-1 shadow-lg"
+      data-wn-ui="menu"
+      role="menu"
+      aria-label="Comment options"
+      style={{
+        top: menuPlacement.top,
+        left: menuPlacement.left,
+        maxHeight: menuPlacement.maxHeight,
+        overflowY: 'auto',
+      }}
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-full justify-start"
+        onClick={onStartEdit}
+      >
+        <PencilIcon />
+        {copy.edit}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-full justify-start"
+        onClick={() => onMutate(comment.isPinned ? 'unpin' : 'pin')}
+      >
+        <PinIcon />
+        {comment.isPinned ? copy.unpin : copy.pin}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-full justify-start"
+        onClick={() => {
+          void navigator.clipboard.writeText(comment.content)
+          onToggleMenu()
+        }}
+      >
+        <CopyIcon />
+        {copy.copy}
+      </Button>
+      {comment.needsReattach ? (
+        <Button type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={onReattach}>
+          <RefreshCwIcon />
+          {copy.reattach}
+        </Button>
+      ) : null}
+      <div className="bg-border mx-1 my-1 h-px" />
+      <p className="text-muted-foreground px-2 py-1 text-[0.6875rem] font-medium">Highlight Color</p>
+      <div className="flex flex-wrap gap-1.5 px-2 py-1">
+        {HIGHLIGHT_COLORS.map((color) => (
+          <button
+            key={color.id}
+            type="button"
+            className={cn(
+              'size-5 rounded-full border border-black/10',
+              comment.color === color.value && 'ring-ring ring-2 ring-offset-1',
+            )}
+            style={{ background: color.value }}
+            title={color.label}
+            aria-label={`Highlight color ${color.label}`}
+            onClick={() => onMutate('color', { color: color.value })}
+          />
+        ))}
+      </div>
+      <div className="bg-border mx-1 my-1 h-px" />
+      <p className="text-muted-foreground px-2 py-1 text-[0.6875rem] font-medium">Tags</p>
+      <div className="flex flex-wrap gap-1 px-2 py-1">
+        {DEFAULT_TAGS.map((tag) => {
+          const isSelected = comment.tags.includes(tag)
+          return (
+            <Button
+              key={tag}
+              type="button"
+              variant={isSelected ? 'twoTone' : 'plain'}
+              size="sm"
+              className="h-6 rounded-full px-2 text-[0.6875rem]"
+              onClick={() => {
+                const tags = isSelected ? comment.tags.filter((item) => item !== tag) : [...comment.tags, tag]
+                onMutate('tags', { tags })
+              }}
+            >
+              {tag}
+            </Button>
+          )
+        })}
+      </div>
+      <div className="bg-border mx-1 my-1 h-px" />
+      <Button type="button" variant="ghost" size="sm" className="text-destructive w-full justify-start" onClick={onDelete}>
+        <TrashIcon />
+        {copy.delete}
+      </Button>
+    </div>
+  ) : null
+
   return (
     <article
       className={cn(
@@ -85,12 +229,14 @@ export function CommentCard({
         <div className="flex shrink-0 items-center gap-1">
           <span className="text-muted-foreground text-[0.6875rem]">{relativeTime(comment.createdAt)}</span>
           <Button
+            ref={menuButtonRef}
             type="button"
-            variant="plain"
+            variant={menuOpen ? 'twoTone' : 'plain'}
             size="icon-sm"
             className="rounded-full"
             aria-label="More options"
             title="More options"
+            aria-expanded={menuOpen}
             onClick={(event) => {
               event.stopPropagation()
               onToggleMenu()
@@ -150,100 +296,7 @@ export function CommentCard({
         </div>
       ) : null}
 
-      {menuOpen ? (
-        <div
-          className="border-border bg-popover absolute top-10 right-2 z-20 w-56 rounded-lg border p-1 shadow-md"
-          data-wn-ui="menu"
-          onClick={(event) => event.stopPropagation()}
-          role="menu"
-          aria-label="Comment options"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-            onClick={onStartEdit}
-          >
-            <PencilIcon />
-            {copy.edit}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-            onClick={() => onMutate(comment.isPinned ? 'unpin' : 'pin')}
-          >
-            <PinIcon />
-            {comment.isPinned ? copy.unpin : copy.pin}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-            onClick={() => {
-              void navigator.clipboard.writeText(comment.content)
-              onToggleMenu()
-            }}
-          >
-            <CopyIcon />
-            {copy.copy}
-          </Button>
-          {comment.needsReattach ? (
-            <Button type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={onReattach}>
-              <RefreshCwIcon />
-              {copy.reattach}
-            </Button>
-          ) : null}
-          <div className="bg-border mx-1 my-1 h-px" />
-          <p className="text-muted-foreground px-2 py-1 text-[0.6875rem] font-medium">Highlight Color</p>
-          <div className="flex flex-wrap gap-1.5 px-2 py-1">
-            {HIGHLIGHT_COLORS.map((color) => (
-              <button
-                key={color.id}
-                type="button"
-                className={cn(
-                  'size-5 rounded-full border border-black/10',
-                  comment.color === color.value && 'ring-ring ring-2 ring-offset-1',
-                )}
-                style={{ background: color.value }}
-                title={color.label}
-                aria-label={`Highlight color ${color.label}`}
-                onClick={() => onMutate('color', { color: color.value })}
-              />
-            ))}
-          </div>
-          <div className="bg-border mx-1 my-1 h-px" />
-          <p className="text-muted-foreground px-2 py-1 text-[0.6875rem] font-medium">Tags</p>
-          <div className="flex flex-wrap gap-1 px-2 py-1">
-            {DEFAULT_TAGS.map((tag) => {
-              const isSelected = comment.tags.includes(tag)
-              return (
-                <Button
-                  key={tag}
-                  type="button"
-                  variant={isSelected ? 'twoTone' : 'plain'}
-                  size="sm"
-                  className="h-6 rounded-full px-2 text-[0.6875rem]"
-                  onClick={() => {
-                    const tags = isSelected ? comment.tags.filter((item) => item !== tag) : [...comment.tags, tag]
-                    onMutate('tags', { tags })
-                  }}
-                >
-                  {tag}
-                </Button>
-              )
-            })}
-          </div>
-          <div className="bg-border mx-1 my-1 h-px" />
-          <Button type="button" variant="ghost" size="sm" className="text-destructive w-full justify-start" onClick={onDelete}>
-            <TrashIcon />
-            {copy.delete}
-          </Button>
-        </div>
-      ) : null}
+      {menuChrome && menuPortal ? createPortal(menuChrome, menuPortal) : null}
 
       {expanded ? (
         <div className="border-border space-y-2 border-l-2 pl-2.5" onClick={(event) => event.stopPropagation()}>
