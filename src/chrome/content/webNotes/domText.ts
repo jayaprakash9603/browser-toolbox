@@ -41,8 +41,10 @@ export function rangeFromOffsets(map: DocumentTextMap, start: number, end: numbe
   const to = map.slices.find((slice) => end > slice.start && end <= slice.end) ?? map.slices.find((slice) => end >= slice.start && end <= slice.end)
   if (!from || !to) return null
   const range = document.createRange()
-  range.setStart(from.node, Math.max(0, start - from.start))
-  range.setEnd(to.node, Math.max(0, end - to.start))
+  const startOffset = Math.max(0, Math.min(from.node.length, start - from.start))
+  const endOffset = Math.max(0, Math.min(to.node.length, end - to.start))
+  range.setStart(from.node, startOffset)
+  range.setEnd(to.node, endOffset)
   return range
 }
 

@@ -93,6 +93,30 @@ describe('web notes overlay inject', () => {
     )
     expect(iframe.style.pointerEvents).toBe('none')
   })
+
+  it('releases the iframe when overlay hits are cleared after save', () => {
+    runInject({ enabled: true, src: 'web-notes.html' })
+    const iframe = document
+      .getElementById('one-panel-web-notes-host')
+      ?.shadowRoot?.querySelector('iframe') as HTMLIFrameElement
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'one-panel-web-notes', action: 'hits', rects: [{ x: 20, y: 20, w: 280, h: 160 }] },
+      }),
+    )
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'one-panel-web-notes', action: 'pointer', payload: { x: 40, y: 40 } },
+      }),
+    )
+    expect(iframe.style.pointerEvents).toBe('auto')
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'one-panel-web-notes', action: 'hits', rects: [] },
+      }),
+    )
+    expect(iframe.style.pointerEvents).toBe('none')
+  })
 })
 
 describe('web notes menus and gates', () => {

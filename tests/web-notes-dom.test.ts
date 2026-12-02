@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { mapDocumentText } from '@/chrome/content/webNotes/domText'
-import { hitResolvedComment, invalidateDocumentTextMap, resolveComments } from '@/chrome/content/webNotes/highlights'
+import {
+  clearHighlights,
+  getDocumentTextMap,
+  hitResolvedComment,
+  invalidateDocumentTextMap,
+  paintHighlights,
+  resolveComments,
+} from '@/chrome/content/webNotes/highlights'
 import { captureSelection, captureSelectionFromText } from '@/chrome/content/webNotes/selection'
 import { createComment } from '@/core/webNotes/comments'
 import { DEFAULT_WEB_NOTES_SETTINGS } from '@/core/webNotes/constants'
@@ -67,5 +74,43 @@ describe('web notes document mapping', () => {
     const fallback = captureSelectionFromText('Hello', { x: 100, y: 120 })
     expect(fallback?.text).toBe('Hello')
     expect(fallback?.anchor.exactText).toBe('Hello')
+  })
+
+  it('paints a page highlight only for the hovered or sidebar-selected comment', () => {
+    document.body.innerHTML = '<p id="quote">Every Calculator You Need</p>'
+    invalidateDocumentTextMap()
+    const map = getDocumentTextMap()
+    const start = map.text.indexOf('Every Calculator You Need')
+    const comment = createComment({
+      pageId: 'p:1',
+      type: 'text',
+      content: 'hello',
+      author,
+      selectedText: 'Every Calculator You Need',
+      anchor: createTextAnchor(map.text, start, start + 'Every Calculator You Need'.length),
+    })
+
+    const otherStart = map.text.indexOf('Need')
+    const other = createComment({
+      pageId: 'p:1',
+      type: 'text',
+      content: 'second',
+      author,
+      selectedText: 'Need',
+      anchor: createTextAnchor(map.text, otherStart, otherStart + 'Need'.length),
+    })
+
+    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, null, map)
+    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(0)
+
+    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, comment.id, map)
+    expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(1)
+
+    clearHighlights()
+    const hovered = getDocumentTextMap()
+    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, null, hovered, comment.id)
+    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(0)
   })
 })

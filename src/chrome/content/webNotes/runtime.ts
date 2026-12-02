@@ -183,7 +183,7 @@ function applyVisuals(): void {
   }
   if (commentsOnPage()) {
     const map = getDocumentTextMap()
-    lastResolved = paintHighlights(liveComments(), state.settings, activeId, map)
+    lastResolved = paintHighlights(liveComments(), state.settings, activeId, map, hoverId)
     const needs = lastResolved.filter((item) => item.needsReattach).map((item) => item.commentId)
     if (needs.length > 0) {
       state.comments = state.comments.map((comment) =>
@@ -318,9 +318,18 @@ function pointerMoved(mouse: MouseEvent): boolean {
   return Math.hypot(mouse.clientX - pointerDown.x, mouse.clientY - pointerDown.y) > 4
 }
 
+function paintFocusHighlights(): void {
+  if (!state || !commentsOnPage()) {
+    clearHighlights()
+    return
+  }
+  lastResolved = paintHighlights(liveComments(), state.settings, activeId, getDocumentTextMap(), hoverId)
+}
+
 function postHover(id: string | null): void {
   if (id === hoverId) return
   hoverId = id
+  paintFocusHighlights()
   const item = id ? lastResolved.find((entry) => entry.commentId === id) : undefined
   const rect = item?.rects[0]
   if (id) {
@@ -439,14 +448,11 @@ function ensureListeners(): void {
       if (pointerMoved(mouse)) return
       const selection = window.getSelection()
       if (selection && !selection.isCollapsed) return
-      if (!commentsOnPage()) return
-      const id = hitResolvedComment(lastResolved, mouse.clientX, mouse.clientY)
-      if (!id) return
-      activeId = id
-      void ensureOverlay('view').then(() => {
-        postToOverlay({ action: 'select', payload: { id } })
-        applyVisuals()
-      })
+      if (!activeId) return
+      if (commentsOnPage() && hitResolvedComment(lastResolved, mouse.clientX, mouse.clientY)) return
+      activeId = null
+      paintFocusHighlights()
+      if (overlayFrame()) postToOverlay({ action: 'select', payload: { id: null } })
     },
     true,
   )
@@ -504,9 +510,9 @@ function onOverlayMessage(event: MessageEvent): void {
     syncObserver()
     return
   }
-  if (action === 'navigate' && typeof payload.id === 'string') {
-    activeId = payload.id
-    const comment = liveComments().find((item) => item.id === payload.id)
+  if (action === 'navigate') {
+    activeId = typeof payload.id === 'string' ? payload.id : null
+    const comment = activeId ? liveComments().find((item) => item.id === activeId) : undefined
     if (comment && state?.settings.autoScroll) scrollRangeIntoView(comment)
     applyVisuals()
     return
@@ -537,7 +543,8 @@ function onOverlayMessage(event: MessageEvent): void {
       type === 'general'
         ? { ...basePage, id: `d:${basePage.hostname}`, scope: 'domain' as const, normalizedUrl: basePage.origin }
         : basePage
-    activeId = comment.id
+    activeId = null
+    hoverId = null
     const enableInPage = (type === 'text' || type === 'location') && !state.settings.inPageCommentsVisible
     void (async () => {
       const result = await sendMessage<{ error?: string }>({ type: 'WEB_NOTES_SAVE_COMMENT', page, comment })
@@ -550,9 +557,11 @@ function onOverlayMessage(event: MessageEvent): void {
       }
       await loadState()
       applyVisuals()
+      postToOverlay({ action: 'saved', payload: { id: comment.id } })
     })()
     composerOpen = false
     window.getSelection()?.removeAllRanges()
+    postToOverlay({ action: 'cancel' })
     postToOverlay({ action: 'toolbar', payload: null })
     return
   }

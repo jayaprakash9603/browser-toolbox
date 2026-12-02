@@ -189,12 +189,26 @@ export function WebNotesOverlay() {
         setDraft('')
         return
       }
-      if (action === 'select' && typeof payload.id === 'string') {
-        openIntentRef.current = true
-        setSettingsOpen(false)
+      if (action === 'select') {
+        if (typeof payload.id === 'string') {
+          openIntentRef.current = true
+          setSettingsOpen(false)
+          setComposer(null)
+          setActiveId(payload.id)
+          setSidebar('open')
+        } else {
+          setActiveId(null)
+        }
+        return
+      }
+      if (action === 'saved') {
         setComposer(null)
-        setActiveId(payload.id)
-        setSidebar('open')
+        setToolbar(null)
+        setActiveId(null)
+        setHoverId(null)
+        setDraft('')
+        setSidebar('collapsed')
+        postToHost('hits', undefined, [])
         return
       }
       if (action === 'hover') {
@@ -226,11 +240,9 @@ export function WebNotesOverlay() {
         }
         if (intent === 'toggle') {
           const visible = Boolean(payload.inPageCommentsVisible)
-          if (!visible) {
-            setSidebar((current) => (current === 'open' ? 'collapsed' : current))
-          } else {
-            setSidebar((current) => (current === 'hidden' ? 'collapsed' : current))
-          }
+          setActiveId(null)
+          setHoverId(null)
+          setSidebar(visible ? 'collapsed' : 'hidden')
           showStatusToast(visible ? copy.toggledOn : copy.toggledOff)
         }
         if (intent === 'collapse') setSidebar('collapsed')
@@ -242,6 +254,7 @@ export function WebNotesOverlay() {
       if (action === 'cancel') {
         setComposer(null)
         setToolbar(null)
+        postToHost('hits', undefined, [])
       }
     })
     postToHost('ready')
@@ -280,6 +293,7 @@ export function WebNotesOverlay() {
       setToolbar(null)
       setComposer(null)
       setHoverId(null)
+      postToHost('hits', undefined, [])
       postToHost('blank', { x: event.clientX, y: event.clientY })
     }
     window.addEventListener('pointermove', onMove, { passive: true })
@@ -351,6 +365,10 @@ export function WebNotesOverlay() {
       sidebarVisible: sidebar !== 'hidden',
       sidebarCollapsed: sidebar === 'collapsed',
     })
+    if (sidebar !== 'open') {
+      setActiveId(null)
+      postToHost('navigate', { id: null })
+    }
   }, [sidebar])
 
   const selectComment = (id: string) => {
@@ -377,9 +395,11 @@ export function WebNotesOverlay() {
     setToolbar(null)
     setDraft('')
     postToHost('composer', { open: false })
+    postToHost('hits', undefined, [])
     openIntentRef.current = true
+    setActiveId(null)
     setSettingsOpen(false)
-    setSidebar('open')
+    setSidebar('collapsed')
   }
 
   const mutate = (commentId: string, op: string, extra?: Record<string, unknown>) => {
@@ -410,7 +430,7 @@ export function WebNotesOverlay() {
         top: Math.max(8, Math.min(window.innerHeight - 230, composer.rect.top + composer.rect.height + 8)),
       }
     : undefined
-  const showLauncher = sidebar === 'collapsed'
+  const showLauncher = sidebar !== 'open' && settings.inPageCommentsVisible
   const showSidebar = sidebar === 'open'
 
   return (

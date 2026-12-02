@@ -46,12 +46,14 @@ export function clearHighlights(): void {
     CSS.highlights.delete(HIGHLIGHT_NAME)
     CSS.highlights.delete(ACTIVE_NAME)
   }
+  const hadFallback = document.querySelector(`[${FALLBACK_ATTR}]`)
   document.querySelectorAll(`[${FALLBACK_ATTR}]`).forEach((node) => {
     const parent = node.parentNode
     if (!parent) return
     parent.replaceChild(document.createTextNode(node.textContent ?? ''), node)
     parent.normalize()
   })
+  if (hadFallback) invalidateDocumentTextMap()
 }
 
 export function resolveComments(
@@ -108,11 +110,16 @@ export function resolveComments(
   return resolved
 }
 
+function shouldPaintComment(commentId: string, activeId?: string | null, hoverId?: string | null): boolean {
+  return Boolean((activeId && commentId === activeId) || (hoverId && commentId === hoverId))
+}
+
 export function paintHighlights(
   comments: WebNoteComment[],
   settings: WebNoteSettings,
   activeId?: string | null,
   map: DocumentTextMap = getDocumentTextMap(),
+  hoverId?: string | null,
 ): ResolvedAnchor[] {
   ensureHighlightStyles(settings)
   clearHighlights()
@@ -122,6 +129,7 @@ export function paintHighlights(
     const active = new Highlight()
     for (const item of resolved) {
       if (item.needsReattach || item.start == null || item.end == null) continue
+      if (!shouldPaintComment(item.commentId, activeId, hoverId)) continue
       const range = rangeFromOffsets(map, item.start, item.end)
       if (!range) continue
       if (activeId && item.commentId === activeId) active.add(range)
@@ -134,6 +142,7 @@ export function paintHighlights(
 
   for (const item of resolved) {
     if (item.needsReattach || item.start == null || item.end == null) continue
+    if (!shouldPaintComment(item.commentId, activeId, hoverId)) continue
     const range = rangeFromOffsets(map, item.start, item.end)
     if (!range || range.collapsed) continue
     const mark = document.createElement('span')
