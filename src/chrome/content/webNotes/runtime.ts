@@ -456,20 +456,30 @@ function pointerMoved(mouse: MouseEvent): boolean {
   return Math.hypot(mouse.clientX - pointerDown.x, mouse.clientY - pointerDown.y) > 4
 }
 
+function hoverPayload(id: string): Record<string, unknown> {
+  const item = lastResolved.find((entry) => entry.commentId === id)
+  const rect = item?.rects[0]
+  return rect
+    ? { id, left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+    : { id }
+}
+
 function postHover(id: string | null): void {
-  if (id === hoverId) return
-  hoverId = id
-  paintFocus()
   const item = id ? lastResolved.find((entry) => entry.commentId === id) : undefined
   const rect = item?.rects[0]
+  if (id === hoverId) {
+    if (id && rect && overlayFrame()) {
+      postToOverlay({ action: 'hover', payload: hoverPayload(id) })
+    } else if (!id && overlayFrame()) {
+      postToOverlay({ action: 'hover', payload: { id: null } })
+    }
+    return
+  }
+  hoverId = id
+  paintFocus()
   if (id) {
     void ensureOverlay('boot').then(() => {
-      postToOverlay({
-        action: 'hover',
-        payload: rect
-          ? { id, left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-          : { id },
-      })
+      postToOverlay({ action: 'hover', payload: hoverPayload(id) })
     })
     return
   }
@@ -560,6 +570,13 @@ function activateListeners(): void {
         scrollFrame = null
         if (commentsOnPage() && overlayFrame()) {
           postToOverlay({ action: 'markers', payload: { markers: markerPayload() } })
+        }
+        if (state?.settings.inPageCommentsVisible && state.settings.hoverPreviews && lastResolved.length > 0) {
+          refreshResolvedRects(lastResolved)
+          rectsDirty = false
+          postHover(hitResolvedComment(lastResolved, lastPointer.x, lastPointer.y))
+        } else if (hoverId) {
+          postHover(null)
         }
       })
     },

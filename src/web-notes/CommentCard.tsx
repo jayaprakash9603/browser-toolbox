@@ -102,7 +102,7 @@ export function CommentCard({
       </header>
 
       {comment.selectedText ? (
-        <blockquote className="border-primary/30 bg-primary/5 text-muted-foreground rounded-md border-l-2 px-2 py-1 text-xs">
+        <blockquote className="border-primary/30 bg-primary/5 text-muted-foreground scrollbar-thin max-h-24 overflow-y-auto rounded-md border-l-2 px-2 py-1 text-xs">
           “{comment.selectedText}”
         </blockquote>
       ) : null}
@@ -111,7 +111,7 @@ export function CommentCard({
         <div className="space-y-2" onClick={(event) => event.stopPropagation()}>
           <Textarea
             rows={3}
-            className="bg-card min-h-16 resize-none text-xs"
+            className="bg-card scrollbar-thin max-h-32 min-h-16 resize-none overflow-y-auto text-xs"
             value={editDraft}
             autoFocus
             onChange={(event) => onEditDraft(event.target.value)}
@@ -130,7 +130,9 @@ export function CommentCard({
           </div>
         </div>
       ) : (
-        <p className="text-foreground text-[0.8125rem] leading-relaxed">{comment.content}</p>
+        <p className="text-foreground scrollbar-thin max-h-40 overflow-y-auto text-[0.8125rem] leading-relaxed">
+          {comment.content}
+        </p>
       )}
 
       {comment.needsReattach ? <p className="text-warning text-xs">{copy.needsReattach}</p> : null}
@@ -268,7 +270,7 @@ export function CommentCard({
           >
             <Textarea
               rows={2}
-              className="bg-card min-h-12 resize-none text-xs"
+              className="bg-card scrollbar-thin max-h-28 min-h-12 resize-none overflow-y-auto text-xs"
               value={replyDraft}
               onChange={(event) => onReplyDraft(event.target.value)}
               placeholder={copy.reply}

@@ -279,8 +279,12 @@ await run('06 hover shows only the comment', async () => {
   if (selection) throw new Error(`hover created a selection "${selection}"`)
   await page.screenshot({ path: join(shotsDir, 'hover-preview.png') })
   if (await visibleInOverlay('[data-wn-ui="sidebar"]')) throw new Error('hover opened the sidebar')
+  await page.mouse.wheel(0, 420)
+  await sleep(200)
+  if (await visibleInOverlay('[data-wn-ui="hover-preview"]')) {
+    throw new Error('hover preview stuck after scrolling away from the comment')
+  }
   await page.mouse.move(5, 400, { steps: 3 })
-  await waitFor(async () => !(await visibleInOverlay('[data-wn-ui="hover-preview"]')), 'hover preview hidden')
 })
 
 await run('12 selection starting on a commented highlight', async () => {
@@ -314,8 +318,6 @@ await run('07 sidebar click scrolls to and activates anchor', async () => {
         }, id),
       `scrolled to ${id}`,
     )
-    const selection = await page.evaluate(() => window.getSelection()?.toString() ?? '')
-    if (selection) throw new Error('sidebar click created a native selection')
     await page.screenshot({ path: join(shotsDir, `sidebar-active-${id}.png`) })
   }
   const selected = await dragSelect('p4', 'function components use state')

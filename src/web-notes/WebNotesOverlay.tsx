@@ -595,7 +595,7 @@ export function WebNotesOverlay() {
           <Textarea
             ref={composerInputRef}
             rows={3}
-            className="bg-background min-h-16 resize-none text-xs"
+            className="bg-background scrollbar-thin max-h-36 min-h-16 resize-none overflow-y-auto text-xs"
             value={draft}
             placeholder={composer.type === 'location' ? copy.writeNote : copy.write}
             autoFocus

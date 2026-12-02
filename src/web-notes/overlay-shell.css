@@ -33,7 +33,11 @@ body {
 
 .wn textarea,
 .wn [data-slot='textarea'] {
+  field-sizing: fixed !important;
   resize: none !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {
