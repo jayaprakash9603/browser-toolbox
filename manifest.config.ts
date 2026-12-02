@@ -115,6 +115,11 @@ export default defineManifest({
       run_at: 'document_idle',
     },
     {
+      js: ['src/chrome/content/webNotesBoot.ts'],
+      matches: ['http://*/*', 'https://*/*'],
+      run_at: 'document_idle',
+    },
+    {
       js: ['src/chrome/content/drawLibraries.ts'],
       matches: ['https://libraries.excalidraw.com/*'],
       run_at: 'document_idle',

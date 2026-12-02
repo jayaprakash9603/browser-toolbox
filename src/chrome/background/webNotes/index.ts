@@ -24,6 +24,7 @@ import {
   undoDeleteComment,
   updateWebNoteSettings,
   upsertPageComments,
+  watchWebNotes,
   type WebNoteComment,
   type WebNoteIntent,
   type WebNotePageRecord,
@@ -54,6 +55,17 @@ async function resolveTab(tab?: chrome.tabs.Tab, tabId?: number): Promise<chrome
   if (tabId != null) return chrome.tabs.get(tabId).catch(() => undefined)
   if (tab?.id != null) return tab
   return getActiveWebTab()
+}
+
+async function pingWebNotesTab(tabId: number): Promise<boolean> {
+  try {
+    const response = (await chrome.tabs.sendMessage(tabId, { type: 'WEB_NOTES_PING' }, { frameId: 0 })) as
+      | { ok?: boolean }
+      | undefined
+    return Boolean(response?.ok)
+  } catch {
+    return false
+  }
 }
 
 async function overlayPresent(tabId: number): Promise<boolean> {
@@ -90,10 +102,13 @@ export async function runWebNotesIntent(
   intent: WebNoteIntent,
   tab?: chrome.tabs.Tab,
   click?: { x: number; y: number },
+  selectionText?: string,
+  pageUrl?: string,
 ): Promise<{ ok: boolean; reason?: string }> {
   const target = await resolveTab(tab)
   if (target?.id == null) return { ok: false, reason: 'no-tab' }
-  if (!scriptable(target.url)) {
+  const targetUrl = target.url || pageUrl
+  if (!scriptable(targetUrl)) {
     if (target.windowId != null) {
       await setPanelRouteIntent(WEB_NOTES_ROUTE)
       await openExtensionPanel({ windowId: target.windowId, tabId: target.id })
@@ -109,27 +124,42 @@ export async function runWebNotesIntent(
     return { ok: false, reason: 'disabled' }
   }
   try {
-    const host = new URL(target.url).hostname
-    if (isExcludedHost(host, settings.excludedDomains)) return { ok: false, reason: 'excluded' }
+    const host = new URL(targetUrl).hostname
+    if (host && isExcludedHost(host, settings.excludedDomains)) return { ok: false, reason: 'excluded' }
   } catch {
     return { ok: false, reason: 'restricted' }
   }
 
-  await ensureContentScriptInTab(target.id)
+  const hasRuntime = await pingWebNotesTab(target.id)
+  if (!hasRuntime) {
+    try {
+      await ensureContentScriptInTab(target.id)
+    } catch (error) {
+      logger.warn('web notes content script inject failed', error)
+      return { ok: false, reason: 'inject-failed' }
+    }
+  }
+
   const present = await overlayPresent(target.id)
   if (!present || intent === 'close') {
     await injectOverlay(target.id, {
       enabled: intent !== 'close',
       src: overlayUrl(),
       intent,
-    })
+    }).catch((error) => logger.debug('overlay host inject skipped', error))
   }
+
   try {
-    await chrome.tabs.sendMessage(target.id, {
-      type: 'WEB_NOTES_COMMAND',
-      intent,
-      click,
-    })
+    await chrome.tabs.sendMessage(
+      target.id,
+      {
+        type: 'WEB_NOTES_COMMAND',
+        intent,
+        click,
+        selectionText,
+      },
+      { frameId: 0 },
+    )
   } catch (error) {
     logger.debug('command delivery failed', error)
   }
@@ -144,7 +174,7 @@ export async function handleWebNotesMenuClick(
   const intent = intentFromMenuItem(menuItemId)
   const point = info as chrome.contextMenus.OnClickData & { x?: number; y?: number }
   const click = typeof point.x === 'number' && typeof point.y === 'number' ? { x: point.x, y: point.y } : undefined
-  await runWebNotesIntent(intent, tab, click)
+  await runWebNotesIntent(intent, tab, click, info.selectionText, info.pageUrl)
 }
 
 async function combinedRecord(url: string, title: string): Promise<WebNotePageRecord | null> {
@@ -159,7 +189,10 @@ async function combinedRecord(url: string, title: string): Promise<WebNotePageRe
   return { page: pageRecord.page, comments }
 }
 
-function mutateComment(comment: WebNoteComment, message: Extract<import('@/core/messaging').ExtensionMessage, { type: 'WEB_NOTES_MUTATE_COMMENT' }>): WebNoteComment {
+function mutateComment(
+  comment: WebNoteComment,
+  message: Extract<import('@/core/messaging').ExtensionMessage, { type: 'WEB_NOTES_MUTATE_COMMENT' }>,
+): WebNoteComment {
   switch (message.action) {
     case 'edit':
       return editComment(comment, message.content ?? comment.content)
@@ -198,7 +231,8 @@ function mutateComment(comment: WebNoteComment, message: Extract<import('@/core/
 export function registerWebNotes(): void {
   registerMessageHandler('WEB_NOTES_GET_STATE', async (message, sender) => {
     const url = message.type === 'WEB_NOTES_GET_STATE' ? (message.url ?? sender.tab?.url ?? '') : sender.tab?.url ?? ''
-    const title = message.type === 'WEB_NOTES_GET_STATE' ? (message.title ?? sender.tab?.title ?? '') : sender.tab?.title ?? ''
+    const title =
+      message.type === 'WEB_NOTES_GET_STATE' ? (message.title ?? sender.tab?.title ?? '') : sender.tab?.title ?? ''
     const settings = await loadWebNoteSettings()
     const record = url ? await combinedRecord(url, title) : null
     return {
@@ -245,7 +279,7 @@ export function registerWebNotes(): void {
       return runWebNotesIntent(intent, tab)
     }
     if (!(await overlayPresent(tab.id))) {
-      await injectOverlay(tab.id, { enabled: true, src: overlayUrl(), intent })
+      await injectOverlay(tab.id, { enabled: true, src: overlayUrl(), intent }).catch(() => undefined)
     }
     return { ok: true }
   })
@@ -290,6 +324,12 @@ export function registerWebNotes(): void {
     return { ok: true }
   })
 
+  watchWebNotes((change) => {
+    if (change.settings) {
+      void refreshWebNotesToggleMenu(change.settings.inPageCommentsVisible)
+    }
+  })
+
   const pending = new Map<number, ReturnType<typeof setTimeout>>()
   const bootTab = (tabId: number) => {
     const timer = pending.get(tabId)
@@ -305,18 +345,18 @@ export function registerWebNotes(): void {
           if (!isFeatureActive(settings, Boolean(tab.incognito))) return
           if (!settings.autoRestore && !settings.selectionToolbarEnabled) return
           try {
-            if (isExcludedHost(new URL(tab.url).hostname, settings.excludedDomains)) return
+            const host = new URL(tab.url).hostname
+            if (host && isExcludedHost(host, settings.excludedDomains)) return
           } catch {
             return
           }
-          const record = await combinedRecord(tab.url, tab.title ?? '')
-          const hasComments = (record?.comments.length ?? 0) > 0
-          if (!hasComments && !settings.selectionToolbarEnabled) return
-          await ensureContentScriptInTab(tabId)
-          if (hasComments && settings.inPageCommentsVisible && settings.floatingSidebarEnabled) {
-            await injectOverlay(tabId, { enabled: true, src: overlayUrl(), intent: 'boot' })
+          const hasRuntime = await pingWebNotesTab(tabId)
+          if (!hasRuntime) {
+            await ensureContentScriptInTab(tabId).catch(() => undefined)
           }
-          await chrome.tabs.sendMessage(tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }).catch(() => undefined)
+          await chrome.tabs
+            .sendMessage(tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: 0 })
+            .catch(() => undefined)
         })()
       }, 250),
     )
@@ -328,6 +368,17 @@ export function registerWebNotes(): void {
   chrome.webNavigation.onCompleted.addListener((details) => {
     if (details.frameId === 0) bootTab(details.tabId)
   })
+
+  if (chrome.tabs?.query) {
+    void chrome.tabs
+      .query({ url: ['http://*/*', 'https://*/*', 'file://*/*'] })
+      .then((tabs) => {
+        for (const tab of tabs) {
+          if (tab.id != null && !tab.discarded) bootTab(tab.id)
+        }
+      })
+      .catch(() => undefined)
+  }
 }
 
 export { createComment, authorFromSettings }

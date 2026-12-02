@@ -244,8 +244,14 @@ export type ExtensionMessage =
     }
   | { type: 'WEB_NOTES_PATCH_SETTINGS'; patch: Partial<import('@/core/webNotes').WebNoteSettings> }
   | { type: 'WEB_NOTES_ENSURE_OVERLAY'; intent?: import('@/core/webNotes').WebNoteIntent; tabId?: number }
+  | { type: 'WEB_NOTES_PING' }
   | { type: 'WEB_NOTES_BOOT'; intent?: import('@/core/webNotes').WebNoteIntent; click?: { x: number; y: number } }
-  | { type: 'WEB_NOTES_COMMAND'; intent: import('@/core/webNotes').WebNoteIntent; click?: { x: number; y: number } }
+  | {
+      type: 'WEB_NOTES_COMMAND'
+      intent: import('@/core/webNotes').WebNoteIntent
+      click?: { x: number; y: number }
+      selectionText?: string
+    }
   | { type: 'WEB_NOTES_UNMOUNT' }
   | { type: 'WEB_NOTES_CLEAR_PAGE'; pageId: string }
   | { type: 'WEB_NOTES_CLEAR_ALL' }
@@ -628,6 +634,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'WEB_NOTES_MUTATE_COMMENT',
   'WEB_NOTES_PATCH_SETTINGS',
   'WEB_NOTES_ENSURE_OVERLAY',
+  'WEB_NOTES_PING',
   'WEB_NOTES_BOOT',
   'WEB_NOTES_COMMAND',
   'WEB_NOTES_UNMOUNT',

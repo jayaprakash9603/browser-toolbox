@@ -58,6 +58,7 @@
   max-width: 480px;
   overflow: hidden;
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.08);
+  z-index: 40;
 }
 
 .wn-header {
@@ -684,28 +685,38 @@
   padding: 4px;
   background: var(--wn-surface);
   border: 1px solid var(--wn-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+  z-index: 60;
+  white-space: nowrap;
 }
 
 .wn-toolbar button {
   border: 0;
   background: transparent;
   color: var(--wn-text);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: 999px;
+  padding: 5px 10px;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  transition: background 120ms ease-out;
+  gap: 5px;
+  transition: background 120ms ease-out, color 120ms ease-out;
+}
+
+.wn-toolbar button:hover {
+  background: var(--wn-surface-2);
 }
 
 .wn-toolbar button.primary {
-  background: var(--wn-primary-light);
-  color: var(--wn-primary);
+  background: var(--wn-primary);
+  color: #ffffff;
+}
+
+.wn-toolbar button.primary:hover {
+  background: var(--wn-primary-dark);
 }
 
 .wn-composer,
@@ -720,6 +731,19 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  z-index: 60;
+}
+
+.wn-composer textarea {
+  width: 100%;
+  border: 1px solid var(--wn-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--wn-surface);
+  color: var(--wn-text);
+  font-size: 13px;
+  line-height: 18px;
+  resize: vertical;
 }
 
 .wn-actions {

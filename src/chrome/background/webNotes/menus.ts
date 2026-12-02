@@ -7,6 +7,15 @@ export const WEB_NOTES_MENU_NOTE = 'toolbox.webNotes.note'
 export const WEB_NOTES_MENU_VIEW = 'toolbox.webNotes.view'
 export const WEB_NOTES_MENU_TOGGLE = 'toolbox.webNotes.toggle'
 
+const WEB_NOTES_CONTEXTS: NonNullable<chrome.contextMenus.CreateProperties['contexts']> = [
+  'page',
+  'frame',
+  'selection',
+  'editable',
+  'link',
+  'image',
+]
+
 export function webNotesToggleTitle(visible: boolean): string {
   return getChromeMessage(visible ? 'contextMenuWebNotesToggleOff' : 'contextMenuWebNotesToggleOn')
 }
@@ -30,31 +39,31 @@ export function buildWebNotesMenus(
   create({
     id: WEB_NOTES_MENU_PARENT,
     title: getChromeMessage('contextMenuWebNotes'),
-    contexts: ['page', 'frame', 'selection', 'editable'],
+    contexts: WEB_NOTES_CONTEXTS,
   })
   create({
     id: WEB_NOTES_MENU_COMMENT,
     parentId: WEB_NOTES_MENU_PARENT,
     title: getChromeMessage('contextMenuWebNotesComment'),
-    contexts: ['page', 'frame', 'selection', 'editable'],
+    contexts: WEB_NOTES_CONTEXTS,
   })
   create({
     id: WEB_NOTES_MENU_NOTE,
     parentId: WEB_NOTES_MENU_PARENT,
     title: getChromeMessage('contextMenuWebNotesNote'),
-    contexts: ['page', 'frame', 'selection', 'editable'],
+    contexts: WEB_NOTES_CONTEXTS,
   })
   create({
     id: WEB_NOTES_MENU_VIEW,
     parentId: WEB_NOTES_MENU_PARENT,
     title: getChromeMessage('contextMenuWebNotesView'),
-    contexts: ['page', 'frame', 'selection', 'editable'],
+    contexts: WEB_NOTES_CONTEXTS,
   })
   create({
     id: WEB_NOTES_MENU_TOGGLE,
     parentId: WEB_NOTES_MENU_PARENT,
     title: webNotesToggleTitle(commentsVisible),
-    contexts: ['page', 'frame', 'selection', 'editable'],
+    contexts: WEB_NOTES_CONTEXTS,
   })
 }
 
@@ -64,7 +73,7 @@ export function isWebNotesMenuItem(menuItemId: string): boolean {
 
 export function intentFromMenuItem(menuItemId: string): 'add-comment' | 'add-note' | 'view' | 'toggle' {
   if (menuItemId === WEB_NOTES_MENU_NOTE) return 'add-note'
-  if (menuItemId === WEB_NOTES_MENU_VIEW) return 'view'
+  if (menuItemId === WEB_NOTES_MENU_VIEW || menuItemId === WEB_NOTES_MENU_PARENT) return 'view'
   if (menuItemId === WEB_NOTES_MENU_TOGGLE) return 'toggle'
   return 'add-comment'
 }

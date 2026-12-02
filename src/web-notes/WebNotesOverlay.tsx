@@ -8,6 +8,7 @@ import {
   EyeOffIcon,
   FilterIcon,
   MessageSquareIcon,
+  MessageSquarePlusIcon,
   MoreHorizontalIcon,
   PanelRightCloseIcon,
   PencilIcon,
@@ -85,14 +86,17 @@ export function WebNotesOverlay() {
   const [hoverRect, setHoverRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const [width, setWidth] = useState(360)
   const [unsupported, setUnsupported] = useState(false)
+  const [userOpened, setUserOpened] = useState(false)
   const hydrated = useRef(false)
   const openIntentRef = useRef(false)
   const dragging = useRef<string | null>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<HTMLFormElement>(null)
+  const composerInputRef = useRef<HTMLTextAreaElement>(null)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const noteRef = useRef<HTMLElement>(null)
+  const toastRef = useRef<HTMLDivElement>(null)
 
   const listed = useMemo(() => {
     const typed =
@@ -115,15 +119,22 @@ export function WebNotesOverlay() {
   const activeMarker = active?.type === 'location' ? markers.find((item) => item.id === active.id) : null
 
   const publishHits = useCallback(() => {
-    const rects = [sidebarRef, toolbarRef, composerRef, launcherRef, noteRef]
+    const rects = [sidebarRef, toolbarRef, composerRef, launcherRef, noteRef, toastRef]
       .map((ref) => ref.current?.getBoundingClientRect())
-      .filter((rect): rect is DOMRect => Boolean(rect))
-      .map((rect) => ({ x: rect.left, y: rect.top, w: rect.width, h: Math.max(rect.height, 24) }))
+      .filter((rect): rect is DOMRect => Boolean(rect && (rect.width >= 1 || rect.height >= 1)))
+      .map((rect) => ({ x: rect.left, y: rect.top, w: Math.max(rect.width, 24), h: Math.max(rect.height, 24) }))
     if (settings.inPageCommentsVisible && settings.showLocationMarkers) {
       for (const marker of markers) rects.push({ x: marker.x - 4, y: marker.y - 4, w: 32, h: 32 })
     }
     postToHost('hits', undefined, rects)
   }, [markers, settings.inPageCommentsVisible, settings.showLocationMarkers])
+
+  const showStatusToast = useCallback((text: string) => {
+    setToast({ id: 'status', text })
+    window.setTimeout(() => {
+      setToast((current) => (current?.id === 'status' ? null : current))
+    }, 2200)
+  }, [])
 
   useEffect(() => {
     const applyHostState = (payload: Record<string, unknown>) => {
@@ -150,7 +161,7 @@ export function WebNotesOverlay() {
             setQuery(nextSettings.lastSearch)
           }
           if (!openIntentRef.current && nextSettings.rememberSidebar) {
-            setSidebar(nextSettings.sidebarCollapsed ? 'collapsed' : nextSettings.sidebarVisible ? 'open' : 'hidden')
+            setSidebar(nextSettings.sidebarVisible === false ? 'hidden' : 'collapsed')
           }
           setWidth(nextSettings.sidebarWidth)
           hydrated.current = true
@@ -166,13 +177,15 @@ export function WebNotesOverlay() {
         return
       }
       if (action === 'compose') {
+        setToolbar(null)
         setComposer(payload as unknown as ComposerState)
         setDraft('')
-        openIntentRef.current = true
-        setSidebar('open')
         return
       }
       if (action === 'select' && typeof payload.id === 'string') {
+        openIntentRef.current = true
+        setUserOpened(true)
+        setSettingsOpen(false)
         setActiveId(payload.id)
         setSidebar('open')
         return
@@ -198,19 +211,27 @@ export function WebNotesOverlay() {
       if (action === 'intent') {
         const intent = payload.intent as WebNoteIntent
         applyHostState(payload)
-        if (
-          intent === 'view' ||
-          intent === 'open' ||
-          intent === 'add-comment' ||
-          intent === 'add-note' ||
-          intent === 'settings'
-        ) {
+        if (intent === 'view' || intent === 'open' || intent === 'settings') {
           openIntentRef.current = true
+          setUserOpened(true)
+          setSettingsOpen(intent === 'settings')
           setSidebar('open')
         }
+        if (intent === 'toggle') {
+          const visible = Boolean(payload.inPageCommentsVisible)
+          if (!visible) {
+            setUserOpened(false)
+            setSidebar((current) => (current === 'open' ? 'collapsed' : current))
+          } else {
+            setSidebar((current) => (current === 'hidden' ? 'collapsed' : current))
+          }
+          showStatusToast(visible ? copy.toggledOn : copy.toggledOff)
+        }
         if (intent === 'collapse') setSidebar('collapsed')
-        if (intent === 'close') setSidebar('hidden')
-        if (intent === 'settings') setSettingsOpen(true)
+        if (intent === 'close') {
+          setUserOpened(false)
+          setSidebar('hidden')
+        }
         return
       }
       if (action === 'cancel') {
@@ -230,10 +251,15 @@ export function WebNotesOverlay() {
       window.clearInterval(retry)
       stop()
     }
-  }, [])
+  }, [showStatusToast])
 
   useEffect(() => {
     postToHost('composer', { open: Boolean(composer) })
+    if (!composer) return
+    const frame = window.requestAnimationFrame(() => {
+      composerInputRef.current?.focus()
+    })
+    return () => window.cancelAnimationFrame(frame)
   }, [composer])
 
   useEffect(() => {
@@ -275,7 +301,44 @@ export function WebNotesOverlay() {
 
   useEffect(() => {
     publishHits()
-  }, [publishHits, sidebar, toolbar, composer, settingsOpen, width, activeId, hoverId, menuId])
+    const raf = window.requestAnimationFrame(() => publishHits())
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => publishHits())
+        : null
+    for (const ref of [sidebarRef, toolbarRef, composerRef, launcherRef, noteRef, toastRef]) {
+      if (ref.current) observer?.observe(ref.current)
+    }
+    return () => {
+      window.cancelAnimationFrame(raf)
+      observer?.disconnect()
+    }
+  }, [
+    publishHits,
+    sidebar,
+    toolbar,
+    composer,
+    settingsOpen,
+    searchOpen,
+    width,
+    activeId,
+    hoverId,
+    menuId,
+    expandedId,
+    editId,
+    toast,
+    comments.length,
+  ])
+
+  useEffect(() => {
+    const onSync = () => publishHits()
+    window.addEventListener('load', onSync)
+    window.addEventListener('resize', onSync)
+    return () => {
+      window.removeEventListener('load', onSync)
+      window.removeEventListener('resize', onSync)
+    }
+  }, [publishHits])
 
   useEffect(() => {
     if (!hydrated.current) return
@@ -309,6 +372,9 @@ export function WebNotesOverlay() {
     setToolbar(null)
     setDraft('')
     postToHost('composer', { open: false })
+    openIntentRef.current = true
+    setUserOpened(true)
+    setSettingsOpen(false)
     setSidebar('open')
   }
 
@@ -324,11 +390,29 @@ export function WebNotesOverlay() {
   }
 
   const locationNotes = comments.filter((item) => item.type === 'location' && !item.isDeleted)
+  const rightInset = sidebar === 'open' ? width + 12 : 12
+  const toolbarStyle = toolbar
+    ? {
+        left: Math.max(8, Math.min(window.innerWidth - rightInset - 220, toolbar.rect.left)),
+        top:
+          toolbar.rect.top >= 48
+            ? toolbar.rect.top - 42
+            : Math.min(window.innerHeight - 48, toolbar.rect.top + toolbar.rect.height + 8),
+      }
+    : undefined
+  const composerStyle = composer
+    ? {
+        left: Math.max(8, Math.min(window.innerWidth - rightInset - 308, composer.rect.left)),
+        top: Math.max(8, Math.min(window.innerHeight - 230, composer.rect.top + composer.rect.height + 8)),
+      }
+    : undefined
+  const showLauncher = sidebar === 'collapsed' && (settings.inPageCommentsVisible || userOpened)
+  const showSidebar = sidebar === 'open' && (settings.floatingSidebarEnabled || userOpened)
 
   return (
     <div className="wn" style={{ height: '100%' }}>
       {unsupported ? (
-        <div className="wn-toast" data-wn-ui="toast" role="status">
+        <div ref={toastRef} className="wn-toast" data-wn-ui="toast" role="status">
           {copy.unsupported}
         </div>
       ) : null}
@@ -340,20 +424,60 @@ export function WebNotesOverlay() {
           data-wn-ui="toolbar"
           role="toolbar"
           aria-label="Selection actions"
-          style={{ left: Math.max(8, toolbar.rect.left), top: Math.max(8, toolbar.rect.top - 44) }}
+          style={toolbarStyle}
         >
           {settings.textCommentsEnabled ? (
-            <button type="button" className="primary" onClick={() => setComposer({ ...toolbar, type: 'text' })}>
-              <MessageSquareIcon size={15} /> {copy.comment}
+            <button
+              type="button"
+              className="primary"
+              title={copy.comment}
+              aria-label={copy.comment}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setComposer({ ...toolbar, type: 'text' })
+                setToolbar(null)
+              }}
+            >
+              <MessageSquarePlusIcon size={15} />
+              <span>{copy.comment}</span>
             </button>
           ) : null}
           {settings.locationNotesEnabled ? (
-            <button type="button" onClick={() => setComposer({ ...toolbar, type: 'location' })}>
-              <StickyNoteIcon size={15} /> {copy.note}
+            <button
+              type="button"
+              title={copy.note}
+              aria-label={copy.note}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setComposer({ ...toolbar, type: 'location' })
+                setToolbar(null)
+              }}
+            >
+              <StickyNoteIcon size={14} />
+              <span>{copy.note}</span>
             </button>
           ) : null}
-          <button type="button" onClick={() => setSidebar('open')}>
-            {copy.more}
+          <button
+            type="button"
+            title={copy.title}
+            aria-label={copy.title}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              openIntentRef.current = true
+              setUserOpened(true)
+              setSettingsOpen(false)
+              setSidebar('open')
+              setToolbar(null)
+            }}
+          >
+            <MessageSquareIcon size={14} />
+            {summary.total > 0 ? <span>{summary.total}</span> : null}
           </button>
         </div>
       ) : null}
@@ -363,10 +487,7 @@ export function WebNotesOverlay() {
           ref={composerRef}
           className="wn-composer"
           data-wn-ui="composer"
-          style={{
-            left: Math.max(8, composer.rect.left),
-            top: Math.min(window.innerHeight - 220, composer.rect.top + composer.rect.height + 8),
-          }}
+          style={composerStyle}
           onSubmit={(event) => {
             event.preventDefault()
             submitComposer()
@@ -374,6 +495,7 @@ export function WebNotesOverlay() {
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               setComposer(null)
+              setToolbar(null)
               postToHost('composer', { open: false })
             }
             if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submitComposer()
@@ -385,6 +507,7 @@ export function WebNotesOverlay() {
           </div>
           {composer.text ? <blockquote className="wn-quote">“{composer.text}”</blockquote> : null}
           <textarea
+            ref={composerInputRef}
             rows={3}
             value={draft}
             placeholder={composer.type === 'location' ? copy.writeNote : copy.write}
@@ -392,7 +515,15 @@ export function WebNotesOverlay() {
             onChange={(event) => setDraft(event.target.value)}
           />
           <div className="wn-actions">
-            <button type="button" className="wn-btn" onClick={() => setComposer(null)}>
+            <button
+              type="button"
+              className="wn-btn"
+              onClick={() => {
+                setComposer(null)
+                setToolbar(null)
+                postToHost('composer', { open: false })
+              }}
+            >
               {copy.cancel}
             </button>
             <button type="submit" className="wn-btn primary" disabled={!draft.trim()}>
@@ -492,21 +623,25 @@ export function WebNotesOverlay() {
         </article>
       ) : null}
 
-      {sidebar === 'collapsed' ? (
+      {showLauncher ? (
         <button
           ref={launcherRef}
           type="button"
           className="wn-launcher"
           data-wn-ui="launcher"
           aria-label={`Reopen Page Comments sidebar (${summary.total} comments)`}
-          onClick={() => setSidebar('open')}
+          onClick={() => {
+            openIntentRef.current = true
+            setUserOpened(true)
+            setSidebar('open')
+          }}
         >
           <MessageSquareIcon size={18} />
           {settings.showCommentCount ? <span>{summary.total}</span> : null}
         </button>
       ) : null}
 
-      {sidebar === 'open' && settings.floatingSidebarEnabled ? (
+      {showSidebar ? (
         <aside ref={sidebarRef} className="wn-sidebar" data-wn-ui="sidebar" aria-label={copy.title} style={{ width }}>
           <div
             className="wn-resize"
@@ -577,7 +712,10 @@ export function WebNotesOverlay() {
                 className="wn-icon-btn"
                 aria-label={copy.close}
                 title={copy.close}
-                onClick={() => setSidebar('hidden')}
+                onClick={() => {
+                  setUserOpened(false)
+                  setSidebar('hidden')
+                }}
               >
                 <XIcon size={16} />
               </button>
@@ -983,9 +1121,9 @@ export function WebNotesOverlay() {
       ) : null}
 
       {toast ? (
-        <div className="wn-toast" data-wn-ui="toast" role="status">
+        <div ref={toastRef} className="wn-toast" data-wn-ui="toast" role="status">
           {toast.text}{' '}
-          {toast.id !== 'quota' ? (
+          {toast.id !== 'quota' && toast.id !== 'status' ? (
             <button
               type="button"
               className="wn-text-btn"

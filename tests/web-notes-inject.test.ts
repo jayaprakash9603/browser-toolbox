@@ -4,12 +4,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   buildWebNotesMenus,
+  intentFromMenuItem,
   isWebNotesMenuItem,
+  WEB_NOTES_MENU_COMMENT,
+  WEB_NOTES_MENU_NOTE,
   WEB_NOTES_MENU_PARENT,
   WEB_NOTES_MENU_TOGGLE,
+  WEB_NOTES_MENU_VIEW,
   webNotesToggleTitle,
 } from '@/chrome/background/webNotes/menus'
+import { mountWebNotesHost } from '@/chrome/content/webNotes/hostMount'
+import { handleWebNotesCommand, unmountWebNotes } from '@/chrome/content/webNotes/runtime'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
+import { DEFAULT_WEB_NOTES_SETTINGS } from '@/core/webNotes/constants'
 import { isFeatureActive, normalizeWebNoteSettings } from '@/core/webNotes/settings'
 import { isExtensionMessage } from '@/core/messaging/types'
 
@@ -22,6 +29,7 @@ function runInject(opts: Record<string, unknown>) {
 }
 
 afterEach(() => {
+  unmountWebNotes()
   document.getElementById('one-panel-web-notes-host')?.remove()
   Reflect.deleteProperty(window, '__TBX_WEB_NOTES__')
   vi.unstubAllGlobals()
@@ -126,7 +134,102 @@ describe('web notes menus and gates', () => {
   })
 
   it('accepts web notes messages', () => {
+    expect(isExtensionMessage({ type: 'WEB_NOTES_PING' })).toBe(true)
     expect(isExtensionMessage({ type: 'WEB_NOTES_BOOT', intent: 'toggle' })).toBe(true)
+    expect(isExtensionMessage({ type: 'WEB_NOTES_COMMAND', intent: 'add-comment', selectionText: 'Hello' })).toBe(true)
     expect(isExtensionMessage({ type: 'WEB_NOTES_GET_STATE' })).toBe(true)
+  })
+
+  it('maps every right-click submenu item to its exact intent', () => {
+    expect(intentFromMenuItem(WEB_NOTES_MENU_COMMENT)).toBe('add-comment')
+    expect(intentFromMenuItem(WEB_NOTES_MENU_NOTE)).toBe('add-note')
+    expect(intentFromMenuItem(WEB_NOTES_MENU_VIEW)).toBe('view')
+    expect(intentFromMenuItem(WEB_NOTES_MENU_TOGGLE)).toBe('toggle')
+    expect(intentFromMenuItem(WEB_NOTES_MENU_PARENT)).toBe('view')
+  })
+
+  it('mounts host directly from content script and delivers all four menu commands even after iframe load', async () => {
+    let inPageCommentsVisible = false
+    const posted: Array<Record<string, unknown>> = []
+
+    vi.stubGlobal('chrome', {
+      runtime: {
+        getURL: (path: string) => `chrome-extension://test/${path}`,
+        sendMessage: vi.fn(async (msg: { type: string; patch?: { inPageCommentsVisible?: boolean } }) => {
+          if (msg.type === 'WEB_NOTES_PATCH_SETTINGS' && typeof msg.patch?.inPageCommentsVisible === 'boolean') {
+            inPageCommentsVisible = msg.patch.inPageCommentsVisible
+            return { ok: true, data: { ...DEFAULT_WEB_NOTES_SETTINGS, inPageCommentsVisible } }
+          }
+          if (msg.type === 'WEB_NOTES_GET_STATE') {
+            return {
+              ok: true,
+              data: {
+                settings: { ...DEFAULT_WEB_NOTES_SETTINGS, inPageCommentsVisible },
+                page: null,
+                comments: [],
+                unsupported: false,
+              },
+            }
+          }
+          return { ok: true, data: {} }
+        }),
+      },
+      storage: {
+        onChanged: {
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+        },
+      },
+    })
+
+    document.body.innerHTML = '<p id="quote">Selected phrase</p>'
+    const frame = mountWebNotesHost('chrome-extension://test/web-notes.html', { x: 60, y: 80 })
+    expect(frame).toBeTruthy()
+    Object.defineProperty(frame!, 'contentWindow', {
+      configurable: true,
+      value: {
+        postMessage: (data: Record<string, unknown>) => posted.push(data),
+      },
+    })
+
+    // Overlay announces ready BEFORE iframe load event fires in parent document
+    await handleWebNotesCommand('view')
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'one-panel-web-notes', action: 'ready' } }))
+    frame!.dispatchEvent(new Event('load'))
+
+    expect(posted.some((item) => item.action === 'intent' && (item.payload as { intent?: string })?.intent === 'view')).toBe(
+      true,
+    )
+
+    posted.length = 0
+    await handleWebNotesCommand('add-comment', { x: 100, y: 120 }, 'Selected phrase')
+    expect(
+      posted.some(
+        (item) =>
+          item.action === 'compose' &&
+          (item.payload as { type?: string; text?: string })?.type === 'text' &&
+          (item.payload as { text?: string })?.text === 'Selected phrase',
+      ),
+    ).toBe(true)
+
+    posted.length = 0
+    await handleWebNotesCommand('add-note', { x: 140, y: 160 })
+    expect(
+      posted.some(
+        (item) => item.action === 'compose' && (item.payload as { type?: string })?.type === 'location',
+      ),
+    ).toBe(true)
+
+    posted.length = 0
+    await handleWebNotesCommand('toggle')
+    expect(inPageCommentsVisible).toBe(true)
+    expect(
+      posted.some(
+        (item) =>
+          item.action === 'intent' &&
+          (item.payload as { intent?: string; inPageCommentsVisible?: boolean })?.intent === 'toggle' &&
+          (item.payload as { inPageCommentsVisible?: boolean })?.inPageCommentsVisible === true,
+      ),
+    ).toBe(true)
   })
 })

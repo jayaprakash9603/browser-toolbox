@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { mapDocumentText } from '@/chrome/content/webNotes/domText'
 import { hitResolvedComment, invalidateDocumentTextMap, resolveComments } from '@/chrome/content/webNotes/highlights'
+import { captureSelection, captureSelectionFromText } from '@/chrome/content/webNotes/selection'
 import { createComment } from '@/core/webNotes/comments'
 import { DEFAULT_WEB_NOTES_SETTINGS } from '@/core/webNotes/constants'
 import { createTextAnchor } from '@/core/webNotes/anchors'
@@ -43,5 +44,28 @@ describe('web notes document mapping', () => {
         16,
       ),
     ).toBeNull()
+  })
+
+  it('captures single-word selections and resolves context-menu selectionText fallbacks', () => {
+    document.body.innerHTML = '<p id="target">Hello world</p>'
+    invalidateDocumentTextMap()
+    const textNode = document.getElementById('target')?.firstChild as Text
+    const range = document.createRange()
+    range.setStart(textNode, 0)
+    range.setEnd(textNode, 5)
+    range.getBoundingClientRect = () => ({ left: 24, top: 64, width: 42, height: 18 }) as DOMRect
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+
+    const captured = captureSelection()
+    expect(captured?.text).toBe('Hello')
+    expect(captured?.anchor.exactText).toBe('Hello')
+    expect(captured?.rect).toEqual({ left: 24, top: 64, width: 42, height: 18 })
+
+    selection?.removeAllRanges()
+    const fallback = captureSelectionFromText('Hello', { x: 100, y: 120 })
+    expect(fallback?.text).toBe('Hello')
+    expect(fallback?.anchor.exactText).toBe('Hello')
   })
 })
