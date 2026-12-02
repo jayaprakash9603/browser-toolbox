@@ -9,6 +9,8 @@ import { writeEditable } from './editable'
 import { fire, flash, press, setNative } from './events'
 import { radioValue } from './labels'
 import { matchPage, sharedFor } from './match'
+import { FORM_MEMORY_FILLED_EVENT, markAutofillElement } from '@/core/jobDetection/fieldTracker'
+
 import { clip, looksLikeDate, same } from './text'
 import type { Control, Entry, Widget } from './types'
 import { editableText, hasValue, shownText } from './values'
@@ -175,7 +177,10 @@ export async function fillPass(
     const entry = matched.get(field.key)
     if (done.has(field.key) || !entry) continue
     const changed = await applySafely(entry, field, options)
-    if (changed) filled += 1
+    if (changed) {
+      filled += 1
+      markAutofillElement(entry.els[0] ?? entry.widget?.host ?? document.body)
+    }
     if (changed || !awaitingOptions(entry, field)) done.add(field.key)
   }
   const labels = new Map<Entry, string>()
@@ -184,7 +189,15 @@ export async function fillPass(
     const field = sharedFor(entry, shared, labels)
     if (!field) continue
     done.add(entry.key)
-    if (await applySafely(entry, field, { ...options, overwrite: false })) filled += 1
+    if (await applySafely(entry, field, { ...options, overwrite: false })) {
+      filled += 1
+      markAutofillElement(entry.els[0] ?? entry.widget?.host ?? document.body)
+    }
+  }
+  if (filled > 0) {
+    document.dispatchEvent(
+      new CustomEvent(FORM_MEMORY_FILLED_EVENT, { bubbles: true, detail: { filled, source: 'form_memory' } }),
+    )
   }
   return filled
 }
