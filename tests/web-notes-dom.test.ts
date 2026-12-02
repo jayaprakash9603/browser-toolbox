@@ -6,6 +6,8 @@ import {
   getDocumentTextMap,
   hitResolvedComment,
   invalidateDocumentTextMap,
+  applyNativeCommentSelection,
+  clearProgrammaticCommentSelection,
   paintHighlights,
   rangeForComment,
   resolveComments,
@@ -105,23 +107,21 @@ describe('web notes document mapping', () => {
     paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, null, map)
     expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(0)
 
-    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, comment.id, map)
-    expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(1)
-    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(1)
+    resolveComments([comment, other], DEFAULT_WEB_NOTES_SETTINGS, map)
+    expect(applyNativeCommentSelection(comment.id)).toBe(true)
+    expect(window.getSelection()?.toString()).toContain('Every Calculator')
+    clearProgrammaticCommentSelection()
+    expect(window.getSelection()?.isCollapsed).toBe(true)
 
     clearHighlights()
     const hovered = getDocumentTextMap()
-    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, null, hovered, comment.id)
-    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(0)
-    expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(0)
-    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, comment.id, hovered)
-    expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(1)
+    resolveComments([comment, other], DEFAULT_WEB_NOTES_SETTINGS, hovered)
+    expect(applyNativeCommentSelection(comment.id)).toBe(true)
+    expect(window.getSelection()?.toString()).toContain('Every Calculator')
 
     expect(document.getElementById('quote')!.innerHTML).toBe(original)
     expect(document.querySelector('#quote [data-tbx-web-note]')).toBeNull()
-    const layer = document.getElementById('tbx-web-notes-layer')!
-    expect(layer.style.pointerEvents).toBe('none')
-    expect(mapDocumentText().text).not.toContain('tbx')
+    clearProgrammaticCommentSelection()
     clearHighlights()
     expect(document.getElementById('tbx-web-notes-layer')).toBeNull()
   })

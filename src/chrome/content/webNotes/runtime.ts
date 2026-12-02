@@ -14,7 +14,9 @@ import { authorFromSettings, isFeatureActive } from '@/core/webNotes/settings'
 import type { ResolvedAnchor, WebNoteComment, WebNoteIntent, WebNotePage, WebNoteSettings } from '@/core/webNotes/types'
 
 import {
+  applyNativeCommentSelection,
   clearHighlights,
+  clearProgrammaticCommentSelection,
   getDocumentTextMap,
   hitResolvedComment,
   invalidateDocumentTextMap,
@@ -236,13 +238,12 @@ function applyVisuals(): void {
     activeId = null
     hoverId = null
   }
-  const paintId = visible && state.settings.highlightActive !== false ? activeId : null
   const targets = visible ? liveComments() : []
   if (targets.length > 0) {
     if (!observer) invalidateDocumentTextMap()
     lastResolved = resolveComments(targets, state.settings, getDocumentTextMap())
     rectsDirty = false
-    paintResolved(lastResolved, state.settings, paintId, null)
+    paintResolved(lastResolved, state.settings, null, null)
     const needs = new Set(lastResolved.filter((item) => item.needsReattach).map((item) => item.commentId))
     const checked = new Set(lastResolved.map((item) => item.commentId))
     state.comments = state.comments.map((comment) =>
@@ -253,6 +254,11 @@ function applyVisuals(): void {
   } else {
     clearHighlights()
     lastResolved = []
+  }
+  if (visible && activeId && state.settings.highlightActive !== false) {
+    applyNativeCommentSelection(activeId)
+  } else {
+    clearProgrammaticCommentSelection()
   }
   if (!visible && hoverId) {
     hoverId = null
@@ -309,14 +315,18 @@ function paintFocus(): void {
     applyVisuals()
     return
   }
-  const paintId =
-    commentsOnPage() && state?.settings.highlightActive !== false ? activeId : null
-  paintResolved(lastResolved, state.settings, paintId, null)
+  paintResolved(lastResolved, state.settings, null, null)
+  if (commentsOnPage() && activeId && state.settings.highlightActive !== false) {
+    applyNativeCommentSelection(activeId)
+  } else {
+    clearProgrammaticCommentSelection()
+  }
 }
 
 function clearActive(): void {
   if (!activeId) return
   activeId = null
+  clearProgrammaticCommentSelection()
   paintFocus()
   if (overlayFrame()) postToOverlay({ action: 'select', payload: { id: null } })
 }
@@ -697,11 +707,16 @@ function onOverlayMessage(event: MessageEvent): void {
     if (activeId) hoverId = null
     applyVisuals()
     const comment = activeId ? liveComments().find((item) => item.id === activeId) : undefined
-    if (comment) {
+    if (comment && state?.settings.highlightActive !== false) {
       debug('Anchor restored', comment.id)
-      if (state?.settings.autoScroll) scrollRangeIntoView(comment)
+      const showNative = () => applyNativeCommentSelection(comment.id)
+      if (state.settings.autoScroll) scrollRangeIntoView(comment)
+      showNative()
+      window.requestAnimationFrame(showNative)
+      window.setTimeout(showNative, 0)
+    } else {
+      clearProgrammaticCommentSelection()
     }
-    window.getSelection()?.removeAllRanges()
     return
   }
   if (action === 'save' && state) {

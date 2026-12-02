@@ -8,12 +8,11 @@ export const HIGHLIGHT_STYLE_ID = 'tbx-web-notes-highlight-style'
 const HIGHLIGHT_NAME = 'tbx-web-notes'
 const ACTIVE_NAME = 'tbx-web-notes-active'
 const FALLBACK_ATTR = 'data-tbx-web-note'
-const ACTIVE_ACCENT = '#7a50dc'
-
 type Rect = ResolvedAnchor['rects'][number]
 
 let cachedMap: DocumentTextMap | null = null
 const ranges = new Map<string, Range>()
+let programmaticSelection = false
 let resolutionCache = new Map<
   string,
   { map: DocumentTextMap; key: string; match: TextQuoteMatch | null; range: Range | null }
@@ -48,12 +47,9 @@ export function ensureHighlightStyles(settings: WebNoteSettings): void {
   }
   const opacity = Math.round(settings.highlightOpacity * 100)
   const tint = `color-mix(in srgb, ${settings.highlightColor} ${Math.min(opacity, 55)}%, transparent)`
-  const activeFill = `color-mix(in srgb, ${settings.highlightColor} ${Math.min(opacity, 75)}%, transparent)`
   const css = `
     ::highlight(${HIGHLIGHT_NAME}) { background-color: ${tint}; color: inherit; }
-    ::highlight(${ACTIVE_NAME}) { background-color: ${activeFill}; color: inherit; box-decoration-break: clone; text-decoration: underline 2px ${ACTIVE_ACCENT}; text-underline-offset: 3px; }
     #${WEB_NOTES_LAYER_ID} [${FALLBACK_ATTR}] > i { position: absolute; display: block; border-radius: 2px; background: ${tint}; pointer-events: none; }
-    #${WEB_NOTES_LAYER_ID} [${FALLBACK_ATTR}="active"] > i { background: ${activeFill}; box-shadow: inset 0 -2px ${ACTIVE_ACCENT}; }
   `
   if (style.textContent !== css) style.textContent = css
 }
@@ -171,51 +167,52 @@ export function rangeForComment(commentId: string): Range | null {
   return ranges.get(commentId) ?? null
 }
 
-function shouldPaintComment(commentId: string, activeId?: string | null): boolean {
-  return Boolean(activeId && commentId === activeId)
+/** Sidebar navigation uses the browser's native ::selection styling instead of injected paint layers. */
+export function applyNativeCommentSelection(commentId: string | null): boolean {
+  const selection = window.getSelection()
+  if (!selection) return false
+  if (!commentId) {
+    clearProgrammaticCommentSelection()
+    return false
+  }
+  const range = ranges.get(commentId)
+  if (!range || range.collapsed) {
+    clearProgrammaticCommentSelection()
+    return false
+  }
+  selection.removeAllRanges()
+  try {
+    selection.addRange(range.cloneRange())
+    programmaticSelection = true
+    return true
+  } catch {
+    programmaticSelection = false
+    return false
+  }
 }
 
-/** Paints only the hovered and active comments from already-resolved ranges. */
+export function clearProgrammaticCommentSelection(): void {
+  if (!programmaticSelection) return
+  window.getSelection()?.removeAllRanges()
+  programmaticSelection = false
+}
+
+export function hasProgrammaticCommentSelection(): boolean {
+  return programmaticSelection
+}
+
+/** Reserved for optional in-page tint layers; hover and active indication use overlay + native selection instead. */
 export function paintResolved(
   resolved: ResolvedAnchor[],
   settings: WebNoteSettings,
-  activeId?: string | null,
+  _activeId?: string | null,
   _hoverId?: string | null,
 ): void {
   ensureHighlightStyles(settings)
+  void resolved
+  void _activeId
   void _hoverId
-  const targets = resolved.filter(
-    (item) => !item.needsReattach && ranges.has(item.commentId) && shouldPaintComment(item.commentId, activeId),
-  )
-  if (supportsCssHighlights()) {
-    const base = new Highlight()
-    const active = new Highlight()
-    for (const item of targets) {
-      const range = ranges.get(item.commentId)!
-      if (activeId && item.commentId === activeId) active.add(range)
-      else base.add(range)
-    }
-    CSS.highlights.set(HIGHLIGHT_NAME, base)
-    CSS.highlights.set(ACTIVE_NAME, active)
-    return
-  }
-
-  fallbackLayer(false)?.remove()
-  if (targets.length === 0) return
-  const layer = fallbackLayer(true)!
-  for (const item of targets) {
-    const group = document.createElement('div')
-    group.setAttribute(FALLBACK_ATTR, activeId && item.commentId === activeId ? 'active' : item.commentId)
-    for (const rect of textRectsForRange(ranges.get(item.commentId)!)) {
-      const box = document.createElement('i')
-      box.style.left = `${rect.left + window.scrollX}px`
-      box.style.top = `${rect.top + window.scrollY}px`
-      box.style.width = `${rect.width}px`
-      box.style.height = `${rect.height}px`
-      group.appendChild(box)
-    }
-    layer.appendChild(group)
-  }
+  clearHighlights()
 }
 
 export function paintHighlights(
