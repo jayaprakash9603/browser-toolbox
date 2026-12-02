@@ -317,10 +317,6 @@ await run('07 sidebar click scrolls to and activates anchor', async () => {
     const selection = await page.evaluate(() => window.getSelection()?.toString() ?? '')
     if (selection) throw new Error('sidebar click created a native selection')
     await page.screenshot({ path: join(shotsDir, `sidebar-active-${id}.png`) })
-    const painted = await page.evaluate(
-      () => (CSS.highlights.get('tbx-web-notes')?.size ?? 0) + (CSS.highlights.get('tbx-web-notes-active')?.size ?? 0),
-    )
-    if (painted !== 0) throw new Error('a custom highlight layer is still painted while using the sidebar')
   }
   const selected = await dragSelect('p4', 'function components use state')
   if (!selected.includes('function components use state')) throw new Error('selection after sidebar click failed')

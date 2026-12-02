@@ -707,7 +707,7 @@ function onOverlayMessage(event: MessageEvent): void {
     if (activeId) hoverId = null
     applyVisuals()
     const comment = activeId ? liveComments().find((item) => item.id === activeId) : undefined
-    if (comment && state?.settings.highlightActive !== false) {
+    if (comment && state && state.settings.highlightActive !== false) {
       debug('Anchor restored', comment.id)
       const showNative = () => applyNativeCommentSelection(comment.id)
       if (state.settings.autoScroll) scrollRangeIntoView(comment)
