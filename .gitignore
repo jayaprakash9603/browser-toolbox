@@ -43,6 +43,7 @@ scripts/react-devtools/build-log.txt
 # Local scratch files
 .vitest-full.json
 .tmp/
+/server/
 .reference-repos/
 **/__pycache__/
 *.py[cod]
