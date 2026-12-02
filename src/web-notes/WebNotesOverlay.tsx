@@ -84,9 +84,8 @@ export function WebNotesOverlay() {
   const [menuId, setMenuId] = useState<string | null>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [hoverRect, setHoverRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
-  const [width, setWidth] = useState(360)
+  const [width, setWidth] = useState(280)
   const [unsupported, setUnsupported] = useState(false)
-  const [userOpened, setUserOpened] = useState(false)
   const hydrated = useRef(false)
   const openIntentRef = useRef(false)
   const dragging = useRef<string | null>(null)
@@ -163,9 +162,13 @@ export function WebNotesOverlay() {
           if (!openIntentRef.current && nextSettings.rememberSidebar) {
             setSidebar(nextSettings.sidebarVisible === false ? 'hidden' : 'collapsed')
           }
-          setWidth(nextSettings.sidebarWidth)
+          setWidth(Math.min(WEB_NOTES_SIDEBAR_MAX, Math.max(WEB_NOTES_SIDEBAR_MIN, nextSettings.sidebarWidth || 280)))
           hydrated.current = true
         }
+        return
+      }
+      if (action === 'ping') {
+        postToHost('ready')
         return
       }
       if (action === 'markers' && Array.isArray((payload as { markers?: Marker[] }).markers)) {
@@ -173,7 +176,11 @@ export function WebNotesOverlay() {
         return
       }
       if (action === 'toolbar') {
-        setToolbar((payload as unknown as ToolbarState | null) ?? null)
+        const next = (payload as unknown as ToolbarState | null) ?? null
+        setToolbar(next)
+        if (next) {
+          setComposer(null)
+        }
         return
       }
       if (action === 'compose') {
@@ -184,8 +191,8 @@ export function WebNotesOverlay() {
       }
       if (action === 'select' && typeof payload.id === 'string') {
         openIntentRef.current = true
-        setUserOpened(true)
         setSettingsOpen(false)
+        setComposer(null)
         setActiveId(payload.id)
         setSidebar('open')
         return
@@ -213,14 +220,13 @@ export function WebNotesOverlay() {
         applyHostState(payload)
         if (intent === 'view' || intent === 'open' || intent === 'settings') {
           openIntentRef.current = true
-          setUserOpened(true)
           setSettingsOpen(intent === 'settings')
+          setComposer(null)
           setSidebar('open')
         }
         if (intent === 'toggle') {
           const visible = Boolean(payload.inPageCommentsVisible)
           if (!visible) {
-            setUserOpened(false)
             setSidebar((current) => (current === 'open' ? 'collapsed' : current))
           } else {
             setSidebar((current) => (current === 'hidden' ? 'collapsed' : current))
@@ -229,7 +235,6 @@ export function WebNotesOverlay() {
         }
         if (intent === 'collapse') setSidebar('collapsed')
         if (intent === 'close') {
-          setUserOpened(false)
           setSidebar('hidden')
         }
         return
@@ -373,7 +378,6 @@ export function WebNotesOverlay() {
     setDraft('')
     postToHost('composer', { open: false })
     openIntentRef.current = true
-    setUserOpened(true)
     setSettingsOpen(false)
     setSidebar('open')
   }
@@ -406,8 +410,8 @@ export function WebNotesOverlay() {
         top: Math.max(8, Math.min(window.innerHeight - 230, composer.rect.top + composer.rect.height + 8)),
       }
     : undefined
-  const showLauncher = sidebar === 'collapsed' && (settings.inPageCommentsVisible || userOpened)
-  const showSidebar = sidebar === 'open' && (settings.floatingSidebarEnabled || userOpened)
+  const showLauncher = sidebar === 'collapsed'
+  const showSidebar = sidebar === 'open'
 
   return (
     <div className="wn" style={{ height: '100%' }}>
@@ -470,7 +474,6 @@ export function WebNotesOverlay() {
               event.preventDefault()
               event.stopPropagation()
               openIntentRef.current = true
-              setUserOpened(true)
               setSettingsOpen(false)
               setSidebar('open')
               setToolbar(null)
@@ -632,7 +635,6 @@ export function WebNotesOverlay() {
           aria-label={`Reopen Page Comments sidebar (${summary.total} comments)`}
           onClick={() => {
             openIntentRef.current = true
-            setUserOpened(true)
             setSidebar('open')
           }}
         >
@@ -642,7 +644,15 @@ export function WebNotesOverlay() {
       ) : null}
 
       {showSidebar ? (
-        <aside ref={sidebarRef} className="wn-sidebar" data-wn-ui="sidebar" aria-label={copy.title} style={{ width }}>
+        <aside
+          ref={sidebarRef}
+          className="wn-sidebar"
+          data-wn-ui="sidebar"
+          aria-label={copy.title}
+          style={{ width }}
+          onWheel={(event) => event.stopPropagation()}
+        >
+          <div className="wn-sheet-handle" aria-hidden />
           <div
             className="wn-resize"
             onMouseDown={(event) => {
@@ -713,7 +723,6 @@ export function WebNotesOverlay() {
                 aria-label={copy.close}
                 title={copy.close}
                 onClick={() => {
-                  setUserOpened(false)
                   setSidebar('hidden')
                 }}
               >
@@ -1059,15 +1068,19 @@ export function WebNotesOverlay() {
                     {expandedId === comment.id ? (
                       <div className="wn-replies" onClick={(event) => event.stopPropagation()}>
                         {comment.replies.map((reply) => (
-                          <div key={reply.id}>
+                          <div key={reply.id} className="wn-reply-item">
                             <div className="wn-row">
-                              <strong>{reply.author.name}</strong>
+                              <div className="wn-brand">
+                                <span className="wn-avatar wn-avatar-sm">{reply.author.initials}</span>
+                                <strong>{reply.author.name}</strong>
+                              </div>
                               <span className="wn-meta">{relativeTime(reply.createdAt)}</span>
                             </div>
                             <p className="wn-body">{reply.content}</p>
                           </div>
                         ))}
                         <form
+                          className="wn-reply-form"
                           onSubmit={(event) => {
                             event.preventDefault()
                             if (!replyDraft.trim()) return
@@ -1080,11 +1093,31 @@ export function WebNotesOverlay() {
                             value={replyDraft}
                             onChange={(event) => setReplyDraft(event.target.value)}
                             placeholder={copy.reply}
+                            onKeyDown={(event) => {
+                              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && replyDraft.trim()) {
+                                event.preventDefault()
+                                mutate(comment.id, 'reply', { content: replyDraft.trim() })
+                                setReplyDraft('')
+                              }
+                            }}
                           />
-                          <div className="wn-actions">
-                            <button type="submit" className="wn-btn primary" disabled={!replyDraft.trim()}>
-                              {copy.reply}
-                            </button>
+                          <div className="wn-reply-actions">
+                            <span className="wn-reply-hint">Ctrl+Enter</span>
+                            <div className="wn-actions">
+                              <button
+                                type="button"
+                                className="wn-btn"
+                                onClick={() => {
+                                  setReplyDraft('')
+                                  setExpandedId(null)
+                                }}
+                              >
+                                {copy.cancel}
+                              </button>
+                              <button type="submit" className="wn-btn primary" disabled={!replyDraft.trim()}>
+                                {copy.reply}
+                              </button>
+                            </div>
                           </div>
                         </form>
                       </div>

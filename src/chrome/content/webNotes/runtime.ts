@@ -47,7 +47,7 @@ let lastResolved: ResolvedAnchor[] = []
 let lastPointer = { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 3) }
 let pointerDown = { x: 0, y: 0 }
 let hoverId: string | null = null
-let readyFrame: HTMLIFrameElement | null = null
+let overlayReady = false
 const pendingToOverlay: Record<string, unknown>[] = []
 const cleanups: Array<() => void> = []
 
@@ -59,17 +59,13 @@ function overlayFrame(): HTMLIFrameElement | null {
   return document.getElementById(WEB_NOTES_HOST_ID)?.shadowRoot?.querySelector('iframe') ?? null
 }
 
-function isOverlayReady(): boolean {
-  const frame = overlayFrame()
-  return Boolean(frame && frame === readyFrame && frame.contentWindow)
-}
-
 function deliverToOverlay(payload: Record<string, unknown>): void {
   overlayFrame()?.contentWindow?.postMessage({ source: WEB_NOTES_HOST_SOURCE, ...payload }, '*')
 }
 
 function postToOverlay(payload: Record<string, unknown>): void {
-  if (!isOverlayReady()) {
+  const frame = overlayFrame()
+  if (!frame?.contentWindow) {
     if (payload.action === 'state') {
       const idx = pendingToOverlay.findIndex((item) => item.action === 'state')
       if (idx >= 0) pendingToOverlay.splice(idx, 1)
@@ -77,11 +73,20 @@ function postToOverlay(payload: Record<string, unknown>): void {
     pendingToOverlay.push(payload)
     return
   }
+  if (!overlayReady) {
+    if (payload.action === 'state') {
+      const idx = pendingToOverlay.findIndex((item) => item.action === 'state')
+      if (idx >= 0) pendingToOverlay.splice(idx, 1)
+    }
+    pendingToOverlay.push(payload)
+    deliverToOverlay({ action: 'ping' })
+    return
+  }
   deliverToOverlay(payload)
 }
 
 function flushOverlayQueue(): void {
-  readyFrame = overlayFrame()
+  overlayReady = true
   const queued = pendingToOverlay.splice(0)
   applyVisuals()
   for (const payload of queued) {
@@ -201,7 +206,7 @@ function applyVisuals(): void {
 
 async function ensureOverlay(intent: WebNoteIntent = 'boot'): Promise<void> {
   if (!overlayFrame()) {
-    readyFrame = null
+    overlayReady = false
     try {
       mountWebNotesHost(chrome.runtime.getURL('web-notes.html'), lastPointer)
     } catch {
@@ -223,7 +228,6 @@ function dismissSelectionUi(): void {
 }
 
 function onSelection(): void {
-  if (composerOpen) return
   if (!state) {
     void bootWebNotes('boot').then(() => {
       if (state) onSelection()
@@ -237,6 +241,7 @@ function onSelection(): void {
     if (overlayFrame()) postToOverlay({ action: 'toolbar', payload: null })
     return
   }
+  composerOpen = false
   void ensureOverlay('boot').then(() => {
     postToOverlay({
       action: 'toolbar',
@@ -300,7 +305,7 @@ function teardown(): void {
   observer = null
   started = false
   composerOpen = false
-  readyFrame = null
+  overlayReady = false
   pendingToOverlay.length = 0
   lastResolved = []
   hoverId = null
@@ -335,6 +340,15 @@ function postHover(id: string | null): void {
 function ensureListeners(): void {
   if (started) return
   started = true
+  let selectionTimer: ReturnType<typeof setTimeout> | null = null
+  const scheduleSelectionCheck = (delay = 10) => {
+    if (selectionTimer != null) clearTimeout(selectionTimer)
+    selectionTimer = setTimeout(() => {
+      selectionTimer = null
+      onSelection()
+    }, delay)
+  }
+
   listen(window, 'message', onOverlayMessage as EventListener)
   listen(
     document,
@@ -342,7 +356,7 @@ function ensureListeners(): void {
     (event) => {
       const mouse = event as MouseEvent
       lastPointer = { x: mouse.clientX, y: mouse.clientY }
-      window.setTimeout(onSelection, 0)
+      scheduleSelectionCheck(10)
     },
     true,
   )
@@ -352,15 +366,22 @@ function ensureListeners(): void {
     (event) => {
       const mouse = event as MouseEvent
       pointerDown = { x: mouse.clientX, y: mouse.clientY }
+      const target = mouse.target as Element | null
+      if (target?.closest(`#${WEB_NOTES_HOST_ID}`)) return
+      if (composerOpen) {
+        composerOpen = false
+        if (overlayFrame()) postToOverlay({ action: 'cancel' })
+      }
     },
     true,
   )
   listen(document, 'selectionchange', () => {
-    if (composerOpen) return
     const selection = window.getSelection()
-    if ((!selection || selection.isCollapsed) && overlayFrame()) {
-      postToOverlay({ action: 'toolbar', payload: null })
+    if (!selection || selection.isCollapsed) {
+      if (overlayFrame()) postToOverlay({ action: 'toolbar', payload: null })
+      return
     }
+    scheduleSelectionCheck(60)
   })
   listen(
     document,
@@ -608,7 +629,7 @@ export async function handleWebNotesCommand(
   if (intent === 'close') {
     if (overlayFrame()) postIntent('close')
     document.getElementById(WEB_NOTES_HOST_ID)?.remove()
-    readyFrame = null
+    overlayReady = false
     return
   }
 

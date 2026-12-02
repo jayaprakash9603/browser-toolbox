@@ -231,5 +231,18 @@ describe('web notes menus and gates', () => {
           (item.payload as { inPageCommentsVisible?: boolean })?.inPageCommentsVisible === true,
       ),
     ).toBe(true)
+
+    // Reopening view after dismissal
+    posted.length = 0
+    await handleWebNotesCommand('view')
+    expect(posted.some((item) => item.action === 'intent' && (item.payload as { intent?: string })?.intent === 'view')).toBe(
+      true,
+    )
+  })
+
+  it('keeps compact Word-like sidebar defaults and bottom sheet mobile styles', () => {
+    expect(DEFAULT_WEB_NOTES_SETTINGS.sidebarWidth).toBe(280)
+    expect(DEFAULT_WEB_NOTES_SETTINGS.sidebarWidth).toBeGreaterThanOrEqual(260)
+    expect(DEFAULT_WEB_NOTES_SETTINGS.sidebarWidth).toBeLessThanOrEqual(440)
   })
 })

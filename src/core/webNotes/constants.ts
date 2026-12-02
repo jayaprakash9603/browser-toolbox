@@ -8,8 +8,8 @@ export const WEB_NOTES_HOST_ID = 'one-panel-web-notes-host'
 export const WEB_NOTES_Z_INDEX = 2147483644
 export const WEB_NOTES_UNDO_MS = 8000
 export const WEB_NOTES_MIN_SELECTION = 1
-export const WEB_NOTES_SIDEBAR_MIN = 300
-export const WEB_NOTES_SIDEBAR_MAX = 480
+export const WEB_NOTES_SIDEBAR_MIN = 260
+export const WEB_NOTES_SIDEBAR_MAX = 440
 export const WEB_NOTES_CONFIDENCE_HIGH = 0.9
 export const WEB_NOTES_CONFIDENCE_MEDIUM = 0.7
 export const WEB_NOTES_MESSAGE_SOURCE = 'one-panel-web-notes'
@@ -66,7 +66,7 @@ export const DEFAULT_WEB_NOTES_SETTINGS: WebNoteSettings = {
   sidebarVisible: true,
   sidebarCollapsed: false,
   urlMatchingMode: 'normalized',
-  sidebarWidth: 360,
+  sidebarWidth: 280,
   highlightColor: '#DCEBFF',
   highlightOpacity: 0.85,
   markerStyle: 'number',

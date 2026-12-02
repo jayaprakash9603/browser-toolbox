@@ -124,8 +124,9 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
     iframe.style.pointerEvents = 'none'
   }
 
-  const onMouseUp = (): void => {
+  const onMouseUp = (event: MouseEvent): void => {
     selecting = false
+    applyPointer(event.clientX, event.clientY)
   }
 
   const onMouseMove = (event: MouseEvent): void => {

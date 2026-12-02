@@ -134,8 +134,9 @@
   )
   document.addEventListener(
     'mouseup',
-    function () {
+    function (event) {
       selecting = false
+      applyPointer(event.clientX, event.clientY)
     },
     true,
   )
