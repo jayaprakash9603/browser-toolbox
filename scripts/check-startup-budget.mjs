@@ -36,7 +36,8 @@ const MAX_HOME_BOOT_JS = 1_310_000
 /** ~732 KB after the in-page full simulator bridge (UA rules, tab capture, settings). Service workers cannot import(). */
 /** ~785 KB after backend transport, AES refresh-token vault and capability manifest in the SW graph. */
 /** ~798 KB after Web Notes storage, menus, inject bootstrap and comment mutations joined the same graph. */
-const MAX_SERVICE_WORKER_JS = 820 * 1024
+/** ~840 KB on feature/job-assistant-backend with backend transport + Web Notes in one SW graph. */
+const MAX_SERVICE_WORKER_JS = 865 * 1024
 
 /** `_gsap` is the cache property GSAP stamps on every target: the tool demos must stay lazy. */
 const BANNED_IN_HOME = [/postman-lite/i, /\bcmdk\b/, /\b_gsap\b/]
