@@ -44,6 +44,9 @@ export const webNotesStrings: Record<string, string> = {
   'webNotes.field.hideResolvedHighlights': 'Hide resolved highlights',
   'webNotes.field.avatars': 'Show author avatars',
   'webNotes.field.density': 'Card density',
+  'webNotes.field.inPageComments': 'Show comments on the page',
+  'webNotes.field.inPageCommentsHint':
+    'Highlights and hover previews stay hidden until you turn this on from the sidebar or right-click menu.',
   'webNotes.field.previews': 'Hover comment preview',
   'webNotes.field.autoScroll': 'Automatically scroll to comment',
   'webNotes.field.highlightActive': 'Highlight active comment',

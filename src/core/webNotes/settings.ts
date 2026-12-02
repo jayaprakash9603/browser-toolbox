@@ -33,6 +33,9 @@ export function normalizeWebNoteSettings(raw: unknown): WebNoteSettings {
       ? value.excludedDomains.map((item) => String(item).trim()).filter(Boolean)
       : [],
     authorName: (value.authorName ?? DEFAULT_WEB_NOTES_SETTINGS.authorName).trim() || 'You',
+    inPageCommentsVisible: value.inPageCommentsVisible == null
+      ? DEFAULT_WEB_NOTES_SETTINGS.inPageCommentsVisible
+      : Boolean(value.inPageCommentsVisible),
     storageVersion: WEB_NOTES_STORAGE_VERSION,
   }
 }

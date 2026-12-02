@@ -444,7 +444,13 @@
     "message": "View page comments"
   },
   "contextMenuWebNotesToggle": {
-    "message": "Toggle comments"
+    "message": "Toggle comments on"
+  },
+  "contextMenuWebNotesToggleOn": {
+    "message": "Toggle comments on"
+  },
+  "contextMenuWebNotesToggleOff": {
+    "message": "Toggle comments off"
   },
   "commandWebNotesAddComment": {
     "message": "Add a Web Note comment on the current page"
@@ -453,6 +459,6 @@
     "message": "Add a location note on the current page"
   },
   "commandWebNotesToggle": {
-    "message": "Toggle the Web Notes sidebar"
+    "message": "Toggle comments on the page"
   }
 }

@@ -41,6 +41,7 @@
   ;(document.documentElement || document.body).appendChild(host)
 
   var hits = []
+  var selecting = false
   function pointInHit(x, y) {
     for (var i = 0; i < hits.length; i += 1) {
       var r = hits[i]
@@ -49,10 +50,34 @@
     return false
   }
 
+  function setIframeHits(x, y) {
+    iframe.style.pointerEvents = !selecting && pointInHit(x, y) ? 'auto' : 'none'
+  }
+
+  document.addEventListener(
+    'mousedown',
+    function (event) {
+      if (event.button !== 0) return
+      if (pointInHit(event.clientX, event.clientY)) {
+        selecting = false
+        return
+      }
+      selecting = true
+      iframe.style.pointerEvents = 'none'
+    },
+    true,
+  )
+  document.addEventListener(
+    'mouseup',
+    function () {
+      selecting = false
+    },
+    true,
+  )
   document.addEventListener(
     'mousemove',
     function (event) {
-      iframe.style.pointerEvents = pointInHit(event.clientX, event.clientY) ? 'auto' : 'none'
+      setIframeHits(event.clientX, event.clientY)
     },
     { passive: true },
   )

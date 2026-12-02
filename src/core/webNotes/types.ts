@@ -96,6 +96,7 @@ export interface WebNoteSettings {
   hideResolvedHighlights: boolean
   cardDensity: CardDensity
   hoverPreviews: boolean
+  inPageCommentsVisible: boolean
   autoSaveDrafts: boolean
   confirmDelete: boolean
   autoScroll: boolean

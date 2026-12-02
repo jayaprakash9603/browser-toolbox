@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { buildWebNotesMenus, isWebNotesMenuItem, WEB_NOTES_MENU_PARENT } from '@/chrome/background/webNotes/menus'
+import {
+  buildWebNotesMenus,
+  isWebNotesMenuItem,
+  WEB_NOTES_MENU_PARENT,
+  WEB_NOTES_MENU_TOGGLE,
+  webNotesToggleTitle,
+} from '@/chrome/background/webNotes/menus'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { isFeatureActive, normalizeWebNoteSettings } from '@/core/webNotes/settings'
 import { isExtensionMessage } from '@/core/messaging/types'
@@ -43,6 +49,18 @@ describe('web notes overlay inject', () => {
     runInject({ enabled: true, src: 'web-notes.html' })
     expect(document.querySelectorAll('#one-panel-web-notes-host')).toHaveLength(1)
   })
+
+  it('keeps the iframe click-through while the user is selecting text', () => {
+    runInject({ enabled: true, src: 'web-notes.html' })
+    const iframe = document
+      .getElementById('one-panel-web-notes-host')
+      ?.shadowRoot?.querySelector('iframe') as HTMLIFrameElement
+    iframe.style.pointerEvents = 'auto'
+    document.dispatchEvent(new MouseEvent('mousedown', { clientX: 12, clientY: 18, button: 0, bubbles: true }))
+    expect(iframe.style.pointerEvents).toBe('none')
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 80, clientY: 40, bubbles: true }))
+    expect(iframe.style.pointerEvents).toBe('none')
+  })
 })
 
 describe('web notes menus and gates', () => {
@@ -50,8 +68,19 @@ describe('web notes menus and gates', () => {
     const created: chrome.contextMenus.CreateProperties[] = []
     buildWebNotesMenus((properties) => created.push(properties))
     expect(created[0]?.id).toBe(WEB_NOTES_MENU_PARENT)
+    expect(created.find((item) => item.id === WEB_NOTES_MENU_TOGGLE)?.title).toBe('Toggle comments on')
     expect(isWebNotesMenuItem('toolbox.webNotes.comment')).toBe(true)
     expect(isWebNotesMenuItem('toolbox.draw')).toBe(false)
+  })
+
+  it('labels the page-comment toggle from the current visibility', () => {
+    expect(webNotesToggleTitle(false)).toBe('Toggle comments on')
+    expect(webNotesToggleTitle(true)).toBe('Toggle comments off')
+  })
+
+  it('keeps in-page highlights off until the user enables them', () => {
+    expect(normalizeWebNoteSettings({}).inPageCommentsVisible).toBe(false)
+    expect(normalizeWebNoteSettings({ inPageCommentsVisible: true }).inPageCommentsVisible).toBe(true)
   })
 
   it('keeps data when the feature is disabled', () => {

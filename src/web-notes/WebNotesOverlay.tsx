@@ -4,6 +4,8 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
   FilterIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
@@ -80,16 +82,17 @@ export function WebNotesOverlay() {
   const [toast, setToast] = useState<{ id: string; text: string } | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
+  const [hoverRect, setHoverRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const [width, setWidth] = useState(360)
   const [unsupported, setUnsupported] = useState(false)
   const hydrated = useRef(false)
+  const openIntentRef = useRef(false)
   const dragging = useRef<string | null>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<HTMLFormElement>(null)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const noteRef = useRef<HTMLElement>(null)
-  const previewRef = useRef<HTMLElement>(null)
 
   const listed = useMemo(() => {
     const typed =
@@ -105,36 +108,48 @@ export function WebNotesOverlay() {
 
   const summary = useMemo(() => summarizeComments(comments), [comments])
   const active = comments.find((item) => item.id === activeId && !item.isDeleted) ?? null
-  const hovered = settings.hoverPreviews ? comments.find((item) => item.id === hoverId && !item.isDeleted) : null
+  const hovered =
+    settings.inPageCommentsVisible && settings.hoverPreviews
+      ? comments.find((item) => item.id === hoverId && !item.isDeleted)
+      : null
   const activeMarker = active?.type === 'location' ? markers.find((item) => item.id === active.id) : null
 
   const publishHits = useCallback(() => {
-    const rects = [sidebarRef, toolbarRef, composerRef, launcherRef, noteRef, previewRef]
+    const rects = [sidebarRef, toolbarRef, composerRef, launcherRef, noteRef]
       .map((ref) => ref.current?.getBoundingClientRect())
       .filter((rect): rect is DOMRect => Boolean(rect))
       .map((rect) => ({ x: rect.left, y: rect.top, w: rect.width, h: Math.max(rect.height, 24) }))
-    for (const marker of markers) rects.push({ x: marker.x - 4, y: marker.y - 4, w: 32, h: 32 })
+    if (settings.inPageCommentsVisible && settings.showLocationMarkers) {
+      for (const marker of markers) rects.push({ x: marker.x - 4, y: marker.y - 4, w: 32, h: 32 })
+    }
     postToHost('hits', undefined, rects)
-  }, [markers])
+  }, [markers, settings.inPageCommentsVisible, settings.showLocationMarkers])
 
   useEffect(() => {
-    postToHost('ready')
-    return onHostMessage((action, payload) => {
+    const applyHostState = (payload: Record<string, unknown>) => {
+      if (payload.settings) setSettings(payload.settings as WebNoteSettings)
+      if (payload.page) setPage(payload.page as WebNotePage)
+      if (Array.isArray(payload.comments)) setComments(payload.comments as WebNoteComment[])
+      if (Array.isArray(payload.markers)) setMarkers(payload.markers as Marker[])
+      if (typeof payload.activeId === 'string' || payload.activeId === null) {
+        setActiveId((payload.activeId as string) ?? null)
+      }
+      if (typeof payload.unsupported === 'boolean') setUnsupported(payload.unsupported)
+      if (typeof payload.inPageCommentsVisible === 'boolean') {
+        setSettings((current) => ({ ...current, inPageCommentsVisible: payload.inPageCommentsVisible as boolean }))
+      }
+    }
+
+    const stop = onHostMessage((action, payload) => {
       if (action === 'state') {
-        if (payload.settings) setSettings(payload.settings as WebNoteSettings)
-        if (payload.page) setPage(payload.page as WebNotePage)
-        if (Array.isArray(payload.comments)) setComments(payload.comments as WebNoteComment[])
-        if (Array.isArray(payload.markers)) setMarkers(payload.markers as Marker[])
-        if (typeof payload.activeId === 'string' || payload.activeId === null)
-          setActiveId((payload.activeId as string) ?? null)
-        setUnsupported(Boolean(payload.unsupported))
+        applyHostState(payload)
         if (!hydrated.current) {
           const nextSettings = (payload.settings as WebNoteSettings | undefined) ?? DEFAULT_WEB_NOTES_SETTINGS
           if (nextSettings.restoreLastFilter) {
             setFilter(nextSettings.lastFilter)
             setQuery(nextSettings.lastSearch)
           }
-          if (nextSettings.rememberSidebar) {
+          if (!openIntentRef.current && nextSettings.rememberSidebar) {
             setSidebar(nextSettings.sidebarCollapsed ? 'collapsed' : nextSettings.sidebarVisible ? 'open' : 'hidden')
           }
           setWidth(nextSettings.sidebarWidth)
@@ -153,8 +168,8 @@ export function WebNotesOverlay() {
       if (action === 'compose') {
         setComposer(payload as unknown as ComposerState)
         setDraft('')
+        openIntentRef.current = true
         setSidebar('open')
-        postToHost('composer', { open: true })
         return
       }
       if (action === 'select' && typeof payload.id === 'string') {
@@ -164,6 +179,16 @@ export function WebNotesOverlay() {
       }
       if (action === 'hover') {
         setHoverId(typeof payload.id === 'string' ? payload.id : null)
+        if (typeof payload.left === 'number' && typeof payload.top === 'number') {
+          setHoverRect({
+            left: payload.left,
+            top: payload.top,
+            width: typeof payload.width === 'number' ? payload.width : 0,
+            height: typeof payload.height === 'number' ? payload.height : 0,
+          })
+        } else {
+          setHoverRect(null)
+        }
         return
       }
       if (action === 'toast' && payload.text === 'quota') {
@@ -172,22 +197,44 @@ export function WebNotesOverlay() {
       }
       if (action === 'intent') {
         const intent = payload.intent as WebNoteIntent
-        if (intent === 'toggle') setSidebar((current) => (current === 'open' ? 'collapsed' : 'open'))
-        if (intent === 'view' || intent === 'open') setSidebar('open')
+        applyHostState(payload)
+        if (
+          intent === 'view' ||
+          intent === 'open' ||
+          intent === 'add-comment' ||
+          intent === 'add-note' ||
+          intent === 'settings'
+        ) {
+          openIntentRef.current = true
+          setSidebar('open')
+        }
         if (intent === 'collapse') setSidebar('collapsed')
         if (intent === 'close') setSidebar('hidden')
-        if (intent === 'settings') {
-          setSidebar('open')
-          setSettingsOpen(true)
-        }
+        if (intent === 'settings') setSettingsOpen(true)
+        return
       }
       if (action === 'cancel') {
         setComposer(null)
         setToolbar(null)
-        postToHost('composer', { open: false })
       }
     })
+    postToHost('ready')
+    const retry = window.setInterval(() => {
+      if (hydrated.current) {
+        window.clearInterval(retry)
+        return
+      }
+      postToHost('ready')
+    }, 80)
+    return () => {
+      window.clearInterval(retry)
+      stop()
+    }
   }, [])
+
+  useEffect(() => {
+    postToHost('composer', { open: Boolean(composer) })
+  }, [composer])
 
   useEffect(() => {
     if (!menuId) return
@@ -330,7 +377,7 @@ export function WebNotesOverlay() {
         </form>
       ) : null}
 
-      {settings.showLocationMarkers
+      {settings.showLocationMarkers && settings.inPageCommentsVisible
         ? markers.map((marker) => {
             const index = locationNotes.findIndex((item) => item.id === marker.id)
             return (
@@ -398,8 +445,17 @@ export function WebNotesOverlay() {
         </article>
       ) : null}
 
-      {hovered && hovered.id !== activeId && sidebar !== 'open' ? (
-        <article ref={previewRef} className="wn-note wn-preview" style={{ left: 24, top: 24 }}>
+      {hovered && sidebar !== 'open' ? (
+        <article
+          className="wn-note wn-preview"
+          style={{
+            left: Math.min(
+              window.innerWidth - 280,
+              Math.max(8, (hoverRect?.left ?? 24) + (hoverRect?.width ?? 0) + 12),
+            ),
+            top: Math.min(window.innerHeight - 140, Math.max(8, hoverRect?.top ?? 24)),
+          }}
+        >
           <div className="wn-row">
             <strong>{hovered.author.name}</strong>
             <span className="wn-meta">{relativeTime(hovered.createdAt)}</span>
@@ -532,6 +588,18 @@ export function WebNotesOverlay() {
               </div>
 
               <div className="wn-subbar">
+                <button
+                  type="button"
+                  className={`wn-chip wn-page-toggle${settings.inPageCommentsVisible ? ' is-on' : ''}`}
+                  aria-pressed={settings.inPageCommentsVisible}
+                  title={settings.inPageCommentsVisible ? copy.commentsOn : copy.commentsOff}
+                  onClick={() =>
+                    postToHost('settings', { inPageCommentsVisible: !settings.inPageCommentsVisible })
+                  }
+                >
+                  {settings.inPageCommentsVisible ? <EyeIcon size={13} aria-hidden /> : <EyeOffIcon size={13} aria-hidden />}
+                  <span>{settings.inPageCommentsVisible ? copy.commentsOn : copy.commentsOff}</span>
+                </button>
                 <div className="wn-subbar-counts">
                   <span>{summary.open} open</span>
                   <span className="wn-subbar-dot">·</span>
@@ -634,7 +702,7 @@ export function WebNotesOverlay() {
                 {listed.map((comment) => (
                   <article
                     key={comment.id}
-                    className={`wn-card${activeId === comment.id ? ' is-active' : ''}${comment.status === 'resolved' ? ' is-resolved' : ''}${settings.cardDensity === 'comfortable' ? ' is-roomy' : ''}`}
+                    className={`wn-card${activeId === comment.id ? ' is-active' : ''}${hoverId === comment.id ? ' is-hover' : ''}${comment.status === 'resolved' ? ' is-resolved' : ''}${settings.cardDensity === 'comfortable' ? ' is-roomy' : ''}`}
                     onClick={() => selectComment(comment.id)}
                   >
                     <header className="wn-card-head">
@@ -989,6 +1057,11 @@ function SettingsPane({
           label="Show location markers"
           checked={settings.showLocationMarkers}
           onChange={(showLocationMarkers) => patch({ showLocationMarkers })}
+        />
+        <Toggle
+          label="Show comments on the page"
+          checked={settings.inPageCommentsVisible}
+          onChange={(inPageCommentsVisible) => patch({ inPageCommentsVisible })}
         />
         <Toggle
           label="Hover comment preview"

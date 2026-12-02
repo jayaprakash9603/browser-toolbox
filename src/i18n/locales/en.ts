@@ -1356,7 +1356,7 @@ const en = {
   'shortcuts.commands.openMobileSimulator': 'Open Mobile Simulator',
   'shortcuts.commands.webNotesAddComment': 'Add a Web Note comment on the page',
   'shortcuts.commands.webNotesAddNote': 'Add a location note on the page',
-  'shortcuts.commands.webNotesToggle': 'Toggle the Web Notes sidebar',
+  'shortcuts.commands.webNotesToggle': 'Toggle comments on the page',
   'pip.toggleButton': 'Toggle Picture-in-Picture on this tab',
   'pip.gestureHint': 'Chrome blocked PiP from the panel. Press {{shortcut}} on the page instead.',
   'pip.entered': 'Picture-in-Picture started.',

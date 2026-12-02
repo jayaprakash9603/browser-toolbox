@@ -38,7 +38,7 @@ import { WEB_NOTES_ROUTE } from '@/core/webNotes/types'
 import { openExtensionPanel } from '@/platform/panel'
 
 import { WEB_NOTES_JS } from './injectPaths'
-import { intentFromMenuItem } from './menus'
+import { intentFromMenuItem, refreshWebNotesToggleMenu } from './menus'
 
 const logger = createLogger('web-notes')
 
@@ -231,14 +231,23 @@ export function registerWebNotes(): void {
 
   registerMessageHandler('WEB_NOTES_PATCH_SETTINGS', async (message) => {
     if (message.type !== 'WEB_NOTES_PATCH_SETTINGS') return
-    return updateWebNoteSettings((current) => ({ ...current, ...message.patch }))
+    const next = await updateWebNoteSettings((current) => ({ ...current, ...message.patch }))
+    await refreshWebNotesToggleMenu(next.inPageCommentsVisible)
+    return next
   })
 
   registerMessageHandler('WEB_NOTES_ENSURE_OVERLAY', async (message, sender) => {
     const intent = message.type === 'WEB_NOTES_ENSURE_OVERLAY' ? (message.intent ?? 'boot') : 'boot'
     const tabId = message.type === 'WEB_NOTES_ENSURE_OVERLAY' ? message.tabId : undefined
     const tab = await resolveTab(sender.tab, tabId)
-    return runWebNotesIntent(intent, tab)
+    if (tab?.id == null) return { ok: false, reason: 'no-tab' }
+    if (tabId != null && sender.tab?.id !== tabId) {
+      return runWebNotesIntent(intent, tab)
+    }
+    if (!(await overlayPresent(tab.id))) {
+      await injectOverlay(tab.id, { enabled: true, src: overlayUrl(), intent })
+    }
+    return { ok: true }
   })
 
   registerMessageHandler('WEB_NOTES_CLEAR_PAGE', async (message) => {
@@ -304,7 +313,7 @@ export function registerWebNotes(): void {
           const hasComments = (record?.comments.length ?? 0) > 0
           if (!hasComments && !settings.selectionToolbarEnabled) return
           await ensureContentScriptInTab(tabId)
-          if (hasComments && settings.autoRestore && settings.floatingSidebarEnabled) {
+          if (hasComments && settings.inPageCommentsVisible && settings.floatingSidebarEnabled) {
             await injectOverlay(tabId, { enabled: true, src: overlayUrl(), intent: 'boot' })
           }
           await chrome.tabs.sendMessage(tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }).catch(() => undefined)

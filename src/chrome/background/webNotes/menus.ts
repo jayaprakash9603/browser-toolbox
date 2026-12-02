@@ -1,4 +1,5 @@
 import { getChromeMessage } from '@/core/i18n/chromeMessages'
+import { loadWebNoteSettings } from '@/core/webNotes'
 
 export const WEB_NOTES_MENU_PARENT = 'toolbox.webNotes'
 export const WEB_NOTES_MENU_COMMENT = 'toolbox.webNotes.comment'
@@ -6,8 +7,25 @@ export const WEB_NOTES_MENU_NOTE = 'toolbox.webNotes.note'
 export const WEB_NOTES_MENU_VIEW = 'toolbox.webNotes.view'
 export const WEB_NOTES_MENU_TOGGLE = 'toolbox.webNotes.toggle'
 
+export function webNotesToggleTitle(visible: boolean): string {
+  return getChromeMessage(visible ? 'contextMenuWebNotesToggleOff' : 'contextMenuWebNotesToggleOn')
+}
+
+export async function refreshWebNotesToggleMenu(visible?: boolean): Promise<void> {
+  if (!chrome.contextMenus?.update) return
+  try {
+    const on = visible ?? (await loadWebNoteSettings()).inPageCommentsVisible
+    chrome.contextMenus.update(WEB_NOTES_MENU_TOGGLE, { title: webNotesToggleTitle(on) }, () => {
+      void chrome.runtime.lastError
+    })
+  } catch {
+    /* menu may be absent while context menus rebuild */
+  }
+}
+
 export function buildWebNotesMenus(
   create: (properties: chrome.contextMenus.CreateProperties) => void,
+  commentsVisible = false,
 ): void {
   create({
     id: WEB_NOTES_MENU_PARENT,
@@ -35,7 +53,7 @@ export function buildWebNotesMenus(
   create({
     id: WEB_NOTES_MENU_TOGGLE,
     parentId: WEB_NOTES_MENU_PARENT,
-    title: getChromeMessage('contextMenuWebNotesToggle'),
+    title: webNotesToggleTitle(commentsVisible),
     contexts: ['page', 'frame', 'selection', 'editable'],
   })
 }

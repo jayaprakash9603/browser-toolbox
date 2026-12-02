@@ -81,6 +81,15 @@ export function WebNotesSettingsForm({
           <SettingsRow label={t('webNotes.field.markers')}>
             <Switch checked={settings.showLocationMarkers} onCheckedChange={(showLocationMarkers) => onChange({ showLocationMarkers })} />
           </SettingsRow>
+          <SettingsRow
+            label={t('webNotes.field.inPageComments')}
+            description={t('webNotes.field.inPageCommentsHint')}
+          >
+            <Switch
+              checked={settings.inPageCommentsVisible}
+              onCheckedChange={(inPageCommentsVisible) => onChange({ inPageCommentsVisible })}
+            />
+          </SettingsRow>
           <SettingsRow label={t('webNotes.field.previews')}>
             <Switch checked={settings.hoverPreviews} onCheckedChange={(hoverPreviews) => onChange({ hoverPreviews })} />
           </SettingsRow>

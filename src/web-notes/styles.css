@@ -207,6 +207,20 @@
   border-bottom: 1px solid var(--wn-border);
   min-height: 28px;
   flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.wn-page-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 24px;
+}
+
+.wn-page-toggle span {
+  white-space: nowrap;
 }
 
 .wn-subbar-counts {
@@ -392,6 +406,11 @@
 
 .wn-card.is-active {
   border: 2px solid var(--wn-primary);
+}
+
+.wn-card.is-hover:not(.is-active) {
+  border-color: var(--wn-primary);
+  box-shadow: 0 0 0 1px var(--wn-primary-light);
 }
 
 .wn-card.is-resolved {

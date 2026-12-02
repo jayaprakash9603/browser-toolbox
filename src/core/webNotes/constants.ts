@@ -77,6 +77,7 @@ export const DEFAULT_WEB_NOTES_SETTINGS: WebNoteSettings = {
   hideResolvedHighlights: false,
   cardDensity: 'compact',
   hoverPreviews: true,
+  inPageCommentsVisible: false,
   autoSaveDrafts: true,
   confirmDelete: true,
   autoScroll: true,
