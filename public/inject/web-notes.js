@@ -1,0 +1,68 @@
+;(function () {
+  var opts = window.__TBX_WEB_NOTES__
+  delete window.__TBX_WEB_NOTES__
+  if (!opts) return
+
+  var HOST_ID = 'one-panel-web-notes-host'
+  var UPDATE_EVENT = 'one-panel-web-notes-update'
+  var existing = document.getElementById(HOST_ID)
+
+  if (!opts.enabled) {
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing)
+    return
+  }
+
+  if (existing) {
+    existing.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: opts }))
+    var frame = existing.shadowRoot && existing.shadowRoot.querySelector('iframe')
+    if (frame && opts.src && frame.getAttribute('src') !== opts.src) frame.setAttribute('src', opts.src)
+    return
+  }
+
+  var host = document.createElement('div')
+  host.id = HOST_ID
+  host.setAttribute('data-one-panel', 'web-notes')
+  host.style.cssText =
+    'all:initial;display:block;box-sizing:border-box;position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:2147483644;pointer-events:none;overflow:hidden;background:transparent'
+
+  var shadow = host.attachShadow({ mode: 'open' })
+  var wrap = document.createElement('div')
+  wrap.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+
+  var iframe = document.createElement('iframe')
+  iframe.setAttribute('allowtransparency', 'true')
+  iframe.title = 'Page Comments'
+  iframe.style.cssText =
+    'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;color-scheme:none'
+  if (opts.src) iframe.src = opts.src
+
+  wrap.appendChild(iframe)
+  shadow.appendChild(wrap)
+  ;(document.documentElement || document.body).appendChild(host)
+
+  var hits = []
+  function pointInHit(x, y) {
+    for (var i = 0; i < hits.length; i += 1) {
+      var r = hits[i]
+      if (x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h) return true
+    }
+    return false
+  }
+
+  document.addEventListener(
+    'mousemove',
+    function (event) {
+      iframe.style.pointerEvents = pointInHit(event.clientX, event.clientY) ? 'auto' : 'none'
+    },
+    { passive: true },
+  )
+
+  window.addEventListener('message', function (event) {
+    var data = event.data
+    if (!data || data.source !== 'one-panel-web-notes') return
+    if (data.action === 'hits' && Array.isArray(data.rects)) hits = data.rects
+    if (data.action === 'close') {
+      if (host.parentNode) host.parentNode.removeChild(host)
+    }
+  })
+})()

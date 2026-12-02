@@ -22,6 +22,7 @@ import { articleHtmlToMarkdown, selectionHtmlToMarkdown } from '@/core/text/html
 import { extractReadablePage, extractSelection } from '@/core/text/readablePage'
 
 import { handleScraperMessage, isScraperPageMessage } from './scraper/handlers'
+import { bootWebNotes, handleWebNotesCommand, unmountWebNotes } from './webNotes/runtime'
 
 const BUNDLE_CHUNK_BYTES = 4 * 1024 * 1024
 const PROGRESS_INTERVAL_MS = 120
@@ -418,6 +419,21 @@ if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender,
     case 'STOP_HTML_BUNDLE_CRAWL':
       crawlStops.get(raw.buildId)?.abort()
       sendResponse({ ok: true, data: { stopping: crawlStops.has(raw.buildId) } })
+      return false
+    case 'WEB_NOTES_BOOT':
+      void bootWebNotes(raw.type === 'WEB_NOTES_BOOT' ? (raw.intent ?? 'boot') : 'boot')
+      sendResponse({ ok: true, data: { booted: true } })
+      return false
+    case 'WEB_NOTES_COMMAND':
+      void handleWebNotesCommand(
+        raw.type === 'WEB_NOTES_COMMAND' ? raw.intent : 'boot',
+        raw.type === 'WEB_NOTES_COMMAND' ? raw.click : undefined,
+      )
+      sendResponse({ ok: true, data: { handled: true } })
+      return false
+    case 'WEB_NOTES_UNMOUNT':
+      unmountWebNotes()
+      sendResponse({ ok: true, data: { unmounted: true } })
       return false
     case 'READ_HTML_BUNDLE_CHUNK': {
       const bytes = builtBundles.get(raw.buildId)

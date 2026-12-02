@@ -1,6 +1,6 @@
 # Tools catalog & capability matrix
 
-One Panel ships **96 registry tools** (including one disabled legacy entry), shown to users as **49 primary tools in five sections**. Related tools are grouped into workspaces; every tool keeps its id, route and search entry. Search, favorites, the command palette (`Ctrl/Cmd+Shift+Space`), context menus, and clipboard insights surface the same capabilities.
+One Panel ships **97 registry tools** (including one disabled legacy entry), shown to users as **50 primary tools in five sections**. Related tools are grouped into workspaces; every tool keeps its id, route and search entry. Search, favorites, the command palette (`Ctrl/Cmd+Shift+Space`), context menus, and clipboard insights surface the same capabilities.
 
 See [ROADMAP.md](./ROADMAP.md) for what is planned next.
 
@@ -31,6 +31,7 @@ See [ROADMAP.md](./ROADMAP.md) for what is planned next.
 | **19. Productivity (tabs, bookmarks)** | **Partial** | Tasks, notes, timer, tab search/duplicates/URLs. No bookmark manager or tab groups yet. |
 | **19a. To Do** | **Shipped** | `productivity.tasks` (formerly Tasks) — Todoist-style quick add ("tomorrow 5pm p1 #Work @reading", "every monday"), one-tap "save this page" with due date, Today/Upcoming/Inbox/projects/labels/Completed views, subtasks, repeats, reminders (notifications with Complete/Snooze), undo, search, Markdown copy and JSON backup. Right-click "Add to To Do" for page/link/selection and the `Alt+Shift+Q` command. |
 | **20. Notes** | **Shipped** | Notepad/Sticky Notes-style editor: formatting toolbar + shortcuts, checklists, colors, find/replace, go to line, zoom, word wrap, preview, status bar; export TXT/MD/HTML/Word/PDF/ZIP/JSON, import, print. |
+| **20a. Web Notes** | **Shipped** | `productivity.web-notes` — Word-style page comments and location notes on websites, restored per URL, with an in-page sidebar. |
 | **21. AI utilities** | **Out of scope** | Optional future module; off by default. |
 | **22. Generators** | **Partial** | Test data, passwords, UUIDs, QR, lorem — not full fake-identity suite. |
 | **23. Data format converters** | **Shipped** | `data.universal-converter` + JSON toolkit converts. |

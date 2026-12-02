@@ -1,0 +1,837 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  CheckCircleIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FilterIcon,
+  MessageSquareIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PinIcon,
+  ReplyIcon,
+  SearchIcon,
+  SettingsIcon,
+  StickyNoteIcon,
+  XIcon,
+} from 'lucide-react'
+
+import {
+  DEFAULT_TAGS,
+  HIGHLIGHT_COLORS,
+  WEB_NOTES_SIDEBAR_MAX,
+  WEB_NOTES_SIDEBAR_MIN,
+  filterComments,
+  relativeTime,
+  summarizeComments,
+  type WebNoteAnchor,
+  type WebNoteComment,
+  type WebNoteFilter,
+  type WebNoteIntent,
+  type WebNotePage,
+  type WebNoteSettings,
+} from '@/core/webNotes'
+import { DEFAULT_WEB_NOTES_SETTINGS } from '@/core/webNotes/constants'
+
+import { onHostMessage, postToHost } from './bridge'
+import { copy } from './copy'
+
+interface ToolbarState {
+  text: string
+  rect: { left: number; top: number; width: number; height: number }
+  anchor: WebNoteAnchor
+}
+
+interface ComposerState extends ToolbarState {
+  type: 'text' | 'location' | 'general'
+}
+
+interface Marker {
+  id: string
+  x: number
+  y: number
+}
+
+const FILTERS: WebNoteFilter[] = ['all', 'open', 'resolved', 'pinned']
+
+export function WebNotesOverlay() {
+  const [settings, setSettings] = useState<WebNoteSettings>(DEFAULT_WEB_NOTES_SETTINGS)
+  const [page, setPage] = useState<WebNotePage | null>(null)
+  const [comments, setComments] = useState<WebNoteComment[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [sidebar, setSidebar] = useState<'open' | 'collapsed' | 'hidden'>('collapsed')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<WebNoteFilter>('all')
+  const [tagFilters, setTagFilters] = useState<string[]>([])
+  const [typeFilter, setTypeFilter] = useState<'all' | 'comments' | 'notes'>('all')
+  const [toolbar, setToolbar] = useState<ToolbarState | null>(null)
+  const [composer, setComposer] = useState<ComposerState | null>(null)
+  const [draft, setDraft] = useState('')
+  const [replyDraft, setReplyDraft] = useState('')
+  const [editId, setEditId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [markers, setMarkers] = useState<Marker[]>([])
+  const [toast, setToast] = useState<{ id: string; text: string } | null>(null)
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const [width, setWidth] = useState(360)
+  const [unsupported, setUnsupported] = useState(false)
+  const hydrated = useRef(false)
+  const dragging = useRef<string | null>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  const composerRef = useRef<HTMLFormElement>(null)
+  const launcherRef = useRef<HTMLButtonElement>(null)
+  const noteRef = useRef<HTMLElement>(null)
+  const previewRef = useRef<HTMLElement>(null)
+
+  const listed = useMemo(() => {
+    const typed =
+      typeFilter === 'all' ? comments : typeFilter === 'notes' ? comments.filter((item) => item.type !== 'text') : comments.filter((item) => item.type === 'text')
+    const next = filterComments(typed, filter, query, tagFilters)
+    if (!settings.showResolved && filter !== 'resolved') return next.filter((item) => item.status !== 'resolved')
+    return next
+  }, [comments, filter, query, tagFilters, typeFilter, settings.showResolved])
+  const summary = useMemo(() => summarizeComments(comments), [comments])
+  const active = comments.find((item) => item.id === activeId && !item.isDeleted) ?? null
+  const hovered = settings.hoverPreviews ? comments.find((item) => item.id === hoverId && !item.isDeleted) : null
+  const activeMarker = active?.type === 'location' ? markers.find((item) => item.id === active.id) : null
+
+  const publishHits = useCallback(() => {
+    const rects = [sidebarRef, toolbarRef, composerRef, launcherRef, noteRef, previewRef]
+      .map((ref) => ref.current?.getBoundingClientRect())
+      .filter((rect): rect is DOMRect => Boolean(rect))
+      .map((rect) => ({ x: rect.left, y: rect.top, w: rect.width, h: Math.max(rect.height, 24) }))
+    for (const marker of markers) rects.push({ x: marker.x - 4, y: marker.y - 4, w: 32, h: 32 })
+    postToHost('hits', undefined, rects)
+  }, [markers])
+
+  useEffect(() => {
+    postToHost('ready')
+    return onHostMessage((action, payload) => {
+      if (action === 'state') {
+        if (payload.settings) setSettings(payload.settings as WebNoteSettings)
+        if (payload.page) setPage(payload.page as WebNotePage)
+        if (Array.isArray(payload.comments)) setComments(payload.comments as WebNoteComment[])
+        if (Array.isArray(payload.markers)) setMarkers(payload.markers as Marker[])
+        if (typeof payload.activeId === 'string' || payload.activeId === null) setActiveId((payload.activeId as string) ?? null)
+        setUnsupported(Boolean(payload.unsupported))
+        if (!hydrated.current) {
+          const nextSettings = (payload.settings as WebNoteSettings | undefined) ?? DEFAULT_WEB_NOTES_SETTINGS
+          if (nextSettings.restoreLastFilter) {
+            setFilter(nextSettings.lastFilter)
+            setQuery(nextSettings.lastSearch)
+          }
+          if (nextSettings.rememberSidebar) {
+            setSidebar(nextSettings.sidebarCollapsed ? 'collapsed' : nextSettings.sidebarVisible ? 'open' : 'hidden')
+          }
+          setWidth(nextSettings.sidebarWidth)
+          hydrated.current = true
+        }
+        return
+      }
+      if (action === 'markers' && Array.isArray((payload as { markers?: Marker[] }).markers)) {
+        setMarkers((payload as { markers: Marker[] }).markers)
+        return
+      }
+      if (action === 'toolbar') {
+        setToolbar((payload as unknown as ToolbarState | null) ?? null)
+        return
+      }
+      if (action === 'compose') {
+        setComposer(payload as unknown as ComposerState)
+        setDraft('')
+        setSidebar('open')
+        postToHost('composer', { open: true })
+        return
+      }
+      if (action === 'select' && typeof payload.id === 'string') {
+        setActiveId(payload.id)
+        setSidebar('open')
+        return
+      }
+      if (action === 'hover') {
+        setHoverId(typeof payload.id === 'string' ? payload.id : null)
+        return
+      }
+      if (action === 'toast' && payload.text === 'quota') {
+        setToast({ id: 'quota', text: copy.quota })
+        return
+      }
+      if (action === 'intent') {
+        const intent = payload.intent as WebNoteIntent
+        if (intent === 'toggle') setSidebar((current) => (current === 'open' ? 'collapsed' : 'open'))
+        if (intent === 'view' || intent === 'open') setSidebar('open')
+        if (intent === 'collapse') setSidebar('collapsed')
+        if (intent === 'close') setSidebar('hidden')
+        if (intent === 'settings') {
+          setSidebar('open')
+          setSettingsOpen(true)
+        }
+      }
+      if (action === 'cancel') {
+        setComposer(null)
+        setToolbar(null)
+        postToHost('composer', { open: false })
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    publishHits()
+  }, [publishHits, sidebar, toolbar, composer, settingsOpen, width, activeId, hoverId])
+
+  useEffect(() => {
+    if (!hydrated.current) return
+    postToHost('settings', {
+      sidebarVisible: sidebar !== 'hidden',
+      sidebarCollapsed: sidebar === 'collapsed',
+    })
+  }, [sidebar])
+
+  const selectComment = (id: string) => {
+    setActiveId(id)
+    postToHost('navigate', { id })
+  }
+
+  const step = (direction: -1 | 1) => {
+    if (listed.length === 0) return
+    const index = listed.findIndex((item) => item.id === activeId)
+    const next = listed[(index + direction + listed.length) % listed.length]
+    if (next) selectComment(next.id)
+  }
+
+  const submitComposer = () => {
+    if (!composer || !draft.trim()) return
+    postToHost('save', {
+      type: composer.type,
+      content: draft.trim(),
+      selectedText: composer.text,
+      anchor: composer.anchor,
+    })
+    setComposer(null)
+    setToolbar(null)
+    setDraft('')
+    postToHost('composer', { open: false })
+    setSidebar('open')
+  }
+
+  const mutate = (commentId: string, op: string, extra?: Record<string, unknown>) => {
+    postToHost('mutate', { commentId, pageId: comments.find((item) => item.id === commentId)?.pageId, op, ...extra })
+  }
+
+  const onDelete = (id: string) => {
+    if (settings.confirmDelete && !window.confirm('Delete this comment?')) return
+    mutate(id, 'delete')
+    setToast({ id, text: copy.deleted })
+    window.setTimeout(() => setToast((current) => (current?.id === id ? null : current)), 8000)
+  }
+
+  const locationNotes = comments.filter((item) => item.type === 'location' && !item.isDeleted)
+
+  return (
+    <div className="wn" style={{ height: '100%' }}>
+      {unsupported ? (
+        <div className="wn-toast" role="status">
+          {copy.unsupported}
+        </div>
+      ) : null}
+
+      {toolbar && !composer ? (
+        <div
+          ref={toolbarRef}
+          className="wn-toolbar"
+          role="toolbar"
+          aria-label="Selection actions"
+          style={{ left: Math.max(8, toolbar.rect.left), top: Math.max(8, toolbar.rect.top - 44) }}
+        >
+          {settings.textCommentsEnabled ? (
+            <button type="button" className="primary" onClick={() => setComposer({ ...toolbar, type: 'text' })}>
+              <MessageSquareIcon size={15} /> {copy.comment}
+            </button>
+          ) : null}
+          {settings.locationNotesEnabled ? (
+            <button type="button" onClick={() => setComposer({ ...toolbar, type: 'location' })}>
+              <StickyNoteIcon size={15} /> {copy.note}
+            </button>
+          ) : null}
+          <button type="button" onClick={() => setSidebar('open')}>
+            {copy.more}
+          </button>
+        </div>
+      ) : null}
+
+      {composer ? (
+        <form
+          ref={composerRef}
+          className="wn-composer"
+          style={{ left: Math.max(8, composer.rect.left), top: Math.min(window.innerHeight - 220, composer.rect.top + composer.rect.height + 8) }}
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitComposer()
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setComposer(null)
+              postToHost('composer', { open: false })
+            }
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submitComposer()
+          }}
+        >
+          <div className="wn-row">
+            <strong>{composer.type === 'location' ? copy.newNote : copy.newComment}</strong>
+            <span className="wn-meta">{copy.draft}</span>
+          </div>
+          {composer.text ? <blockquote className="wn-quote">“{composer.text}”</blockquote> : null}
+          <textarea
+            rows={3}
+            value={draft}
+            placeholder={composer.type === 'location' ? copy.writeNote : copy.write}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <div className="wn-actions">
+            <button type="button" className="wn-btn" onClick={() => setComposer(null)}>
+              {copy.cancel}
+            </button>
+            <button type="submit" className="wn-btn primary" disabled={!draft.trim()}>
+              {composer.type === 'location' ? copy.addNote : copy.add}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {settings.showLocationMarkers
+        ? markers.map((marker) => {
+            const index = locationNotes.findIndex((item) => item.id === marker.id)
+            return (
+              <button
+                key={marker.id}
+                type="button"
+                className={`wn-marker${activeId === marker.id ? ' is-active' : ''}`}
+                style={{ left: marker.x, top: marker.y }}
+                aria-label={`Open location note ${index + 1}`}
+                onMouseDown={(event) => {
+                  event.preventDefault()
+                  dragging.current = marker.id
+                  const startX = event.clientX
+                  const startY = event.clientY
+                  const origin = { ...marker }
+                  const move = (next: MouseEvent) => {
+                    setMarkers((current) =>
+                      current.map((item) =>
+                        item.id === marker.id
+                          ? { ...item, x: origin.x + next.clientX - startX, y: origin.y + next.clientY - startY }
+                          : item,
+                      ),
+                    )
+                  }
+                  const up = (next: MouseEvent) => {
+                    document.removeEventListener('mousemove', move)
+                    document.removeEventListener('mouseup', up)
+                    dragging.current = null
+                    const dx = next.clientX - startX
+                    const dy = next.clientY - startY
+                    if (Math.hypot(dx, dy) < 4) {
+                      selectComment(marker.id)
+                      setSidebar('open')
+                      setExpandedId(marker.id)
+                      return
+                    }
+                    mutate(marker.id, 'move-anchor', {
+                      viewportX: origin.x + dx,
+                      viewportY: origin.y + dy,
+                    })
+                  }
+                  document.addEventListener('mousemove', move)
+                  document.addEventListener('mouseup', up)
+                }}
+              >
+                {settings.markerStyle === 'dot' ? '' : index + 1}
+              </button>
+            )
+          })
+        : null}
+
+      {active && activeMarker && sidebar !== 'open' ? (
+        <article
+          ref={noteRef}
+          className="wn-note"
+          style={{ left: Math.min(window.innerWidth - 320, activeMarker.x + 28), top: Math.max(8, activeMarker.y - 8) }}
+        >
+          <div className="wn-row">
+            <strong>{active.author.name}</strong>
+            <button type="button" className="wn-icon-btn" aria-label={copy.close} onClick={() => setActiveId(null)}>
+              <XIcon size={14} />
+            </button>
+          </div>
+          <p className="wn-body">{active.content}</p>
+        </article>
+      ) : null}
+
+      {hovered && hovered.id !== activeId && sidebar !== 'open' ? (
+        <article
+          ref={previewRef}
+          className="wn-note wn-preview"
+          style={{ left: 24, top: 24 }}
+        >
+          <div className="wn-row">
+            <strong>{hovered.author.name}</strong>
+            <span className="wn-meta">{relativeTime(hovered.createdAt)}</span>
+          </div>
+          {hovered.selectedText ? <blockquote className="wn-quote">“{hovered.selectedText}”</blockquote> : null}
+          <p className="wn-body">{hovered.content}</p>
+        </article>
+      ) : null}
+
+      {sidebar === 'collapsed' ? (
+        <button
+          ref={launcherRef}
+          type="button"
+          className="wn-launcher"
+          aria-label={`Reopen Page Comments sidebar (${summary.total} comments)`}
+          onClick={() => setSidebar('open')}
+        >
+          <MessageSquareIcon size={18} />
+          {settings.showCommentCount ? <span>{summary.total}</span> : null}
+        </button>
+      ) : null}
+
+      {sidebar === 'open' && settings.floatingSidebarEnabled ? (
+        <aside ref={sidebarRef} className="wn-sidebar" aria-label={copy.title} style={{ width }}>
+          <div
+            className="wn-resize"
+            onMouseDown={(event) => {
+              const start = event.clientX
+              const origin = width
+              let value = origin
+              const move = (next: MouseEvent) => {
+                value = Math.min(WEB_NOTES_SIDEBAR_MAX, Math.max(WEB_NOTES_SIDEBAR_MIN, origin + (start - next.clientX)))
+                setWidth(value)
+              }
+              const up = () => {
+                document.removeEventListener('mousemove', move)
+                document.removeEventListener('mouseup', up)
+                postToHost('settings', { sidebarWidth: value })
+              }
+              document.addEventListener('mousemove', move)
+              document.addEventListener('mouseup', up)
+            }}
+          />
+          <header className="wn-header">
+            <div className="wn-brand">
+              <span className="wn-logo" aria-hidden>
+                <MessageSquareIcon size={15} />
+              </span>
+              <h2 className="wn-title">{copy.title}</h2>
+              <span className="wn-count">{summary.total}</span>
+            </div>
+            <div>
+              <button type="button" className="wn-icon-btn" aria-label={copy.previous} onClick={() => step(-1)}>
+                <ChevronLeftIcon size={17} />
+              </button>
+              <button type="button" className="wn-icon-btn" aria-label={copy.next} onClick={() => step(1)}>
+                <ChevronRightIcon size={17} />
+              </button>
+              <button type="button" className="wn-icon-btn" aria-label={copy.search} onClick={() => setSearchOpen((value) => !value)}>
+                <SearchIcon size={17} />
+              </button>
+              <button type="button" className="wn-icon-btn" aria-label={copy.filter} onClick={() => setSearchOpen(true)}>
+                <FilterIcon size={17} />
+              </button>
+              <button type="button" className="wn-icon-btn" aria-label={copy.settings} onClick={() => setSettingsOpen((value) => !value)}>
+                <SettingsIcon size={17} />
+              </button>
+              <button type="button" className="wn-icon-btn" aria-label={copy.collapse} onClick={() => setSidebar('collapsed')}>
+                <ChevronRightIcon size={17} />
+              </button>
+              <button type="button" className="wn-icon-btn" aria-label={copy.close} onClick={() => setSidebar('hidden')}>
+                <XIcon size={17} />
+              </button>
+            </div>
+          </header>
+
+          {settingsOpen ? (
+            <SettingsPane settings={settings} onClose={() => setSettingsOpen(false)} />
+          ) : (
+            <>
+              <div className="wn-tabs" role="tablist" aria-label="Comment filters">
+                {FILTERS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === item}
+                    className="wn-tab"
+                    onClick={() => {
+                      setFilter(item)
+                      postToHost('settings', { lastFilter: item })
+                    }}
+                  >
+                    {copy[item]}
+                    <span>
+                      {item === 'all'
+                        ? summary.total
+                        : item === 'open'
+                          ? summary.open
+                          : item === 'resolved'
+                            ? summary.resolved
+                            : summary.pinned}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="wn-summary">
+                {copy.summary}: {summary.open} open · {summary.resolved} resolved · {summary.notes} notes
+                {page?.title ? ` · ${page.title}` : ''}
+              </p>
+              {searchOpen ? (
+                <div className="wn-search">
+                  <input
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value)
+                      postToHost('settings', { lastSearch: event.target.value })
+                    }}
+                    placeholder={copy.search}
+                    aria-label={copy.search}
+                  />
+                  <div className="wn-chips">
+                    {(['all', 'comments', 'notes'] as const).map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        className={`wn-chip${typeFilter === item ? ' is-on' : ''}`}
+                        onClick={() => setTypeFilter(item)}
+                      >
+                        {copy[item]}
+                      </button>
+                    ))}
+                    {DEFAULT_TAGS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        className={`wn-chip${tagFilters.includes(tag) ? ' is-on' : ''}`}
+                        onClick={() =>
+                          setTagFilters((current) =>
+                            current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag],
+                          )
+                        }
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              <div className="wn-list">
+                {listed.length === 0 ? <p className="wn-empty">{copy.empty}</p> : null}
+                {listed.map((comment) => (
+                  <article
+                    key={comment.id}
+                    className={`wn-card${activeId === comment.id ? ' is-active' : ''}${comment.status === 'resolved' ? ' is-resolved' : ''}${settings.cardDensity === 'comfortable' ? ' is-roomy' : ''}`}
+                    onClick={() => selectComment(comment.id)}
+                  >
+                    <header className="wn-card-head">
+                      <div className="wn-brand">
+                        {settings.showAuthorAvatar ? <span className="wn-avatar">{comment.author.initials}</span> : null}
+                        <strong>{comment.author.name}</strong>
+                        {comment.isPinned ? <PinIcon size={14} color="#185ABD" /> : null}
+                      </div>
+                      <div className="wn-brand">
+                        <span className="wn-meta">{relativeTime(comment.createdAt)}</span>
+                        <button
+                          type="button"
+                          className="wn-icon-btn"
+                          aria-label="More options"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setMenuId((current) => (current === comment.id ? null : comment.id))
+                          }}
+                        >
+                          <MoreHorizontalIcon size={16} />
+                        </button>
+                      </div>
+                    </header>
+                    {comment.selectedText ? <blockquote className="wn-quote">“{comment.selectedText}”</blockquote> : null}
+                    {editId === comment.id ? (
+                      <textarea
+                        rows={3}
+                        value={editDraft}
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={(event) => setEditDraft(event.target.value)}
+                      />
+                    ) : (
+                      <p className="wn-body">{comment.content}</p>
+                    )}
+                    {comment.needsReattach ? <p className="wn-meta">{copy.needsReattach}</p> : null}
+                    {comment.tags.map((tag) => (
+                      <span key={tag} className="wn-tag">
+                        {tag}
+                      </span>
+                    ))}
+                    {menuId === comment.id ? (
+                      <div className="wn-actions" onClick={(event) => event.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="wn-btn"
+                          onClick={() => {
+                            setEditId(comment.id)
+                            setEditDraft(comment.content)
+                          }}
+                        >
+                          <PencilIcon size={14} /> {copy.edit}
+                        </button>
+                        {editId === comment.id ? (
+                          <button
+                            type="button"
+                            className="wn-btn primary"
+                            onClick={() => {
+                              mutate(comment.id, 'edit', { content: editDraft })
+                              setEditId(null)
+                            }}
+                          >
+                            {copy.save}
+                          </button>
+                        ) : null}
+                        <button type="button" className="wn-btn" onClick={() => mutate(comment.id, comment.isPinned ? 'unpin' : 'pin')}>
+                          {comment.isPinned ? copy.unpin : copy.pin}
+                        </button>
+                        <button
+                          type="button"
+                          className="wn-btn"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(comment.content)
+                          }}
+                        >
+                          {copy.copy}
+                        </button>
+                        {HIGHLIGHT_COLORS.map((color) => (
+                          <button
+                            key={color.id}
+                            type="button"
+                            className="wn-btn"
+                            style={{ background: color.value }}
+                            onClick={() => mutate(comment.id, 'color', { color: color.value })}
+                          >
+                            {color.label}
+                          </button>
+                        ))}
+                        {comment.needsReattach ? (
+                          <button type="button" className="wn-btn" onClick={() => postToHost('reattach', { commentId: comment.id })}>
+                            {copy.reattach}
+                          </button>
+                        ) : null}
+                        <button type="button" className="wn-btn" onClick={() => onDelete(comment.id)}>
+                          {copy.delete}
+                        </button>
+                        {DEFAULT_TAGS.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            className="wn-btn"
+                            onClick={() => {
+                              const tags = comment.tags.includes(tag)
+                                ? comment.tags.filter((item) => item !== tag)
+                                : [...comment.tags, tag]
+                              mutate(comment.id, 'tags', { tags })
+                            }}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {expandedId === comment.id ? (
+                      <div className="wn-replies" onClick={(event) => event.stopPropagation()}>
+                        {comment.replies.map((reply) => (
+                          <div key={reply.id}>
+                            <div className="wn-row">
+                              <strong>{reply.author.name}</strong>
+                              <span className="wn-meta">{relativeTime(reply.createdAt)}</span>
+                            </div>
+                            <p className="wn-body">{reply.content}</p>
+                          </div>
+                        ))}
+                        <form
+                          onSubmit={(event) => {
+                            event.preventDefault()
+                            if (!replyDraft.trim()) return
+                            mutate(comment.id, 'reply', { content: replyDraft.trim() })
+                            setReplyDraft('')
+                          }}
+                        >
+                          <textarea rows={2} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder={copy.reply} />
+                          <div className="wn-actions">
+                            <button type="submit" className="wn-btn primary">
+                              {copy.reply}
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    ) : null}
+                    <footer className="wn-card-foot">
+                      <button
+                        type="button"
+                        className="wn-text-btn"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setExpandedId((current) => (current === comment.id ? null : comment.id))
+                        }}
+                      >
+                        <ReplyIcon size={15} /> {copy.reply} ({comment.replies.length})
+                      </button>
+                      <button
+                        type="button"
+                        className="wn-text-btn"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          mutate(comment.id, comment.status === 'resolved' ? 'reopen' : 'resolve')
+                        }}
+                      >
+                        <CheckCircleIcon size={15} /> {comment.status === 'resolved' ? copy.reopen : copy.resolve}
+                      </button>
+                    </footer>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </aside>
+      ) : null}
+
+      {toast ? (
+        <div className="wn-toast" role="status">
+          {toast.text}{' '}
+          {toast.id !== 'quota' ? (
+            <button type="button" className="wn-text-btn" style={{ color: '#fff' }} onClick={() => mutate(toast.id, 'undo-delete')}>
+              {copy.undo}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function SettingsPane({
+  settings,
+  onClose,
+}: {
+  settings: WebNoteSettings
+  onClose: () => void
+}) {
+  const patch = (partial: Partial<WebNoteSettings>) => postToHost('settings', partial)
+  return (
+    <div className="wn-settings">
+      <div className="wn-row">
+        <h2>Web Notes Settings</h2>
+        <button type="button" className="wn-icon-btn" aria-label="Close settings" onClick={onClose}>
+          <XIcon size={16} />
+        </button>
+      </div>
+      <section>
+        <h2>General</h2>
+        <Toggle label="Enable Web Notes & Comments" checked={settings.enabled} onChange={(enabled) => patch({ enabled })} />
+        <Toggle label="Enable text comments" checked={settings.textCommentsEnabled} onChange={(textCommentsEnabled) => patch({ textCommentsEnabled })} />
+        <Toggle label="Enable location notes" checked={settings.locationNotesEnabled} onChange={(locationNotesEnabled) => patch({ locationNotesEnabled })} />
+        <Toggle label="Enable selection toolbar" checked={settings.selectionToolbarEnabled} onChange={(selectionToolbarEnabled) => patch({ selectionToolbarEnabled })} />
+        <Toggle label="Automatically restore comments" checked={settings.autoRestore} onChange={(autoRestore) => patch({ autoRestore })} />
+        <Toggle label="Remember sidebar state" checked={settings.rememberSidebar} onChange={(rememberSidebar) => patch({ rememberSidebar })} />
+        <label className="wn-field">
+          <span>Display name</span>
+          <input value={settings.authorName} onChange={(event) => patch({ authorName: event.target.value })} />
+        </label>
+      </section>
+      <section>
+        <h2>Appearance</h2>
+        <label className="wn-field">
+          <span>Highlight color</span>
+          <select value={settings.highlightColor} onChange={(event) => patch({ highlightColor: event.target.value })}>
+            {HIGHLIGHT_COLORS.map((color) => (
+              <option key={color.id} value={color.value}>
+                {color.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Toggle label="Show author avatars" checked={settings.showAuthorAvatar} onChange={(showAuthorAvatar) => patch({ showAuthorAvatar })} />
+        <Toggle label="Show resolved comments" checked={settings.showResolved} onChange={(showResolved) => patch({ showResolved })} />
+        <Toggle label="Hide resolved highlights" checked={settings.hideResolvedHighlights} onChange={(hideResolvedHighlights) => patch({ hideResolvedHighlights })} />
+        <Toggle label="Show location markers" checked={settings.showLocationMarkers} onChange={(showLocationMarkers) => patch({ showLocationMarkers })} />
+        <Toggle label="Hover comment preview" checked={settings.hoverPreviews} onChange={(hoverPreviews) => patch({ hoverPreviews })} />
+        <label className="wn-field">
+          <span>Card density</span>
+          <select value={settings.cardDensity} onChange={(event) => patch({ cardDensity: event.target.value as WebNoteSettings['cardDensity'] })}>
+            <option value="compact">Compact</option>
+            <option value="comfortable">Comfortable</option>
+          </select>
+        </label>
+      </section>
+      <section>
+        <h2>Behavior</h2>
+        <label className="wn-field">
+          <span>URL matching mode</span>
+          <select value={settings.urlMatchingMode} onChange={(event) => patch({ urlMatchingMode: event.target.value as WebNoteSettings['urlMatchingMode'] })}>
+            <option value="exact">Exact URL</option>
+            <option value="normalized">Ignore tracking parameters</option>
+            <option value="domain">Entire domain</option>
+          </select>
+        </label>
+        <Toggle label="Confirm before deleting" checked={settings.confirmDelete} onChange={(confirmDelete) => patch({ confirmDelete })} />
+        <Toggle label="Automatically scroll to comment" checked={settings.autoScroll} onChange={(autoScroll) => patch({ autoScroll })} />
+        <Toggle label="Highlight active comment" checked={settings.highlightActive} onChange={(highlightActive) => patch({ highlightActive })} />
+      </section>
+      <section>
+        <h2>Shortcuts</h2>
+        <Toggle label="Enable keyboard shortcuts" checked={settings.keyboardShortcutsEnabled} onChange={(keyboardShortcutsEnabled) => patch({ keyboardShortcutsEnabled })} />
+        <p className="wn-meta">{copy.shortcutComment}</p>
+        <p className="wn-meta">{copy.shortcutNote}</p>
+        <p className="wn-meta">{copy.shortcutToggle}</p>
+      </section>
+      <section>
+        <h2>Privacy</h2>
+        <p className="wn-meta">{copy.localOnly}</p>
+        <Toggle label="Disable on Incognito pages" checked={settings.disableOnIncognito} onChange={(disableOnIncognito) => patch({ disableOnIncognito })} />
+        <label className="wn-field wn-stack">
+          <span>Excluded websites</span>
+          <textarea
+            rows={4}
+            value={settings.excludedDomains.join('\n')}
+            onChange={(event) =>
+              patch({
+                excludedDomains: event.target.value
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+        </label>
+      </section>
+      <section>
+        <h2>Storage</h2>
+        <p className="wn-meta">Comments are stored per page in Chrome local storage. Import, export, and cleanup live in the Web Notes panel.</p>
+      </section>
+    </div>
+  )
+}
+
+function Toggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <label className="wn-field">
+      <span>{label}</span>
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    </label>
+  )
+}

@@ -90,6 +90,9 @@ describe('command registry', () => {
       'form-fill',
       'form-clear',
       'open-mobile-simulator',
+      'web-notes-add-comment',
+      'web-notes-add-note',
+      'web-notes-toggle',
     ])
     expect(GLOBAL_TOOLBOX_COMMANDS.every((command) => command.binding.default)).toBe(true)
     expect(getCommand('pick-element')?.binding.mac).toBe('Command+Shift+E')

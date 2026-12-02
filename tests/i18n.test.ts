@@ -144,6 +144,7 @@ describe('English localization', () => {
       import('@/tools/sites/whatsapp/i18n'),
       import('@/tools/sites/instagram/i18n'),
       import('@/tools/productivity/form-autofill/i18n'),
+      import('@/tools/productivity/web-notes/i18n'),
       import('@/tools/developer/react-devtools/i18n'),
       import('@/tools/screenshots/recorder/i18n'),
     ])
@@ -158,6 +159,8 @@ describe('English localization', () => {
     expect(i18n.t('formMemory.settings.learn')).toBe('Remember form entries')
     expect(i18n.t('formMemory.settings.review')).toBe('Review before filling')
     expect(i18n.t('formMemory.settings.manage')).toBe('Review saved form entries')
+    expect(i18n.t('webNotes.settings.enabled')).toBe('Enable Web Notes & Comments')
+    expect(i18n.t('webNotes.settings.manage')).toBe('Open Web Notes')
     expect(i18n.t('reactDevtools.settingsTitle')).toBe('React DevTools')
     expect(i18n.t('reactDevtools.enabledHint')).toMatch(/Injects the React DevTools hook/)
     expect(i18n.t('reactDevtools.settingsLink')).toBe('Open React DevTools tool')

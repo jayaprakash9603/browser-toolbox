@@ -430,5 +430,29 @@
   },
   "recorderRegionLiveLabel": {
     "message": "Recording this region · drag to move"
+  },
+  "contextMenuWebNotes": {
+    "message": "Web Notes"
+  },
+  "contextMenuWebNotesComment": {
+    "message": "Add comment"
+  },
+  "contextMenuWebNotesNote": {
+    "message": "Add note"
+  },
+  "contextMenuWebNotesView": {
+    "message": "View page comments"
+  },
+  "contextMenuWebNotesToggle": {
+    "message": "Toggle comments"
+  },
+  "commandWebNotesAddComment": {
+    "message": "Add a Web Note comment on the current page"
+  },
+  "commandWebNotesAddNote": {
+    "message": "Add a location note on the current page"
+  },
+  "commandWebNotesToggle": {
+    "message": "Toggle the Web Notes sidebar"
   }
 }

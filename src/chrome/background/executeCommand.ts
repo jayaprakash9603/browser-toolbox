@@ -2,6 +2,7 @@ import { getToolboxCommand } from '@/core/commands'
 import { createLogger } from '@/core/logging'
 import { stashPayload } from '@/core/payloads'
 import { requestOpenCommandPalette } from '@/core/panel/navigationSession'
+import { loadWebNoteSettings } from '@/core/webNotes'
 import { contentScriptBundlePath, ensureContentScriptInTab, getActiveBrowserTab } from '@/chrome/contentScriptClient'
 
 import { togglePipInTab } from './pip'
@@ -13,6 +14,7 @@ import { modeFromCommand, startScreenshot } from './screenshot/start'
 import { openExtensionPanel } from '@/platform/panel'
 import { openSimulatorForTab } from './responsiveViewer/openSimulator'
 import { toggleRecorderFromCommand } from './recorder'
+import { runWebNotesIntent } from './webNotes'
 
 const logger = createLogger('commands')
 
@@ -58,6 +60,15 @@ export async function executeToolboxCommand(command: string, tab?: chrome.tabs.T
 
   if (command === 'open-mobile-simulator') {
     await openSimulatorForTab(tab)
+    return
+  }
+
+  if (command === 'web-notes-add-comment' || command === 'web-notes-add-note' || command === 'web-notes-toggle') {
+    const settings = await loadWebNoteSettings()
+    if (!settings.keyboardShortcutsEnabled) return
+    const intent =
+      command === 'web-notes-add-comment' ? 'add-comment' : command === 'web-notes-add-note' ? 'add-note' : 'toggle'
+    await runWebNotesIntent(intent, tab)
     return
   }
 

@@ -75,6 +75,8 @@ import { pickColorFromScreen, pickColorOnPage, registerColorPicker } from './col
 import { registerDrawLibrary } from './drawLibrary'
 import { registerPageDraw, togglePageDrawOnTab } from './pageDraw'
 import { isPageDrawMenuItem } from './pageDraw/menus'
+import { handleWebNotesMenuClick, registerWebNotes } from './webNotes'
+import { isWebNotesMenuItem } from './webNotes/menus'
 import { openClipboardPanelOnTab, registerClipboardPanel } from './clipboardPanel'
 import { isClipboardPanelMenuItem } from './clipboardPanel/menus'
 import { colorPickerMenuAction, isColorPickerMenuItem } from './colorPicker/menus'
@@ -191,6 +193,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     void togglePageDrawOnTab(tab)
     return
   }
+  if (isWebNotesMenuItem(menuItemId)) {
+    void handleWebNotesMenuClick(menuItemId, info, tab)
+    return
+  }
   if (isClipboardPanelMenuItem(menuItemId)) {
     void openClipboardPanelOnTab(tab)
     return
@@ -265,6 +271,7 @@ safeRegister('fontInspector', registerFontInspector)
 safeRegister('inspectorFrameFocus', registerInspectorFrameFocus)
 safeRegister('colorPicker', registerColorPicker)
 safeRegister('pageDraw', registerPageDraw)
+safeRegister('webNotes', registerWebNotes)
 safeRegister('drawLibrary', registerDrawLibrary)
 safeRegister('clipboardPanel', registerClipboardPanel)
 safeRegister('formMemory', registerFormMemory)

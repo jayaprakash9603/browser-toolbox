@@ -135,6 +135,33 @@ export const TOOLBOX_COMMANDS: ToolboxCommandDef[] = [
     opensPanel: false,
     toolId: 'design.responsive-viewer',
   },
+  {
+    id: 'web-notes-add-comment',
+    titleKey: 'shortcuts.commands.webNotesAddComment',
+    descriptionMessage: '__MSG_commandWebNotesAddComment__',
+    scope: 'global',
+    binding: { default: 'Alt+Shift+2', mac: 'Alt+Shift+2' },
+    opensPanel: false,
+    toolId: 'productivity.web-notes',
+  },
+  {
+    id: 'web-notes-add-note',
+    titleKey: 'shortcuts.commands.webNotesAddNote',
+    descriptionMessage: '__MSG_commandWebNotesAddNote__',
+    scope: 'global',
+    binding: { default: 'Alt+Shift+N', mac: 'Alt+Shift+N' },
+    opensPanel: false,
+    toolId: 'productivity.web-notes',
+  },
+  {
+    id: 'web-notes-toggle',
+    titleKey: 'shortcuts.commands.webNotesToggle',
+    descriptionMessage: '__MSG_commandWebNotesToggle__',
+    scope: 'global',
+    binding: { default: 'Alt+Shift+V', mac: 'Alt+Shift+V' },
+    opensPanel: false,
+    toolId: 'productivity.web-notes',
+  },
 ]
 
 export const GLOBAL_TOOLBOX_COMMANDS = TOOLBOX_COMMANDS.filter((c) => c.scope === 'global')

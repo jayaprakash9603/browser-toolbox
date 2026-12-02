@@ -273,7 +273,7 @@ const en = {
   'settings.screenRecorderSectionDescription':
     'Tab, window, region and screen capture, floating toolbar, and a local video library.',
   'settings.groupFeatures': 'Browser features',
-  'settings.groupFeaturesDescription': 'Shortcuts, image saving, Picture-in-Picture and Draw.',
+  'settings.groupFeaturesDescription': 'Shortcuts, image saving, Picture-in-Picture, Draw and Web Notes.',
   'settings.groupData': 'Data & reset',
   'settings.groupDataDescription': 'Clear stored data or restore defaults.',
   'settings.jumpTo': 'Jump to section',
@@ -348,6 +348,9 @@ const en = {
   'settings.contextMenu.draw': 'Draw on this page',
   'settings.contextMenu.drawDescription':
     'Cover the current website with Excalidraw so you can sketch on it. The page stays visible underneath.',
+  'settings.contextMenu.webNotes': 'Web Notes & Comments',
+  'settings.contextMenu.webNotesDescription':
+    'Add a comment, a location note, or open page comments from the right-click menu.',
   'settings.contextMenu.screenshot': 'Capture',
   'settings.contextMenu.screenshotDescription': 'Screenshots of the page, selection, or tabs.',
   'settings.contextMenu.screenRecorder': 'Record screen',
@@ -1351,6 +1354,9 @@ const en = {
   'shortcuts.commands.addPageTask': 'Add current page to To Do',
   'shortcuts.commands.pickColor': 'Pick a color from the page',
   'shortcuts.commands.openMobileSimulator': 'Open Mobile Simulator',
+  'shortcuts.commands.webNotesAddComment': 'Add a Web Note comment on the page',
+  'shortcuts.commands.webNotesAddNote': 'Add a location note on the page',
+  'shortcuts.commands.webNotesToggle': 'Toggle the Web Notes sidebar',
   'pip.toggleButton': 'Toggle Picture-in-Picture on this tab',
   'pip.gestureHint': 'Chrome blocked PiP from the panel. Press {{shortcut}} on the page instead.',
   'pip.entered': 'Picture-in-Picture started.',
@@ -1475,6 +1481,9 @@ const en = {
   'tools.productivity.notes.name': 'Notes',
   'tools.productivity.notes.description':
     'Notes with quick capture, #tags, checklists, templates, archive and trash, plus formatting, find & replace and export.',
+  'tools.productivity.web-notes.name': 'Web Notes',
+  'tools.productivity.web-notes.description':
+    'Word-style comments and location notes on any webpage, restored when you come back.',
   'tools.productivity.tasks.name': 'To Do',
   'tools.productivity.tasks.description':
     'To-do list with due dates and reminders. Save the current page as a task, type dates in plain words, sort into projects and labels.',

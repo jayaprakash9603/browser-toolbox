@@ -186,6 +186,7 @@ export default defineManifest({
         'simulator.html',
         'draw.html',
         'page-draw.html',
+        'web-notes.html',
       ],
     },
   ],
