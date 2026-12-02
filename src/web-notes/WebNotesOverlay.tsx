@@ -3,15 +3,19 @@ import {
   CheckCircleIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CopyIcon,
   FilterIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
+  PanelRightCloseIcon,
   PencilIcon,
   PinIcon,
+  RefreshCwIcon,
   ReplyIcon,
   SearchIcon,
   SettingsIcon,
   StickyNoteIcon,
+  Trash2Icon,
   XIcon,
 } from 'lucide-react'
 
@@ -89,11 +93,16 @@ export function WebNotesOverlay() {
 
   const listed = useMemo(() => {
     const typed =
-      typeFilter === 'all' ? comments : typeFilter === 'notes' ? comments.filter((item) => item.type !== 'text') : comments.filter((item) => item.type === 'text')
+      typeFilter === 'all'
+        ? comments
+        : typeFilter === 'notes'
+          ? comments.filter((item) => item.type !== 'text')
+          : comments.filter((item) => item.type === 'text')
     const next = filterComments(typed, filter, query, tagFilters)
     if (!settings.showResolved && filter !== 'resolved') return next.filter((item) => item.status !== 'resolved')
     return next
   }, [comments, filter, query, tagFilters, typeFilter, settings.showResolved])
+
   const summary = useMemo(() => summarizeComments(comments), [comments])
   const active = comments.find((item) => item.id === activeId && !item.isDeleted) ?? null
   const hovered = settings.hoverPreviews ? comments.find((item) => item.id === hoverId && !item.isDeleted) : null
@@ -116,7 +125,8 @@ export function WebNotesOverlay() {
         if (payload.page) setPage(payload.page as WebNotePage)
         if (Array.isArray(payload.comments)) setComments(payload.comments as WebNoteComment[])
         if (Array.isArray(payload.markers)) setMarkers(payload.markers as Marker[])
-        if (typeof payload.activeId === 'string' || payload.activeId === null) setActiveId((payload.activeId as string) ?? null)
+        if (typeof payload.activeId === 'string' || payload.activeId === null)
+          setActiveId((payload.activeId as string) ?? null)
         setUnsupported(Boolean(payload.unsupported))
         if (!hydrated.current) {
           const nextSettings = (payload.settings as WebNoteSettings | undefined) ?? DEFAULT_WEB_NOTES_SETTINGS
@@ -180,8 +190,22 @@ export function WebNotesOverlay() {
   }, [])
 
   useEffect(() => {
+    if (!menuId) return
+    const onWindowClick = () => setMenuId(null)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuId(null)
+    }
+    window.addEventListener('click', onWindowClick)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('click', onWindowClick)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuId])
+
+  useEffect(() => {
     publishHits()
-  }, [publishHits, sidebar, toolbar, composer, settingsOpen, width, activeId, hoverId])
+  }, [publishHits, sidebar, toolbar, composer, settingsOpen, width, activeId, hoverId, menuId])
 
   useEffect(() => {
     if (!hydrated.current) return
@@ -267,7 +291,10 @@ export function WebNotesOverlay() {
         <form
           ref={composerRef}
           className="wn-composer"
-          style={{ left: Math.max(8, composer.rect.left), top: Math.min(window.innerHeight - 220, composer.rect.top + composer.rect.height + 8) }}
+          style={{
+            left: Math.max(8, composer.rect.left),
+            top: Math.min(window.innerHeight - 220, composer.rect.top + composer.rect.height + 8),
+          }}
           onSubmit={(event) => {
             event.preventDefault()
             submitComposer()
@@ -372,11 +399,7 @@ export function WebNotesOverlay() {
       ) : null}
 
       {hovered && hovered.id !== activeId && sidebar !== 'open' ? (
-        <article
-          ref={previewRef}
-          className="wn-note wn-preview"
-          style={{ left: 24, top: 24 }}
-        >
+        <article ref={previewRef} className="wn-note wn-preview" style={{ left: 24, top: 24 }}>
           <div className="wn-row">
             <strong>{hovered.author.name}</strong>
             <span className="wn-meta">{relativeTime(hovered.createdAt)}</span>
@@ -421,34 +444,58 @@ export function WebNotesOverlay() {
             }}
           />
           <header className="wn-header">
-            <div className="wn-brand">
+            <div className="wn-brand" title={page?.title}>
               <span className="wn-logo" aria-hidden>
                 <MessageSquareIcon size={15} />
               </span>
               <h2 className="wn-title">{copy.title}</h2>
               <span className="wn-count">{summary.total}</span>
             </div>
-            <div>
-              <button type="button" className="wn-icon-btn" aria-label={copy.previous} onClick={() => step(-1)}>
-                <ChevronLeftIcon size={17} />
+            <div className="wn-header-actions">
+              <button
+                type="button"
+                className={`wn-icon-btn${searchOpen ? ' is-active' : ''}`}
+                aria-label={copy.search}
+                title={copy.search}
+                onClick={() => setSearchOpen((value) => !value)}
+              >
+                <SearchIcon size={16} />
               </button>
-              <button type="button" className="wn-icon-btn" aria-label={copy.next} onClick={() => step(1)}>
-                <ChevronRightIcon size={17} />
+              <button
+                type="button"
+                className={`wn-icon-btn${tagFilters.length > 0 || typeFilter !== 'all' ? ' is-active' : ''}`}
+                aria-label={copy.filter}
+                title={copy.filter}
+                onClick={() => setSearchOpen(true)}
+              >
+                <FilterIcon size={16} />
               </button>
-              <button type="button" className="wn-icon-btn" aria-label={copy.search} onClick={() => setSearchOpen((value) => !value)}>
-                <SearchIcon size={17} />
+              <button
+                type="button"
+                className={`wn-icon-btn${settingsOpen ? ' is-active' : ''}`}
+                aria-label={copy.settings}
+                title={copy.settings}
+                onClick={() => setSettingsOpen((value) => !value)}
+              >
+                <SettingsIcon size={16} />
               </button>
-              <button type="button" className="wn-icon-btn" aria-label={copy.filter} onClick={() => setSearchOpen(true)}>
-                <FilterIcon size={17} />
+              <button
+                type="button"
+                className="wn-icon-btn"
+                aria-label={copy.collapse}
+                title={copy.collapse}
+                onClick={() => setSidebar('collapsed')}
+              >
+                <PanelRightCloseIcon size={16} />
               </button>
-              <button type="button" className="wn-icon-btn" aria-label={copy.settings} onClick={() => setSettingsOpen((value) => !value)}>
-                <SettingsIcon size={17} />
-              </button>
-              <button type="button" className="wn-icon-btn" aria-label={copy.collapse} onClick={() => setSidebar('collapsed')}>
-                <ChevronRightIcon size={17} />
-              </button>
-              <button type="button" className="wn-icon-btn" aria-label={copy.close} onClick={() => setSidebar('hidden')}>
-                <XIcon size={17} />
+              <button
+                type="button"
+                className="wn-icon-btn"
+                aria-label={copy.close}
+                title={copy.close}
+                onClick={() => setSidebar('hidden')}
+              >
+                <XIcon size={16} />
               </button>
             </div>
           </header>
@@ -483,22 +530,74 @@ export function WebNotesOverlay() {
                   </button>
                 ))}
               </div>
-              <p className="wn-summary">
-                {copy.summary}: {summary.open} open · {summary.resolved} resolved · {summary.notes} notes
-                {page?.title ? ` · ${page.title}` : ''}
-              </p>
+
+              <div className="wn-subbar">
+                <div className="wn-subbar-counts">
+                  <span>{summary.open} open</span>
+                  <span className="wn-subbar-dot">·</span>
+                  <span>{summary.resolved} resolved</span>
+                  {summary.notes > 0 ? (
+                    <>
+                      <span className="wn-subbar-dot">·</span>
+                      <span>{summary.notes} notes</span>
+                    </>
+                  ) : null}
+                </div>
+                {listed.length > 1 ? (
+                  <div className="wn-stepper" role="group" aria-label="Comment navigation">
+                    <button
+                      type="button"
+                      className="wn-step-btn"
+                      aria-label={copy.previous}
+                      title={copy.previous}
+                      onClick={() => step(-1)}
+                    >
+                      <ChevronLeftIcon size={13} />
+                    </button>
+                    <span className="wn-step-label">
+                      {activeId
+                        ? `${listed.findIndex((item) => item.id === activeId) + 1} of ${listed.length}`
+                        : `${listed.length}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="wn-step-btn"
+                      aria-label={copy.next}
+                      title={copy.next}
+                      onClick={() => step(1)}
+                    >
+                      <ChevronRightIcon size={13} />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
               {searchOpen ? (
                 <div className="wn-search">
-                  <input
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value)
-                      postToHost('settings', { lastSearch: event.target.value })
-                    }}
-                    placeholder={copy.search}
-                    aria-label={copy.search}
-                  />
+                  <div className="wn-search-input-wrap">
+                    <SearchIcon size={15} className="wn-search-icon" />
+                    <input
+                      value={query}
+                      onChange={(event) => {
+                        setQuery(event.target.value)
+                        postToHost('settings', { lastSearch: event.target.value })
+                      }}
+                      placeholder="Search comments..."
+                      aria-label={copy.search}
+                    />
+                    {query ? (
+                      <button
+                        type="button"
+                        className="wn-search-clear"
+                        aria-label="Clear search"
+                        onClick={() => setQuery('')}
+                      >
+                        <XIcon size={13} />
+                      </button>
+                    ) : null}
+                  </div>
                   <div className="wn-chips">
+                    <span className="wn-chips-label">Type:</span>
                     {(['all', 'comments', 'notes'] as const).map((item) => (
                       <button
                         key={item}
@@ -509,6 +608,9 @@ export function WebNotesOverlay() {
                         {copy[item]}
                       </button>
                     ))}
+                  </div>
+                  <div className="wn-chips">
+                    <span className="wn-chips-label">Tags:</span>
                     {DEFAULT_TAGS.map((tag) => (
                       <button
                         key={tag}
@@ -526,6 +628,7 @@ export function WebNotesOverlay() {
                   </div>
                 </div>
               ) : null}
+
               <div className="wn-list">
                 {listed.length === 0 ? <p className="wn-empty">{copy.empty}</p> : null}
                 {listed.map((comment) => (
@@ -546,6 +649,7 @@ export function WebNotesOverlay() {
                           type="button"
                           className="wn-icon-btn"
                           aria-label="More options"
+                          title="More options"
                           onClick={(event) => {
                             event.stopPropagation()
                             setMenuId((current) => (current === comment.id ? null : comment.id))
@@ -555,95 +659,169 @@ export function WebNotesOverlay() {
                         </button>
                       </div>
                     </header>
+
                     {comment.selectedText ? <blockquote className="wn-quote">“{comment.selectedText}”</blockquote> : null}
+
                     {editId === comment.id ? (
-                      <textarea
-                        rows={3}
-                        value={editDraft}
-                        onClick={(event) => event.stopPropagation()}
-                        onChange={(event) => setEditDraft(event.target.value)}
-                      />
-                    ) : (
-                      <p className="wn-body">{comment.content}</p>
-                    )}
-                    {comment.needsReattach ? <p className="wn-meta">{copy.needsReattach}</p> : null}
-                    {comment.tags.map((tag) => (
-                      <span key={tag} className="wn-tag">
-                        {tag}
-                      </span>
-                    ))}
-                    {menuId === comment.id ? (
-                      <div className="wn-actions" onClick={(event) => event.stopPropagation()}>
-                        <button
-                          type="button"
-                          className="wn-btn"
-                          onClick={() => {
-                            setEditId(comment.id)
-                            setEditDraft(comment.content)
+                      <div className="wn-edit-form" onClick={(event) => event.stopPropagation()}>
+                        <textarea
+                          rows={3}
+                          value={editDraft}
+                          autoFocus
+                          onChange={(event) => setEditDraft(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') setEditId(null)
+                            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && editDraft.trim()) {
+                              mutate(comment.id, 'edit', { content: editDraft.trim() })
+                              setEditId(null)
+                            }
                           }}
-                        >
-                          <PencilIcon size={14} /> {copy.edit}
-                        </button>
-                        {editId === comment.id ? (
+                        />
+                        <div className="wn-actions">
+                          <button type="button" className="wn-btn" onClick={() => setEditId(null)}>
+                            {copy.cancel}
+                          </button>
                           <button
                             type="button"
                             className="wn-btn primary"
+                            disabled={!editDraft.trim()}
                             onClick={() => {
-                              mutate(comment.id, 'edit', { content: editDraft })
+                              mutate(comment.id, 'edit', { content: editDraft.trim() })
                               setEditId(null)
                             }}
                           >
                             {copy.save}
                           </button>
-                        ) : null}
-                        <button type="button" className="wn-btn" onClick={() => mutate(comment.id, comment.isPinned ? 'unpin' : 'pin')}>
-                          {comment.isPinned ? copy.unpin : copy.pin}
-                        </button>
-                        <button
-                          type="button"
-                          className="wn-btn"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(comment.content)
-                          }}
-                        >
-                          {copy.copy}
-                        </button>
-                        {HIGHLIGHT_COLORS.map((color) => (
-                          <button
-                            key={color.id}
-                            type="button"
-                            className="wn-btn"
-                            style={{ background: color.value }}
-                            onClick={() => mutate(comment.id, 'color', { color: color.value })}
-                          >
-                            {color.label}
-                          </button>
-                        ))}
-                        {comment.needsReattach ? (
-                          <button type="button" className="wn-btn" onClick={() => postToHost('reattach', { commentId: comment.id })}>
-                            {copy.reattach}
-                          </button>
-                        ) : null}
-                        <button type="button" className="wn-btn" onClick={() => onDelete(comment.id)}>
-                          {copy.delete}
-                        </button>
-                        {DEFAULT_TAGS.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            className="wn-btn"
-                            onClick={() => {
-                              const tags = comment.tags.includes(tag)
-                                ? comment.tags.filter((item) => item !== tag)
-                                : [...comment.tags, tag]
-                              mutate(comment.id, 'tags', { tags })
-                            }}
-                          >
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="wn-body">{comment.content}</p>
+                    )}
+
+                    {comment.needsReattach ? <p className="wn-meta">{copy.needsReattach}</p> : null}
+
+                    {comment.tags.length > 0 ? (
+                      <div className="wn-card-tags">
+                        {comment.tags.map((tag) => (
+                          <span key={tag} className="wn-tag">
                             {tag}
-                          </button>
+                          </span>
                         ))}
                       </div>
                     ) : null}
+
+                    {menuId === comment.id ? (
+                      <div
+                        className="wn-menu-popover"
+                        onClick={(event) => event.stopPropagation()}
+                        role="menu"
+                        aria-label="Comment options"
+                      >
+                        <button
+                          type="button"
+                          className="wn-menu-item"
+                          onClick={() => {
+                            setEditId(comment.id)
+                            setEditDraft(comment.content)
+                            setMenuId(null)
+                          }}
+                        >
+                          <PencilIcon size={14} />
+                          <span>{copy.edit}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="wn-menu-item"
+                          onClick={() => {
+                            mutate(comment.id, comment.isPinned ? 'unpin' : 'pin')
+                            setMenuId(null)
+                          }}
+                        >
+                          <PinIcon size={14} />
+                          <span>{comment.isPinned ? copy.unpin : copy.pin}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="wn-menu-item"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(comment.content)
+                            setMenuId(null)
+                          }}
+                        >
+                          <CopyIcon size={14} />
+                          <span>{copy.copy}</span>
+                        </button>
+                        {comment.needsReattach ? (
+                          <button
+                            type="button"
+                            className="wn-menu-item"
+                            onClick={() => {
+                              postToHost('reattach', { commentId: comment.id })
+                              setMenuId(null)
+                            }}
+                          >
+                            <RefreshCwIcon size={14} />
+                            <span>{copy.reattach}</span>
+                          </button>
+                        ) : null}
+
+                        <div className="wn-menu-divider" />
+                        <div className="wn-menu-section-label">Highlight Color</div>
+                        <div className="wn-color-row">
+                          {HIGHLIGHT_COLORS.map((color) => (
+                            <button
+                              key={color.id}
+                              type="button"
+                              className={`wn-color-btn${comment.color === color.value ? ' is-active' : ''}`}
+                              style={{ background: color.value }}
+                              title={color.label}
+                              aria-label={`Highlight color ${color.label}`}
+                              onClick={() => {
+                                mutate(comment.id, 'color', { color: color.value })
+                                setMenuId(null)
+                              }}
+                            />
+                          ))}
+                        </div>
+
+                        <div className="wn-menu-divider" />
+                        <div className="wn-menu-section-label">Tags</div>
+                        <div className="wn-tag-pills">
+                          {DEFAULT_TAGS.map((tag) => {
+                            const isSelected = comment.tags.includes(tag)
+                            return (
+                              <button
+                                key={tag}
+                                type="button"
+                                className={`wn-tag-pill${isSelected ? ' is-active' : ''}`}
+                                onClick={() => {
+                                  const tags = isSelected
+                                    ? comment.tags.filter((item) => item !== tag)
+                                    : [...comment.tags, tag]
+                                  mutate(comment.id, 'tags', { tags })
+                                }}
+                              >
+                                {tag}
+                              </button>
+                            )
+                          })}
+                        </div>
+
+                        <div className="wn-menu-divider" />
+                        <button
+                          type="button"
+                          className="wn-menu-item is-danger"
+                          onClick={() => {
+                            setMenuId(null)
+                            onDelete(comment.id)
+                          }}
+                        >
+                          <Trash2Icon size={14} />
+                          <span>{copy.delete}</span>
+                        </button>
+                      </div>
+                    ) : null}
+
                     {expandedId === comment.id ? (
                       <div className="wn-replies" onClick={(event) => event.stopPropagation()}>
                         {comment.replies.map((reply) => (
@@ -663,15 +841,21 @@ export function WebNotesOverlay() {
                             setReplyDraft('')
                           }}
                         >
-                          <textarea rows={2} value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder={copy.reply} />
+                          <textarea
+                            rows={2}
+                            value={replyDraft}
+                            onChange={(event) => setReplyDraft(event.target.value)}
+                            placeholder={copy.reply}
+                          />
                           <div className="wn-actions">
-                            <button type="submit" className="wn-btn primary">
+                            <button type="submit" className="wn-btn primary" disabled={!replyDraft.trim()}>
                               {copy.reply}
                             </button>
                           </div>
                         </form>
                       </div>
                     ) : null}
+
                     <footer className="wn-card-foot">
                       <button
                         type="button"
@@ -681,17 +865,17 @@ export function WebNotesOverlay() {
                           setExpandedId((current) => (current === comment.id ? null : comment.id))
                         }}
                       >
-                        <ReplyIcon size={15} /> {copy.reply} ({comment.replies.length})
+                        <ReplyIcon size={14} /> {copy.reply} ({comment.replies.length})
                       </button>
                       <button
                         type="button"
-                        className="wn-text-btn"
+                        className={`wn-text-btn${comment.status === 'resolved' ? ' is-resolved' : ''}`}
                         onClick={(event) => {
                           event.stopPropagation()
                           mutate(comment.id, comment.status === 'resolved' ? 'reopen' : 'resolve')
                         }}
                       >
-                        <CheckCircleIcon size={15} /> {comment.status === 'resolved' ? copy.reopen : copy.resolve}
+                        <CheckCircleIcon size={14} /> {comment.status === 'resolved' ? copy.reopen : copy.resolve}
                       </button>
                     </footer>
                   </article>
@@ -706,7 +890,12 @@ export function WebNotesOverlay() {
         <div className="wn-toast" role="status">
           {toast.text}{' '}
           {toast.id !== 'quota' ? (
-            <button type="button" className="wn-text-btn" style={{ color: '#fff' }} onClick={() => mutate(toast.id, 'undo-delete')}>
+            <button
+              type="button"
+              className="wn-text-btn"
+              style={{ color: '#fff' }}
+              onClick={() => mutate(toast.id, 'undo-delete')}
+            >
               {copy.undo}
             </button>
           ) : null}
@@ -734,12 +923,36 @@ function SettingsPane({
       </div>
       <section>
         <h2>General</h2>
-        <Toggle label="Enable Web Notes & Comments" checked={settings.enabled} onChange={(enabled) => patch({ enabled })} />
-        <Toggle label="Enable text comments" checked={settings.textCommentsEnabled} onChange={(textCommentsEnabled) => patch({ textCommentsEnabled })} />
-        <Toggle label="Enable location notes" checked={settings.locationNotesEnabled} onChange={(locationNotesEnabled) => patch({ locationNotesEnabled })} />
-        <Toggle label="Enable selection toolbar" checked={settings.selectionToolbarEnabled} onChange={(selectionToolbarEnabled) => patch({ selectionToolbarEnabled })} />
-        <Toggle label="Automatically restore comments" checked={settings.autoRestore} onChange={(autoRestore) => patch({ autoRestore })} />
-        <Toggle label="Remember sidebar state" checked={settings.rememberSidebar} onChange={(rememberSidebar) => patch({ rememberSidebar })} />
+        <Toggle
+          label="Enable Web Notes & Comments"
+          checked={settings.enabled}
+          onChange={(enabled) => patch({ enabled })}
+        />
+        <Toggle
+          label="Enable text comments"
+          checked={settings.textCommentsEnabled}
+          onChange={(textCommentsEnabled) => patch({ textCommentsEnabled })}
+        />
+        <Toggle
+          label="Enable location notes"
+          checked={settings.locationNotesEnabled}
+          onChange={(locationNotesEnabled) => patch({ locationNotesEnabled })}
+        />
+        <Toggle
+          label="Enable selection toolbar"
+          checked={settings.selectionToolbarEnabled}
+          onChange={(selectionToolbarEnabled) => patch({ selectionToolbarEnabled })}
+        />
+        <Toggle
+          label="Automatically restore comments"
+          checked={settings.autoRestore}
+          onChange={(autoRestore) => patch({ autoRestore })}
+        />
+        <Toggle
+          label="Remember sidebar state"
+          checked={settings.rememberSidebar}
+          onChange={(rememberSidebar) => patch({ rememberSidebar })}
+        />
         <label className="wn-field">
           <span>Display name</span>
           <input value={settings.authorName} onChange={(event) => patch({ authorName: event.target.value })} />
@@ -757,14 +970,37 @@ function SettingsPane({
             ))}
           </select>
         </label>
-        <Toggle label="Show author avatars" checked={settings.showAuthorAvatar} onChange={(showAuthorAvatar) => patch({ showAuthorAvatar })} />
-        <Toggle label="Show resolved comments" checked={settings.showResolved} onChange={(showResolved) => patch({ showResolved })} />
-        <Toggle label="Hide resolved highlights" checked={settings.hideResolvedHighlights} onChange={(hideResolvedHighlights) => patch({ hideResolvedHighlights })} />
-        <Toggle label="Show location markers" checked={settings.showLocationMarkers} onChange={(showLocationMarkers) => patch({ showLocationMarkers })} />
-        <Toggle label="Hover comment preview" checked={settings.hoverPreviews} onChange={(hoverPreviews) => patch({ hoverPreviews })} />
+        <Toggle
+          label="Show author avatars"
+          checked={settings.showAuthorAvatar}
+          onChange={(showAuthorAvatar) => patch({ showAuthorAvatar })}
+        />
+        <Toggle
+          label="Show resolved comments"
+          checked={settings.showResolved}
+          onChange={(showResolved) => patch({ showResolved })}
+        />
+        <Toggle
+          label="Hide resolved highlights"
+          checked={settings.hideResolvedHighlights}
+          onChange={(hideResolvedHighlights) => patch({ hideResolvedHighlights })}
+        />
+        <Toggle
+          label="Show location markers"
+          checked={settings.showLocationMarkers}
+          onChange={(showLocationMarkers) => patch({ showLocationMarkers })}
+        />
+        <Toggle
+          label="Hover comment preview"
+          checked={settings.hoverPreviews}
+          onChange={(hoverPreviews) => patch({ hoverPreviews })}
+        />
         <label className="wn-field">
           <span>Card density</span>
-          <select value={settings.cardDensity} onChange={(event) => patch({ cardDensity: event.target.value as WebNoteSettings['cardDensity'] })}>
+          <select
+            value={settings.cardDensity}
+            onChange={(event) => patch({ cardDensity: event.target.value as WebNoteSettings['cardDensity'] })}
+          >
             <option value="compact">Compact</option>
             <option value="comfortable">Comfortable</option>
           </select>
@@ -774,19 +1010,38 @@ function SettingsPane({
         <h2>Behavior</h2>
         <label className="wn-field">
           <span>URL matching mode</span>
-          <select value={settings.urlMatchingMode} onChange={(event) => patch({ urlMatchingMode: event.target.value as WebNoteSettings['urlMatchingMode'] })}>
+          <select
+            value={settings.urlMatchingMode}
+            onChange={(event) => patch({ urlMatchingMode: event.target.value as WebNoteSettings['urlMatchingMode'] })}
+          >
             <option value="exact">Exact URL</option>
             <option value="normalized">Ignore tracking parameters</option>
             <option value="domain">Entire domain</option>
           </select>
         </label>
-        <Toggle label="Confirm before deleting" checked={settings.confirmDelete} onChange={(confirmDelete) => patch({ confirmDelete })} />
-        <Toggle label="Automatically scroll to comment" checked={settings.autoScroll} onChange={(autoScroll) => patch({ autoScroll })} />
-        <Toggle label="Highlight active comment" checked={settings.highlightActive} onChange={(highlightActive) => patch({ highlightActive })} />
+        <Toggle
+          label="Confirm before deleting"
+          checked={settings.confirmDelete}
+          onChange={(confirmDelete) => patch({ confirmDelete })}
+        />
+        <Toggle
+          label="Automatically scroll to comment"
+          checked={settings.autoScroll}
+          onChange={(autoScroll) => patch({ autoScroll })}
+        />
+        <Toggle
+          label="Highlight active comment"
+          checked={settings.highlightActive}
+          onChange={(highlightActive) => patch({ highlightActive })}
+        />
       </section>
       <section>
         <h2>Shortcuts</h2>
-        <Toggle label="Enable keyboard shortcuts" checked={settings.keyboardShortcutsEnabled} onChange={(keyboardShortcutsEnabled) => patch({ keyboardShortcutsEnabled })} />
+        <Toggle
+          label="Enable keyboard shortcuts"
+          checked={settings.keyboardShortcutsEnabled}
+          onChange={(keyboardShortcutsEnabled) => patch({ keyboardShortcutsEnabled })}
+        />
         <p className="wn-meta">{copy.shortcutComment}</p>
         <p className="wn-meta">{copy.shortcutNote}</p>
         <p className="wn-meta">{copy.shortcutToggle}</p>
@@ -794,7 +1049,11 @@ function SettingsPane({
       <section>
         <h2>Privacy</h2>
         <p className="wn-meta">{copy.localOnly}</p>
-        <Toggle label="Disable on Incognito pages" checked={settings.disableOnIncognito} onChange={(disableOnIncognito) => patch({ disableOnIncognito })} />
+        <Toggle
+          label="Disable on Incognito pages"
+          checked={settings.disableOnIncognito}
+          onChange={(disableOnIncognito) => patch({ disableOnIncognito })}
+        />
         <label className="wn-field wn-stack">
           <span>Excluded websites</span>
           <textarea
@@ -813,7 +1072,9 @@ function SettingsPane({
       </section>
       <section>
         <h2>Storage</h2>
-        <p className="wn-meta">Comments are stored per page in Chrome local storage. Import, export, and cleanup live in the Web Notes panel.</p>
+        <p className="wn-meta">
+          Comments are stored per page in Chrome local storage. Import, export, and cleanup live in the Web Notes panel.
+        </p>
       </section>
     </div>
   )
