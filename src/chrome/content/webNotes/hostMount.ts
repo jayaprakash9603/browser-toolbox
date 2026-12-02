@@ -6,6 +6,28 @@ import type { WebNoteHitRect } from '@/core/webNotes/types'
  * selection toolbars and comments work without requiring background `executeScript` host access.
  * Shares the exact DOM and postMessage contract of `public/inject/web-notes.js`.
  */
+/** `URL.origin` is opaque ("null") for `chrome-extension:` outside Chromium, so read scheme + host directly. */
+export function urlOrigin(url: string): string {
+  return /^[a-z][a-z0-9+.-]*:\/\/[^/?#]+/i.exec(url)?.[0] ?? ''
+}
+
+const HOST_OWNER = `wn-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`
+
+/** Hosts left by an older content-script context (extension reload) or the legacy injector are not ours. */
+export function isOwnedWebNotesHost(element: Element | null): boolean {
+  return Boolean(element && element.getAttribute('data-owner') === HOST_OWNER)
+}
+
+export function removeForeignWebNotesHost(): void {
+  const existing = document.getElementById(WEB_NOTES_HOST_ID)
+  if (existing && !isOwnedWebNotesHost(existing)) existing.remove()
+}
+
+export function removeOwnedWebNotesHost(): void {
+  const existing = document.getElementById(WEB_NOTES_HOST_ID)
+  if (isOwnedWebNotesHost(existing)) existing?.remove()
+}
+
 export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: number }): HTMLIFrameElement | null {
   const existing = document.getElementById(WEB_NOTES_HOST_ID)
   if (existing) {
@@ -17,9 +39,12 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
   const root = document.documentElement ?? document.body
   if (!root) return null
 
+  const frameOrigin = urlOrigin(src)
+
   const host = document.createElement('div')
   host.id = WEB_NOTES_HOST_ID
   host.setAttribute('data-one-panel', 'web-notes')
+  host.setAttribute('data-owner', HOST_OWNER)
   host.style.cssText =
     `all:initial;display:block;box-sizing:border-box;position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;` +
     `z-index:${WEB_NOTES_Z_INDEX};pointer-events:none;overflow:hidden;background:transparent`
@@ -114,8 +139,14 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
     }
   }
 
+  const detached = (): boolean => {
+    if (host.isConnected) return false
+    teardownListeners()
+    return true
+  }
+
   const onMouseDown = (event: MouseEvent): void => {
-    if (event.button !== 0) return
+    if (detached() || event.button !== 0) return
     if (pointInHit(event.clientX, event.clientY)) {
       selecting = false
       return
@@ -125,19 +156,19 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
   }
 
   const onMouseUp = (event: MouseEvent): void => {
+    if (detached()) return
     selecting = false
     applyPointer(event.clientX, event.clientY)
   }
 
   const onMouseMove = (event: MouseEvent): void => {
+    if (detached()) return
     applyPointer(event.clientX, event.clientY)
   }
 
   const onMessage = (event: MessageEvent): void => {
-    if (!host.isConnected) {
-      teardownListeners()
-      return
-    }
+    if (detached()) return
+    if (frameOrigin && event.origin !== frameOrigin) return
     const data = event.data as {
       source?: string
       action?: string

@@ -38,8 +38,9 @@ import { setPanelRouteIntent } from '@/core/panel/navigationSession'
 import { WEB_NOTES_ROUTE } from '@/core/webNotes/types'
 import { openExtensionPanel } from '@/platform/panel'
 
+import { enqueueContextMenuRebuild } from '../contextMenus'
 import { WEB_NOTES_JS } from './injectPaths'
-import { intentFromMenuItem, refreshWebNotesToggleMenu } from './menus'
+import { intentFromMenuItem, refreshWebNotesToggleMenu, webNotesMenuKey } from './menus'
 
 const logger = createLogger('web-notes')
 
@@ -138,15 +139,6 @@ export async function runWebNotesIntent(
       logger.warn('web notes content script inject failed', error)
       return { ok: false, reason: 'inject-failed' }
     }
-  }
-
-  const present = await overlayPresent(target.id)
-  if (!present || intent === 'close') {
-    await injectOverlay(target.id, {
-      enabled: intent !== 'close',
-      src: overlayUrl(),
-      intent,
-    }).catch((error) => logger.debug('overlay host inject skipped', error))
   }
 
   try {
@@ -324,8 +316,15 @@ export function registerWebNotes(): void {
     return { ok: true }
   })
 
+  let menuKey: string | null = null
+  void loadWebNoteSettings().then((settings) => {
+    menuKey ??= webNotesMenuKey(settings)
+  })
   watchWebNotes((change) => {
     if (change.settings) {
+      const key = webNotesMenuKey(change.settings)
+      if (menuKey != null && key !== menuKey) void enqueueContextMenuRebuild()
+      menuKey = key
       void refreshWebNotesToggleMenu(change.settings.inPageCommentsVisible)
     }
   })
@@ -343,7 +342,7 @@ export function registerWebNotes(): void {
           if (!tab?.url || !scriptable(tab.url)) return
           const settings = await loadWebNoteSettings()
           if (!isFeatureActive(settings, Boolean(tab.incognito))) return
-          if (!settings.autoRestore && !settings.selectionToolbarEnabled) return
+          if (!settings.autoRestore && !settings.selectionToolbarEnabled && !settings.floatingSidebarEnabled) return
           try {
             const host = new URL(tab.url).hostname
             if (host && isExcludedHost(host, settings.excludedDomains)) return

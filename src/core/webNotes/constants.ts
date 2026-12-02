@@ -8,6 +8,7 @@ export const WEB_NOTES_HOST_ID = 'one-panel-web-notes-host'
 export const WEB_NOTES_Z_INDEX = 2147483644
 export const WEB_NOTES_UNDO_MS = 8000
 export const WEB_NOTES_MIN_SELECTION = 1
+export const WEB_NOTES_MAX_SELECTION = 5000
 export const WEB_NOTES_SIDEBAR_MIN = 260
 export const WEB_NOTES_SIDEBAR_MAX = 440
 export const WEB_NOTES_CONFIDENCE_HIGH = 0.9

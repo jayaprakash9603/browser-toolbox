@@ -11,6 +11,7 @@ import {
   WEB_NOTES_MENU_PARENT,
   WEB_NOTES_MENU_TOGGLE,
   WEB_NOTES_MENU_VIEW,
+  webNotesMenuAllowed,
   webNotesToggleTitle,
 } from '@/chrome/background/webNotes/menus'
 import { mountWebNotesHost } from '@/chrome/content/webNotes/hostMount'
@@ -164,6 +165,16 @@ describe('web notes menus and gates', () => {
     expect(isExtensionMessage({ type: 'WEB_NOTES_GET_STATE' })).toBe(true)
   })
 
+  it('keeps the right-click menu independent of the floating icon and selection toolbar', () => {
+    const base = { ...DEFAULT_WEB_NOTES_SETTINGS }
+    expect(webNotesMenuAllowed(base)).toBe(true)
+    expect(webNotesMenuAllowed({ ...base, contextMenuEnabled: false })).toBe(false)
+    expect(webNotesMenuAllowed({ ...base, enabled: false })).toBe(false)
+    expect(
+      webNotesMenuAllowed({ ...base, floatingSidebarEnabled: false, selectionToolbarEnabled: false } as typeof base),
+    ).toBe(true)
+  })
+
   it('maps every right-click submenu item to its exact intent', () => {
     expect(intentFromMenuItem(WEB_NOTES_MENU_COMMENT)).toBe('add-comment')
     expect(intentFromMenuItem(WEB_NOTES_MENU_NOTE)).toBe('add-note')
@@ -178,6 +189,7 @@ describe('web notes menus and gates', () => {
 
     vi.stubGlobal('chrome', {
       runtime: {
+        id: 'test',
         getURL: (path: string) => `chrome-extension://test/${path}`,
         sendMessage: vi.fn(async (msg: { type: string; patch?: { inPageCommentsVisible?: boolean } }) => {
           if (msg.type === 'WEB_NOTES_PATCH_SETTINGS' && typeof msg.patch?.inPageCommentsVisible === 'boolean') {
@@ -218,8 +230,21 @@ describe('web notes menus and gates', () => {
 
     // Overlay announces ready BEFORE iframe load event fires in parent document
     await handleWebNotesCommand('view')
-    window.dispatchEvent(new MessageEvent('message', { data: { source: 'one-panel-web-notes', action: 'ready' } }))
+    window.dispatchEvent(
+      new MessageEvent('message', { data: { source: 'one-panel-web-notes', action: 'save', payload: { content: 'spoof' } } }),
+    )
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'one-panel-web-notes', action: 'ready' },
+        origin: 'chrome-extension://test',
+      }),
+    )
     frame!.dispatchEvent(new Event('load'))
+    expect(document.querySelectorAll('#one-panel-web-notes-host')).toHaveLength(1)
+    const sentTypes = vi
+      .mocked(chrome.runtime.sendMessage as unknown as (message: { type: string }) => unknown)
+      .mock.calls.map(([message]) => message.type)
+    expect(sentTypes).not.toContain('WEB_NOTES_SAVE_COMMENT')
 
     expect(posted.some((item) => item.action === 'intent' && (item.payload as { intent?: string })?.intent === 'view')).toBe(
       true,

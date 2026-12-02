@@ -1,5 +1,6 @@
 import { getChromeMessage } from '@/core/i18n/chromeMessages'
 import { loadWebNoteSettings } from '@/core/webNotes'
+import type { WebNoteSettings } from '@/core/webNotes/types'
 
 export const WEB_NOTES_MENU_PARENT = 'toolbox.webNotes'
 export const WEB_NOTES_MENU_COMMENT = 'toolbox.webNotes.comment'
@@ -15,6 +16,15 @@ const WEB_NOTES_CONTEXTS: NonNullable<chrome.contextMenus.CreateProperties['cont
   'link',
   'image',
 ]
+
+/** The right-click entry follows only `enabled` + `contextMenuEnabled`, never the floating icon or toolbar. */
+export function webNotesMenuAllowed(settings: Pick<WebNoteSettings, 'enabled' | 'contextMenuEnabled'>): boolean {
+  return settings.enabled && settings.contextMenuEnabled
+}
+
+export function webNotesMenuKey(settings: Pick<WebNoteSettings, 'enabled' | 'contextMenuEnabled'>): string {
+  return webNotesMenuAllowed(settings) ? 'on' : 'off'
+}
 
 export function webNotesToggleTitle(visible: boolean): string {
   return getChromeMessage(visible ? 'contextMenuWebNotesToggleOff' : 'contextMenuWebNotesToggleOn')

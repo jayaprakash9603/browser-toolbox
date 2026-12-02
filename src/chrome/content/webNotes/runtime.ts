@@ -18,10 +18,19 @@ import {
   getDocumentTextMap,
   hitResolvedComment,
   invalidateDocumentTextMap,
-  paintHighlights,
+  isWebNotesOwnedNode,
+  paintResolved,
+  refreshResolvedRects,
+  resolveComments,
   scrollRangeIntoView,
 } from './highlights'
-import { mountWebNotesHost } from './hostMount'
+import {
+  isOwnedWebNotesHost,
+  mountWebNotesHost,
+  removeForeignWebNotesHost,
+  removeOwnedWebNotesHost,
+  urlOrigin,
+} from './hostMount'
 import { captureLocation, captureSelection, captureSelectionFromText } from './selection'
 
 interface PageState {
@@ -32,53 +41,85 @@ interface PageState {
   incognito?: boolean
 }
 
-const SELECTION_KEYS = new Set(['Shift', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'a', 'A'])
+type NavigationTarget = EventTarget & { addEventListener: EventTarget['addEventListener'] }
 
-let started = false
+const SELECTION_KEYS = new Set(['Shift', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'a', 'A'])
+const DEBUG = import.meta.env.DEV && import.meta.env.MODE !== 'test'
+
+let watcherStop: (() => void) | null = null
+let listening = false
 let lastUrl = location.href
-let poll: number | null = null
+let routePoll: number | null = null
 let observer: MutationObserver | null = null
 let mutationTimer: number | null = null
+let scrollFrame: number | null = null
 let state: PageState | null = null
-let loadingState: Promise<PageState> | null = null
+let loading: { url: string; promise: Promise<PageState> } | null = null
+let loadSeq = 0
 let activeId: string | null = null
 let composerOpen = false
 let lastResolved: ResolvedAnchor[] = []
+let rectsDirty = false
 let lastPointer = { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 3) }
 let pointerDown = { x: 0, y: 0 }
+let pointerSelecting = false
 let hoverId: string | null = null
 let overlayReady = false
 const pendingToOverlay: Record<string, unknown>[] = []
 const cleanups: Array<() => void> = []
 
+function debug(...args: unknown[]): void {
+  if (DEBUG) console.debug('[WebNotes]', ...args)
+}
+
+function orphaned(): boolean {
+  try {
+    return !chrome.runtime?.id
+  } catch {
+    return true
+  }
+}
+
+function extensionOrigin(): string {
+  try {
+    return urlOrigin(chrome.runtime.getURL('web-notes.html'))
+  } catch {
+    return ''
+  }
+}
+
 export function recordWebNotesContextPointer(x: number, y: number): void {
   lastPointer = { x, y }
 }
 
+function overlayHost(): HTMLElement | null {
+  return document.getElementById(WEB_NOTES_HOST_ID)
+}
+
 function overlayFrame(): HTMLIFrameElement | null {
-  return document.getElementById(WEB_NOTES_HOST_ID)?.shadowRoot?.querySelector('iframe') ?? null
+  return overlayHost()?.shadowRoot?.querySelector('iframe') ?? null
 }
 
 function deliverToOverlay(payload: Record<string, unknown>): void {
-  overlayFrame()?.contentWindow?.postMessage({ source: WEB_NOTES_HOST_SOURCE, ...payload }, '*')
+  overlayFrame()?.contentWindow?.postMessage({ source: WEB_NOTES_HOST_SOURCE, ...payload }, extensionOrigin() || '*')
+}
+
+function queueForOverlay(payload: Record<string, unknown>): void {
+  if (payload.action === 'state' || payload.action === 'toolbar') {
+    const idx = pendingToOverlay.findIndex((item) => item.action === payload.action)
+    if (idx >= 0) pendingToOverlay.splice(idx, 1)
+  }
+  pendingToOverlay.push(payload)
 }
 
 function postToOverlay(payload: Record<string, unknown>): void {
   const frame = overlayFrame()
   if (!frame?.contentWindow) {
-    if (payload.action === 'state') {
-      const idx = pendingToOverlay.findIndex((item) => item.action === 'state')
-      if (idx >= 0) pendingToOverlay.splice(idx, 1)
-    }
-    pendingToOverlay.push(payload)
+    queueForOverlay(payload)
     return
   }
   if (!overlayReady) {
-    if (payload.action === 'state') {
-      const idx = pendingToOverlay.findIndex((item) => item.action === 'state')
-      if (idx >= 0) pendingToOverlay.splice(idx, 1)
-    }
-    pendingToOverlay.push(payload)
+    queueForOverlay(payload)
     deliverToOverlay({ action: 'ping' })
     return
   }
@@ -116,29 +157,31 @@ function isPageEligible(next: PageState): boolean {
   return true
 }
 
-async function loadState(): Promise<PageState> {
-  if (loadingState) return loadingState
-  loadingState = (async () => {
+function loadState(): Promise<PageState> {
+  const url = location.href
+  if (loading?.url === url) return loading.promise
+  const seq = ++loadSeq
+  const promise = (async () => {
     const loaded = await sendMessage<PageState>({
       type: 'WEB_NOTES_GET_STATE',
-      url: location.href,
+      url,
       title: document.title,
     })
     const settings = loaded?.settings ?? DEFAULT_WEB_NOTES_SETTINGS
-    const page = loaded?.page ?? createPageRecord(location.href, document.title, settings.urlMatchingMode)
-    state = {
+    const next: PageState = {
       settings,
-      page,
+      page: loaded?.page ?? createPageRecord(url, document.title, settings.urlMatchingMode),
       comments: loaded?.comments ?? [],
-      unsupported: loaded ? loaded.unsupported : !/^(https?|file):/i.test(location.href),
+      unsupported: loaded ? loaded.unsupported : !/^(https?|file):/i.test(url),
       incognito: loaded?.incognito,
     }
-    if (state.page) state.page.fingerprint = fingerprintPage(document.title, document.body?.innerText ?? '')
+    if (seq === loadSeq || !state) state = next
     return state
   })().finally(() => {
-    loadingState = null
+    if (loading?.promise === promise) loading = null
   })
-  return loadingState
+  loading = { url, promise }
+  return promise
 }
 
 function liveComments(): WebNoteComment[] {
@@ -157,6 +200,13 @@ function markerPayload(resolved: ResolvedAnchor[] = lastResolved): { id: string;
 
 function commentsOnPage(): boolean {
   return Boolean(state?.settings.inPageCommentsVisible)
+}
+
+function wantsOverlay(): boolean {
+  if (!state) return false
+  if (state.settings.selectionToolbarEnabled && state.settings.textCommentsEnabled) return true
+  if (state.settings.floatingSidebarEnabled && commentsOnPage()) return true
+  return commentsOnPage() && liveComments().length > 0
 }
 
 function overlaySnapshot(extra?: Record<string, unknown>): Record<string, unknown> {
@@ -181,22 +231,32 @@ function applyVisuals(): void {
     if (overlayFrame()) postToOverlay({ action: 'state', payload: overlaySnapshot() })
     return
   }
-  if (commentsOnPage()) {
-    const map = getDocumentTextMap()
-    lastResolved = paintHighlights(liveComments(), state.settings, activeId, map, hoverId)
-    const needs = lastResolved.filter((item) => item.needsReattach).map((item) => item.commentId)
-    if (needs.length > 0) {
-      state.comments = state.comments.map((comment) =>
-        needs.includes(comment.id) ? { ...comment, needsReattach: true } : comment,
-      )
-    }
+  const visible = commentsOnPage()
+  if (!visible) {
+    activeId = null
+    hoverId = null
+  }
+  const paintId = visible && state.settings.highlightActive !== false ? activeId : null
+  const targets = visible ? liveComments() : []
+  if (targets.length > 0) {
+    if (!observer) invalidateDocumentTextMap()
+    lastResolved = resolveComments(targets, state.settings, getDocumentTextMap())
+    rectsDirty = false
+    paintResolved(lastResolved, state.settings, paintId, null)
+    const needs = new Set(lastResolved.filter((item) => item.needsReattach).map((item) => item.commentId))
+    const checked = new Set(lastResolved.map((item) => item.commentId))
+    state.comments = state.comments.map((comment) =>
+      checked.has(comment.id) && comment.needsReattach !== needs.has(comment.id)
+        ? { ...comment, needsReattach: needs.has(comment.id) }
+        : comment,
+    )
   } else {
     clearHighlights()
     lastResolved = []
-    if (hoverId) {
-      hoverId = null
-      if (overlayFrame()) postToOverlay({ action: 'hover', payload: { id: null } })
-    }
+  }
+  if (!visible && hoverId) {
+    hoverId = null
+    if (overlayFrame()) postToOverlay({ action: 'hover', payload: { id: null } })
   }
   if (overlayFrame() || pendingToOverlay.length > 0) {
     postToOverlay({ action: 'state', payload: overlaySnapshot() })
@@ -208,9 +268,9 @@ async function ensureOverlay(intent: WebNoteIntent = 'boot'): Promise<void> {
   if (!overlayFrame()) {
     overlayReady = false
     try {
-      mountWebNotesHost(chrome.runtime.getURL('web-notes.html'), lastPointer)
+      if (mountWebNotesHost(chrome.runtime.getURL('web-notes.html'), lastPointer)) debug('Floating icon mounted')
     } catch {
-      /* fallback to background script injection if needed */
+      /* fall back to background injection below */
     }
   }
   if (!overlayFrame()) {
@@ -218,16 +278,54 @@ async function ensureOverlay(intent: WebNoteIntent = 'boot'): Promise<void> {
   }
 }
 
-function dismissSelectionUi(): void {
+function hideToolbar(): void {
+  if (overlayFrame()) postToOverlay({ action: 'toolbar', payload: null })
+}
+
+function releaseOverlayFocus(): void {
+  const host = overlayHost()
+  if (host && document.activeElement === host) {
+    overlayFrame()?.blur()
+    window.focus()
+  }
+}
+
+function resetSelectionLifecycle(): void {
   composerOpen = false
-  window.getSelection()?.removeAllRanges()
   if (overlayFrame()) {
     postToOverlay({ action: 'cancel' })
     postToOverlay({ action: 'toolbar', payload: null })
   }
+  debug('Selection lifecycle reset')
+}
+
+function paintFocus(): void {
+  if (!state) return
+  if (!commentsOnPage() && !activeId) {
+    clearHighlights()
+    return
+  }
+  if (activeId && !lastResolved.some((item) => item.commentId === activeId)) {
+    applyVisuals()
+    return
+  }
+  const paintId =
+    commentsOnPage() && state?.settings.highlightActive !== false ? activeId : null
+  paintResolved(lastResolved, state.settings, paintId, null)
+}
+
+function clearActive(): void {
+  if (!activeId) return
+  activeId = null
+  paintFocus()
+  if (overlayFrame()) postToOverlay({ action: 'select', payload: { id: null } })
 }
 
 function onSelection(): void {
+  if (orphaned()) {
+    shutdownOrphan()
+    return
+  }
   if (!state) {
     void bootWebNotes('boot').then(() => {
       if (state) onSelection()
@@ -238,11 +336,14 @@ function onSelection(): void {
   if (!state.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) return
   const captured = captureSelection()
   if (!captured) {
-    if (overlayFrame()) postToOverlay({ action: 'toolbar', payload: null })
+    hideToolbar()
     return
   }
+  debug('Selection detected', captured.text.length)
+  clearActive()
   composerOpen = false
   void ensureOverlay('boot').then(() => {
+    debug('Anchor captured', captured.anchor.startOffset, captured.anchor.endOffset)
     postToOverlay({
       action: 'toolbar',
       payload: {
@@ -254,8 +355,15 @@ function onSelection(): void {
   })
 }
 
+function mutationIsOurs(mutation: MutationRecord): boolean {
+  if (isWebNotesOwnedNode(mutation.target)) return true
+  if (mutation.type !== 'childList') return false
+  const nodes = [...mutation.addedNodes, ...mutation.removedNodes]
+  return nodes.length > 0 && nodes.every((node) => isWebNotesOwnedNode(node) || (node instanceof Element && node.id === WEB_NOTES_HOST_ID))
+}
+
 function syncObserver(): void {
-  const needed = composerOpen || (commentsOnPage() && liveComments().length > 0)
+  const needed = composerOpen || Boolean(activeId) || (commentsOnPage() && liveComments().length > 0)
   if (!needed) {
     observer?.disconnect()
     observer = null
@@ -263,73 +371,85 @@ function syncObserver(): void {
   }
   if (observer) return
   observer = new MutationObserver((mutations) => {
-    if (
-      mutations.every((mutation) => {
-        const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement
-        return Boolean(target?.closest(`#${WEB_NOTES_HOST_ID}`))
-      })
-    ) {
-      return
-    }
+    if (mutations.every(mutationIsOurs)) return
     if (mutationTimer != null) return
     mutationTimer = window.setTimeout(() => {
       mutationTimer = null
       invalidateDocumentTextMap()
       applyVisuals()
-    }, 180)
+    }, 250)
   })
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true })
 }
 
-function watchSpa(): void {
-  const onRoute = () => {
-    if (location.href === lastUrl) return
-    lastUrl = location.href
-    invalidateDocumentTextMap()
-    void loadState().then(() => applyVisuals())
+function onRoute(): void {
+  if (location.href === lastUrl) return
+  lastUrl = location.href
+  debug('Route changed', lastUrl)
+  activeId = null
+  hoverId = null
+  resetSelectionLifecycle()
+  invalidateDocumentTextMap()
+  void loadState().then((next) => {
+    if (!isPageEligible(next)) {
+      deactivate()
+      return
+    }
+    applyVisuals()
     if (overlayFrame()) postToOverlay({ action: 'route', payload: { url: location.href, title: document.title } })
-  }
-  listen(window, 'popstate', onRoute)
-  listen(window, 'hashchange', onRoute)
-  poll = window.setInterval(onRoute, 1000)
+  })
 }
 
-function teardown(): void {
+function watchRoutes(): void {
+  listen(window, 'popstate', onRoute)
+  listen(window, 'hashchange', onRoute)
+  const navigation = (window as Window & { navigation?: NavigationTarget }).navigation
+  if (navigation && typeof navigation.addEventListener === 'function') {
+    listen(navigation, 'navigatesuccess', onRoute)
+    listen(navigation, 'navigate', () => window.setTimeout(onRoute, 0))
+    return
+  }
+  routePoll = window.setInterval(onRoute, 1000)
+}
+
+function deactivate(): void {
   for (const stop of cleanups) stop()
   cleanups.length = 0
-  if (poll != null) window.clearInterval(poll)
-  poll = null
+  if (routePoll != null) window.clearInterval(routePoll)
+  routePoll = null
   if (mutationTimer != null) window.clearTimeout(mutationTimer)
   mutationTimer = null
+  if (scrollFrame != null) window.cancelAnimationFrame(scrollFrame)
+  scrollFrame = null
   observer?.disconnect()
   observer = null
-  started = false
+  listening = false
   composerOpen = false
+  pointerSelecting = false
   overlayReady = false
   pendingToOverlay.length = 0
   lastResolved = []
+  activeId = null
   hoverId = null
-  document.getElementById(WEB_NOTES_HOST_ID)?.remove()
+  removeOwnedWebNotesHost()
   clearHighlights()
   invalidateDocumentTextMap()
+}
+
+function shutdownOrphan(): void {
+  deactivate()
+  watcherStop?.()
+  watcherStop = null
 }
 
 function pointerMoved(mouse: MouseEvent): boolean {
   return Math.hypot(mouse.clientX - pointerDown.x, mouse.clientY - pointerDown.y) > 4
 }
 
-function paintFocusHighlights(): void {
-  if (!state || !commentsOnPage()) {
-    clearHighlights()
-    return
-  }
-  lastResolved = paintHighlights(liveComments(), state.settings, activeId, getDocumentTextMap(), hoverId)
-}
-
 function postHover(id: string | null): void {
   if (id === hoverId) return
   hoverId = id
-  paintFocusHighlights()
+  paintFocus()
   const item = id ? lastResolved.find((entry) => entry.commentId === id) : undefined
   const rect = item?.rects[0]
   if (id) {
@@ -346,9 +466,15 @@ function postHover(id: string | null): void {
   if (overlayFrame()) postToOverlay({ action: 'hover', payload: { id: null } })
 }
 
-function ensureListeners(): void {
-  if (started) return
-  started = true
+function inOverlay(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest(`#${WEB_NOTES_HOST_ID}`))
+}
+
+function activateListeners(): void {
+  if (listening) return
+  listening = true
+  removeForeignWebNotesHost()
+  debug('Initialization started', location.href)
   let selectionTimer: ReturnType<typeof setTimeout> | null = null
   const scheduleSelectionCheck = (delay = 10) => {
     if (selectionTimer != null) clearTimeout(selectionTimer)
@@ -357,40 +483,45 @@ function ensureListeners(): void {
       onSelection()
     }, delay)
   }
+  cleanups.push(() => {
+    if (selectionTimer != null) clearTimeout(selectionTimer)
+  })
 
   listen(window, 'message', onOverlayMessage as EventListener)
-  listen(
-    document,
-    'mouseup',
-    (event) => {
-      const mouse = event as MouseEvent
-      lastPointer = { x: mouse.clientX, y: mouse.clientY }
-      scheduleSelectionCheck(10)
-    },
-    true,
-  )
   listen(
     document,
     'mousedown',
     (event) => {
       const mouse = event as MouseEvent
       pointerDown = { x: mouse.clientX, y: mouse.clientY }
-      const target = mouse.target as Element | null
-      if (target?.closest(`#${WEB_NOTES_HOST_ID}`)) return
-      if (composerOpen) {
-        composerOpen = false
-        if (overlayFrame()) postToOverlay({ action: 'cancel' })
-      }
+      if (inOverlay(mouse.target)) return
+      pointerSelecting = mouse.button === 0
+      if (composerOpen) resetSelectionLifecycle()
+    },
+    true,
+  )
+  listen(
+    document,
+    'mouseup',
+    (event) => {
+      const mouse = event as MouseEvent
+      const wasSelecting = pointerSelecting
+      pointerSelecting = false
+      lastPointer = { x: mouse.clientX, y: mouse.clientY }
+      if (wasSelecting || !inOverlay(mouse.target)) scheduleSelectionCheck(10)
     },
     true,
   )
   listen(document, 'selectionchange', () => {
     const selection = window.getSelection()
     if (!selection || selection.isCollapsed) {
-      if (overlayFrame()) postToOverlay({ action: 'toolbar', payload: null })
+      if (selectionTimer != null) clearTimeout(selectionTimer)
+      selectionTimer = null
+      hideToolbar()
       return
     }
-    scheduleSelectionCheck(60)
+    if (pointerSelecting) return
+    scheduleSelectionCheck(80)
   })
   listen(
     document,
@@ -404,23 +535,25 @@ function ensureListeners(): void {
   listen(document, 'keyup', (event) => {
     const key = event as KeyboardEvent
     if (key.key === 'Escape') {
-      composerOpen = false
-      if (overlayFrame()) postToOverlay({ action: 'cancel' })
+      if (composerOpen) resetSelectionLifecycle()
       return
     }
-    if (SELECTION_KEYS.has(key.key)) {
-      window.setTimeout(onSelection, 0)
-    }
+    if (SELECTION_KEYS.has(key.key)) scheduleSelectionCheck(0)
   })
   listen(
-    window,
+    document,
     'scroll',
     () => {
-      if (commentsOnPage() && overlayFrame()) {
-        postToOverlay({ action: 'markers', payload: { markers: markerPayload() } })
-      }
+      rectsDirty = true
+      if (scrollFrame != null) return
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = null
+        if (commentsOnPage() && overlayFrame()) {
+          postToOverlay({ action: 'markers', payload: { markers: markerPayload() } })
+        }
+      })
     },
-    { passive: true },
+    { capture: true, passive: true },
   )
   listen(window, 'resize', () => {
     if (state) applyVisuals()
@@ -429,11 +562,24 @@ function ensureListeners(): void {
     document,
     'mousemove',
     (event) => {
+      const mouse = event as MouseEvent
+      if (mouse.buttons !== 0) return
+      if (pointerSelecting) {
+        pointerSelecting = false
+        scheduleSelectionCheck(10)
+      }
       if (!state?.settings.inPageCommentsVisible || !state.settings.hoverPreviews) {
         if (hoverId) postHover(null)
         return
       }
-      const mouse = event as MouseEvent
+      if (lastResolved.length === 0) {
+        if (hoverId) postHover(null)
+        return
+      }
+      if (rectsDirty) {
+        refreshResolvedRects(lastResolved)
+        rectsDirty = false
+      }
       postHover(hitResolvedComment(lastResolved, mouse.clientX, mouse.clientY))
     },
     { passive: true },
@@ -449,50 +595,79 @@ function ensureListeners(): void {
       const selection = window.getSelection()
       if (selection && !selection.isCollapsed) return
       if (!activeId) return
-      if (commentsOnPage() && hitResolvedComment(lastResolved, mouse.clientX, mouse.clientY)) return
-      activeId = null
-      paintFocusHighlights()
-      if (overlayFrame()) postToOverlay({ action: 'select', payload: { id: null } })
+      if (hitResolvedComment(lastResolved, mouse.clientX, mouse.clientY) === activeId) return
+      clearActive()
     },
     true,
   )
-  watchSpa()
-  cleanups.push(
-    watchWebNotes((change) => {
-      if (change.settings) {
-        if (!state) return
-        state.settings = change.settings
-        if (!isPageEligible(state)) {
-          teardown()
-          return
-        }
-        if (change.settings.inPageCommentsVisible && liveComments().length > 0) {
-          void ensureOverlay('boot').then(applyVisuals)
-          return
-        }
-        applyVisuals()
-      }
-      if (change.pageId) void loadState().then(applyVisuals)
-    }),
-  )
+  watchRoutes()
 }
 
+function currentPageIds(): string[] {
+  const ids: string[] = []
+  if (state?.page?.id) ids.push(state.page.id)
+  if (state?.page?.hostname) ids.push(`d:${state.page.hostname}`)
+  return ids
+}
+
+function ensureWatcher(): void {
+  if (watcherStop) return
+  watcherStop = watchWebNotes((change) => {
+    if (orphaned()) {
+      shutdownOrphan()
+      return
+    }
+    if (change.settings) {
+      if (!state) {
+        void bootWebNotes('boot')
+        return
+      }
+      state.settings = change.settings
+      if (!isPageEligible(state)) {
+        deactivate()
+        return
+      }
+      if (!listening) {
+        void bootWebNotes('boot')
+        return
+      }
+      if (wantsOverlay()) void ensureOverlay('boot').then(applyVisuals)
+      else applyVisuals()
+    }
+    if (change.pageId && listening) {
+      const ids = currentPageIds()
+      if (ids.length === 0 || ids.includes(change.pageId)) void loadState().then(applyVisuals)
+    }
+  })
+}
+
+/** Idempotent: safe to call from the boot script, background boot messages, and every command. */
 export async function bootWebNotes(intent: WebNoteIntent = 'boot'): Promise<void> {
-  ensureListeners()
+  if (orphaned()) return
+  ensureWatcher()
   const next = await loadState()
   if (!isPageEligible(next)) {
-    teardown()
+    deactivate()
     return
   }
-  if (intent !== 'boot' || (next.settings.inPageCommentsVisible && liveComments().length > 0)) {
+  activateListeners()
+  if (intent !== 'boot' || wantsOverlay()) {
     await ensureOverlay(intent)
   }
   applyVisuals()
 }
 
+export const initializeWebNotes = bootWebNotes
+
 function onOverlayMessage(event: MessageEvent): void {
   const data = event.data as { source?: string; action?: string; payload?: Record<string, unknown> } | null
   if (!data || data.source !== WEB_NOTES_MESSAGE_SOURCE) return
+  const origin = extensionOrigin()
+  if (origin && event.origin !== origin) return
+  if (orphaned()) {
+    shutdownOrphan()
+    return
+  }
   const action = data.action
   const payload = data.payload ?? {}
   if (action === 'ready') {
@@ -500,26 +675,39 @@ function onOverlayMessage(event: MessageEvent): void {
     return
   }
   if (action === 'blank') {
-    dismissSelectionUi()
+    composerOpen = false
+    window.getSelection()?.removeAllRanges()
+    resetSelectionLifecycle()
     return
   }
-  if (action === 'pointer') return
+  if (action === 'pointer') {
+    if (hoverId) postHover(null)
+    return
+  }
   if (action === 'hits') return
   if (action === 'composer') {
     composerOpen = Boolean(payload.open)
+    if (composerOpen) debug('Composer opened')
+    else releaseOverlayFocus()
     syncObserver()
     return
   }
   if (action === 'navigate') {
     activeId = typeof payload.id === 'string' ? payload.id : null
-    const comment = activeId ? liveComments().find((item) => item.id === activeId) : undefined
-    if (comment && state?.settings.autoScroll) scrollRangeIntoView(comment)
+    if (activeId) hoverId = null
     applyVisuals()
+    const comment = activeId ? liveComments().find((item) => item.id === activeId) : undefined
+    if (comment) {
+      debug('Anchor restored', comment.id)
+      if (state?.settings.autoScroll) scrollRangeIntoView(comment)
+    }
+    window.getSelection()?.removeAllRanges()
     return
   }
   if (action === 'save' && state) {
     const basePage = state.page ?? createPageRecord(location.href, document.title, state.settings.urlMatchingMode)
     if (!basePage) return
+    basePage.fingerprint = fingerprintPage(document.title, document.body?.innerText ?? '')
     state.page = basePage
     const type = payload.type === 'location' || payload.type === 'general' ? payload.type : 'text'
     const comment = createComment({
@@ -546,10 +734,16 @@ function onOverlayMessage(event: MessageEvent): void {
     activeId = null
     hoverId = null
     const enableInPage = (type === 'text' || type === 'location') && !state.settings.inPageCommentsVisible
+    state.comments = [...state.comments, comment]
+    window.getSelection()?.removeAllRanges()
+    resetSelectionLifecycle()
+    releaseOverlayFocus()
     void (async () => {
       const result = await sendMessage<{ error?: string }>({ type: 'WEB_NOTES_SAVE_COMMENT', page, comment })
       if (result?.error === 'quota') {
+        state!.comments = state!.comments.filter((item) => item.id !== comment.id)
         postToOverlay({ action: 'toast', payload: { text: 'quota' } })
+        applyVisuals()
         return
       }
       if (enableInPage) {
@@ -558,11 +752,9 @@ function onOverlayMessage(event: MessageEvent): void {
       await loadState()
       applyVisuals()
       postToOverlay({ action: 'saved', payload: { id: comment.id } })
+      debug('Comment saved', comment.id)
+      debug('New selection ready')
     })()
-    composerOpen = false
-    window.getSelection()?.removeAllRanges()
-    postToOverlay({ action: 'cancel' })
-    postToOverlay({ action: 'toolbar', payload: null })
     return
   }
   if (action === 'mutate' && typeof payload.commentId === 'string' && state) {
@@ -588,9 +780,9 @@ function onOverlayMessage(event: MessageEvent): void {
   if (action === 'settings') {
     void sendMessage({ type: 'WEB_NOTES_PATCH_SETTINGS', patch: payload }).then(() =>
       loadState().then((next) => {
-        if (!isPageEligible(next)) teardown()
+        if (!isPageEligible(next)) deactivate()
         else {
-          if (next.settings.inPageCommentsVisible && liveComments().length > 0) void ensureOverlay('boot')
+          if (wantsOverlay()) void ensureOverlay('boot')
           applyVisuals()
         }
       }),
@@ -627,9 +819,16 @@ export async function handleWebNotesCommand(
 
   if (intent === 'toggle') {
     const inPageCommentsVisible = !state.settings.inPageCommentsVisible
+    activeId = null
+    hoverId = null
+    resetSelectionLifecycle()
     await sendMessage({ type: 'WEB_NOTES_PATCH_SETTINGS', patch: { inPageCommentsVisible } })
     await loadState()
-    await ensureOverlay('toggle')
+    if (inPageCommentsVisible || wantsOverlay()) await ensureOverlay('toggle')
+    else if (isOwnedWebNotesHost(overlayHost()) && !state.settings.selectionToolbarEnabled) {
+      removeOwnedWebNotesHost()
+      overlayReady = false
+    }
     applyVisuals()
     postIntent('toggle', { inPageCommentsVisible })
     return
@@ -637,8 +836,10 @@ export async function handleWebNotesCommand(
 
   if (intent === 'close') {
     if (overlayFrame()) postIntent('close')
-    document.getElementById(WEB_NOTES_HOST_ID)?.remove()
-    overlayReady = false
+    if (!state.settings.floatingSidebarEnabled && isOwnedWebNotesHost(overlayHost())) {
+      removeOwnedWebNotesHost()
+      overlayReady = false
+    }
     return
   }
 
@@ -683,5 +884,5 @@ export async function handleWebNotesCommand(
 }
 
 export function unmountWebNotes(): void {
-  teardown()
+  deactivate()
 }

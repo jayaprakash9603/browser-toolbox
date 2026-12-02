@@ -1,5 +1,7 @@
 import { WEB_NOTES_HOST_ID } from '@/core/webNotes/constants'
 
+export const WEB_NOTES_LAYER_ID = 'tbx-web-notes-layer'
+
 export interface TextSlice {
   node: Text
   start: number
@@ -12,7 +14,7 @@ export interface DocumentTextMap {
 }
 
 function skipElement(element: Element): boolean {
-  if (element.id === WEB_NOTES_HOST_ID) return true
+  if (element.id === WEB_NOTES_HOST_ID || element.id === WEB_NOTES_LAYER_ID) return true
   const tag = element.tagName
   return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'INPUT'
 }
@@ -22,7 +24,7 @@ export function mapDocumentText(root: Node = document.body): DocumentTextMap {
   let text = ''
   const walk = (node: Node) => {
     if (node instanceof Element) {
-      if (skipElement(node) || node.closest(`[id="${WEB_NOTES_HOST_ID}"]`)) return
+      if (skipElement(node)) return
       node.childNodes.forEach(walk)
       return
     }

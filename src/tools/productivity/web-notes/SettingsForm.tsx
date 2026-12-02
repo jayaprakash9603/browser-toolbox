@@ -40,6 +40,9 @@ export function WebNotesSettingsForm({
           <SettingsRow label={t('webNotes.field.selectionToolbar')}>
             <Switch checked={settings.selectionToolbarEnabled} onCheckedChange={(selectionToolbarEnabled) => onChange({ selectionToolbarEnabled })} />
           </SettingsRow>
+          <SettingsRow label={t('webNotes.field.floatingIcon')} description={t('webNotes.field.floatingIconHint')}>
+            <Switch checked={settings.floatingSidebarEnabled} onCheckedChange={(floatingSidebarEnabled) => onChange({ floatingSidebarEnabled })} />
+          </SettingsRow>
           <SettingsRow label={t('webNotes.field.autoRestore')}>
             <Switch checked={settings.autoRestore} onCheckedChange={(autoRestore) => onChange({ autoRestore })} />
           </SettingsRow>

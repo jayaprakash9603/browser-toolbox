@@ -7,6 +7,7 @@ import {
   hitResolvedComment,
   invalidateDocumentTextMap,
   paintHighlights,
+  rangeForComment,
   resolveComments,
 } from '@/chrome/content/webNotes/highlights'
 import { captureSelection, captureSelectionFromText } from '@/chrome/content/webNotes/selection'
@@ -100,6 +101,7 @@ describe('web notes document mapping', () => {
       anchor: createTextAnchor(map.text, otherStart, otherStart + 'Need'.length),
     })
 
+    const original = document.getElementById('quote')!.innerHTML
     paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, null, map)
     expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(0)
 
@@ -110,7 +112,36 @@ describe('web notes document mapping', () => {
     clearHighlights()
     const hovered = getDocumentTextMap()
     paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, null, hovered, comment.id)
-    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-tbx-web-note]')).toHaveLength(0)
     expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(0)
+    paintHighlights([comment, other], DEFAULT_WEB_NOTES_SETTINGS, comment.id, hovered)
+    expect(document.querySelectorAll('[data-tbx-web-note="active"]')).toHaveLength(1)
+
+    expect(document.getElementById('quote')!.innerHTML).toBe(original)
+    expect(document.querySelector('#quote [data-tbx-web-note]')).toBeNull()
+    const layer = document.getElementById('tbx-web-notes-layer')!
+    expect(layer.style.pointerEvents).toBe('none')
+    expect(mapDocumentText().text).not.toContain('tbx')
+    clearHighlights()
+    expect(document.getElementById('tbx-web-notes-layer')).toBeNull()
+  })
+
+  it('reuses cached anchor resolution when the page text is unchanged', () => {
+    document.body.innerHTML = '<p>Alpha beta gamma delta</p>'
+    invalidateDocumentTextMap()
+    const map = getDocumentTextMap()
+    const start = map.text.indexOf('beta')
+    const comment = createComment({
+      pageId: 'p:1',
+      type: 'text',
+      content: 'note',
+      author,
+      selectedText: 'beta',
+      anchor: createTextAnchor(map.text, start, start + 4),
+    })
+    const first = resolveComments([comment], DEFAULT_WEB_NOTES_SETTINGS, map)
+    const second = resolveComments([comment], DEFAULT_WEB_NOTES_SETTINGS, map)
+    expect(second[0]?.start).toBe(first[0]?.start)
+    expect(rangeForComment(comment.id)?.toString()).toBe('beta')
   })
 })

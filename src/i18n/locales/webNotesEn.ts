@@ -34,6 +34,8 @@ export const webNotesStrings: Record<string, string> = {
   'webNotes.field.locationNotesHint': 'Pin numbered markers to specific paragraphs or page elements.',
   'webNotes.field.contextMenu': 'Enable right-click context menu',
   'webNotes.field.selectionToolbar': 'Enable selection toolbar',
+  'webNotes.field.floatingIcon': 'Enable floating comment icon',
+  'webNotes.field.floatingIconHint': 'Keep a small comments button on supported pages, even with no comments.',
   'webNotes.field.autoRestore': 'Automatically restore comments',
   'webNotes.field.rememberSidebar': 'Remember sidebar state',
   'webNotes.field.sidebarWidth': 'Sidebar width',

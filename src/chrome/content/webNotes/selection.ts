@@ -1,4 +1,4 @@
-import { WEB_NOTES_MIN_SELECTION } from '@/core/webNotes/constants'
+import { WEB_NOTES_HOST_ID, WEB_NOTES_MAX_SELECTION, WEB_NOTES_MIN_SELECTION } from '@/core/webNotes/constants'
 import { createTextAnchor, resolveTextQuote } from '@/core/webNotes/anchors'
 import { clip, normalizeQuote } from '@/core/webNotes/text'
 import type { WebNoteAnchor } from '@/core/webNotes/types'
@@ -32,16 +32,17 @@ function measureRangeRect(range: Range): { left: number; top: number; width: num
 export function captureSelection(): CapturedSelection | null {
   const selection = window.getSelection()
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
-  const range = selection.getRangeAt(0)
+  const live = selection.getRangeAt(0)
+  const range = live.cloneRange()
   const ancestor =
     range.commonAncestorContainer instanceof Element
       ? range.commonAncestorContainer
       : range.commonAncestorContainer.parentElement
-  if (ancestor?.closest('input, textarea, [contenteditable="true"]')) return null
+  if (ancestor?.closest(`input, textarea, [contenteditable="true"], #${WEB_NOTES_HOST_ID}`)) return null
   if (ancestor && SKIP_TAGS.has(ancestor.tagName)) return null
   const text = normalizeQuote(selection.toString())
-  if (text.length < WEB_NOTES_MIN_SELECTION) return null
-  const rect = measureRangeRect(range)
+  if (text.length < WEB_NOTES_MIN_SELECTION || text.length > WEB_NOTES_MAX_SELECTION) return null
+  const rect = measureRangeRect(live)
   if (!rect) return null
   const map = mapDocumentText()
   const offsets = offsetsFromRange(map, range)
