@@ -42,6 +42,9 @@
 
   var hits = []
   var selecting = false
+  var lastX = 0
+  var lastY = 0
+
   function pointInHit(x, y) {
     for (var i = 0; i < hits.length; i += 1) {
       var r = hits[i]
@@ -50,8 +53,70 @@
     return false
   }
 
-  function setIframeHits(x, y) {
+  function releaseIframe() {
+    selecting = false
+    iframe.style.pointerEvents = 'none'
+  }
+
+  function applyPointer(x, y) {
+    lastX = x
+    lastY = y
     iframe.style.pointerEvents = !selecting && pointInHit(x, y) ? 'auto' : 'none'
+  }
+
+  function pageTarget(x, y) {
+    var stack = []
+    try {
+      if (typeof document.elementsFromPoint === 'function') stack = document.elementsFromPoint(x, y)
+      else if (typeof document.elementFromPoint === 'function') stack = [document.elementFromPoint(x, y)]
+    } catch (err) {
+      return null
+    }
+    for (var i = 0; i < stack.length; i += 1) {
+      var el = stack[i]
+      if (!el) continue
+      if (el.id === HOST_ID || (el.closest && el.closest('#' + HOST_ID))) continue
+      if (el === host || (shadow && shadow.contains(el))) continue
+      return el
+    }
+    return null
+  }
+
+  function replayPointer(x, y) {
+    releaseIframe()
+    var node = pageTarget(x, y)
+    if (!node) return
+    var down = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: x,
+      clientY: y,
+      button: 0,
+      buttons: 1,
+      pointerId: 1,
+      pointerType: 'mouse',
+    }
+    var up = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: x,
+      clientY: y,
+      button: 0,
+      buttons: 0,
+      pointerId: 1,
+      pointerType: 'mouse',
+    }
+    try {
+      if (typeof PointerEvent === 'function') {
+        node.dispatchEvent(new PointerEvent('pointerdown', down))
+        node.dispatchEvent(new PointerEvent('pointerup', up))
+      }
+      node.dispatchEvent(new MouseEvent('mousedown', down))
+      node.dispatchEvent(new MouseEvent('mouseup', up))
+      node.dispatchEvent(new MouseEvent('click', up))
+    } catch (err) {}
   }
 
   document.addEventListener(
@@ -77,15 +142,28 @@
   document.addEventListener(
     'mousemove',
     function (event) {
-      setIframeHits(event.clientX, event.clientY)
+      applyPointer(event.clientX, event.clientY)
     },
     { passive: true },
   )
+  iframe.addEventListener('pointerleave', releaseIframe)
 
   window.addEventListener('message', function (event) {
     var data = event.data
     if (!data || data.source !== 'one-panel-web-notes') return
-    if (data.action === 'hits' && Array.isArray(data.rects)) hits = data.rects
+    if (data.action === 'hits' && Array.isArray(data.rects)) {
+      hits = data.rects
+      applyPointer(lastX, lastY)
+      return
+    }
+    if (data.action === 'pointer' && data.payload) {
+      applyPointer(Number(data.payload.x) || 0, Number(data.payload.y) || 0)
+      return
+    }
+    if (data.action === 'blank' && data.payload) {
+      replayPointer(Number(data.payload.x) || 0, Number(data.payload.y) || 0)
+      return
+    }
     if (data.action === 'close') {
       if (host.parentNode) host.parentNode.removeChild(host)
     }

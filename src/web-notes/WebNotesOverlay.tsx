@@ -237,6 +237,29 @@ export function WebNotesOverlay() {
   }, [composer])
 
   useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      postToHost('pointer', { x: event.clientX, y: event.clientY })
+    }
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      const target = event.target as Element | null
+      if (target?.closest('[data-wn-ui]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      setToolbar(null)
+      setComposer(null)
+      setHoverId(null)
+      postToHost('blank', { x: event.clientX, y: event.clientY })
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerdown', onDown, true)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onDown, true)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!menuId) return
     const onWindowClick = () => setMenuId(null)
     const onKeyDown = (event: KeyboardEvent) => {
@@ -305,7 +328,7 @@ export function WebNotesOverlay() {
   return (
     <div className="wn" style={{ height: '100%' }}>
       {unsupported ? (
-        <div className="wn-toast" role="status">
+        <div className="wn-toast" data-wn-ui="toast" role="status">
           {copy.unsupported}
         </div>
       ) : null}
@@ -314,6 +337,7 @@ export function WebNotesOverlay() {
         <div
           ref={toolbarRef}
           className="wn-toolbar"
+          data-wn-ui="toolbar"
           role="toolbar"
           aria-label="Selection actions"
           style={{ left: Math.max(8, toolbar.rect.left), top: Math.max(8, toolbar.rect.top - 44) }}
@@ -338,6 +362,7 @@ export function WebNotesOverlay() {
         <form
           ref={composerRef}
           className="wn-composer"
+          data-wn-ui="composer"
           style={{
             left: Math.max(8, composer.rect.left),
             top: Math.min(window.innerHeight - 220, composer.rect.top + composer.rect.height + 8),
@@ -384,6 +409,7 @@ export function WebNotesOverlay() {
               <button
                 key={marker.id}
                 type="button"
+                data-wn-ui="marker"
                 className={`wn-marker${activeId === marker.id ? ' is-active' : ''}`}
                 style={{ left: marker.x, top: marker.y }}
                 aria-label={`Open location note ${index + 1}`}
@@ -433,6 +459,7 @@ export function WebNotesOverlay() {
         <article
           ref={noteRef}
           className="wn-note"
+          data-wn-ui="note"
           style={{ left: Math.min(window.innerWidth - 320, activeMarker.x + 28), top: Math.max(8, activeMarker.y - 8) }}
         >
           <div className="wn-row">
@@ -470,6 +497,7 @@ export function WebNotesOverlay() {
           ref={launcherRef}
           type="button"
           className="wn-launcher"
+          data-wn-ui="launcher"
           aria-label={`Reopen Page Comments sidebar (${summary.total} comments)`}
           onClick={() => setSidebar('open')}
         >
@@ -479,7 +507,7 @@ export function WebNotesOverlay() {
       ) : null}
 
       {sidebar === 'open' && settings.floatingSidebarEnabled ? (
-        <aside ref={sidebarRef} className="wn-sidebar" aria-label={copy.title} style={{ width }}>
+        <aside ref={sidebarRef} className="wn-sidebar" data-wn-ui="sidebar" aria-label={copy.title} style={{ width }}>
           <div
             className="wn-resize"
             onMouseDown={(event) => {
@@ -955,7 +983,7 @@ export function WebNotesOverlay() {
       ) : null}
 
       {toast ? (
-        <div className="wn-toast" role="status">
+        <div className="wn-toast" data-wn-ui="toast" role="status">
           {toast.text}{' '}
           {toast.id !== 'quota' ? (
             <button

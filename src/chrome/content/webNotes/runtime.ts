@@ -175,6 +175,20 @@ async function ensureOverlay(intent: WebNoteIntent = 'boot'): Promise<void> {
   bindOverlayFrame()
 }
 
+function dismissSelectionUi(): void {
+  composerOpen = false
+  window.getSelection()?.removeAllRanges()
+  postToOverlay({ action: 'cancel' })
+  postToOverlay({ action: 'toolbar', payload: null })
+}
+
+function selectionContainsPoint(x: number, y: number): boolean {
+  const selection = window.getSelection()
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false
+  const rect = selection.getRangeAt(0).getBoundingClientRect()
+  return x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height
+}
+
 function onSelection(): void {
   if (!state?.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) return
   if (composerOpen) return
@@ -287,9 +301,21 @@ export async function bootWebNotes(intent: WebNoteIntent = 'boot'): Promise<void
       (event) => {
         const mouse = event as MouseEvent
         pointerDown = { x: mouse.clientX, y: mouse.clientY }
+        const target = mouse.target as Element | null
+        if (mouse.button !== 0) return
+        if (target?.closest(`#${WEB_NOTES_HOST_ID}, input, textarea, [contenteditable="true"]`)) return
+        if (window.getSelection() && !window.getSelection()?.isCollapsed && !selectionContainsPoint(mouse.clientX, mouse.clientY)) {
+          window.getSelection()?.removeAllRanges()
+          postToOverlay({ action: 'toolbar', payload: null })
+        }
       },
       true,
     )
+    listen(document, 'selectionchange', () => {
+      if (composerOpen) return
+      const selection = window.getSelection()
+      if (!selection || selection.isCollapsed) postToOverlay({ action: 'toolbar', payload: null })
+    })
     listen(
       document,
       'contextmenu',
@@ -384,6 +410,12 @@ function onOverlayMessage(event: MessageEvent): void {
     flushOverlayQueue()
     return
   }
+  if (action === 'blank') {
+    dismissSelectionUi()
+    return
+  }
+  if (action === 'pointer') return
+  if (action === 'hits') return
   if (action === 'composer') {
     composerOpen = Boolean(payload.open)
     syncObserver()
