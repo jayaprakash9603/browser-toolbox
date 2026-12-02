@@ -1,4 +1,4 @@
-import { ListTodoIcon, NotebookPenIcon, TimerIcon, LayoutGridIcon, TextCursorInputIcon, BracesIcon, BookmarkIcon, ArchiveIcon, LibraryIcon } from 'lucide-react'
+import { ListTodoIcon, NotebookPenIcon, TimerIcon, LayoutGridIcon, TextCursorInputIcon, BracesIcon, BookmarkIcon, ArchiveIcon, LibraryIcon, MessageSquareQuoteIcon } from 'lucide-react'
 
 import { defineTool } from '@/core/registry'
 
@@ -41,6 +41,28 @@ export const productivityTools = [
     capabilities: ['SIDE_PANEL', 'STORAGE'],
     status: 'active',
     loader: () => import('@/tools/productivity/notes/Tool'),
+  }),
+  defineTool({
+    id: 'productivity.web-notes',
+    name: 'Web Notes',
+    description:
+      'Word-style comments and location notes on any webpage, restored when you come back.',
+    category: 'productivity',
+    icon: MessageSquareQuoteIcon,
+    keywords: [
+      'comments',
+      'web notes',
+      'page comments',
+      'annotate',
+      'highlight',
+      'review',
+      'sidebar',
+    ],
+    aliases: ['page comments', 'webpage comments', 'web comments', 'page notes'],
+    route: '/tools/productivity/web-notes',
+    capabilities: ['SIDE_PANEL', 'STORAGE', 'CONTENT_SCRIPT', 'PAGE_ACCESS', 'CONTEXT_MENU', 'COMMAND'],
+    status: 'active',
+    loader: () => import('@/tools/productivity/web-notes/Tool'),
   }),
   defineTool({
     id: 'productivity.timer',

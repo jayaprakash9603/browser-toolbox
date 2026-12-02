@@ -25,6 +25,7 @@ const WITHOUT_DEMO = [
   'security.toolkit',
   'security.cyber-center',
   'browser.history-manager',
+  'productivity.web-notes',
 ]
 
 const originalMatchMedia = window.matchMedia

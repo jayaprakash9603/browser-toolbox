@@ -172,6 +172,18 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ['draw', 'toolbar', 'movable', 'fold', 'excalidraw', 'on page', 'overlay'],
   },
   {
+    id: 'webNotesEnabled',
+    labelKey: 'webNotes.settings.enabled',
+    fallbackLabel: 'Web Notes & Comments',
+    keywords: ['comments', 'notes', 'annotate', 'highlight', 'web notes'],
+  },
+  {
+    id: 'contextMenuWebNotes',
+    labelKey: 'settings.contextMenu.webNotes',
+    fallbackLabel: 'Web Notes in right-click menu',
+    keywords: ['context menu', 'right click', 'comments', 'web notes'],
+  },
+  {
     id: 'drawDottedCanvas',
     labelKey: 'draw.dottedCanvas',
     fallbackLabel: 'Dotted canvas',

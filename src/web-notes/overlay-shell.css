@@ -1,0 +1,51 @@
+@import '../../vendor/mobile-simulator/src/styles/globals.css';
+
+@source '.';
+@source '../../vendor/mobile-simulator/src/components';
+@source '../../vendor/mobile-simulator/src/simulator/components';
+@source '../../vendor/mobile-simulator/src/inline';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent !important;
+  overflow: hidden;
+  pointer-events: none;
+  overscroll-behavior: contain;
+}
+
+body {
+  background: transparent !important;
+}
+
+.wn {
+  height: 100%;
+  pointer-events: none;
+}
+
+.wn [data-wn-ui],
+.wn [data-slot],
+.wn [data-radix-popper-content-wrapper] {
+  pointer-events: auto;
+}
+
+.wn textarea,
+.wn [data-slot='textarea'] {
+  field-sizing: fixed !important;
+  resize: none !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wn *,
+  .wn *::before,
+  .wn *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

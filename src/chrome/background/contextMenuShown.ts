@@ -4,6 +4,7 @@ import { createLogger } from '@/core/logging'
 import { refreshRecorderMenuVisibility } from './recorder/contextMenus'
 import { refreshSiteQuickActionMenus } from './siteQuickActions'
 import { tabHasPlayableVideo } from './pip'
+import { refreshWebNotesToggleMenu } from './webNotes/menus'
 
 const logger = createLogger('context-menu-shown')
 
@@ -57,5 +58,6 @@ export function registerContextMenuOnShown(): void {
     void refreshSiteQuickActionMenus(tab)
     void refreshPipMenuVisibility(info, tab)
     void refreshRecorderMenuVisibility()
+    void refreshWebNotesToggleMenu()
   })
 }

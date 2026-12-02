@@ -33,6 +33,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "node scripts/browser/smoke.mjs",
+    "test:web-notes-e2e": "node scripts/browser/web-notes-e2e.mjs",
     "typecheck": "node scripts/assert-msim-core-frozen.mjs && tsgo -b",
     "backend:dev": "cmd /c server\\start-backend-dev.bat",
     "release": "node scripts/release/release.mjs",

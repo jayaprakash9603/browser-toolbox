@@ -34,7 +34,8 @@ const MAX_HOME_BOOT_JS = 1_310_000
 /** ~604 KB after Cyber Security Center pause, HTTPS-upgrade DNR and network observer joined the SW graph. */
 /** ~608 KB after Screen Recorder floating toolbar, region capture and library messaging joined the SW graph. */
 /** ~732 KB after the in-page full simulator bridge (UA rules, tab capture, settings). Service workers cannot import(). */
-/** ~785 KB measured after backend transport, AES refresh-token vault and capability manifest schema in the SW graph. */
+/** ~785 KB after backend transport, AES refresh-token vault and capability manifest in the SW graph. */
+/** ~798 KB after Web Notes storage, menus, inject bootstrap and comment mutations joined the same graph. */
 const MAX_SERVICE_WORKER_JS = 820 * 1024
 
 /** `_gsap` is the cache property GSAP stamps on every target: the tool demos must stay lazy. */

@@ -82,6 +82,9 @@ describe('command registry', () => {
       'form-fill',
       'form-clear',
       'open-mobile-simulator',
+      'web-notes-add-comment',
+      'web-notes-add-note',
+      'web-notes-toggle',
     ])
     expect([...MANIFEST_COMMAND_IDS]).toEqual([
       'open-command-palette',
@@ -94,6 +97,9 @@ describe('command registry', () => {
       'form-fill',
       'form-clear',
       'open-mobile-simulator',
+      'web-notes-add-comment',
+      'web-notes-add-note',
+      'web-notes-toggle',
     ])
     expect(manifest['open-mobile-simulator']).not.toHaveProperty('suggested_key')
     expect(manifest['form-fill']?.suggested_key).toEqual({ default: 'Ctrl+Shift+F', mac: 'Command+Shift+F' })

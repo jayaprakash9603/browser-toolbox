@@ -7,7 +7,7 @@ describe('tool registry', () => {
   registerModules()
 
   it('registers all tools across enabled categories', () => {
-    expect(toolRegistry.getAll()).toHaveLength(96)
+    expect(toolRegistry.getAll()).toHaveLength(97)
   })
 
   it('rejects duplicate tool ids', () => {
@@ -42,6 +42,9 @@ describe('tool registry', () => {
     )
     expect(toolRegistry.search('clipboard')).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'clipboard.manager' })]),
+    )
+    expect(toolRegistry.search('page comments')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'productivity.web-notes' })]),
     )
     expect(toolRegistry.search('formatter')).toEqual(
       expect.arrayContaining([

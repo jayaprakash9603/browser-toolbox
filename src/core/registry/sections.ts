@@ -90,6 +90,7 @@ export const SECTIONS: SectionDefinition[] = [
       'datetime.toolkit',
       'productivity.tasks',
       'productivity.notes',
+      'productivity.web-notes',
       'productivity.form-autofill',
       'productivity.snippets',
       'productivity.reading-list',

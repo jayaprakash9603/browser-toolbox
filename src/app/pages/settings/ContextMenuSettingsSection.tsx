@@ -35,6 +35,12 @@ const ROWS: { key: ContextMenuVisibilityKey; labelKey: string; descKey: string; 
     searchId: 'contextMenuDraw',
   },
   {
+    key: 'webNotes',
+    labelKey: 'settings.contextMenu.webNotes',
+    descKey: 'settings.contextMenu.webNotesDescription',
+    searchId: 'contextMenuWebNotes',
+  },
+  {
     key: 'screenshot',
     labelKey: 'settings.contextMenu.screenshot',
     descKey: 'settings.contextMenu.screenshotDescription',

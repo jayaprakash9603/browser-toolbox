@@ -119,6 +119,7 @@ export default defineVitestConfig({
         simulator: 'simulator.html',
         draw: 'draw.html',
         'page-draw': 'page-draw.html',
+        'web-notes': 'web-notes.html',
       },
       output: {
         manualChunks(id) {

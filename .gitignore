@@ -43,6 +43,7 @@ scripts/react-devtools/build-log.txt
 # Local scratch files
 .vitest-full.json
 .tmp/
+/server/
 .reference-repos/
 
 # Stitch forgot-password mock embeds a ~1MB base64 image; keep the zip as source of truth

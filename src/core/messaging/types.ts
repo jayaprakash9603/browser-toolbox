@@ -210,6 +210,54 @@ export type ExtensionMessage =
   | { type: 'PAGE_DRAW_PANEL_GET' }
   | { type: 'PAGE_DRAW_PANEL_SET'; enabled: boolean }
   | { type: 'PAGE_DRAW_TAB_STATE'; enabled: boolean }
+  | {
+      type: 'WEB_NOTES_GET_STATE'
+      url?: string
+      title?: string
+    }
+  | {
+      type: 'WEB_NOTES_SAVE_COMMENT'
+      page: import('@/core/webNotes').WebNotePage
+      comment: import('@/core/webNotes').WebNoteComment
+    }
+  | {
+      type: 'WEB_NOTES_MUTATE_COMMENT'
+      pageId: string
+      commentId: string
+      action:
+        | 'edit'
+        | 'resolve'
+        | 'reopen'
+        | 'pin'
+        | 'unpin'
+        | 'delete'
+        | 'undo-delete'
+        | 'reply'
+        | 'tags'
+        | 'color'
+        | 'reattach'
+        | 'move-anchor'
+      content?: string
+      tags?: string[]
+      color?: string
+      anchor?: import('@/core/webNotes').WebNoteAnchor
+    }
+  | { type: 'WEB_NOTES_PATCH_SETTINGS'; patch: Partial<import('@/core/webNotes').WebNoteSettings> }
+  | { type: 'WEB_NOTES_ENSURE_OVERLAY'; intent?: import('@/core/webNotes').WebNoteIntent; tabId?: number }
+  | { type: 'WEB_NOTES_PING' }
+  | { type: 'WEB_NOTES_BOOT'; intent?: import('@/core/webNotes').WebNoteIntent; click?: { x: number; y: number } }
+  | {
+      type: 'WEB_NOTES_COMMAND'
+      intent: import('@/core/webNotes').WebNoteIntent
+      click?: { x: number; y: number }
+      selectionText?: string
+    }
+  | { type: 'WEB_NOTES_UNMOUNT' }
+  | { type: 'WEB_NOTES_CLEAR_PAGE'; pageId: string }
+  | { type: 'WEB_NOTES_CLEAR_ALL' }
+  | { type: 'WEB_NOTES_EXPORT' }
+  | { type: 'WEB_NOTES_IMPORT'; json: string }
+  | { type: 'WEB_NOTES_MOVE_PAGE'; fromPageId: string; toPageId: string }
   | { type: 'DRAW_ADD_LIBRARY'; json: string; sourceUrl?: string; count?: number }
   | { type: 'DRAW_OPEN_PAGE' }
   | {
@@ -653,6 +701,20 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'PAGE_DRAW_PANEL_GET',
   'PAGE_DRAW_PANEL_SET',
   'PAGE_DRAW_TAB_STATE',
+  'WEB_NOTES_GET_STATE',
+  'WEB_NOTES_SAVE_COMMENT',
+  'WEB_NOTES_MUTATE_COMMENT',
+  'WEB_NOTES_PATCH_SETTINGS',
+  'WEB_NOTES_ENSURE_OVERLAY',
+  'WEB_NOTES_PING',
+  'WEB_NOTES_BOOT',
+  'WEB_NOTES_COMMAND',
+  'WEB_NOTES_UNMOUNT',
+  'WEB_NOTES_CLEAR_PAGE',
+  'WEB_NOTES_CLEAR_ALL',
+  'WEB_NOTES_EXPORT',
+  'WEB_NOTES_IMPORT',
+  'WEB_NOTES_MOVE_PAGE',
   'DRAW_ADD_LIBRARY',
   'DRAW_OPEN_PAGE',
   'FONT_INSPECTOR_SHOW',

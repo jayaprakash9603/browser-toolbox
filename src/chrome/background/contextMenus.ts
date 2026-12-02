@@ -12,6 +12,8 @@ import { buildScreenshotMenus } from './screenshot/contextMenus'
 import { buildClipboardPanelMenus } from './clipboardPanel/menus'
 import { buildColorPickerMenus } from './colorPicker/menus'
 import { buildPageDrawMenus } from './pageDraw/menus'
+import { loadWebNoteSettings } from '@/core/webNotes'
+import { buildWebNotesMenus, refreshWebNotesToggleMenu, webNotesMenuAllowed } from './webNotes/menus'
 import { buildSiteQuickActionMenus } from './siteQuickActions'
 import { buildTaskMenus } from './tasks'
 import { buildReadingListMenus } from './readingList'
@@ -54,6 +56,8 @@ async function rebuildContextMenusOnce(): Promise<void> {
   }
   if (menu.mobileSimulator) buildSimulatorMenus(createContextMenu)
   if (menu.draw) buildPageDrawMenus(createContextMenu)
+  const webNotesMenu = menu.webNotes && webNotesMenuAllowed(await loadWebNoteSettings())
+  if (webNotesMenu) buildWebNotesMenus(createContextMenu)
   if (menu.siteQuickActions) buildSiteQuickActionMenus(createContextMenu)
   if (menu.colorPicker) buildColorPickerMenus(createContextMenu)
   if (menu.clipboardHistory && settings.clipboardHistoryEnabled) {
@@ -119,6 +123,7 @@ async function rebuildContextMenusOnce(): Promise<void> {
       logger.warn(`${name} menu build failed`, error)
     }
   }
+  if (webNotesMenu) await refreshWebNotesToggleMenu()
 }
 
 /** Serializes overlapping rebuild requests (storage listeners, install, startup). */

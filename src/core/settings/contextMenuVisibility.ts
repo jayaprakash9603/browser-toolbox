@@ -16,6 +16,7 @@ export type ContextMenuVisibilityKey =
   | 'mobileSimulator'
   | 'draw'
   | 'atsKeywords'
+  | 'webNotes'
 
 export type ContextMenuVisibility = Record<ContextMenuVisibilityKey, boolean>
 
@@ -38,6 +39,7 @@ export const DEFAULT_CONTEXT_MENU_VISIBILITY: ContextMenuVisibility = {
   draw: true,
   // Opt-in: sends selected text to the backend AI, so it stays off until the user enables it.
   atsKeywords: false,
+  webNotes: true,
 }
 
 export function resolveContextMenuVisibility(

@@ -1,0 +1,90 @@
+.wn-sidebar {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  height: calc(100% - 1.5rem);
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  max-width: 440px;
+  overflow: hidden;
+  z-index: 40;
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  overscroll-behavior-x: none;
+}
+
+.wn-sheet-handle {
+  display: none;
+}
+
+.wn-resize {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.wn-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  overscroll-behavior-x: none;
+}
+
+.wn-marker {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  cursor: grab;
+}
+
+@media (max-width: 640px) {
+  .wn-sidebar {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto;
+    max-height: 80vh;
+    max-height: 80dvh;
+    border-radius: 1rem 1rem 0 0;
+    animation: wn-sheet-slide-up 200ms ease-out;
+  }
+
+  .wn-resize {
+    display: none;
+  }
+
+  .wn-sheet-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wn-sidebar {
+    animation: none;
+  }
+}
+
+@keyframes wn-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

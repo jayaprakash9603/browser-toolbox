@@ -10,6 +10,9 @@ export const MANIFEST_COMMAND_IDS = [
   'form-fill',
   'form-clear',
   'open-mobile-simulator',
+  'web-notes-add-comment',
+  'web-notes-add-note',
+  'web-notes-toggle',
 ] as const
 
 type ManifestCommandId = (typeof MANIFEST_COMMAND_IDS)[number]
@@ -25,6 +28,9 @@ const DESCRIPTIONS: Record<ManifestCommandId, string> = {
   'form-fill': '__MSG_commandFormFill__',
   'form-clear': '__MSG_commandFormClear__',
   'open-mobile-simulator': '__MSG_commandOpenMobileSimulator__',
+  'web-notes-add-comment': '__MSG_commandWebNotesAddComment__',
+  'web-notes-add-note': '__MSG_commandWebNotesAddNote__',
+  'web-notes-toggle': '__MSG_commandWebNotesToggle__',
 }
 
 /**
