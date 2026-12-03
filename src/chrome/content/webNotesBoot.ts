@@ -8,6 +8,7 @@ import {
 } from './webNotes/frameAgent'
 import {
   bootWebNotes,
+  handleFrameHoverOnTop,
   handleFrameSelectionOnTop,
   handleWebNotesCommand,
   recordWebNotesContextPointer,
@@ -57,6 +58,14 @@ function bindTop(): void {
           text: raw.text,
           rect: raw.rect,
           anchor: raw.anchor,
+          frameUrl: raw.frameUrl,
+        })
+        sendResponse({ ok: true, data: { handled: true } })
+        return false
+      case 'WEB_NOTES_FRAME_HOVER':
+        void handleFrameHoverOnTop({
+          id: raw.id,
+          rect: raw.rect,
           frameUrl: raw.frameUrl,
         })
         sendResponse({ ok: true, data: { handled: true } })

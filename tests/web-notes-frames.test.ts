@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { findEmbeddingIframe, mapFrameRectToTop } from '@/chrome/content/webNotes/frameGeometry'
-import { applyFrameSync, handleFrameCommand, unmountWebNotesFrameAgent } from '@/chrome/content/webNotes/frameAgent'
+import {
+  applyFrameSync,
+  handleFrameCommand,
+  handleFramePointerMove,
+  reportFrameHover,
+  syncFrameToolbarFromSelection,
+  unmountWebNotesFrameAgent,
+} from '@/chrome/content/webNotes/frameAgent'
 import { mountWebNotesHost } from '@/chrome/content/webNotes/hostMount'
 import { handleWebNotesMenuClick } from '@/chrome/background/webNotes'
 import { WEB_NOTES_MENU_COMMENT } from '@/chrome/background/webNotes/menus'
@@ -124,6 +131,70 @@ describe('web notes frame agent', () => {
       frameUrl: location.href,
     })
     expect((selection?.anchor as { frameUrl?: string } | undefined)?.frameUrl ?? location.href).toBeTruthy()
+    expect(document.getElementById('one-panel-web-notes-frame-chip')).toBeNull()
+  })
+
+  it('hides the overlay toolbar when iframe selection is cleared', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    vi.mocked(chrome.runtime.sendMessage).mockImplementation(async (message) => {
+      const payload = message as unknown as Record<string, unknown>
+      sent.push(payload)
+      return { ok: true, data: { ok: true } }
+    })
+    applyFrameSync({
+      settings: { ...DEFAULT_WEB_NOTES_SETTINGS, selectionToolbarEnabled: true, textCommentsEnabled: true },
+      comments: [],
+    })
+    document.body.innerHTML = '<p id="quote">Selected phrase</p>'
+    const textNode = document.getElementById('quote')?.firstChild as Text
+    const range = document.createRange()
+    range.setStart(textNode, 0)
+    range.setEnd(textNode, 8)
+    range.getBoundingClientRect = () => ({ left: 24, top: 64, width: 42, height: 18 }) as DOMRect
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    await syncFrameToolbarFromSelection()
+    expect(sent.some((item) => item.type === 'WEB_NOTES_FRAME_SELECTION' && item.intent === 'toolbar')).toBe(true)
+    expect(document.getElementById('one-panel-web-notes-frame-chip')).toBeNull()
+
+    selection?.removeAllRanges()
+    sent.length = 0
+    await syncFrameToolbarFromSelection()
+    expect(sent).toEqual([expect.objectContaining({ type: 'WEB_NOTES_FRAME_SELECTION', intent: 'clear' })])
+  })
+
+  it('relays hover over an iframe highlight to the overlay', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    vi.mocked(chrome.runtime.sendMessage).mockImplementation(async (message) => {
+      sent.push(message as unknown as Record<string, unknown>)
+      return { ok: true, data: { ok: true } }
+    })
+    applyFrameSync({
+      settings: {
+        ...DEFAULT_WEB_NOTES_SETTINGS,
+        inPageCommentsVisible: true,
+        hoverPreviews: true,
+      },
+      comments: [],
+    })
+    await reportFrameHover('c-iframe', { left: 12, top: 40, width: 80, height: 16 })
+    expect(sent).toEqual([
+      expect.objectContaining({
+        type: 'WEB_NOTES_FRAME_HOVER',
+        id: 'c-iframe',
+        rect: { left: 12, top: 40, width: 80, height: 16 },
+        frameUrl: location.href,
+      }),
+    ])
+    sent.length = 0
+    await reportFrameHover('c-iframe', { left: 12, top: 40, width: 80, height: 16 })
+    expect(sent).toEqual([])
+    await reportFrameHover(null)
+    expect(sent).toEqual([expect.objectContaining({ type: 'WEB_NOTES_FRAME_HOVER', id: null })])
+    sent.length = 0
+    await handleFramePointerMove(0, 0)
+    expect(sent).toEqual([])
   })
 
   it('does not mount the overlay host when syncing a subframe', () => {

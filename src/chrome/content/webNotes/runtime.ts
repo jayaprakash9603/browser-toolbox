@@ -536,6 +536,7 @@ function activateListeners(): void {
       if (inOverlay(mouse.target)) return
       pointerSelecting = mouse.button === 0
       if (composerOpen) resetSelectionLifecycle()
+      else hideToolbar()
     },
     true,
   )
@@ -866,22 +867,29 @@ function postIntent(intent: WebNoteIntent, extra?: Record<string, unknown>): voi
 
 export async function handleFrameSelectionOnTop(payload: {
   intent: WebNoteFrameSelectionIntent
-  text: string
-  rect: { left: number; top: number; width: number; height: number }
-  anchor: WebNoteAnchor
+  text?: string
+  rect?: { left: number; top: number; width: number; height: number }
+  anchor?: WebNoteAnchor
   frameUrl?: string
 }): Promise<void> {
+  if (payload.intent === 'clear') {
+    hideToolbar()
+    return
+  }
   await bootWebNotes(payload.intent === 'toolbar' ? 'boot' : payload.intent)
   if (!state || !isPageEligible(state)) return
-  const frameUrl = payload.frameUrl || payload.anchor.frameUrl || ''
+  const frameUrl = payload.frameUrl || payload.anchor?.frameUrl || ''
+  const sourceRect = payload.rect ?? { left: 0, top: 0, width: 0, height: 0 }
   const iframe = frameUrl ? findEmbeddingIframe(frameUrl, lastPointer) : null
-  const mapped = iframe ? mapFrameRectToTop(iframe, payload.rect) : null
+  const mapped = iframe ? mapFrameRectToTop(iframe, sourceRect) : null
+  const text = payload.text ?? ''
+  const anchor = payload.anchor ?? { type: 'text' as const, exactText: text }
   if (payload.intent === 'toolbar') {
     if (!mapped || !state.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) return
     await ensureOverlay('boot')
     postToOverlay({
       action: 'toolbar',
-      payload: { text: payload.text, rect: mapped, anchor: payload.anchor },
+      payload: { text, rect: mapped, anchor },
     })
     return
   }
@@ -890,20 +898,46 @@ export async function handleFrameSelectionOnTop(payload: {
   const rect = mapped ?? {
     left: Math.max(16, window.innerWidth - 320),
     top: 24,
-    width: payload.rect.width,
-    height: payload.rect.height,
+    width: sourceRect.width,
+    height: sourceRect.height,
   }
   postToOverlay({
     action: 'compose',
     payload: {
-      type: payload.intent === 'add-note' ? 'location' : payload.text ? 'text' : 'general',
-      text: payload.text,
+      type: payload.intent === 'add-note' ? 'location' : text ? 'text' : 'general',
+      text,
       rect,
-      anchor: payload.anchor,
+      anchor,
     },
   })
   if (!mapped) postIntent('open')
   postToOverlay({ action: 'state', payload: overlaySnapshot() })
+}
+
+export async function handleFrameHoverOnTop(payload: {
+  id: string | null
+  rect?: { left: number; top: number; width: number; height: number }
+  frameUrl?: string
+}): Promise<void> {
+  if (!payload.id) {
+    if (hoverId) postHover(null)
+    return
+  }
+  if (!state?.settings.inPageCommentsVisible || !state.settings.hoverPreviews) {
+    if (hoverId) postHover(null)
+    return
+  }
+  const source = payload.rect
+  const iframe = payload.frameUrl ? findEmbeddingIframe(payload.frameUrl, lastPointer) : null
+  const mapped = source && iframe ? mapFrameRectToTop(iframe, source) : source
+  hoverId = payload.id
+  await ensureOverlay('boot')
+  postToOverlay({
+    action: 'hover',
+    payload: mapped
+      ? { id: payload.id, left: mapped.left, top: mapped.top, width: mapped.width, height: mapped.height }
+      : { id: payload.id },
+  })
 }
 
 export async function handleWebNotesCommand(

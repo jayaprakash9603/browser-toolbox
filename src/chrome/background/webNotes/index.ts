@@ -307,6 +307,25 @@ export function registerWebNotes(): void {
           anchor: message.anchor,
           frameUrl: message.frameUrl ?? sender.url,
           frameId: sender.frameId ?? 0,
+        } satisfies import('@/core/messaging').ExtensionMessage,
+        { frameId: 0 },
+      )
+      .catch(() => undefined)
+    return { ok: true }
+  })
+
+  registerMessageHandler('WEB_NOTES_FRAME_HOVER', async (message, sender) => {
+    if (message.type !== 'WEB_NOTES_FRAME_HOVER') return
+    const tabId = sender.tab?.id
+    if (tabId == null) return { ok: false }
+    await chrome.tabs
+      .sendMessage(
+        tabId,
+        {
+          type: 'WEB_NOTES_FRAME_HOVER',
+          id: message.id,
+          rect: message.rect,
+          frameUrl: message.frameUrl ?? sender.url,
         },
         { frameId: 0 },
       )

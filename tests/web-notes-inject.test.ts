@@ -214,6 +214,10 @@ describe('web notes menus and gates', () => {
       }),
     ).toBe(true)
     expect(isExtensionMessage({ type: 'WEB_NOTES_FRAME_SYNC', activeId: null })).toBe(true)
+    expect(isExtensionMessage({ type: 'WEB_NOTES_FRAME_SELECTION', intent: 'clear' })).toBe(true)
+    expect(isExtensionMessage({ type: 'WEB_NOTES_FRAME_HOVER', id: 'c1', rect: { left: 1, top: 2, width: 3, height: 4 } })).toBe(
+      true,
+    )
     expect(isExtensionMessage({ type: 'WEB_NOTES_GET_STATE' })).toBe(true)
   })
 

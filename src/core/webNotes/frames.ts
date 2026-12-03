@@ -42,7 +42,7 @@ export function stampFrameAnchor(
   return { ...anchor, frameUrl: frameHref, frameSrc: frameHref }
 }
 
-export type WebNoteFrameSelectionIntent = 'toolbar' | 'add-comment' | 'add-note'
+export type WebNoteFrameSelectionIntent = 'toolbar' | 'add-comment' | 'add-note' | 'clear'
 
 export interface WebNoteFrameSelectionPayload {
   intent: WebNoteFrameSelectionIntent

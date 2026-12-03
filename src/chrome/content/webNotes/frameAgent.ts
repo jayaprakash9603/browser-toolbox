@@ -2,21 +2,23 @@ import { sendMessage } from '@/core/messaging'
 import {
   DEFAULT_WEB_NOTES_SETTINGS,
   WEB_NOTES_FRAME_CHIP_ID,
-  WEB_NOTES_Z_INDEX,
   commentBelongsToFrame,
   isWebNotesTopFrame,
   watchWebNotes,
 } from '@/core/webNotes'
 import { isFeatureActive } from '@/core/webNotes/settings'
-import type { WebNoteComment, WebNoteIntent, WebNoteSettings } from '@/core/webNotes/types'
+import type { ResolvedAnchor, WebNoteComment, WebNoteIntent, WebNoteSettings } from '@/core/webNotes/types'
+import type { WebNoteFrameSelectionIntent } from '@/core/webNotes/frames'
 
 import {
   applyNativeCommentSelection,
   clearHighlights,
   clearProgrammaticCommentSelection,
   getDocumentTextMap,
+  hitResolvedComment,
   invalidateDocumentTextMap,
   paintResolved,
+  refreshResolvedRects,
   resolveComments,
   scrollRangeIntoView,
 } from './highlights'
@@ -38,60 +40,17 @@ let activeId: string | null = null
 let pointerSelecting = false
 let lastPointer = { x: 24, y: 24 }
 let selectionTimer: ReturnType<typeof setTimeout> | null = null
+let toolbarVisible = false
+let lastResolved: ResolvedAnchor[] = []
+let lastHoverId: string | null = null
+let hoverFrame: number | null = null
 
 function frameComments(comments: WebNoteComment[]): WebNoteComment[] {
   return comments.filter((item) => !item.isDeleted && commentBelongsToFrame(item, location.href, false))
 }
 
-function hideChip(): void {
+function removeLegacyChip(): void {
   document.getElementById(WEB_NOTES_FRAME_CHIP_ID)?.remove()
-}
-
-function addChipButton(bar: HTMLElement, label: string, onClick: () => void): void {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.textContent = label
-  button.style.cssText =
-    'appearance:none;margin:0;border:0;border-radius:8px;padding:6px 10px;background:#111827;color:#fff;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer'
-  button.addEventListener('mousedown', (event) => event.preventDefault())
-  button.addEventListener('click', (event) => {
-    event.preventDefault()
-    event.stopPropagation()
-    onClick()
-  })
-  bar.appendChild(button)
-}
-
-function showChip(rect: { left: number; top: number; width: number; height: number }): void {
-  hideChip()
-  if (!state?.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) return
-  const host = document.createElement('div')
-  host.id = WEB_NOTES_FRAME_CHIP_ID
-  host.setAttribute('data-one-panel', 'web-notes-chip')
-  const top = Math.min(window.innerHeight - 48, Math.max(8, rect.top + rect.height + 8))
-  const left = Math.min(window.innerWidth - 220, Math.max(8, rect.left))
-  host.style.cssText =
-    `all:initial;position:fixed;z-index:${WEB_NOTES_Z_INDEX};left:${left}px;top:${top}px;pointer-events:auto`
-  const shadow = host.attachShadow({ mode: 'open' })
-  const bar = document.createElement('div')
-  bar.setAttribute('data-wn-ui', 'frame-chip')
-  bar.style.cssText =
-    'display:flex;gap:6px;padding:4px;border-radius:10px;background:#fff;border:1px solid rgba(15,23,42,.12);box-shadow:0 8px 24px rgba(15,23,42,.16)'
-  if (state.settings.textCommentsEnabled) {
-    addChipButton(bar, 'Add comment', () => {
-      hideChip()
-      void relaySelection('add-comment')
-    })
-  }
-  if (state.settings.locationNotesEnabled) {
-    addChipButton(bar, 'Add note', () => {
-      hideChip()
-      void relaySelection('add-note')
-    })
-  }
-  if (!bar.childElementCount) return
-  shadow.appendChild(bar)
-  ;(document.documentElement ?? document.body).appendChild(host)
 }
 
 async function loadFrameState(): Promise<FramePageState> {
@@ -109,18 +68,20 @@ async function loadFrameState(): Promise<FramePageState> {
 
 function paintFrame(active?: string | null): void {
   if (!state || !isFeatureActive(state.settings, false) || !state.settings.inPageCommentsVisible) {
+    lastResolved = []
     clearHighlights()
     clearProgrammaticCommentSelection()
     return
   }
   const targets = frameComments(state.comments)
   if (targets.length === 0) {
+    lastResolved = []
     clearHighlights()
     return
   }
   invalidateDocumentTextMap()
-  const resolved = resolveComments(targets, state.settings, getDocumentTextMap())
-  paintResolved(resolved, state.settings, null, null)
+  lastResolved = resolveComments(targets, state.settings, getDocumentTextMap())
+  paintResolved(lastResolved, state.settings, null, null)
   const focus = active ?? activeId
   if (focus && state.settings.highlightActive !== false && targets.some((item) => item.id === focus)) {
     applyNativeCommentSelection(focus)
@@ -131,7 +92,13 @@ function paintFrame(active?: string | null): void {
   }
 }
 
-async function relaySelection(intent: 'toolbar' | 'add-comment' | 'add-note', selectionText?: string): Promise<void> {
+async function relaySelection(intent: WebNoteFrameSelectionIntent, selectionText?: string): Promise<void> {
+  if (intent === 'clear') {
+    if (!toolbarVisible) return
+    toolbarVisible = false
+    await sendMessage({ type: 'WEB_NOTES_FRAME_SELECTION', intent: 'clear', frameUrl: location.href })
+    return
+  }
   const point = lastPointer
   const captured =
     intent === 'add-note'
@@ -140,6 +107,7 @@ async function relaySelection(intent: 'toolbar' | 'add-comment' | 'add-note', se
   const rect = captured?.rect ?? { left: point.x, top: point.y, width: 24, height: 20 }
   const text = captured?.text ?? (selectionText ? selectionText.trim() : '')
   const anchor = captured?.anchor ?? (intent === 'add-note' ? captureLocation(point) : { type: 'text' as const, exactText: text })
+  if (intent === 'toolbar') toolbarVisible = true
   await sendMessage({
     type: 'WEB_NOTES_FRAME_SELECTION',
     intent,
@@ -150,25 +118,52 @@ async function relaySelection(intent: 'toolbar' | 'add-comment' | 'add-note', se
   })
 }
 
-function onFrameSelection(): void {
-  if (!state?.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) {
-    hideChip()
-    return
+export async function reportFrameHover(
+  id: string | null,
+  rect?: { left: number; top: number; width: number; height: number },
+  force = false,
+): Promise<void> {
+  if (!force && id === lastHoverId) return
+  lastHoverId = id
+  await sendMessage({
+    type: 'WEB_NOTES_FRAME_HOVER',
+    id,
+    rect,
+    frameUrl: location.href,
+  })
+}
+
+export function handleFramePointerMove(x: number, y: number): Promise<void> {
+  lastPointer = { x, y }
+  if (!state?.settings.inPageCommentsVisible || !state.settings.hoverPreviews) {
+    return lastHoverId ? reportFrameHover(null) : Promise.resolve()
   }
+  if (lastResolved.length === 0) {
+    return lastHoverId ? reportFrameHover(null) : Promise.resolve()
+  }
+  const id = hitResolvedComment(lastResolved, x, y)
+  const item = id ? lastResolved.find((entry) => entry.commentId === id) : undefined
+  const rect = item?.rects[0]
+  return reportFrameHover(
+    id,
+    rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : undefined,
+  )
+}
+
+export function syncFrameToolbarFromSelection(): Promise<void> {
+  removeLegacyChip()
   const captured = captureSelection()
-  if (!captured) {
-    hideChip()
-    return
+  if (!captured || !state?.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) {
+    return relaySelection('clear')
   }
-  showChip(captured.rect)
-  void relaySelection('toolbar')
+  return relaySelection('toolbar')
 }
 
 function scheduleSelectionCheck(delay = 10): void {
   if (selectionTimer != null) clearTimeout(selectionTimer)
   selectionTimer = setTimeout(() => {
     selectionTimer = null
-    onFrameSelection()
+    syncFrameToolbarFromSelection()
   }, delay)
 }
 
@@ -187,9 +182,6 @@ function activateFrameListeners(): void {
       const mouse = event as MouseEvent
       lastPointer = { x: mouse.clientX, y: mouse.clientY }
       pointerSelecting = mouse.button === 0
-      const target = mouse.target
-      if (target instanceof Element && target.closest(`#${WEB_NOTES_FRAME_CHIP_ID}`)) return
-      if (document.getElementById(WEB_NOTES_FRAME_CHIP_ID) && !pointerSelecting) hideChip()
     },
     true,
   )
@@ -209,7 +201,7 @@ function activateFrameListeners(): void {
     if (!selection || selection.isCollapsed) {
       if (selectionTimer != null) clearTimeout(selectionTimer)
       selectionTimer = null
-      hideChip()
+      if (!pointerSelecting) void syncFrameToolbarFromSelection()
       return
     }
     if (pointerSelecting) return
@@ -225,8 +217,48 @@ function activateFrameListeners(): void {
     true,
   )
   listen(document, 'keyup', (event) => {
-    if ((event as KeyboardEvent).key === 'Escape') hideChip()
+    if ((event as KeyboardEvent).key === 'Escape') {
+      window.getSelection()?.removeAllRanges()
+      void syncFrameToolbarFromSelection()
+    }
   })
+  listen(window, 'blur', () => {
+    if (pointerSelecting) return
+    if (!window.getSelection() || window.getSelection()?.isCollapsed) void syncFrameToolbarFromSelection()
+    void reportFrameHover(null)
+  })
+  listen(
+    document,
+    'mousemove',
+    (event) => {
+      const mouse = event as MouseEvent
+      if (mouse.buttons !== 0) return
+      lastPointer = { x: mouse.clientX, y: mouse.clientY }
+      if (hoverFrame != null) return
+      hoverFrame = window.requestAnimationFrame(() => {
+        hoverFrame = null
+        void handleFramePointerMove(lastPointer.x, lastPointer.y)
+      })
+    },
+    { passive: true },
+  )
+  listen(
+    document,
+    'scroll',
+    () => {
+      if (lastResolved.length === 0) return
+      refreshResolvedRects(lastResolved)
+      if (!lastHoverId) return
+      const item = lastResolved.find((entry) => entry.commentId === lastHoverId)
+      const rect = item?.rects[0]
+      void reportFrameHover(
+        lastHoverId,
+        rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : undefined,
+        true,
+      )
+    },
+    { capture: true, passive: true },
+  )
 }
 
 function ensureWatcher(): void {
@@ -258,7 +290,6 @@ export async function handleFrameCommand(
     return
   }
   await bootWebNotesFrameAgent()
-  hideChip()
   if (intent === 'add-note') {
     await relaySelection('add-note', selectionText)
     return
@@ -269,10 +300,10 @@ export async function handleFrameCommand(
 export async function bootWebNotesFrameAgent(): Promise<void> {
   if (isWebNotesTopFrame()) return
   if (!/^(https?|file):/i.test(location.href)) return
+  removeLegacyChip()
   ensureWatcher()
   const next = await loadFrameState()
   if (!isFeatureActive(next.settings, false)) {
-    hideChip()
     clearHighlights()
     return
   }
@@ -286,9 +317,14 @@ export function unmountWebNotesFrameAgent(): void {
   cleanups = []
   listening = false
   booted = false
+  toolbarVisible = false
   if (selectionTimer != null) clearTimeout(selectionTimer)
   selectionTimer = null
-  hideChip()
+  if (hoverFrame != null) window.cancelAnimationFrame(hoverFrame)
+  hoverFrame = null
+  lastResolved = []
+  lastHoverId = null
+  removeLegacyChip()
   clearHighlights()
   clearProgrammaticCommentSelection()
   watcherStop?.()
