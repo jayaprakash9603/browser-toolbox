@@ -1,4 +1,5 @@
 import { ensureContentScriptInTab } from '@/chrome/contentScriptClient'
+import { createHtmlBundleId } from '@/core/htmlBundleJob/createId'
 import {
   appendFetchedPage,
   HTML_BUNDLE_JOB_KEY,
@@ -111,7 +112,7 @@ async function startJob(message: Extract<ExtensionMessage, { type: 'START_HTML_B
 
   const now = Date.now()
   const job: HtmlBundleJob = {
-    id: crypto.randomUUID(),
+    id: createHtmlBundleId(),
     tabId: message.tabId,
     pageUrl: message.pageUrl,
     pageTitle: message.pageTitle,

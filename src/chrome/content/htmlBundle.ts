@@ -18,6 +18,7 @@ import {
   type FetchedPage,
 } from '@/core/engines/htmlArchive/crawl'
 
+import { createHtmlBundleId } from '@/core/htmlBundleJob/createId'
 import { detectFramework, renderPageInFrame, serializeRenderedDocument } from './pageRender'
 
 export interface ScanHtmlBundleResult {
@@ -109,7 +110,7 @@ export async function scanHtmlBundleFromDom(
     pageTitle,
     entries: scanned,
     framework: detectFramework(document),
-    scanId: crypto.randomUUID(),
+    scanId: createHtmlBundleId(),
   }
 }
 

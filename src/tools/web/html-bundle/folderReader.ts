@@ -9,6 +9,7 @@ import {
   type HtmlBundleProgress,
   type HtmlLinkCandidate,
 } from '@/core/engines/htmlArchive'
+import { createHtmlBundleId } from '@/core/htmlBundleJob/createId'
 
 export type FileIndex = Map<string, Uint8Array>
 
@@ -61,7 +62,7 @@ export function scanHtmlBundleFromFolderIndex(
     pageUrl,
     pageTitle,
     entries: enrichEntriesFromFolderIndex(entries, index),
-    scanId: crypto.randomUUID(),
+    scanId: createHtmlBundleId(),
   }
 }
 
