@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   adblockTotalsLive: 'adblockTotalsLive',
   /** Session mirror of redirect traces (background only). */
   redirectTraceSession: 'redirectTraceSession',
+  /** Session-only tab leases for the Redirect Tracer's active panel sessions. */
+  redirectTraceActive: 'redirectTraceActive',
   protection: 'protection',
   protectionStats: 'protectionStats',
   protectionRulesVersion: 'protectionRulesVersion',

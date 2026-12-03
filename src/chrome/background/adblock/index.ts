@@ -1,4 +1,4 @@
-import { getAdblockState, isBlockingActiveForUrl } from '@/core/adblock'
+import { getAdblockState, isBlockingActiveForUrl, type AdblockState } from '@/core/adblock'
 import { STORAGE_KEYS } from '@/core/constants'
 import { registerMessageHandler } from '@/core/messaging'
 import { createLogger } from '@/core/logging'
@@ -25,11 +25,14 @@ const logger = createLogger('adblock')
 let syncQueue: Promise<void> = Promise.resolve()
 let liveCounting = false
 let runtimeProfile = getAdblockRuntimeProfile()
+let cachedState: AdblockState | null = null
 
 export function syncAdblockState(): Promise<void> {
   syncQueue = syncQueue
     .then(async () => {
+      runtimeProfile = getAdblockRuntimeProfile()
       const state = await getAdblockState()
+      cachedState = state
       await syncStaticRulesets(state)
       await syncAllowlistRules(state.allowlist)
       await syncContentScripts(state)
@@ -51,6 +54,9 @@ async function resolveTabId(tabId?: number): Promise<number> {
 
 function registerTabTracking(): void {
   chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
+    const state = cachedState
+    const url = info.url ?? tab.url
+    if (!state || !isBlockingActiveForUrl(state, url)) return
     if (info.status === 'loading' && info.url) {
       void resetTab(tabId, info.url, tab.title ?? '', tab.favIconUrl)
       return
@@ -67,16 +73,10 @@ export function registerAdblock(): void {
   runtimeProfile = getAdblockRuntimeProfile()
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[STORAGE_KEYS.adblock]) void syncAdblockState()
-  })
-
-  chrome.runtime.onStartup?.addListener(() => {
-    runtimeProfile = getAdblockRuntimeProfile()
-    void syncAdblockState()
-  })
-  chrome.runtime.onInstalled?.addListener(() => {
-    runtimeProfile = getAdblockRuntimeProfile()
-    void syncAdblockState()
+    if (area === 'local' && changes[STORAGE_KEYS.adblock]) {
+      cachedState = null
+      void syncAdblockState()
+    }
   })
 
   liveCounting = startNetworkCounter()

@@ -23,10 +23,12 @@ import {
   scrollRangeIntoView,
 } from './highlights'
 import { captureLocation, captureSelection, captureSelectionFromText } from './selection'
+import { getWebNotesContextPointer } from './ownership'
 
 interface FramePageState {
   settings: WebNoteSettings
   comments: WebNoteComment[]
+  incognito?: boolean
 }
 
 const TOP_INTENTS = new Set<WebNoteIntent>(['toggle', 'open', 'collapse', 'close', 'view', 'settings', 'boot'])
@@ -61,13 +63,14 @@ async function loadFrameState(): Promise<FramePageState> {
   const next: FramePageState = {
     settings,
     comments: loaded?.comments ?? [],
+    incognito: loaded?.incognito,
   }
   state = next
   return next
 }
 
 function paintFrame(active?: string | null): void {
-  if (!state || !isFeatureActive(state.settings, false) || !state.settings.inPageCommentsVisible) {
+  if (!state || !isFeatureActive(state.settings, Boolean(state.incognito)) || !state.settings.inPageCommentsVisible) {
     lastResolved = []
     clearHighlights()
     clearProgrammaticCommentSelection()
@@ -264,7 +267,13 @@ function activateFrameListeners(): void {
 function ensureWatcher(): void {
   if (watcherStop) return
   watcherStop = watchWebNotes(() => {
-    void loadFrameState().then(() => paintFrame())
+    void loadFrameState().then((next) => {
+      if (!isFeatureActive(next.settings, Boolean(next.incognito))) {
+        unmountWebNotesFrameAgent()
+        return
+      }
+      paintFrame()
+    })
   })
 }
 
@@ -273,8 +282,19 @@ export function applyFrameSync(payload: {
   comments?: WebNoteComment[]
   activeId?: string | null
 }): void {
-  if (payload.settings) state = { settings: payload.settings, comments: payload.comments ?? state?.comments ?? [] }
-  else if (payload.comments) state = { settings: state?.settings ?? DEFAULT_WEB_NOTES_SETTINGS, comments: payload.comments }
+  if (payload.settings) {
+    state = {
+      settings: payload.settings,
+      comments: payload.comments ?? state?.comments ?? [],
+      incognito: state?.incognito,
+    }
+  } else if (payload.comments) {
+    state = {
+      settings: state?.settings ?? DEFAULT_WEB_NOTES_SETTINGS,
+      comments: payload.comments,
+      incognito: state?.incognito,
+    }
+  }
   if (payload.activeId !== undefined) activeId = payload.activeId
   paintFrame(payload.activeId)
 }
@@ -300,11 +320,13 @@ export async function handleFrameCommand(
 export async function bootWebNotesFrameAgent(): Promise<void> {
   if (isWebNotesTopFrame()) return
   if (!/^(https?|file):/i.test(location.href)) return
+  const pointer = getWebNotesContextPointer(window)
+  if (pointer) lastPointer = pointer
   removeLegacyChip()
   ensureWatcher()
   const next = await loadFrameState()
-  if (!isFeatureActive(next.settings, false)) {
-    clearHighlights()
+  if (!isFeatureActive(next.settings, Boolean(next.incognito))) {
+    unmountWebNotesFrameAgent()
     return
   }
   activateFrameListeners()

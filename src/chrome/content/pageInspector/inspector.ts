@@ -90,6 +90,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 const originals = new Map<Element, Original>()
 const history: (() => void)[] = []
 let frameBlurUnregister: (() => void) | null = null
+let geometryObserver: ResizeObserver | null = null
 
 const isStyled = (node: unknown): node is Styled => node instanceof HTMLElement || node instanceof SVGElement
 const px = (value: string) => Number.parseFloat(value) || 0
@@ -474,6 +475,7 @@ function onPointerMove(event: PointerEvent) {
   const target = pageTarget(event)
   if (target !== hovered) {
     hovered = target
+    refreshGeometryObserver()
     schedule()
   }
 }
@@ -636,6 +638,16 @@ function schedule() {
   if (!frame) frame = requestAnimationFrame(render)
 }
 
+function refreshGeometryObserver(): void {
+  geometryObserver?.disconnect()
+  geometryObserver = null
+  if (typeof ResizeObserver === 'undefined') return
+  const targets = [hovered, selected].filter((target): target is Styled => Boolean(target?.isConnected))
+  if (targets.length === 0) return
+  geometryObserver = new ResizeObserver(() => schedule())
+  for (const target of targets) geometryObserver.observe(target)
+}
+
 function place(node: HTMLElement, left: number, top: number, width: number, height: number) {
   node.style.display = 'block'
   node.style.left = `${left}px`
@@ -717,7 +729,6 @@ function render() {
     }
   }
 
-  if (drag || sel || live) schedule()
 }
 
 function renderTip(target: Styled | null) {
@@ -994,6 +1005,7 @@ function select(target: Styled | null) {
   if (editing) finishEditing()
   selected = target && target !== document.documentElement ? target : null
   tipFor = null
+  refreshGeometryObserver()
   renderPanel()
   schedule()
   notify()
@@ -1017,6 +1029,8 @@ function applyOutlines() {
 function teardown() {
   if (editing) finishEditing()
   drag = null
+  geometryObserver?.disconnect()
+  geometryObserver = null
   frameBlurUnregister?.()
   frameBlurUnregister = null
   if (ui) {

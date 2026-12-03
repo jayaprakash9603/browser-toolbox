@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { buildMenuItems } from '@/chrome/context-menu/menuTree'
 import { getCommand, GLOBAL_TOOLBOX_COMMANDS, TOOLBOX_COMMANDS } from '@/core/commands'
 import { isExtensionMessage } from '@/core/messaging/types'
+import { claimWebNotesMessageOwner, hasWebNotesMessageOwner } from '@/chrome/content/webNotes/ownership'
 import { clearStalePayloads, consumePayload, peekPayload, stashPayload } from '@/core/payloads'
 import type { ToolDefinition } from '@/core/registry'
 import { resetChromeMockStorage } from './setup'
@@ -119,6 +120,19 @@ describe('message validation', () => {
     expect(isExtensionMessage({})).toBe(false)
     expect(isExtensionMessage(null)).toBe(false)
     expect(isExtensionMessage('OPEN_TOOL')).toBe(false)
+  })
+})
+
+describe('Web Notes message ownership', () => {
+  it('recognizes the authoritative bootstrap responder flag', () => {
+    const target = window as Window & { __TBX_WEB_NOTES_MSG_BOUND__?: boolean }
+    delete target.__TBX_WEB_NOTES_MSG_BOUND__
+    expect(hasWebNotesMessageOwner(target)).toBe(false)
+    expect(claimWebNotesMessageOwner(target)).toBe(true)
+    target.__TBX_WEB_NOTES_MSG_BOUND__ = true
+    expect(hasWebNotesMessageOwner(target)).toBe(true)
+    expect(claimWebNotesMessageOwner(target)).toBe(false)
+    delete target.__TBX_WEB_NOTES_MSG_BOUND__
   })
 })
 

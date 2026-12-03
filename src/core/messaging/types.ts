@@ -339,6 +339,8 @@ export type ExtensionMessage =
   | { type: 'LOCATE_PAGE_LINK'; index: number; href: string }
   | { type: 'MARK_PAGE_LINKS'; marks: import('@/core/engines/linkChecker/report').PageLinkMark[] }
   | { type: 'CLEAR_PAGE_LINK_MARKS' }
+  | { type: 'REDIRECT_TRACE_START'; tabId?: number }
+  | { type: 'REDIRECT_TRACE_STOP'; tabId?: number }
   | { type: 'REDIRECT_TRACE_GET'; tabId?: number }
   | { type: 'REDIRECT_TRACE_CLEAR'; tabId?: number }
   | { type: 'SCRAPER_DETECT'; candidateIndex?: number }
@@ -694,6 +696,8 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'LOCATE_PAGE_LINK',
   'MARK_PAGE_LINKS',
   'CLEAR_PAGE_LINK_MARKS',
+  'REDIRECT_TRACE_START',
+  'REDIRECT_TRACE_STOP',
   'REDIRECT_TRACE_GET',
   'REDIRECT_TRACE_CLEAR',
   'SCRAPER_DETECT',

@@ -23,6 +23,8 @@ import { buildSimulatorMenus } from './responsiveViewer/menuItem'
 const logger = createLogger('context-menus')
 
 let rebuildQueue: Promise<void> = Promise.resolve()
+let rebuildRequested = false
+let rebuildInFlight = false
 let onShownRegistered = false
 
 function ensureContextMenuOnShown(): void {
@@ -112,11 +114,26 @@ async function rebuildContextMenusOnce(): Promise<void> {
   if (webNotesMenu) await refreshWebNotesToggleMenu()
 }
 
-/** Serializes overlapping rebuild requests (storage listeners, install, startup). */
+/** Serializes rebuilds and coalesces bursts from storage/install/startup listeners. */
 export function enqueueContextMenuRebuild(): Promise<void> {
   ensureContextMenuOnShown()
-  rebuildQueue = rebuildQueue
-    .then(() => rebuildContextMenusOnce())
-    .catch((error) => logger.warn('context menu rebuild failed', error))
+  rebuildRequested = true
+  if (!rebuildInFlight) {
+    rebuildInFlight = true
+    rebuildQueue = rebuildQueue
+      .then(async () => {
+        do {
+          rebuildRequested = false
+          try {
+            await rebuildContextMenusOnce()
+          } catch (error) {
+            logger.warn('context menu rebuild failed', error)
+          }
+        } while (rebuildRequested)
+      })
+      .finally(() => {
+        rebuildInFlight = false
+      })
+  }
   return rebuildQueue
 }

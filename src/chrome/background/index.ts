@@ -107,7 +107,6 @@ exposeSessionStorageToContentScripts()
 chrome.runtime.onInstalled.addListener(() => {
   logger.info('installed')
   safeStartup('initStorage', () => initStorage().then(() => enqueueContextMenuRebuild()))
-  safeStartup('protection', () => syncProtectionState())
   safeStartup('youtube', () => syncYoutubeEnhancerState())
   safeStartup('instagram', () => syncInstagramEnhancerState())
   safeStartup('pip', () => initPipOnStartup())
@@ -118,8 +117,6 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onStartup.addListener(() => {
   safeStartup('contextMenus', () => enqueueContextMenuRebuild())
-  safeStartup('adblock', () => syncAdblockState())
-  safeStartup('protection', () => syncProtectionState())
   safeStartup('youtube', () => syncYoutubeEnhancerState())
   safeStartup('instagram', () => syncInstagramEnhancerState())
   safeStartup('pip', () => initPipOnStartup())

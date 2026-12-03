@@ -3,6 +3,7 @@ import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 
 import { openSimulatorOverlay } from './overlayService'
 import { clearOverlaySession, getOverlaySession } from './overlaySession'
+import { syncMsimIdentityScript } from './identityScript'
 import { SIMULATOR_OVERLAY_HOST } from './overlayTypes'
 
 const logger = createLogger('simulator-persist')
@@ -49,6 +50,7 @@ async function restoreOverlay(tabId: number, tab: chrome.tabs.Tab): Promise<void
   if (!session || tab.id == null) return
   if (tab.url && isRestrictedCaptureUrl(tab.url)) {
     await clearOverlaySession(tabId)
+    await syncMsimIdentityScript()
     return
   }
   restoring.add(tabId)
@@ -77,7 +79,7 @@ export function registerSimulatorOverlayPersistence(): void {
   })
 
   chrome.tabs.onRemoved.addListener((tabId) => {
-    void clearOverlaySession(tabId)
+    void clearOverlaySession(tabId).then(() => syncMsimIdentityScript())
     restoring.delete(tabId)
   })
 }

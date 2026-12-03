@@ -43,6 +43,7 @@ import {
   urlOrigin,
 } from './hostMount'
 import { findEmbeddingIframe, mapFrameRectToTop } from './frameGeometry'
+import { getWebNotesContextPointer, setWebNotesContextPointer } from './ownership'
 import { captureLocation, captureSelection, captureSelectionFromText } from './selection'
 
 interface PageState {
@@ -102,6 +103,7 @@ function extensionOrigin(): string {
 
 export function recordWebNotesContextPointer(x: number, y: number): void {
   lastPointer = { x, y }
+  setWebNotesContextPointer(window, x, y)
 }
 
 function overlayHost(): HTMLElement | null {
@@ -463,6 +465,8 @@ function deactivate(): void {
   removeOwnedWebNotesHost()
   clearHighlights()
   invalidateDocumentTextMap()
+  watcherStop?.()
+  watcherStop = null
 }
 
 function shutdownOrphan(): void {
@@ -602,6 +606,14 @@ function activateListeners(): void {
     },
     { capture: true, passive: true },
   )
+  listen(
+    document,
+    'wheel',
+    () => {
+      if (hoverId) postHover(null)
+    },
+    { capture: true, passive: true },
+  )
   listen(window, 'resize', () => {
     if (state) applyVisuals()
   })
@@ -691,6 +703,8 @@ function ensureWatcher(): void {
 /** Idempotent: safe to call from the boot script, background boot messages, and every command. */
 export async function bootWebNotes(intent: WebNoteIntent = 'boot'): Promise<void> {
   if (orphaned()) return
+  const pointer = getWebNotesContextPointer(window)
+  if (pointer) lastPointer = pointer
   ensureWatcher()
   const next = await loadState()
   if (!isPageEligible(next)) {

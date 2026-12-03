@@ -19,13 +19,16 @@ export function preloadRouteFromHash(): void {
     void import('@/app/pages/SettingsPage')
     return
   }
+  if (path === '/settings/keyboard-shortcuts') {
+    void import('@/app/pages/settings/KeyboardShortcutsPage')
+    return
+  }
   if (path === '/report-issue') {
     void import('@/app/pages/ReportIssuePage')
     return
   }
   if (path === '/favorites' || path === '/recent') {
     void import('@/app/pages/HomePage')
-    void import('@/app/pages/ReportIssuePage')
     return
   }
   if (path === '/devtools') {
@@ -54,14 +57,4 @@ export function preloadRouteFromHash(): void {
   const tool = toolRegistry.getAll().find((entry) => entry.route === path)
   if (tool) void tool.loader()
   else void import('@/app/pages/HomePage')
-}
-
-/** Warm every page chunk once the panel is idle so later navigation never waits on the network. */
-export function preloadAppPages(): void {
-  void import('@/app/pages/HomePage')
-  void import('@/app/pages/SettingsPage')
-  void import('@/app/pages/settings/KeyboardShortcutsPage')
-  void import('@/app/pages/CategoryPage')
-  void import('@/app/pages/AllToolsPage')
-  void import('@/app/pages/DevToolsPage')
 }

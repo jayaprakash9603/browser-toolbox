@@ -3,6 +3,17 @@
   // Injected again into open tabs after an extension reload; the old copy is orphaned by then.
   if (typeof window.__tbxShortcutsAlive === 'function' && window.__tbxShortcutsAlive()) return
   window.__tbxShortcutsAlive = alive
+  let disposed = false
+
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    document.removeEventListener('keydown', onKeyDown, true)
+    if (window.__tbxShortcutsAlive === alive) delete window.__tbxShortcutsAlive
+    if (window.__tbxShortcutsDispose === dispose) delete window.__tbxShortcutsDispose
+  }
+
+  window.__tbxShortcutsDispose = dispose
 
   function isEditableTarget(target) {
     if (!target || !(target instanceof Element)) return false
@@ -64,8 +75,9 @@
   }
 
   function onKeyDown(event) {
+    if (disposed) return
     if (!alive()) {
-      document.removeEventListener('keydown', onKeyDown, true)
+      dispose()
       return
     }
     if (event.repeat) return

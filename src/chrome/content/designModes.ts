@@ -24,6 +24,8 @@ let tipShowGeneration = 0
 let fontMoveHandler: ((e: PointerEvent) => void) | null = null
 let fontLeaveHandler: ((e: PointerEvent) => void) | null = null
 let fontOutHandler: ((e: MouseEvent) => void) | null = null
+let fontMoveFrame = 0
+let pendingFontMove: PointerEvent | null = null
 let topTip: HTMLDivElement | null = null
 let lastHoverKey = ''
 let lastHoverMs = 0
@@ -289,8 +291,22 @@ function publishFontHover(event: PointerEvent): void {
   })
 }
 
+function scheduleFontHover(event: PointerEvent): void {
+  pendingFontMove = event
+  if (fontMoveFrame) return
+  fontMoveFrame = requestAnimationFrame(() => {
+    fontMoveFrame = 0
+    const pending = pendingFontMove
+    pendingFontMove = null
+    if (pending && fontInspectorActive) publishFontHover(pending)
+  })
+}
+
 function detachFontInspector(): void {
   lastHoverKey = ''
+  pendingFontMove = null
+  if (fontMoveFrame) cancelAnimationFrame(fontMoveFrame)
+  fontMoveFrame = 0
   if (fontMoveHandler) {
     document.removeEventListener('pointermove', fontMoveHandler, true)
     fontMoveHandler = null
@@ -361,7 +377,7 @@ export function setFontInspector(enabled: boolean): void {
 
   fontMoveHandler = (event: PointerEvent) => {
     pulseInspectorFrameFocus()
-    publishFontHover(event)
+    scheduleFontHover(event)
   }
 
   fontLeaveHandler = hideOnPointerLeave

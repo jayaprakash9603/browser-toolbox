@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 
@@ -43,7 +43,8 @@ function topDir(relPath) {
   return relPath.split(/[/\\]/)[0]
 }
 
-const allFiles = walkFiles(dist, (p) => !p.includes(`${dist}_metadata`))
+const metadataDir = join(dist, '_metadata')
+const allFiles = walkFiles(dist, (p) => !p.startsWith(`${metadataDir}${sep}`))
 const byTop = new Map()
 for (const f of allFiles) {
   const rel = f.path.slice(dist.length + 1)
@@ -74,7 +75,7 @@ if (entry) {
 const globals = cssFiles.find((f) => /globals-/.test(f.path))
 
 console.log('=== One Panel build metrics ===')
-console.log(`dist (excl. paths containing _metadata): ${allFiles.length} files, ${allFiles.reduce((s, f) => s + f.size, 0)} bytes`)
+console.log(`dist (excluding _metadata): ${allFiles.length} files, ${allFiles.reduce((s, f) => s + f.size, 0)} bytes`)
 console.log('By top-level dir:')
 ;[...byTop.entries()]
   .sort((a, b) => b[1] - a[1])

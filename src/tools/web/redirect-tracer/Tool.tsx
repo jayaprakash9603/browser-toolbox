@@ -102,6 +102,20 @@ export default function RedirectTracerTool() {
     return () => window.clearInterval(timer)
   }, [refreshTabHops])
 
+  useEffect(() => {
+    let disposed = false
+    let startedTabId: number | null = null
+    void getActiveTabId().then((tabId) => {
+      if (disposed || tabId == null) return
+      startedTabId = tabId
+      void sendMessage({ type: 'REDIRECT_TRACE_START', tabId })
+    })
+    return () => {
+      disposed = true
+      if (startedTabId != null) void sendMessage({ type: 'REDIRECT_TRACE_STOP', tabId: startedTabId })
+    }
+  }, [])
+
   const targets = useMemo(
     () => (load.status === 'ready' ? collectRedirectTargets(load.snapshot) : []),
     [load],

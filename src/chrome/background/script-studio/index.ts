@@ -2,7 +2,12 @@ import { STORAGE_KEYS } from '@/core/constants'
 import { registerMessageHandler } from '@/core/messaging'
 import { createLogger } from '@/core/logging'
 import { checkScriptUpdates } from './updates'
-import { getScriptStudioIndex, getScriptStudioSettings, setScriptStudioIndex } from '@/core/script-studio'
+import {
+  getScriptStudioIndex,
+  getScriptStudioSettings,
+  listActiveScripts,
+  setScriptStudioIndex,
+} from '@/core/script-studio'
 
 import { probeUserScripts as probeApi } from './availability'
 import { registerGmBridgeListener } from './bridge'
@@ -18,8 +23,21 @@ import { registerScriptRunTracking } from './runs'
 import { extensionApi } from '@/platform/browser'
 
 const logger = createLogger('script-studio')
+let badgeActive: boolean | null = null
+
+async function refreshBadgeGate(): Promise<void> {
+  const [index, settings] = await Promise.all([getScriptStudioIndex(), getScriptStudioSettings()])
+  const hasEnabledScript = (await listActiveScripts(index)).some((script) => script.enabled)
+  badgeActive = index.globalEnabled && settings.badgeMode !== 'off' && hasEnabledScript
+}
+
+async function refreshActiveTabBadge(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => [])
+  if (tab?.id != null) void updateBadgeForTab(tab.id)
+}
 
 export function registerScriptStudio(): void {
+  void refreshBadgeGate()
   registerGmBridgeListener()
   watchScriptStudioStorage()
   registerUserScriptInstallDetection()
@@ -27,7 +45,7 @@ export function registerScriptStudio(): void {
   registerScriptRunTracking()
 
   chrome.tabs.onUpdated.addListener((tabId, info) => {
-    if (info.status === 'complete' || info.url) void updateBadgeForTab(tabId)
+    if ((info.status === 'complete' || info.url) && badgeActive !== false) void updateBadgeForTab(tabId)
   })
   chrome.tabs.onRemoved.addListener((tabId) => {
     clearTabBadge(tabId)
@@ -74,8 +92,14 @@ export function registerScriptStudio(): void {
   void initScriptStudioRegistration().catch((e) => logger.warn('init failed', e))
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[STORAGE_KEYS.scriptStudioSettings]) {
-      scheduleScriptStudioSync()
+    if (
+      area === 'local' &&
+      (changes[STORAGE_KEYS.scriptStudio] ||
+        changes[STORAGE_KEYS.scriptStudioSettings] ||
+        Object.keys(changes).some((key) => key.startsWith('ss:')))
+    ) {
+      void refreshBadgeGate().then(refreshActiveTabBadge)
+      if (changes[STORAGE_KEYS.scriptStudioSettings]) scheduleScriptStudioSync()
     }
   })
 }

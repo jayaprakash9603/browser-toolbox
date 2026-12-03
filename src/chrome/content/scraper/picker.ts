@@ -1,10 +1,12 @@
 import { SCRAPER_PICK_KEY, buildPickResult, type ScraperPickMode, type ScraperPickResult } from '@/core/scraper'
 
 import { clearHighlights, highlightRows } from './session'
+import { claimOverlayOwner, releaseOverlayOwner } from '../overlay/overlayCoordinator'
 
 const OVERLAY_ID = 'toolbox-scraper-picker-overlay'
 const LABEL_ID = 'toolbox-scraper-picker-label'
 const CONFIRM_ID = 'toolbox-scraper-picker-confirm'
+const OWNER_ID = 'scraper-picker'
 
 let active = false
 let confirming = false
@@ -15,6 +17,8 @@ let label: HTMLDivElement | null = null
 let confirmBar: HTMLDivElement | null = null
 let hovered: Element | null = null
 let pending: ScraperPickResult | null = null
+let moveFrame = 0
+let pendingMove: MouseEvent | null = null
 
 function ensureOverlay(): void {
   if (overlay) return
@@ -54,6 +58,9 @@ function teardown(clearPageHighlights = true): void {
   active = false
   confirming = false
   pending = null
+  pendingMove = null
+  if (moveFrame) cancelAnimationFrame(moveFrame)
+  moveFrame = 0
   document.removeEventListener('mousemove', onMouseMove, true)
   document.removeEventListener('click', onClick, true)
   document.removeEventListener('keydown', onKeyDown, true)
@@ -64,6 +71,7 @@ function teardown(clearPageHighlights = true): void {
   label = null
   hovered = null
   removeConfirmBar()
+  releaseOverlayOwner(OWNER_ID)
   if (clearPageHighlights) clearHighlights()
 }
 
@@ -86,12 +94,23 @@ function highlight(element: Element): void {
   })
 }
 
-function onMouseMove(event: MouseEvent): void {
+function updateFromMouseMove(event: MouseEvent): void {
   if (confirming) return
   const target = event.target
   if (!(target instanceof Element)) return
   if (target.id === OVERLAY_ID || target.id === LABEL_ID || target.closest(`#${CONFIRM_ID}`)) return
   highlight(target)
+}
+
+function onMouseMove(event: MouseEvent): void {
+  pendingMove = event
+  if (moveFrame) return
+  moveFrame = requestAnimationFrame(() => {
+    moveFrame = 0
+    const pending = pendingMove
+    pendingMove = null
+    if (pending && active) updateFromMouseMove(pending)
+  })
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -197,6 +216,10 @@ function onClick(event: MouseEvent): void {
   if (confirming) return
   const targetEl = event.target
   if (targetEl instanceof Element && targetEl.closest(`#${CONFIRM_ID}`)) return
+  if (moveFrame) cancelAnimationFrame(moveFrame)
+  moveFrame = 0
+  pendingMove = null
+  updateFromMouseMove(event)
   event.preventDefault()
   event.stopPropagation()
   const target = hovered
@@ -210,6 +233,7 @@ function onClick(event: MouseEvent): void {
 
 export function startScraperPick(pickMode: ScraperPickMode, contextRowSelector?: string): void {
   teardown(true)
+  claimOverlayOwner(OWNER_ID, () => teardown(true))
   mode = pickMode
   rowSelectorContext = contextRowSelector
   active = true

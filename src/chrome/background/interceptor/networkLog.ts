@@ -25,11 +25,18 @@ let cachedState: InterceptorState | null = null
 let sessionFlushTimer: ReturnType<typeof setTimeout> | null = null
 let redirectListenerAttached = false
 let recordListenersAttached = false
+let tabCleanupRegistered = false
 
 const SESSION_FLUSH_MS = 1000
 
 function entryKey(tabId: number, requestId: string): string {
   return `${tabId}:${requestId}`
+}
+
+function clearPendingForTab(tabId: number): void {
+  for (const [key, entry] of pending) {
+    if (entry.tabId === tabId) pending.delete(key)
+  }
 }
 
 function hasActiveRules(state: InterceptorState): boolean {
@@ -123,8 +130,10 @@ export function getLogForTab(tabId: number): NetLogEntry[] {
 export function clearLog(tabId?: number): void {
   if (tabId === undefined) {
     buffers.clear()
+    pending.clear()
   } else {
     buffers.delete(tabId)
+    clearPendingForTab(tabId)
   }
   void chrome.storage.session.set({ [INTERCEPTOR_SESSION_LOG_KEY]: serializeBuffers() })
 }
@@ -328,6 +337,14 @@ export async function updateNetlogListeners(state?: InterceptorState): Promise<v
 }
 
 export async function initNetworkLog(): Promise<void> {
+  if (!tabCleanupRegistered) {
+    tabCleanupRegistered = true
+    chrome.tabs.onRemoved?.addListener((tabId) => {
+      clearPendingForTab(tabId)
+      buffers.delete(tabId)
+      scheduleSessionFlush()
+    })
+  }
   await loadBuffers()
   cachedState = await getInterceptorState()
   logSize = cachedState.settings.logSize
