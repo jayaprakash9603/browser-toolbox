@@ -118,6 +118,7 @@ export default defineManifest({
       js: ['src/chrome/content/webNotesBoot.ts'],
       matches: ['http://*/*', 'https://*/*'],
       run_at: 'document_idle',
+      all_frames: true,
     },
     {
       js: ['src/chrome/content/drawLibraries.ts'],

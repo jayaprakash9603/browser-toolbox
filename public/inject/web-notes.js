@@ -33,7 +33,7 @@
   iframe.setAttribute('allowtransparency', 'true')
   iframe.title = 'Page Comments'
   iframe.style.cssText =
-    'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;color-scheme:none'
+    'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;color-scheme:none;z-index:2'
   if (opts.src) iframe.src = opts.src
 
   wrap.appendChild(iframe)
@@ -62,6 +62,37 @@
     lastX = x
     lastY = y
     iframe.style.pointerEvents = !selecting && pointInHit(x, y) ? 'auto' : 'none'
+  }
+
+  function onPadEnter() {
+    if (selecting) return
+    iframe.style.pointerEvents = 'auto'
+  }
+
+  function syncPads(rects) {
+    var old = wrap.querySelectorAll('[data-wn-hit]')
+    for (var i = 0; i < old.length; i += 1) {
+      if (old[i].parentNode) old[i].parentNode.removeChild(old[i])
+    }
+    for (var j = 0; j < rects.length; j += 1) {
+      var r = rects[j]
+      if (!r || r.w < 1 || r.h < 1) continue
+      var pad = document.createElement('div')
+      pad.setAttribute('data-wn-hit', '')
+      pad.style.cssText =
+        'position:absolute;left:' +
+        Math.round(r.x) +
+        'px;top:' +
+        Math.round(r.y) +
+        'px;width:' +
+        Math.round(r.w) +
+        'px;height:' +
+        Math.round(r.h) +
+        'px;pointer-events:auto;background:transparent;z-index:0'
+      pad.addEventListener('pointerenter', onPadEnter)
+      pad.addEventListener('mouseenter', onPadEnter)
+      wrap.appendChild(pad)
+    }
   }
 
   function pageTarget(x, y) {
@@ -154,6 +185,7 @@
     if (!data || data.source !== 'one-panel-web-notes') return
     if (data.action === 'hits' && Array.isArray(data.rects)) {
       hits = data.rects
+      syncPads(hits)
       applyPointer(lastX, lastY)
       return
     }

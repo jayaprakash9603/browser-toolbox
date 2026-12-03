@@ -26,6 +26,8 @@ export {
   DEFAULT_WEB_NOTES_SETTINGS,
   HIGHLIGHT_COLORS,
   TRACKING_PARAMS,
+  WEB_NOTES_FRAME_CHIP_ID,
+  WEB_NOTES_HIT_PAD_ATTR,
   WEB_NOTES_HOST_ID,
   WEB_NOTES_HOST_SOURCE,
   WEB_NOTES_MESSAGE_SOURCE,
@@ -37,6 +39,14 @@ export {
   WEB_NOTES_Z_INDEX,
   pageStorageKey,
 } from './constants'
+export {
+  commentBelongsToFrame,
+  frameUrlsMatch,
+  isWebNotesTopFrame,
+  normalizeFrameUrl,
+  stampFrameAnchor,
+} from './frames'
+export type { WebNoteFrameSelectionIntent, WebNoteFrameSelectionPayload } from './frames'
 export { createId, hashString, initialsFromName } from './id'
 export { createPageRecord, isExcludedHost, matchingUrl, pageIdFor, parsePageUrl } from './url'
 export { fingerprintPage } from './fingerprint'

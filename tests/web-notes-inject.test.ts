@@ -95,6 +95,48 @@ describe('web notes overlay inject', () => {
     expect(iframe.style.pointerEvents).toBe('none')
   })
 
+  it('enables the overlay iframe from hit-pad pointerenter without parent mousemove', () => {
+    runInject({ enabled: true, src: 'web-notes.html' })
+    const host = document.getElementById('one-panel-web-notes-host')
+    const iframe = host?.shadowRoot?.querySelector('iframe') as HTMLIFrameElement
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'one-panel-web-notes', action: 'hits', rects: [{ x: 12, y: 18, w: 48, h: 48 }] },
+      }),
+    )
+    const pad = host?.shadowRoot?.querySelector('[data-wn-hit]') as HTMLElement | null
+    expect(pad).toBeTruthy()
+    expect(iframe.style.pointerEvents).toBe('none')
+    pad?.dispatchEvent(new Event('pointerenter'))
+    expect(iframe.style.pointerEvents).toBe('auto')
+  })
+
+  it('replaces hit pads when overlay rects change', () => {
+    runInject({ enabled: true, src: 'web-notes.html' })
+    const host = document.getElementById('one-panel-web-notes-host')
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'one-panel-web-notes', action: 'hits', rects: [{ x: 10, y: 10, w: 30, h: 30 }] },
+      }),
+    )
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: {
+          source: 'one-panel-web-notes',
+          action: 'hits',
+          rects: [
+            { x: 80, y: 90, w: 40, h: 20 },
+            { x: 0, y: 0, w: 0, h: 0 },
+          ],
+        },
+      }),
+    )
+    const pads = [...(host?.shadowRoot?.querySelectorAll('[data-wn-hit]') ?? [])] as HTMLElement[]
+    expect(pads).toHaveLength(1)
+    expect(pads[0]?.style.left).toBe('80px')
+    expect(pads[0]?.style.top).toBe('90px')
+  })
+
   it('releases the iframe when overlay hits are cleared after save', () => {
     runInject({ enabled: true, src: 'web-notes.html' })
     const iframe = document
@@ -162,6 +204,16 @@ describe('web notes menus and gates', () => {
     expect(isExtensionMessage({ type: 'WEB_NOTES_PING' })).toBe(true)
     expect(isExtensionMessage({ type: 'WEB_NOTES_BOOT', intent: 'toggle' })).toBe(true)
     expect(isExtensionMessage({ type: 'WEB_NOTES_COMMAND', intent: 'add-comment', selectionText: 'Hello' })).toBe(true)
+    expect(
+      isExtensionMessage({
+        type: 'WEB_NOTES_FRAME_SELECTION',
+        intent: 'add-comment',
+        text: 'Hello',
+        rect: { left: 1, top: 2, width: 3, height: 4 },
+        anchor: { type: 'text', exactText: 'Hello', frameUrl: 'https://embedded.example/' },
+      }),
+    ).toBe(true)
+    expect(isExtensionMessage({ type: 'WEB_NOTES_FRAME_SYNC', activeId: null })).toBe(true)
     expect(isExtensionMessage({ type: 'WEB_NOTES_GET_STATE' })).toBe(true)
   })
 

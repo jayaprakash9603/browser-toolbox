@@ -1,6 +1,8 @@
 import { WEB_NOTES_HOST_ID, WEB_NOTES_MESSAGE_SOURCE, WEB_NOTES_Z_INDEX } from '@/core/webNotes/constants'
 import type { WebNoteHitRect } from '@/core/webNotes/types'
 
+import { syncWebNotesHitPads } from './hitPads'
+
 /**
  * Mounts `#one-panel-web-notes-host` directly from the content script isolated world so
  * selection toolbars and comments work without requiring background `executeScript` host access.
@@ -57,7 +59,7 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
   iframe.setAttribute('allowtransparency', 'true')
   iframe.title = 'Page Comments'
   iframe.style.cssText =
-    'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;color-scheme:none'
+    'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;color-scheme:none;z-index:2'
   if (src) iframe.src = src
 
   wrap.appendChild(iframe)
@@ -81,6 +83,11 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
     lastX = x
     lastY = y
     iframe.style.pointerEvents = !selecting && x >= 0 && y >= 0 && pointInHit(x, y) ? 'auto' : 'none'
+  }
+
+  const onPadEnter = (): void => {
+    if (selecting || detached()) return
+    iframe.style.pointerEvents = 'auto'
   }
 
   const pageTarget = (x: number, y: number): Element | null => {
@@ -178,6 +185,7 @@ export function mountWebNotesHost(src: string, initialPointer?: { x: number; y: 
     if (!data || data.source !== WEB_NOTES_MESSAGE_SOURCE) return
     if (data.action === 'hits' && Array.isArray(data.rects)) {
       hits = data.rects
+      syncWebNotesHitPads(wrap, hits, onPadEnter)
       if (lastX >= 0 && lastY >= 0) applyPointer(lastX, lastY)
       return
     }
