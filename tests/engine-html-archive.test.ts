@@ -186,6 +186,32 @@ describe('htmlArchive engine', () => {
     expect(enriched[0].label).toBe('Feature: Login')
   })
 
+  it('reports each page as titles are fetched', async () => {
+    const base = 'https://ci.example.com/r/index.html'
+    const entries = scanAnchorList(
+      [
+        { href: 'report-a.html', label: 'a' },
+        { href: 'report-b.html', label: 'b' },
+      ],
+      base,
+      { htmlOnly: true, sameFolderOnly: true },
+    )
+    const seen: string[] = []
+    await enrichLinkLabelsWithPageTitles(
+      entries,
+      async (url) => `<title>${url.includes('report-a') ? 'Alpha' : 'Beta'}</title>`,
+      2,
+      (entry, done, total) => {
+        seen.push(`${done}/${total}:${entry.label}`)
+      },
+    )
+    expect(seen).toHaveLength(2)
+    expect(seen[0]?.startsWith('1/2:')).toBe(true)
+    expect(seen[1]?.startsWith('2/2:')).toBe(true)
+    expect(seen.some((item) => item.endsWith('Alpha'))).toBe(true)
+    expect(seen.some((item) => item.endsWith('Beta'))).toBe(true)
+  })
+
   it('names zips after the page title like chrome save-as', () => {
     const url = 'https://ci.example.com/r/overview-features.html'
     expect(zipFileName('Cucumber Reports (no 1764) - Features Overview', url)).toBe(

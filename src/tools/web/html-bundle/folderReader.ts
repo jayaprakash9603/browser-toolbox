@@ -61,6 +61,7 @@ export function scanHtmlBundleFromFolderIndex(
     pageUrl,
     pageTitle,
     entries: enrichEntriesFromFolderIndex(entries, index),
+    scanId: crypto.randomUUID(),
   }
 }
 

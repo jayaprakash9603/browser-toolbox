@@ -24,8 +24,8 @@ export interface ScanHtmlBundleResult {
   pageUrl: string
   pageTitle: string
   entries: HtmlLinkCandidate[]
-  /** Front-end framework the page appears to use, when one is recognizable. */
   framework?: string | null
+  scanId: string
 }
 
 export interface BuildHtmlBundleRequest {
@@ -60,6 +60,40 @@ async function fetchLinkedHtml(url: string): Promise<string | null> {
   }
 }
 
+let enrichAbort: AbortController | null = null
+
+export function abortHtmlBundleTitleEnrichment() {
+  enrichAbort?.abort()
+  enrichAbort = null
+}
+
+export function beginHtmlBundleTitleEnrichment(scanId: string, entries: HtmlLinkCandidate[]) {
+  abortHtmlBundleTitleEnrichment()
+  if (entries.length === 0) return
+  const controller = new AbortController()
+  enrichAbort = controller
+  void enrichLinkLabelsWithPageTitles(
+    entries,
+    async (url) => (controller.signal.aborted ? null : fetchLinkedHtml(url)),
+    8,
+    (entry, done, total) => {
+      if (controller.signal.aborted) return
+      chrome.runtime
+        .sendMessage({
+          type: 'HTML_BUNDLE_SCAN_PROGRESS',
+          scanId,
+          entry,
+          done,
+          total,
+        })
+        .catch(() => {})
+    },
+  ).then(() => {
+    if (controller.signal.aborted) return
+    chrome.runtime.sendMessage({ type: 'HTML_BUNDLE_SCAN_DONE', scanId }).catch(() => {})
+  })
+}
+
 export async function scanHtmlBundleFromDom(
   options: { htmlOnly: boolean; sameFolderOnly: boolean },
 ): Promise<ScanHtmlBundleResult> {
@@ -69,13 +103,13 @@ export async function scanHtmlBundleFromDom(
     label: (anchor.textContent ?? '').trim().slice(0, 160),
   }))
   const scanned = scanAnchorList(anchors, pageUrl, options)
-  const entries = await enrichLinkLabelsWithPageTitles(scanned, fetchLinkedHtml)
   const pageTitle = document.title.trim() || basenameOf(pageUrl)
   return {
     pageUrl,
     pageTitle,
-    entries,
+    entries: scanned,
     framework: detectFramework(document),
+    scanId: crypto.randomUUID(),
   }
 }
 

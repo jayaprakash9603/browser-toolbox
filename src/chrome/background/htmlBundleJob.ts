@@ -1,5 +1,6 @@
 import { ensureContentScriptInTab } from '@/chrome/contentScriptClient'
 import {
+  appendFetchedPage,
   HTML_BUNDLE_JOB_KEY,
   isJobRunning,
   readHtmlBundleJob,
@@ -148,8 +149,23 @@ export function registerHtmlBundleJobHandlers() {
 
   registerMessageHandler('HTML_BUNDLE_PROGRESS', async (message) => {
     if (message.type !== 'HTML_BUNDLE_PROGRESS') return
-    await patchRunningJob(message.buildId, {
-      progress: { phase: message.phase, done: message.done, total: message.total, crawl: message.crawl },
+    const current = message.current
+    await updateJob((job) => {
+      if (job?.id !== message.buildId || job.status !== 'running') return job
+      const saved = message.crawl?.saved ?? 0
+      return {
+        ...job,
+        progress: {
+          phase: message.phase,
+          done: message.done,
+          total: message.total,
+          crawl: message.crawl,
+          current,
+        },
+        fetchedPages: current ? appendFetchedPage(job.fetchedPages, current) : job.fetchedPages,
+        pageCount: job.mode === 'crawl' && saved > 0 ? saved : job.pageCount,
+        updatedAt: Date.now(),
+      }
     })
   })
 

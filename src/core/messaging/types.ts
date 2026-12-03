@@ -80,6 +80,7 @@ export type ExtensionMessage =
       done: number
       total: number
       crawl?: CrawlProgress
+      current?: string
     }
   | {
       type: 'HTML_BUNDLE_READY'

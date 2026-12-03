@@ -136,18 +136,23 @@ export async function enrichLinkLabelsWithPageTitles(
   entries: HtmlLinkCandidate[],
   loadHtml: (resolvedUrl: string) => Promise<string | null>,
   concurrency = 8,
+  onEntry?: (entry: HtmlLinkCandidate, done: number, total: number) => void,
 ): Promise<HtmlLinkCandidate[]> {
   if (entries.length === 0) return entries
   const items = entries.map((entry) => ({ ...entry }))
   let cursor = 0
+  let done = 0
   async function worker() {
     while (cursor < items.length) {
       const index = cursor++
       const entry = items[index]
       const html = await loadHtml(entry.resolvedUrl)
-      if (!html) continue
-      const title = parseHtmlDocumentTitle(html)
-      if (title) entry.label = title
+      if (html) {
+        const title = parseHtmlDocumentTitle(html)
+        if (title) entry.label = title
+      }
+      done += 1
+      onEntry?.(entry, done, items.length)
     }
   }
   const workers = Math.min(concurrency, items.length)
@@ -387,6 +392,7 @@ export interface HtmlBundleProgress {
   done: number
   total: number
   crawl?: CrawlProgress
+  current?: string
 }
 
 export interface HtmlBundleOutput {
@@ -431,7 +437,7 @@ export async function buildHtmlArchive(
     if (html == null) missing += 1
     else loadedPages.set(url, html)
     pagesDone += 1
-    report({ phase: 'pages', done: pagesDone, total: pageUrls.length })
+    report({ phase: 'pages', done: pagesDone, total: pageUrls.length, current: url })
   })
   for (const url of pageUrls) {
     const html = loadedPages.get(url)
@@ -473,7 +479,7 @@ export async function buildHtmlArchive(
           }
         }
         assetsDone += 1
-        report({ phase: 'assets', done: assetsDone, total: queued.size })
+        report({ phase: 'assets', done: assetsDone, total: queued.size, current: url })
       })
       wave = nextWave
     }

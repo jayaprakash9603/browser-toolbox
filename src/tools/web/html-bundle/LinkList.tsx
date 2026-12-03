@@ -48,6 +48,9 @@ interface LinkListProps {
   onAllTypes: () => void
   onAnyFolder: () => void
   onSaveThisPage: () => void
+  liveUrl?: string
+  readyUrls?: ReadonlySet<string>
+  streaming?: boolean
 }
 
 export function LinkList({
@@ -68,9 +71,13 @@ export function LinkList({
   onAllTypes,
   onAnyFolder,
   onSaveThisPage,
+  liveUrl,
+  readyUrls,
+  streaming = false,
 }: LinkListProps) {
   const { t } = useTranslation()
   const searching = query.trim().length > 0
+  const showPlaceholder = loading && total === 0 && filtered.length === 0 && !streaming
 
   return (
     <section className="flex min-h-56 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
@@ -125,7 +132,7 @@ export function LinkList({
       </div>
 
       <div className="scrollbar-styled min-h-0 flex-1 overflow-y-auto">
-        {loading && total === 0 ? (
+        {showPlaceholder ? (
           <ul aria-hidden className="divide-y">
             {[72, 56, 64, 48, 60].map((width, index) => (
               <li key={index} className="flex items-center gap-2.5 px-2.5 py-2">
@@ -138,6 +145,8 @@ export function LinkList({
               </li>
             ))}
           </ul>
+        ) : streaming && filtered.length === 0 ? (
+          <ul className="divide-y" />
         ) : filtered.length === 0 ? (
           searching ? (
             <Empty icon={SearchXIcon} title={t('htmlBundle.ui.noMatchTitle', { query: query.trim() })}>
@@ -182,6 +191,8 @@ export function LinkList({
                 entry={entry}
                 checked={selected.has(entry.resolvedUrl)}
                 onToggle={() => onToggle(entry.resolvedUrl)}
+                live={entry.resolvedUrl === liveUrl}
+                ready={readyUrls?.has(entry.resolvedUrl) ?? false}
               />
             ))}
           </ul>
@@ -191,7 +202,19 @@ export function LinkList({
   )
 }
 
-function LinkRow({ entry, checked, onToggle }: { entry: HtmlLinkCandidate; checked: boolean; onToggle: () => void }) {
+function LinkRow({
+  entry,
+  checked,
+  onToggle,
+  live,
+  ready,
+}: {
+  entry: HtmlLinkCandidate
+  checked: boolean
+  onToggle: () => void
+  live: boolean
+  ready: boolean
+}) {
   const { t } = useTranslation()
   const folder = folderOf(entry.resolvedUrl)
   return (
@@ -199,6 +222,7 @@ function LinkRow({ entry, checked, onToggle }: { entry: HtmlLinkCandidate; check
       className={cn(
         'group flex items-center gap-2.5 px-2.5 transition-colors hover:bg-accent/50',
         checked && 'bg-primary/[0.035]',
+        live && 'bg-primary/10',
       )}
     >
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2">
@@ -206,7 +230,7 @@ function LinkRow({ entry, checked, onToggle }: { entry: HtmlLinkCandidate; check
         <span
           className={cn(
             'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
-            checked ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+            live || ready || checked ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
           )}
           aria-hidden
         >

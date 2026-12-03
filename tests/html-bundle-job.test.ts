@@ -46,6 +46,11 @@ describe('html bundle job state', () => {
     expect(overallPercent({ phase: 'transfer', done: 1, total: 1 }, 'crawl')).toBe(100)
   })
 
+  it('maps scan fetch progress onto 0–100', () => {
+    expect(overallPercent({ phase: 'pages', done: 49, total: 100 }, 'scan')).toBe(49)
+    expect(overallPercent({ phase: 'pages', done: 80, total: 80 }, 'scan')).toBe(100)
+  })
+
   it('treats a running job without recent updates as stalled', () => {
     const job = makeJob()
     expect(isJobRunning(job, 1_000 + STALE_AFTER_MS - 1)).toBe(true)
