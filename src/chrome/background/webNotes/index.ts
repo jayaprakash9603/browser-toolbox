@@ -1,4 +1,4 @@
-import { ensureContentScriptInTab, getActiveWebTab } from '@/chrome/contentScriptClient'
+import { broadcastToTabFrames, ensureContentScriptInTab, getActiveWebTab } from '@/chrome/contentScriptClient'
 import {
   addReply,
   buildExportPayload,
@@ -105,6 +105,7 @@ export async function runWebNotesIntent(
   click?: { x: number; y: number },
   selectionText?: string,
   pageUrl?: string,
+  frameId = 0,
 ): Promise<{ ok: boolean; reason?: string }> {
   const target = await resolveTab(tab)
   if (target?.id == null) return { ok: false, reason: 'no-tab' }
@@ -141,6 +142,7 @@ export async function runWebNotesIntent(
     }
   }
 
+  const targetFrameId = intent === 'add-comment' || intent === 'add-note' ? frameId : 0
   try {
     await chrome.tabs.sendMessage(
       target.id,
@@ -150,10 +152,19 @@ export async function runWebNotesIntent(
         click,
         selectionText,
       },
-      { frameId: 0 },
+      { frameId: targetFrameId },
     )
   } catch (error) {
     logger.debug('command delivery failed', error)
+    if (targetFrameId !== 0) {
+      await chrome.tabs
+        .sendMessage(
+          target.id,
+          { type: 'WEB_NOTES_COMMAND', intent, click, selectionText },
+          { frameId: 0 },
+        )
+        .catch(() => undefined)
+    }
   }
   return { ok: true }
 }
@@ -166,7 +177,7 @@ export async function handleWebNotesMenuClick(
   const intent = intentFromMenuItem(menuItemId)
   const point = info as chrome.contextMenus.OnClickData & { x?: number; y?: number }
   const click = typeof point.x === 'number' && typeof point.y === 'number' ? { x: point.x, y: point.y } : undefined
-  await runWebNotesIntent(intent, tab, click, info.selectionText, info.pageUrl)
+  await runWebNotesIntent(intent, tab, click, info.selectionText, info.pageUrl, info.frameId ?? 0)
 }
 
 async function combinedRecord(url: string, title: string): Promise<WebNotePageRecord | null> {
@@ -260,6 +271,83 @@ export function registerWebNotes(): void {
     const next = await updateWebNoteSettings((current) => ({ ...current, ...message.patch }))
     await refreshWebNotesToggleMenu(next.inPageCommentsVisible)
     return next
+  })
+
+  registerMessageHandler('WEB_NOTES_COMMAND', async (message, sender) => {
+    if (message.type !== 'WEB_NOTES_COMMAND') return
+    const topOnly = message.intent !== 'add-comment' && message.intent !== 'add-note'
+    return runWebNotesIntent(
+      message.intent,
+      sender.tab,
+      message.click,
+      message.selectionText,
+      sender.tab?.url,
+      topOnly ? 0 : (sender.frameId ?? 0),
+    )
+  })
+
+  registerMessageHandler('WEB_NOTES_FRAME_SELECTION', async (message, sender) => {
+    if (message.type !== 'WEB_NOTES_FRAME_SELECTION') return
+    const tabId = sender.tab?.id
+    if (tabId == null) return { ok: false }
+    if (!(await pingWebNotesTab(tabId))) {
+      await ensureContentScriptInTab(tabId).catch(() => undefined)
+      await chrome.tabs
+        .sendMessage(tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: 0 })
+        .catch(() => undefined)
+    }
+    await chrome.tabs
+      .sendMessage(
+        tabId,
+        {
+          type: 'WEB_NOTES_FRAME_SELECTION',
+          intent: message.intent,
+          text: message.text,
+          rect: message.rect,
+          anchor: message.anchor,
+          frameUrl: message.frameUrl ?? sender.url,
+          frameId: sender.frameId ?? 0,
+        } satisfies import('@/core/messaging').ExtensionMessage,
+        { frameId: 0 },
+      )
+      .catch(() => undefined)
+    return { ok: true }
+  })
+
+  registerMessageHandler('WEB_NOTES_FRAME_HOVER', async (message, sender) => {
+    if (message.type !== 'WEB_NOTES_FRAME_HOVER') return
+    const tabId = sender.tab?.id
+    if (tabId == null) return { ok: false }
+    await chrome.tabs
+      .sendMessage(
+        tabId,
+        {
+          type: 'WEB_NOTES_FRAME_HOVER',
+          id: message.id,
+          rect: message.rect,
+          frameUrl: message.frameUrl ?? sender.url,
+        },
+        { frameId: 0 },
+      )
+      .catch(() => undefined)
+    return { ok: true }
+  })
+
+  registerMessageHandler('WEB_NOTES_FRAME_SYNC', async (message, sender) => {
+    const tabId = sender.tab?.id
+    if (tabId == null) return { ok: false }
+    const url = sender.tab?.url ?? ''
+    const title = sender.tab?.title ?? ''
+    const incoming = message.type === 'WEB_NOTES_FRAME_SYNC' ? message : undefined
+    const settings = incoming?.settings ?? (await loadWebNoteSettings())
+    const comments = incoming?.comments ?? (url ? ((await combinedRecord(url, title))?.comments ?? []) : [])
+    await broadcastToTabFrames(tabId, {
+      type: 'WEB_NOTES_FRAME_SYNC',
+      settings,
+      comments,
+      activeId: incoming?.activeId ?? null,
+    })
+    return { ok: true }
   })
 
   registerMessageHandler('WEB_NOTES_ENSURE_OVERLAY', async (message, sender) => {
@@ -365,7 +453,14 @@ export function registerWebNotes(): void {
     if (info.status === 'complete') bootTab(tabId)
   })
   chrome.webNavigation.onCompleted.addListener((details) => {
-    if (details.frameId === 0) bootTab(details.tabId)
+    if (!scriptable(details.url)) return
+    if (details.frameId === 0) {
+      bootTab(details.tabId)
+      return
+    }
+    chrome.tabs
+      .sendMessage(details.tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: details.frameId })
+      .catch(() => undefined)
   })
 
   if (chrome.tabs?.query) {

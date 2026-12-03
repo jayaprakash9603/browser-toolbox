@@ -36,6 +36,8 @@ export interface WebNoteAnchor {
   documentY?: number
   pageFingerprint?: string
   confidence?: number
+  frameUrl?: string
+  frameSrc?: string
 }
 
 export interface WebNoteComment {

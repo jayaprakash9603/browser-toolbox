@@ -1,15 +1,21 @@
+import { basenameOf } from '@/core/engines/htmlArchive'
 import type { CrawlOptions, CrawlProgress, CrawlSummary } from '@/core/engines/htmlArchive/crawl'
 
 export type BundlePhase = 'crawl' | 'pages' | 'assets' | 'zip' | 'transfer'
 
-/** `links` saves the pages picked from the list; `crawl` follows links across the site. */
-export type BundleMode = 'links' | 'crawl'
+export type BundleMode = 'links' | 'crawl' | 'scan'
+
+export interface FetchedPageRef {
+  url: string
+  name: string
+}
 
 export interface BundleProgressEvent {
   phase: BundlePhase
   done: number
   total: number
   crawl?: CrawlProgress
+  current?: string
 }
 
 export interface BundleStats {
@@ -34,6 +40,7 @@ export interface HtmlBundleJob {
   stopRequested?: boolean
   status: HtmlBundleJobStatus
   progress: BundleProgressEvent | null
+  fetchedPages?: FetchedPageRef[]
   startedAt: number
   updatedAt: number
   finishedAt?: number
@@ -74,8 +81,23 @@ export const CRAWL_PHASES: PhaseSpan[] = [
   { id: 'transfer', label: 'htmlBundle.phaseTransfer', start: 94, end: 100 },
 ]
 
+export const SCAN_PHASES: PhaseSpan[] = [
+  { id: 'pages', label: 'htmlBundle.phaseFetch', start: 0, end: 100 },
+]
+
 export function phasesFor(mode: BundleMode | undefined): PhaseSpan[] {
-  return mode === 'crawl' ? CRAWL_PHASES : BUNDLE_PHASES
+  if (mode === 'crawl') return CRAWL_PHASES
+  if (mode === 'scan') return SCAN_PHASES
+  return BUNDLE_PHASES
+}
+
+export function appendFetchedPage(
+  pages: FetchedPageRef[] | undefined,
+  url: string,
+): FetchedPageRef[] {
+  const list = pages ?? []
+  if (list.some((page) => page.url === url)) return list
+  return [...list, { url, name: basenameOf(url) }]
 }
 
 export function overallPercent(progress: BundleProgressEvent | null, mode?: BundleMode): number {

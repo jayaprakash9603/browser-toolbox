@@ -1,5 +1,6 @@
 import { WEB_NOTES_HOST_ID, WEB_NOTES_MAX_SELECTION, WEB_NOTES_MIN_SELECTION } from '@/core/webNotes/constants'
 import { createTextAnchor, resolveTextQuote } from '@/core/webNotes/anchors'
+import { stampFrameAnchor } from '@/core/webNotes/frames'
 import { clip, normalizeQuote } from '@/core/webNotes/text'
 import type { WebNoteAnchor } from '@/core/webNotes/types'
 
@@ -59,7 +60,7 @@ export function captureSelection(): CapturedSelection | null {
   return {
     text: clip(text, 400),
     rect,
-    anchor,
+    anchor: stampFrameAnchor(anchor),
   }
 }
 
@@ -79,30 +80,32 @@ export function captureSelectionFromText(
     return {
       text: clip(text, 400),
       rect: rect ?? { left: fallbackPoint.x, top: fallbackPoint.y, width: 24, height: 20 },
-      anchor: createTextAnchor(map.text, match.start, match.end, {
-        xpath: container ? xpathFor(container) : undefined,
-        elementTag: element?.tagName.toLowerCase(),
-      }),
+      anchor: stampFrameAnchor(
+        createTextAnchor(map.text, match.start, match.end, {
+          xpath: container ? xpathFor(container) : undefined,
+          elementTag: element?.tagName.toLowerCase(),
+        }),
+      ),
     }
   }
   return {
     text: clip(text, 400),
     rect: { left: fallbackPoint.x, top: fallbackPoint.y, width: 24, height: 20 },
-    anchor: {
+    anchor: stampFrameAnchor({
       type: 'text',
       exactText: text,
-    },
+    }),
   }
 }
 
 export function captureLocation(point: { x: number; y: number }): WebNoteAnchor {
   const target = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(point.x, point.y) : null
-  return {
+  return stampFrameAnchor({
     type: 'location',
     documentX: point.x + window.scrollX,
     documentY: point.y + window.scrollY,
     xpath: target ? xpathFor(target) : '',
     elementTag: target?.tagName.toLowerCase(),
     confidence: 1,
-  }
+  })
 }

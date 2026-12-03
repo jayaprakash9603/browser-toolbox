@@ -10,7 +10,7 @@ import type { BundleMode } from '@/core/htmlBundleJob'
 import type { ExtensionResponse } from '@/core/messaging/types'
 
 export interface CrawlSettings {
-  mode: BundleMode
+  mode: Exclude<BundleMode, 'scan'>
   scope: CrawlScope
   maxDepth: number
   concurrency: number

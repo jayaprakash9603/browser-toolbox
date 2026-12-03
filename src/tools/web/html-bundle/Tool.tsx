@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@/app/router'
 import {
@@ -24,7 +24,6 @@ import {
   clearHtmlBundleJob,
   isJobRunning,
   isJobStalled,
-  type BundleMode,
   type BundleProgressEvent,
   type HtmlBundleJob,
 } from '@/core/htmlBundleJob'
@@ -49,6 +48,12 @@ import {
   type CrawlSettings,
 } from './crawlSettings'
 import { LinkList } from './LinkList'
+import {
+  upsertFetchedEntry,
+  visibleFetchedEntries,
+  type HtmlBundleScanProgressMessage,
+} from './scan-messages'
+import { useHtmlBundleScanStream } from './useHtmlBundleScanStream'
 import {
   buildBundleFromFolderIndex,
   getCachedReportFolder,
@@ -181,11 +186,19 @@ export default function HtmlBundleTool() {
   const [limitText, setLimitText] = useState(String(DEFAULT_MAX_PAGES))
   const [crawlSettings, setCrawlSettings] = useState<CrawlSettings>(DEFAULT_CRAWL_SETTINGS)
   const [framework, setFramework] = useState<string | null>(null)
+  const [zipStartedAt, setZipStartedAt] = useState<number | null>(null)
+  const [scanProgress, setScanProgress] = useState<{
+    done: number
+    total: number
+    current?: string
+  } | null>(null)
+  const [scanStartedAt, setScanStartedAt] = useState<number | null>(null)
+  const [fetchedUrls, setFetchedUrls] = useState<Set<string>>(() => new Set())
 
   const isFilePage = pageUrl.startsWith('file:')
   const crawlMode = crawlSettings.mode === 'crawl' && !isFilePage
   const jobActive = isJobRunning(job)
-  const busy = loading || jobActive || folderBuild !== null
+  const busy = loading || jobActive || folderBuild !== null || zipStartedAt !== null
   const tooManySelected = !crawlMode && selected.size > pageLimit
   const outcome = jobOutcome(job, t)
 
@@ -240,46 +253,97 @@ export default function HtmlBundleTool() {
         ? 'indeterminate'
         : false
 
-  const scanFromFolder = useCallback(
-    async (url: string, forcePick = true) => {
-      const index = await pickReportFolder({ forcePick })
-      if (!index) throw new Error(t('htmlBundle.folderCancelled'))
-      const result = scanHtmlBundleFromFolderIndex(index, url, { htmlOnly, sameFolderOnly })
-      setPageUrl(result.pageUrl)
-      setPageTitle(result.pageTitle)
-      setEntries(result.entries)
-      setSelected(new Set(result.entries.map((entry) => entry.resolvedUrl)))
+  const applyScanResult = (result: {
+    pageUrl: string
+    pageTitle: string
+    entries: HtmlLinkCandidate[]
+    framework?: string | null
+  }) => {
+    setPageUrl(result.pageUrl)
+    setPageTitle(result.pageTitle)
+    setEntries(result.entries)
+    setSelected(new Set(result.entries.map((entry) => entry.resolvedUrl)))
+    setFetchedUrls(new Set())
+    if ('framework' in result) setFramework(result.framework ?? null)
+  }
+
+  const applyScanEntry = useCallback((message: HtmlBundleScanProgressMessage) => {
+    setEntries((prev) => upsertFetchedEntry(prev, message.entry))
+    setFetchedUrls((prev) => {
+      if (prev.has(message.entry.resolvedUrl)) return prev
+      const next = new Set(prev)
+      next.add(message.entry.resolvedUrl)
+      return next
+    })
+    setScanProgress({
+      done: message.done,
+      total: message.total,
+      current: message.entry.resolvedUrl,
+    })
+  }, [])
+
+  const { attachScan } = useHtmlBundleScanStream({
+    onProgress: applyScanEntry,
+    onDone: () => {
+      setScanProgress(null)
+      setScanStartedAt(null)
     },
-    [htmlOnly, sameFolderOnly, t],
-  )
+  })
+
+  const attachScanRef = useRef(attachScan)
+  attachScanRef.current = attachScan
+  const filtersRef = useRef({ htmlOnly, sameFolderOnly, pageTabId, t })
+  filtersRef.current = { htmlOnly, sameFolderOnly, pageTabId, t }
+  const scanGenRef = useRef(0)
+
+  useEffect(() => {
+    if (job?.status === 'done' || job?.status === 'error' || job?.status === 'cancelled') {
+      setZipStartedAt(null)
+    }
+  }, [job?.status])
+
+  const scanFromFolder = useCallback(async (url: string, forcePick = true) => {
+    const { htmlOnly: html, sameFolderOnly: folder, t: translate } = filtersRef.current
+    const index = await pickReportFolder({ forcePick })
+    if (!index) throw new Error(translate('htmlBundle.folderCancelled'))
+    applyScanResult(scanHtmlBundleFromFolderIndex(index, url, { htmlOnly: html, sameFolderOnly: folder }))
+  }, [])
 
   const scan = useCallback(async () => {
+    const gen = ++scanGenRef.current
+    const { htmlOnly: html, sameFolderOnly: folder, pageTabId: tabId, t: translate } = filtersRef.current
     setLoading(true)
     setError('')
     try {
       const meta = await getActivePageMeta()
+      if (gen !== scanGenRef.current) return
       setFramework(null)
-      if (meta.tabId != null) setPageTabId(meta.tabId)
+      if (meta.tabId != null) {
+        setPageTabId((current) => (current === meta.tabId ? current : meta.tabId))
+      }
       if (meta.url) {
         setPageUrl(meta.url)
         setPageTitle(meta.title)
       }
-
       if (isFileUrlTab(meta.url)) {
         const ready = await isActiveTabContentScriptReady(meta.tabId)
         if (!ready) {
-          setError(t('htmlBundle.fileUrlScanHint'))
+          setError(translate('htmlBundle.fileUrlScanHint'))
           return
         }
       }
-
-      const result = await scanHtmlBundle({ htmlOnly, sameFolderOnly }, meta.tabId ?? pageTabId)
-      setPageUrl(result.pageUrl)
-      setPageTitle(result.pageTitle)
-      setEntries(result.entries)
-      setSelected(new Set(result.entries.map((entry) => entry.resolvedUrl)))
-      setFramework(result.framework ?? null)
+      const result = await scanHtmlBundle({ htmlOnly: html, sameFolderOnly: folder }, meta.tabId ?? tabId)
+      if (gen !== scanGenRef.current) return
+      applyScanResult(result)
+      if (result.entries.length > 0) {
+        setScanStartedAt(Date.now())
+        setScanProgress({ done: 0, total: result.entries.length })
+      }
+      if (result.scanId) attachScanRef.current(result.scanId)
     } catch (scanError) {
+      if (gen !== scanGenRef.current) return
+      setScanProgress(null)
+      setScanStartedAt(null)
       const meta = await getActivePageMeta().catch(() => ({ url: '', title: '' }))
       if (
         isFileUrlTab(meta.url) &&
@@ -287,20 +351,22 @@ export default function HtmlBundleTool() {
           ? scanError.code === 'FILE_URL_ACCESS' || scanError.code === 'INJECT_FAILED'
           : true)
       ) {
-        setError(t('htmlBundle.fileUrlScanHint'))
+        setError(translate('htmlBundle.fileUrlScanHint'))
         if (meta.url) setPageUrl(meta.url)
       } else {
-        setError(formatTabToolError(scanError, t))
+        setError(formatTabToolError(scanError, translate))
       }
     } finally {
-      setLoading(false)
+      if (gen === scanGenRef.current) setLoading(false)
     }
-  }, [htmlOnly, pageTabId, sameFolderOnly, t])
+  }, [])
 
   useEffect(() => {
-    const timer = setTimeout(() => void scan(), 0)
-    return () => clearTimeout(timer)
-  }, [scan])
+    void scan()
+    return () => {
+      scanGenRef.current += 1
+    }
+  }, [htmlOnly, sameFolderOnly, scan])
 
   useEffect(() => {
     if (!chrome.tabs?.onActivated) return undefined
@@ -376,12 +442,15 @@ export default function HtmlBundleTool() {
   const scanFolderPage = async () => {
     setLoading(true)
     setError('')
+    setScanStartedAt(Date.now())
+    setScanProgress({ done: 0, total: 1, current: t('htmlBundle.readingFolder') })
     try {
       const url = pageUrl || (await getActivePageMeta()).url
       await scanFromFolder(url)
     } catch (folderScanError) {
       setError(folderScanError instanceof Error ? folderScanError.message : t('htmlBundle.scanFailed'))
     } finally {
+      setScanProgress(null)
       setLoading(false)
     }
   }
@@ -389,11 +458,16 @@ export default function HtmlBundleTool() {
   const runFolderDownload = useCallback(
     async (target: { url: string; selectedUrls: string[]; fileName: string; pageCount: number }, forcePick: boolean) => {
       const { url, selectedUrls, fileName, pageCount } = target
+      setZipStartedAt(Date.now())
+      setFolderBuild({
+        pageCount,
+        startedAt: Date.now(),
+        progress: { phase: 'pages', done: 0, total: pageCount },
+      })
       if (!getCachedReportFolder() || forcePick) setProgress(t('htmlBundle.pickFolderForCurrent'))
       const index = await pickReportFolder({ forcePick })
       if (!index) throw new Error(t('htmlBundle.folderCancelled'))
       setProgress('')
-      setFolderBuild({ pageCount, startedAt: Date.now(), progress: null })
       try {
         const result = await buildBundleFromFolderIndex(index, {
           currentPageFileName: basenameOf(url),
@@ -406,6 +480,7 @@ export default function HtmlBundleTool() {
         setProgress(statsMessage(result.stats, t))
       } finally {
         setFolderBuild(null)
+        setZipStartedAt(null)
       }
     },
     [includeAssets, t],
@@ -416,6 +491,9 @@ export default function HtmlBundleTool() {
       setLoading(true)
       setError('')
       setProgress('')
+      setZipStartedAt(Date.now())
+      setScanProgress(null)
+      setScanStartedAt(null)
       try {
         const meta = await getActivePageMeta()
         const url = pageUrl || meta.url
@@ -455,6 +533,7 @@ export default function HtmlBundleTool() {
         })
       } catch (buildError) {
         setProgress('')
+        setZipStartedAt(null)
         setError(formatTabToolError(buildError, t) || t('htmlBundle.buildFailed'))
       } finally {
         setLoading(false)
@@ -472,6 +551,9 @@ export default function HtmlBundleTool() {
     setLoading(true)
     setError('')
     setProgress('')
+    setZipStartedAt(Date.now())
+    setScanProgress(null)
+    setScanStartedAt(null)
     try {
       const meta = await getActivePageMeta()
       const url = pageUrl || meta.url
@@ -495,6 +577,7 @@ export default function HtmlBundleTool() {
         },
       })
     } catch (crawlError) {
+      setZipStartedAt(null)
       setError(formatTabToolError(crawlError, t) || t('htmlBundle.buildFailed'))
     } finally {
       setLoading(false)
@@ -523,6 +606,7 @@ export default function HtmlBundleTool() {
   const downloadCurrentOnly = () => void runDownload([])
 
   const cancelJob = () => {
+    setZipStartedAt(null)
     if (job) void cancelHtmlBundleJob(job.id).catch(() => {})
   }
 
@@ -531,6 +615,17 @@ export default function HtmlBundleTool() {
   }
 
   const zipPageCount = pageUrl ? new Set([pageUrl.split('#')[0], ...selected]).size : selected.size + 1
+  const zipActive = zipStartedAt !== null || jobActive || folderBuild !== null
+  const liveUrl = scanProgress?.current ?? job?.progress?.current ?? folderBuild?.progress?.current
+  const readyUrls = useMemo(() => {
+    const next = new Set(fetchedUrls)
+    for (const page of job?.fetchedPages ?? []) next.add(page.url)
+    return next
+  }, [fetchedUrls, job?.fetchedPages])
+  const streamedEntries = useMemo(
+    () => visibleFetchedEntries(filtered, readyUrls, liveUrl, Boolean(scanProgress)),
+    [filtered, readyUrls, liveUrl, scanProgress],
+  )
   const summaryText = crawlMode
     ? t('htmlBundle.crawl.summary', {
         count: pageLimit,
@@ -569,7 +664,7 @@ export default function HtmlBundleTool() {
         />
 
         <div className="flex flex-col gap-1">
-          <Segmented<BundleMode>
+          <Segmented<'links' | 'crawl'>
             ariaLabel={t('htmlBundle.crawl.modeLabel')}
             value={crawlMode ? 'crawl' : 'links'}
             onValueChange={(mode) => updateCrawlSettings({ mode })}
@@ -635,21 +730,35 @@ export default function HtmlBundleTool() {
         )}
 
         <BundleProgress
-          active={jobActive}
-          mode={job?.mode}
-          pageCount={job?.pageCount ?? 0}
-          progress={job?.progress ?? null}
-          startedAt={job?.startedAt}
-          stopRequested={job?.stopRequested}
-          runsInBackground
-          onStop={stopCrawl}
-          onCancel={cancelJob}
+          active={Boolean(scanProgress) && !zipActive}
+          mode="scan"
+          pageCount={scanProgress?.total ?? 0}
+          progress={
+            scanProgress
+              ? {
+                  phase: 'pages',
+                  done: scanProgress.done,
+                  total: scanProgress.total,
+                  current: scanProgress.current,
+                }
+              : null
+          }
+          startedAt={scanStartedAt ?? undefined}
+          pages={entries
+            .filter((entry) => readyUrls.has(entry.resolvedUrl))
+            .map((entry) => ({ url: entry.resolvedUrl, name: entry.filename }))}
         />
         <BundleProgress
-          active={folderBuild !== null}
-          pageCount={folderBuild?.pageCount ?? 0}
-          progress={folderBuild?.progress ?? null}
-          startedAt={folderBuild?.startedAt}
+          active={zipActive}
+          mode={job?.mode ?? (crawlMode ? 'crawl' : 'links')}
+          pageCount={job?.pageCount || folderBuild?.pageCount || zipPageCount}
+          progress={job?.progress ?? folderBuild?.progress ?? null}
+          startedAt={job?.startedAt ?? folderBuild?.startedAt ?? zipStartedAt ?? undefined}
+          stopRequested={job?.stopRequested}
+          runsInBackground={!folderBuild}
+          pages={job?.fetchedPages ?? []}
+          onStop={stopCrawl}
+          onCancel={cancelJob}
         />
         {outcome && !jobActive && (
           <div
@@ -721,7 +830,7 @@ export default function HtmlBundleTool() {
         {!crawlMode && (
           <LinkList
             total={entries.length}
-            filtered={filtered}
+            filtered={streamedEntries}
             selected={selected}
             selectAllState={selectAllState}
             query={query}
@@ -737,6 +846,9 @@ export default function HtmlBundleTool() {
             onAllTypes={() => setHtmlOnly(false)}
             onAnyFolder={() => setSameFolderOnly(false)}
             onSaveThisPage={downloadCurrentOnly}
+            liveUrl={liveUrl}
+            readyUrls={readyUrls}
+            streaming={Boolean(scanProgress) || zipActive}
           />
         )}
 

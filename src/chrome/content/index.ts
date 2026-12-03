@@ -5,7 +5,12 @@ import type { PageLinkMark } from '@/core/engines/linkChecker/report'
 
 import { cancelPicker, isPickerActive, startPicker } from './elementPicker'
 import { clearStudioHighlights, highlightStudioSelector } from './selectorStudioHighlight'
-import { buildHtmlBundleInPage, scanHtmlBundleFromDom } from './htmlBundle'
+import {
+  abortHtmlBundleTitleEnrichment,
+  beginHtmlBundleTitleEnrichment,
+  buildHtmlBundleInPage,
+  scanHtmlBundleFromDom,
+} from './htmlBundle'
 import { crawlSiteForLinks } from './linkCheckerCrawl'
 import { scanImagesOnPage } from './scanImages'
 import { collectSeoData } from './seoCollect'
@@ -38,10 +43,16 @@ function throttledProgress(buildId: string) {
   return (progress: HtmlBundleProgress) => {
     const now = Date.now()
     const boundary = progress.done === 0 || progress.done === progress.total
-    if (!boundary && now - lastSent < PROGRESS_INTERVAL_MS) return
+    const livePhase = progress.phase === 'pages' || progress.phase === 'crawl'
+    if (!boundary && !livePhase && now - lastSent < PROGRESS_INTERVAL_MS) return
     lastSent = now
     chrome.runtime
-      .sendMessage({ type: 'HTML_BUNDLE_PROGRESS', buildId, ...progress })
+      .sendMessage({
+        type: 'HTML_BUNDLE_PROGRESS',
+        buildId,
+        ...progress,
+        current: progress.current ?? progress.crawl?.current,
+      })
       .catch(() => {})
   }
 }
@@ -356,7 +367,10 @@ if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender,
         htmlOnly: raw.htmlOnly ?? true,
         sameFolderOnly: raw.sameFolderOnly ?? true,
       })
-        .then((data) => sendResponse({ ok: true, data }))
+        .then((data) => {
+          beginHtmlBundleTitleEnrichment(data.scanId, data.entries)
+          sendResponse({ ok: true, data })
+        })
         .catch((error: unknown) =>
           sendResponse({
             ok: false,
@@ -365,6 +379,7 @@ if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender,
         )
       return true
     case 'BUILD_HTML_BUNDLE': {
+      abortHtmlBundleTitleEnrichment()
       const { buildId } = raw
       const controller = new AbortController()
       const stop = new AbortController()
@@ -410,6 +425,7 @@ if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender,
       return false
     }
     case 'CANCEL_HTML_BUNDLE':
+      abortHtmlBundleTitleEnrichment()
       activeBuilds.get(raw.buildId)?.abort()
       activeBuilds.delete(raw.buildId)
       crawlStops.delete(raw.buildId)

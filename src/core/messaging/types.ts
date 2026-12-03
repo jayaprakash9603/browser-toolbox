@@ -80,6 +80,7 @@ export type ExtensionMessage =
       done: number
       total: number
       crawl?: CrawlProgress
+      current?: string
     }
   | {
       type: 'HTML_BUNDLE_READY'
@@ -251,6 +252,27 @@ export type ExtensionMessage =
       intent: import('@/core/webNotes').WebNoteIntent
       click?: { x: number; y: number }
       selectionText?: string
+    }
+  | {
+      type: 'WEB_NOTES_FRAME_SELECTION'
+      intent: import('@/core/webNotes').WebNoteFrameSelectionIntent
+      text?: string
+      rect?: { left: number; top: number; width: number; height: number }
+      anchor?: import('@/core/webNotes').WebNoteAnchor
+      frameUrl?: string
+      frameId?: number
+    }
+  | {
+      type: 'WEB_NOTES_FRAME_SYNC'
+      settings?: import('@/core/webNotes').WebNoteSettings
+      comments?: import('@/core/webNotes').WebNoteComment[]
+      activeId?: string | null
+    }
+  | {
+      type: 'WEB_NOTES_FRAME_HOVER'
+      id: string | null
+      rect?: { left: number; top: number; width: number; height: number }
+      frameUrl?: string
     }
   | { type: 'WEB_NOTES_UNMOUNT' }
   | { type: 'WEB_NOTES_CLEAR_PAGE'; pageId: string }
@@ -709,6 +731,9 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'WEB_NOTES_PING',
   'WEB_NOTES_BOOT',
   'WEB_NOTES_COMMAND',
+  'WEB_NOTES_FRAME_SELECTION',
+  'WEB_NOTES_FRAME_SYNC',
+  'WEB_NOTES_FRAME_HOVER',
   'WEB_NOTES_UNMOUNT',
   'WEB_NOTES_CLEAR_PAGE',
   'WEB_NOTES_CLEAR_ALL',

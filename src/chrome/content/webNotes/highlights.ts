@@ -1,4 +1,4 @@
-import { WEB_NOTES_HOST_ID } from '@/core/webNotes/constants'
+import { WEB_NOTES_FRAME_CHIP_ID, WEB_NOTES_HOST_ID } from '@/core/webNotes/constants'
 import { needsReattach, resolveTextQuote } from '@/core/webNotes/anchors'
 import type { ResolvedAnchor, TextQuoteMatch, WebNoteComment, WebNoteSettings } from '@/core/webNotes/types'
 
@@ -35,7 +35,9 @@ function supportsCssHighlights(): boolean {
 export function isWebNotesOwnedNode(node: Node | null): boolean {
   const element = node instanceof Element ? node : node?.parentElement
   if (!element) return false
-  return Boolean(element.closest(`#${WEB_NOTES_HOST_ID}, #${WEB_NOTES_LAYER_ID}, #${HIGHLIGHT_STYLE_ID}`))
+  return Boolean(
+    element.closest(`#${WEB_NOTES_HOST_ID}, #${WEB_NOTES_LAYER_ID}, #${HIGHLIGHT_STYLE_ID}, #${WEB_NOTES_FRAME_CHIP_ID}`),
+  )
 }
 
 export function ensureHighlightStyles(settings: WebNoteSettings): void {

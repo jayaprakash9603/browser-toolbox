@@ -11,6 +11,7 @@ import { DEFAULT_MAX_PAGES, MAX_PAGES_CEILING } from '@/core/engines/htmlArchive
 import type { HtmlBundleJobRequest } from '@/core/htmlBundleJob'
 import type { ExtensionMessage, ExtensionResponse } from '@/core/messaging/types'
 import { requestAllSitesAccess } from '@/core/permissions/siteAccess'
+import { getCachedReportFolder } from './folderReader'
 
 async function resolveTargetTab(tabId?: number): Promise<chrome.tabs.Tab> {
   if (tabId != null) {
@@ -170,8 +171,11 @@ export async function isActiveTabContentScriptReady(tabId?: number): Promise<boo
   }
 }
 
-export function shouldUseFolderBuild(pageUrl: string): boolean {
-  return isFileUrlTab(pageUrl)
+export function shouldUseFolderBuild(
+  pageUrl: string,
+  folderReady = Boolean(getCachedReportFolder()),
+): boolean {
+  return isFileUrlTab(pageUrl) && folderReady
 }
 
 // Saved from the extension page (a secure origin) rather than the report tab, so Chrome
