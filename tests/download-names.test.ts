@@ -26,4 +26,21 @@ describe('downloadWithName', () => {
     await expect(downloadWithName({ url: 'blob:x/1', filename: 'a.zip' })).rejects.toThrow('nope')
     expect(takeRequestedName('blob:x/1')).toBeUndefined()
   })
+
+  it('finds the requested name when Chrome reports a normalized final URL', async () => {
+    const download = vi.fn().mockResolvedValue(8)
+    vi.stubGlobal('chrome', { downloads: { download } })
+
+    await downloadWithName({
+      url: 'blob:chrome-extension://abc/original',
+      filename: 'Cucumber Reports (no 2540) - Features Overview (80 pages).zip',
+    })
+
+    expect(
+      takeRequestedName(
+        'blob:chrome-extension://abc/normalized',
+        'blob:chrome-extension://abc/original',
+      ),
+    ).toBe('Cucumber Reports (no 2540) - Features Overview (80 pages).zip')
+  })
 })

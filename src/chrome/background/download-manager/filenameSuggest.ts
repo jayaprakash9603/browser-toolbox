@@ -9,7 +9,7 @@ export async function buildFilenameSuggestion(
   item: chrome.downloads.DownloadItem,
 ): Promise<chrome.downloads.FilenameSuggestion | undefined> {
   const extensionOwned = item.byExtensionId === chrome.runtime.id
-  const requested = takeRequestedName(item.url)
+  const requested = takeRequestedName(item.url, item.finalUrl)
   const input: FilenameBuildInput = {
     url: item.finalUrl || item.url,
     referrer: item.referrer,
