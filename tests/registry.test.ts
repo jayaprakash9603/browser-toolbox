@@ -79,6 +79,8 @@ describe('category registry', () => {
       'files',
       'generators',
       'seo',
+      'career',
+      'ai',
       'productivity',
       'browser',
       'storage',
