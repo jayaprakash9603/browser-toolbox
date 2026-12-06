@@ -47,13 +47,7 @@ export function buildWebNotesMenus(
   commentsVisible = false,
 ): void {
   create({
-    id: WEB_NOTES_MENU_PARENT,
-    title: getChromeMessage('contextMenuWebNotes'),
-    contexts: WEB_NOTES_CONTEXTS,
-  })
-  create({
     id: WEB_NOTES_MENU_TOGGLE,
-    parentId: WEB_NOTES_MENU_PARENT,
     title: webNotesToggleTitle(commentsVisible),
     contexts: WEB_NOTES_CONTEXTS,
   })

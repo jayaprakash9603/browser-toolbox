@@ -163,12 +163,15 @@ describe('web notes overlay inject', () => {
 })
 
 describe('web notes menus and gates', () => {
-  it('builds a dedicated parent menu with only the comments toggle', () => {
+  it('builds a single top-level comments toggle', () => {
     const created: chrome.contextMenus.CreateProperties[] = []
     buildWebNotesMenus((properties) => created.push(properties))
-    expect(created[0]?.id).toBe(WEB_NOTES_MENU_PARENT)
-    expect(created.filter((item) => item.parentId === WEB_NOTES_MENU_PARENT)).toHaveLength(1)
-    expect(created.find((item) => item.id === WEB_NOTES_MENU_TOGGLE)?.title).toBe('Toggle comments on')
+    expect(created).toHaveLength(1)
+    expect(created[0]).toMatchObject({
+      id: WEB_NOTES_MENU_TOGGLE,
+      title: 'Toggle comments on',
+    })
+    expect(created[0]?.parentId).toBeUndefined()
     expect(isWebNotesMenuItem('toolbox.webNotes.comment')).toBe(true)
     expect(isWebNotesMenuItem('toolbox.draw')).toBe(false)
   })
