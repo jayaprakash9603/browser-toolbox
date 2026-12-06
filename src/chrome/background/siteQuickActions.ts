@@ -245,6 +245,10 @@ export function isSiteQuickActionMenuItem(menuItemId: string): boolean {
 
 let rebuildMenus: (() => Promise<void>) | null = null
 
+type ContextMenusWithOnShown = typeof chrome.contextMenus & {
+  onShown?: unknown
+}
+
 export function bindSiteQuickActionMenuRebuild(fn: () => Promise<void>): void {
   rebuildMenus = fn
 }
@@ -256,9 +260,13 @@ export function registerSiteQuickActionMenuSync(): void {
       void refreshSiteQuickActionMenusForActiveTab()
     }
   })
-  chrome.tabs.onActivated.addListener(() => {
-    void refreshSiteQuickActionMenusForActiveTab()
-  })
+  // contextMenus.onShown already refreshes labels for the tab being opened. Older Firefox
+  // versions may not expose it, so retain tab activation as a compatibility fallback.
+  if (!(chrome.contextMenus as ContextMenusWithOnShown).onShown) {
+    chrome.tabs.onActivated.addListener(() => {
+      void refreshSiteQuickActionMenusForActiveTab()
+    })
+  }
 }
 
 /** Explicit enable/disable from panel or elsewhere. */

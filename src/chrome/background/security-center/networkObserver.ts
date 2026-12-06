@@ -149,6 +149,9 @@ export function clearNetworkLog(tabId?: number): void {
     return
   }
   buffers.delete(tabId)
+  for (const key of pending.keys()) {
+    if (key.startsWith(`${tabId}:`)) pending.delete(key)
+  }
 }
 
 export function setCapturePaused(paused: boolean): void {
@@ -179,6 +182,9 @@ export function registerSecurityNetlog(): void {
   chrome.tabs.onRemoved.addListener((tabId) => {
     buffers.delete(tabId)
     pageUrlByTab.delete(tabId)
+    for (const key of pending.keys()) {
+      if (key.startsWith(`${tabId}:`)) pending.delete(key)
+    }
   })
   logger.debug('netlog ready')
 }

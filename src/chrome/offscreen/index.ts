@@ -10,6 +10,31 @@ import '@msim/offscreen/main'
 
 const pendingParts = new Map<string, BlobPart[]>()
 const blobUrls = new Map<string, string>()
+const bundleCleanupTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const BUNDLE_TTL_MS = 10 * 60_000
+
+function scheduleBundleCleanup(buildId: string): void {
+  const previous = bundleCleanupTimers.get(buildId)
+  if (previous) clearTimeout(previous)
+  const timer = setTimeout(() => {
+    bundleCleanupTimers.delete(buildId)
+    const url = blobUrls.get(buildId)
+    if (url) URL.revokeObjectURL(url)
+    blobUrls.delete(buildId)
+    pendingParts.delete(buildId)
+  }, BUNDLE_TTL_MS)
+  bundleCleanupTimers.set(buildId, timer)
+}
+
+function releaseBundle(buildId: string): void {
+  const timer = bundleCleanupTimers.get(buildId)
+  if (timer) clearTimeout(timer)
+  bundleCleanupTimers.delete(buildId)
+  const url = blobUrls.get(buildId)
+  if (url) URL.revokeObjectURL(url)
+  blobUrls.delete(buildId)
+  pendingParts.delete(buildId)
+}
 
 chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
   if (!isExtensionMessage(raw)) return false
@@ -18,6 +43,7 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       const parts = pendingParts.get(raw.buildId) ?? []
       parts.push(base64ToBytes(raw.base64) as BlobPart)
       pendingParts.set(raw.buildId, parts)
+      scheduleBundleCleanup(raw.buildId)
       sendResponse({ ok: true, data: { parts: parts.length } })
       return false
     }
@@ -26,6 +52,7 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       pendingParts.delete(raw.buildId)
       const url = URL.createObjectURL(blob)
       blobUrls.set(raw.buildId, url)
+      scheduleBundleCleanup(raw.buildId)
       sendResponse({ ok: true, data: { url } })
       return false
     }
@@ -33,14 +60,12 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       const blob = new Blob([base64ToBytes(raw.base64) as BlobPart], { type: 'application/zip' })
       const url = URL.createObjectURL(blob)
       blobUrls.set(raw.buildId, url)
+      scheduleBundleCleanup(raw.buildId)
       sendResponse({ ok: true, data: { url } })
       return false
     }
     case 'OFFSCREEN_BUNDLE_RELEASE': {
-      const url = blobUrls.get(raw.buildId)
-      if (url) URL.revokeObjectURL(url)
-      blobUrls.delete(raw.buildId)
-      pendingParts.delete(raw.buildId)
+      releaseBundle(raw.buildId)
       sendResponse({ ok: true, data: { released: true } })
       return false
     }

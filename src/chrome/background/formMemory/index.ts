@@ -7,6 +7,7 @@ import {
   planFill,
   type CapturedField,
   type FormActionResult,
+  type FormMemoryState,
 } from '@/core/form-memory/model'
 import { loadFormFiles, pruneFormFiles, storeCapturedFiles } from '@/core/form-memory/files'
 import { applyReviewCapture, pageReviewCount, resolvePageReview } from '@/core/form-memory/review'
@@ -26,6 +27,24 @@ import { notify, runInTab } from './inject'
 const logger = createLogger('form-memory')
 
 export type FormActionSource = 'shortcut' | 'panel' | 'auto'
+
+let cachedState: FormMemoryState | null = null
+let stateLoad: Promise<FormMemoryState> | null = null
+
+function getCachedState(): Promise<FormMemoryState> {
+  if (cachedState) return Promise.resolve(cachedState)
+  if (!stateLoad) {
+    stateLoad = loadFormMemory()
+      .then((state) => {
+        cachedState = state
+        return state
+      })
+      .finally(() => {
+        stateLoad = null
+      })
+  }
+  return stateLoad
+}
 
 const EMPTY: Omit<FormActionResult, 'ok'> = {
   filled: 0,
@@ -245,7 +264,7 @@ const pending = new Map<number, ReturnType<typeof setTimeout>>()
 async function onPageReady(tabId: number): Promise<void> {
   const tab = await chrome.tabs.get(tabId).catch(() => undefined)
   if (!tab?.url || !scriptable(tab.url) || tab.discarded) return
-  const state = await loadFormMemory()
+  const state = await getCachedState()
   if (!state.settings.enabled || !state.settings.learn) return
   const ref = pageRefFor(tab.url)
   if (!ref || isHostBlocked(state.settings, ref.host)) return
@@ -259,6 +278,7 @@ async function onPageReady(tabId: number): Promise<void> {
 }
 
 function schedulePageReady(tabId: number): void {
+  if (cachedState && (!cachedState.settings.enabled || !cachedState.settings.learn)) return
   const timer = pending.get(tabId)
   if (timer) clearTimeout(timer)
   pending.set(
@@ -282,6 +302,7 @@ export async function runFormCommand(command: 'form-fill' | 'form-clear', tab?: 
 }
 
 export function registerFormMemory(): void {
+  void getCachedState()
   registerMessageHandler('FORM_MEMORY_CAPTURE', async (message, sender) => {
     if (message.type !== 'FORM_MEMORY_CAPTURE') return
     const url = sender.tab?.url ?? message.url
@@ -311,15 +332,16 @@ export function registerFormMemory(): void {
     }
   })
 
-  chrome.tabs.onUpdated.addListener((tabId, info) => {
-    if (info.status === 'complete') schedulePageReady(tabId)
+  chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+    if (info.status === 'complete' && (!tab?.url || scriptable(tab.url))) schedulePageReady(tabId)
   })
   // Frames often load after the page itself, and each needs its own watcher.
   chrome.webNavigation.onCompleted.addListener((details) => {
-    if (details.frameId !== 0) schedulePageReady(details.tabId)
+    if (details.frameId !== 0 && scriptable(details.url)) schedulePageReady(details.tabId)
   })
   let pruneTimer: ReturnType<typeof setTimeout> | undefined
   watchFormMemory((state) => {
+    cachedState = state
     clearTimeout(pruneTimer)
     pruneTimer = setTimeout(() => void pruneFormFiles(state).catch((error) => logger.debug('prune failed', error)), 5000)
   })

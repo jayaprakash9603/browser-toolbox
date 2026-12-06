@@ -1,6 +1,5 @@
 import {
   addTrustedHost,
-  getProtectionState,
   getProtectionStats,
   recordProtectionBlock,
   resetProtectionStats,
@@ -15,6 +14,7 @@ import { decideDownload, recordGesture, registerDownloadGuard } from './download
 import { getRedirectLog, reportRedirectFalsePositive, setMetaRefreshSignal } from './redirectStore'
 import { allowOpenedTabSite, recordTabGesture, registerOpenedTabGuard } from './openedTabs'
 import { syncProtectionRules } from './rules'
+import { invalidateProtectionState, loadProtectionState, primeProtectionState } from './stateCache'
 import { allowProceedOnce } from './trusted'
 
 const logger = createLogger('protection')
@@ -24,7 +24,7 @@ let syncQueue: Promise<void> = Promise.resolve()
 export function syncProtectionState(): Promise<void> {
   syncQueue = syncQueue
     .then(async () => {
-      const state = await getProtectionState()
+      const state = await loadProtectionState()
       await syncProtectionRules(state)
       await syncProtectionContentScripts(state)
       logger.debug('synced', { enabled: state.enabled })
@@ -35,7 +35,11 @@ export function syncProtectionState(): Promise<void> {
 
 export function registerProtection(): void {
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[STORAGE_KEYS.protection]) void syncProtectionState()
+    if (area === 'local' && changes[STORAGE_KEYS.protection]) {
+      invalidateProtectionState()
+      void loadProtectionState().then((state) => primeProtectionState(state))
+      void syncProtectionState()
+    }
   })
 
   registerMessageHandler('PROTECTION_REPORT', async (message) => {

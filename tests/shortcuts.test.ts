@@ -10,6 +10,7 @@ import {
 import { parseChromeShortcut } from '@/core/commands/accelerator'
 import { buildManifestCommands, MANIFEST_COMMAND_IDS } from '@/core/commands/manifest'
 import { TOOLBOX_COMMANDS, GLOBAL_TOOLBOX_COMMANDS } from '@/core/commands/registry'
+import { hasPageDispatcherBinding } from '@/chrome/background/shortcuts'
 
 describe('parseChromeShortcut', () => {
   it('reads the shortcut Chrome reports on Windows and macOS', () => {
@@ -58,6 +59,25 @@ describe('shortcut bindings', () => {
       false,
     )
     expect(command).toBe('panel-search')
+  })
+
+  it('registers the page dispatcher from effective global bindings, not override count', () => {
+    expect(hasPageDispatcherBinding(DEFAULT_KEYBOARD_SHORTCUTS_STATE, false)).toBe(true)
+
+    const disabled = {
+      bindings: Object.fromEntries(GLOBAL_TOOLBOX_COMMANDS.map((command) => [command.id, null])),
+    }
+    expect(hasPageDispatcherBinding(disabled, true)).toBe(false)
+
+    const webNotesOnly = {
+      bindings: Object.fromEntries(
+        GLOBAL_TOOLBOX_COMMANDS
+          .filter((command) => !command.id.startsWith('web-notes-'))
+          .map((command) => [command.id, null]),
+      ),
+    }
+    expect(hasPageDispatcherBinding(webNotesOnly, true)).toBe(false)
+    expect(hasPageDispatcherBinding(webNotesOnly, false)).toBe(false)
   })
 })
 

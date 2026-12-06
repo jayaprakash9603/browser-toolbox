@@ -1,4 +1,9 @@
 import { createLogger } from '@/core/logging'
+import {
+  estimatePayloadBytes,
+  performanceMetricsEnabled,
+  recordPerformanceMetric,
+} from '@/core/performance/devMetrics'
 
 import { isExtensionMessage, type ExtensionMessage, type ExtensionResponse } from './types'
 
@@ -19,8 +24,19 @@ export function registerMessageHandler(type: ExtensionMessage['type'], handler: 
 }
 
 export async function sendMessage<T>(message: ExtensionMessage): Promise<T | undefined> {
+  const startedAt = performance.now()
+  const metricsEnabled = performanceMetricsEnabled()
+  recordPerformanceMetric('message.send.start', {
+    type: message.type,
+    payloadBytes: metricsEnabled ? estimatePayloadBytes(message) : undefined,
+  })
   try {
     const response = (await chrome.runtime.sendMessage(message)) as ExtensionResponse<T> | undefined
+    recordPerformanceMetric('message.send.done', {
+      type: message.type,
+      durationMs: performance.now() - startedAt,
+      ok: Boolean(response?.ok),
+    })
     if (!response) return undefined
     if (!response.ok) {
       logger.warn('message failed', message.type, response.error)
@@ -28,6 +44,10 @@ export async function sendMessage<T>(message: ExtensionMessage): Promise<T | und
     }
     return response.data
   } catch (error) {
+    recordPerformanceMetric('message.send.error', {
+      type: message.type,
+      durationMs: performance.now() - startedAt,
+    })
     logger.warn('sendMessage error', message.type, error)
     return undefined
   }
@@ -38,15 +58,33 @@ export function startMessageRouter() {
     if (!isExtensionMessage(raw)) return false
     const handler = handlers.get(raw.type)
     if (!handler) return false
+    const startedAt = performance.now()
+    const metricsEnabled = performanceMetricsEnabled()
+    recordPerformanceMetric('message.handle.start', {
+      type: raw.type,
+      payloadBytes: metricsEnabled ? estimatePayloadBytes(raw) : undefined,
+    })
     Promise.resolve()
       .then(() => handler(raw, sender))
-      .then((data) => sendResponse({ ok: true, data } satisfies ExtensionResponse))
-      .catch((error: unknown) =>
+      .then((data) => {
+        recordPerformanceMetric('message.handle.done', {
+          type: raw.type,
+          durationMs: performance.now() - startedAt,
+          ok: true,
+        })
+        sendResponse({ ok: true, data } satisfies ExtensionResponse)
+      })
+      .catch((error: unknown) => {
+        recordPerformanceMetric('message.handle.error', {
+          type: raw.type,
+          durationMs: performance.now() - startedAt,
+          ok: false,
+        })
         sendResponse({
           ok: false,
           error: error instanceof Error ? error.message : 'unknown error',
-        } satisfies ExtensionResponse),
-      )
+        } satisfies ExtensionResponse)
+      })
     return true
   })
 }

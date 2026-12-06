@@ -7,6 +7,7 @@ import { isFirefoxRuntime } from '@/platform/browser'
 import { setOverlayTabFraming } from '../responsiveViewerFraming'
 import { clearOverlaySession, markOverlaySession } from './overlaySession'
 import { SIMULATOR_OVERLAY_HOST, canOverlaySimulatorOnTab } from './overlayTypes'
+import { syncMsimIdentityScript } from './identityScript'
 
 import type { ExtensionMessage } from '@/core/messaging/types'
 
@@ -79,23 +80,25 @@ export async function openSimulatorOverlay(
   if (isRestrictedCaptureUrl(opts.url)) return false
 
   await allowInlineHost(hostOf(opts.url))
-  await setOverlayTabFraming(tab.id, true)
+  await markOverlaySession(tab.id, {
+    previewUrl: opts.url,
+    deviceId: opts.deviceId,
+  })
+  await syncMsimIdentityScript()
 
   try {
+    await setOverlayTabFraming(tab.id, true)
     const ok = await ensureInPageHost(tab.id)
-    if (ok) {
-      await markOverlaySession(tab.id, {
-        previewUrl: opts.url,
-        deviceId: opts.deviceId,
-      })
-    } else {
+    if (!ok) {
       await clearOverlaySession(tab.id)
+      await syncMsimIdentityScript()
       await setOverlayTabFraming(tab.id, false)
     }
     return ok
   } catch (error) {
     console.warn('[simulator] in-page overlay failed', error)
     await clearOverlaySession(tab.id)
+    await syncMsimIdentityScript()
     await setOverlayTabFraming(tab.id, false)
     return false
   }
@@ -109,8 +112,9 @@ export async function handleOverlayAction(
   const tab = sender.tab
   if (message.action === 'closed') {
     if (tab?.id != null) {
-      await setOverlayTabFraming(tab.id, false)
       await clearOverlaySession(tab.id)
+      await syncMsimIdentityScript()
+      await setOverlayTabFraming(tab.id, false).catch(() => undefined)
     }
     return { ok: true }
   }

@@ -1,10 +1,14 @@
 import {
   DEFAULT_KEYBOARD_SHORTCUTS_STATE,
   findCommandForKeyEvent,
+  getEffectiveBinding,
   getKeyboardShortcutsState,
+  GLOBAL_TOOLBOX_COMMANDS,
   getToolboxCommand,
 } from '@/core/commands'
 import { parseChromeShortcut } from '@/core/commands/accelerator'
+import { MANIFEST_COMMAND_IDS } from '@/core/commands/manifest'
+import { loadWebNoteSettings } from '@/core/webNotes'
 import { registerMessageHandler } from '@/core/messaging'
 import { createLogger } from '@/core/logging'
 import { requestOpenCommandPalette } from '@/core/panel/navigationSession'
@@ -13,7 +17,7 @@ import { openExtensionPanel } from '@/platform/panel'
 import { getActiveWebTab } from '@/chrome/contentScriptClient'
 
 import { executeToolboxCommand } from './executeCommand'
-import { injectShortcutDispatcherIntoOpenTabs, syncShortcutContentScripts } from './shortcutContentScripts'
+import { syncShortcutContentScripts } from './shortcutContentScripts'
 import { syncManifestShortcuts } from './syncManifestShortcuts'
 
 const logger = createLogger('shortcuts')
@@ -24,6 +28,30 @@ let shortcutState: import('@/core/commands').KeyboardShortcutsState = {
 
 async function refreshShortcutState(): Promise<void> {
   shortcutState = await getKeyboardShortcutsState()
+}
+
+const FORM_COMMANDS = new Set(['form-fill', 'form-clear'])
+const WEB_NOTES_COMMANDS = new Set(['web-notes-add-comment', 'web-notes-add-note', 'web-notes-toggle'])
+
+export function hasPageDispatcherBinding(
+  state: import('@/core/commands').KeyboardShortcutsState,
+  webNotesShortcutsEnabled = true,
+): boolean {
+  return GLOBAL_TOOLBOX_COMMANDS.some((command) => {
+    if (!getEffectiveBinding(command.id, state)) return false
+    if (WEB_NOTES_COMMANDS.has(command.id) && !webNotesShortcutsEnabled) return false
+    if (FORM_COMMANDS.has(command.id)) return true
+    return !(MANIFEST_COMMAND_IDS as readonly string[]).includes(command.id)
+  })
+}
+
+async function shouldRegisterPageDispatcher(): Promise<boolean> {
+  const webNotes = await loadWebNoteSettings()
+  return hasPageDispatcherBinding(shortcutState, webNotes.keyboardShortcutsEnabled)
+}
+
+async function syncPageDispatcher(): Promise<void> {
+  await syncShortcutContentScripts(await shouldRegisterPageDispatcher())
 }
 
 function isWebTab(tab: chrome.tabs.Tab | undefined): tab is chrome.tabs.Tab {
@@ -57,19 +85,20 @@ export function registerShortcuts(): void {
     return { handled: true as const }
   })
 
-  void syncShortcutContentScripts(true)
+  void refreshShortcutState().then(syncPageDispatcher)
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.keyboardShortcuts) {
+    if (area !== 'local') return
+    if (changes.keyboardShortcuts) {
       const next = changes.keyboardShortcuts.newValue as typeof shortcutState | undefined
-      void refreshShortcutState()
-      void syncShortcutContentScripts(true)
+      void refreshShortcutState().then(syncPageDispatcher)
       void syncManifestShortcuts(next)
+    }
+    if (changes['toolbox.webNotes.settings']) {
+      void syncPageDispatcher()
     }
   })
 }
-
-const FORM_COMMANDS = new Set(['form-fill', 'form-clear'])
 
 /**
  * Chrome keeps the keys an install was first given, so after fill and clear swapped keys Chrome may
@@ -88,6 +117,5 @@ export async function resolveChromeCommand(command: string): Promise<string> {
 export async function initShortcutsOnStartup(): Promise<void> {
   await refreshShortcutState()
   await syncManifestShortcuts(shortcutState)
-  await syncShortcutContentScripts(true)
-  await injectShortcutDispatcherIntoOpenTabs()
+  await syncPageDispatcher()
 }

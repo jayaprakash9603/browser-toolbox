@@ -1,27 +1,5 @@
 import { dispatchMsimRuntimeMessage } from './msimDispatch'
-
-const IDENTITY_SCRIPT_ID = 'msim-identity'
-const IDENTITY_SCRIPT_FILE = 'content/msim-identity.js'
-
-async function registerIdentityScript(): Promise<void> {
-  const scripting = chrome.scripting
-  if (!scripting?.registerContentScripts) return
-  const script: chrome.scripting.RegisteredContentScript = {
-    id: IDENTITY_SCRIPT_ID,
-    js: [IDENTITY_SCRIPT_FILE],
-    matches: ['http://*/*', 'https://*/*'],
-    allFrames: true,
-    runAt: 'document_start',
-    world: 'MAIN',
-  }
-  try {
-    const existing = await scripting.getRegisteredContentScripts({ ids: [IDENTITY_SCRIPT_ID] })
-    if (existing.length) await scripting.updateContentScripts([script])
-    else await scripting.registerContentScripts([script])
-  } catch (error) {
-    console.warn('[simulator] identity script registration failed', error)
-  }
-}
+import { syncMsimIdentityScript } from './identityScript'
 
 function isMsimRuntimeMessage(raw: unknown): boolean {
   if (!raw || typeof raw !== 'object') return false
@@ -51,5 +29,5 @@ export function registerMsimRuntime(): void {
       )
     return true
   })
-  void registerIdentityScript()
+  void syncMsimIdentityScript()
 }

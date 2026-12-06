@@ -7,8 +7,11 @@ import {
 import { captureSelectorSnapshot } from '@/core/engines/selector-studio/capture'
 import type { SelectorSnapshot } from '@/core/engines/selector-studio/types'
 
+import { claimOverlayOwner, releaseOverlayOwner } from './overlay/overlayCoordinator'
+
 const OVERLAY_ID = 'toolbox-element-picker-overlay'
 const LABEL_ID = 'toolbox-element-picker-label'
+const OWNER_ID = 'element-picker'
 
 export interface PickedElementResult {
   element: CapturedElement
@@ -20,6 +23,9 @@ let active = false
 let overlay: HTMLDivElement | null = null
 let label: HTMLDivElement | null = null
 let hovered: Element | null = null
+let moveFrame = 0
+let pendingMove: MouseEvent | null = null
+let pendingHover: Element | null = null
 
 function ensureOverlay(): void {
   if (overlay) return
@@ -65,6 +71,7 @@ function removeOverlay(): void {
 function highlight(element: Element): void {
   if (!overlay || !label) return
   hovered = element
+  pendingHover = null
   const rect = element.getBoundingClientRect()
   Object.assign(overlay.style, {
     display: 'block',
@@ -73,15 +80,19 @@ function highlight(element: Element): void {
     width: `${rect.width}px`,
     height: `${rect.height}px`,
   })
-  const tag = element.tagName.toLowerCase()
-  const id = element.id ? `#${element.id}` : ''
-  const cls = element.classList.length > 0 ? `.${[...element.classList].slice(0, 3).join('.')}` : ''
-  label.textContent = `${tag}${id}${cls}`
+  label.textContent = elementLabel(element)
   Object.assign(label.style, {
     display: 'block',
     top: `${Math.max(0, rect.top - 22)}px`,
     left: `${Math.max(0, rect.left)}px`,
   })
+}
+
+function elementLabel(element: Element): string {
+  const tag = element.tagName.toLowerCase()
+  const id = element.id ? `#${element.id}` : ''
+  const cls = element.classList.length > 0 ? `.${[...element.classList].slice(0, 3).join('.')}` : ''
+  return `${tag}${id}${cls}`
 }
 
 function eventElement(event: Event): Element | null {
@@ -93,10 +104,29 @@ function eventElement(event: Event): Element | null {
   return event.target instanceof Element ? event.target : null
 }
 
-function onMouseMove(event: MouseEvent): void {
+function updateFromMouseMove(event: MouseEvent): void {
   const target = eventElement(event)
   if (!target) return
   highlight(target)
+}
+
+function onMouseMove(event: MouseEvent): void {
+  const target = eventElement(event)
+  if (!target) return
+  if (target !== hovered && target !== pendingHover && label) {
+    // Keep the hover label responsive without forcing a layout read. Geometry and
+    // visibility are still updated in the coalesced animation frame below.
+    label.textContent = elementLabel(target)
+    pendingHover = target
+  }
+  pendingMove = event
+  if (moveFrame) return
+  moveFrame = requestAnimationFrame(() => {
+    moveFrame = 0
+    const pending = pendingMove
+    pendingMove = null
+    if (pending && active) updateFromMouseMove(pending)
+  })
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -137,15 +167,21 @@ async function persistResult(result: PickedElementResult): Promise<void> {
 function stopPicker(): void {
   if (!active) return
   active = false
+  pendingMove = null
+  pendingHover = null
+  if (moveFrame) cancelAnimationFrame(moveFrame)
+  moveFrame = 0
   document.removeEventListener('mousemove', onMouseMove, true)
   document.removeEventListener('click', onClick, true)
   document.removeEventListener('keydown', onKeyDown, true)
   document.body.style.cursor = ''
   removeOverlay()
+  releaseOverlayOwner(OWNER_ID)
 }
 
 export function startPicker(): void {
   if (active) return
+  claimOverlayOwner(OWNER_ID, stopPicker)
   active = true
   ensureOverlay()
   document.addEventListener('mousemove', onMouseMove, true)

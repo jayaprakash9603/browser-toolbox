@@ -16,8 +16,22 @@ import { injectWhatsappIntoOpenTabs, syncWhatsappContentScripts } from './whatsa
 import { syncWaScheduleAlarm, WA_SCHEDULE_ALARM } from './whatsappScheduleAlarm'
 
 const deletedCache = new Map<string, { body: string; at: number }>()
+const DELETED_CACHE_TTL_MS = 15 * 60_000
+const MAX_DELETED_CACHE_ENTRIES = 500
 let lastRuntimeStatus: WaRuntimeStatus = 'no_tab'
 let broadcastRunning = false
+
+function pruneDeletedCache(now = Date.now()): void {
+  const cutoff = now - DELETED_CACHE_TTL_MS
+  for (const [id, entry] of deletedCache) {
+    if (entry.at < cutoff) deletedCache.delete(id)
+  }
+  while (deletedCache.size > MAX_DELETED_CACHE_ENTRIES) {
+    const oldest = deletedCache.keys().next().value
+    if (typeof oldest !== 'string') break
+    deletedCache.delete(oldest)
+  }
+}
 
 export async function syncWhatsappPlusState(): Promise<void> {
   const state = await getWhatsappPlusState()
@@ -61,7 +75,12 @@ export function registerSitesWhatsapp(): void {
     const msg = message.payload as { id?: { id?: string }; body?: string; caption?: string } | undefined
     const id = msg?.id?.id
     const body = msg?.body ?? msg?.caption ?? ''
-    if (id && body) deletedCache.set(id, { body, at: Date.now() })
+    if (id && body) {
+      const now = Date.now()
+      pruneDeletedCache(now)
+      deletedCache.set(id, { body, at: now })
+      pruneDeletedCache(now)
+    }
     return null
   })
 
@@ -72,9 +91,14 @@ export function registerSitesWhatsapp(): void {
     if (!id) return null
     const cached = deletedCache.get(id)
     if (!cached) return null
+    if (cached.at < Date.now() - DELETED_CACHE_TTL_MS) {
+      deletedCache.delete(id)
+      return null
+    }
     const tabId = await getWhatsappTabId()
     if (tabId != null) {
       await chrome.tabs.sendMessage(tabId, { type: 'WA_SHOW_RESTORED', body: cached.body })
+      deletedCache.delete(id)
     }
     return null
   })

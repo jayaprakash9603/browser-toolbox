@@ -28,6 +28,7 @@ import {
   type WebNoteComment,
   type WebNoteIntent,
   type WebNotePageRecord,
+  type WebNoteSettings,
 } from '@/core/webNotes'
 import { createLogger } from '@/core/logging'
 import { registerMessageHandler } from '@/core/messaging'
@@ -43,9 +44,38 @@ import { WEB_NOTES_JS } from './injectPaths'
 import { intentFromMenuItem, refreshWebNotesToggleMenu, webNotesMenuKey } from './menus'
 
 const logger = createLogger('web-notes')
+let settingsCache: WebNoteSettings | null = null
 
 function scriptable(url: string | undefined): url is string {
   return Boolean(url && /^(https?|file):/i.test(url) && !isRestrictedCaptureUrl(url))
+}
+
+async function getCachedSettings(): Promise<WebNoteSettings> {
+  if (settingsCache) return settingsCache
+  settingsCache = await loadWebNoteSettings()
+  return settingsCache
+}
+
+function hostExcluded(url: string, settings: WebNoteSettings): boolean {
+  try {
+    const host = new URL(url).hostname
+    return Boolean(host && isExcludedHost(host, settings.excludedDomains))
+  } catch {
+    return true
+  }
+}
+
+async function bootWebNotesFrames(tabId: number): Promise<void> {
+  const frames = (await chrome.webNavigation.getAllFrames({ tabId }).catch(() => [])) ?? []
+  await Promise.all(
+    frames
+      .filter((frame) => frame.frameId !== 0)
+      .map((frame) =>
+        chrome.tabs
+          .sendMessage(tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: frame.frameId })
+          .catch(() => undefined),
+      ),
+  )
 }
 
 function overlayUrl(): string {
@@ -117,7 +147,7 @@ export async function runWebNotesIntent(
     }
     return { ok: false, reason: 'restricted' }
   }
-  const settings = await loadWebNoteSettings()
+  const settings = await getCachedSettings()
   if (!isFeatureActive(settings, Boolean(target.incognito))) {
     if (target.windowId != null) {
       await setPanelRouteIntent(WEB_NOTES_ROUTE)
@@ -125,12 +155,7 @@ export async function runWebNotesIntent(
     }
     return { ok: false, reason: 'disabled' }
   }
-  try {
-    const host = new URL(targetUrl).hostname
-    if (host && isExcludedHost(host, settings.excludedDomains)) return { ok: false, reason: 'excluded' }
-  } catch {
-    return { ok: false, reason: 'restricted' }
-  }
+  if (hostExcluded(targetUrl, settings)) return { ok: false, reason: 'excluded' }
 
   const hasRuntime = await pingWebNotesTab(target.id)
   if (!hasRuntime) {
@@ -236,7 +261,7 @@ export function registerWebNotes(): void {
     const url = message.type === 'WEB_NOTES_GET_STATE' ? (message.url ?? sender.tab?.url ?? '') : sender.tab?.url ?? ''
     const title =
       message.type === 'WEB_NOTES_GET_STATE' ? (message.title ?? sender.tab?.title ?? '') : sender.tab?.title ?? ''
-    const settings = await loadWebNoteSettings()
+    const settings = await getCachedSettings()
     const record = url ? await combinedRecord(url, title) : null
     return {
       settings,
@@ -269,6 +294,7 @@ export function registerWebNotes(): void {
   registerMessageHandler('WEB_NOTES_PATCH_SETTINGS', async (message) => {
     if (message.type !== 'WEB_NOTES_PATCH_SETTINGS') return
     const next = await updateWebNoteSettings((current) => ({ ...current, ...message.patch }))
+    settingsCache = next
     await refreshWebNotesToggleMenu(next.inPageCommentsVisible)
     return next
   })
@@ -339,7 +365,7 @@ export function registerWebNotes(): void {
     const url = sender.tab?.url ?? ''
     const title = sender.tab?.title ?? ''
     const incoming = message.type === 'WEB_NOTES_FRAME_SYNC' ? message : undefined
-    const settings = incoming?.settings ?? (await loadWebNoteSettings())
+    const settings = incoming?.settings ?? (await getCachedSettings())
     const comments = incoming?.comments ?? (url ? ((await combinedRecord(url, title))?.comments ?? []) : [])
     await broadcastToTabFrames(tabId, {
       type: 'WEB_NOTES_FRAME_SYNC',
@@ -405,15 +431,24 @@ export function registerWebNotes(): void {
   })
 
   let menuKey: string | null = null
-  void loadWebNoteSettings().then((settings) => {
+  void getCachedSettings().then((settings) => {
     menuKey ??= webNotesMenuKey(settings)
   })
   watchWebNotes((change) => {
     if (change.settings) {
+      settingsCache = change.settings
       const key = webNotesMenuKey(change.settings)
       if (menuKey != null && key !== menuKey) void enqueueContextMenuRebuild()
       menuKey = key
       void refreshWebNotesToggleMenu(change.settings.inPageCommentsVisible)
+      if (isFeatureActive(change.settings, false)) {
+        void chrome.tabs
+          .query({ url: ['http://*/*', 'https://*/*', 'file://*/*'] })
+          .then((tabs) => {
+            for (const tab of tabs) if (tab.id != null && !tab.discarded) bootTab(tab.id)
+          })
+          .catch(() => undefined)
+      }
     }
   })
 
@@ -428,15 +463,10 @@ export function registerWebNotes(): void {
         void (async () => {
           const tab = await chrome.tabs.get(tabId).catch(() => undefined)
           if (!tab?.url || !scriptable(tab.url)) return
-          const settings = await loadWebNoteSettings()
+          const settings = await getCachedSettings()
           if (!isFeatureActive(settings, Boolean(tab.incognito))) return
           if (!settings.autoRestore && !settings.selectionToolbarEnabled && !settings.floatingSidebarEnabled) return
-          try {
-            const host = new URL(tab.url).hostname
-            if (host && isExcludedHost(host, settings.excludedDomains)) return
-          } catch {
-            return
-          }
+          if (hostExcluded(tab.url, settings)) return
           const hasRuntime = await pingWebNotesTab(tabId)
           if (!hasRuntime) {
             await ensureContentScriptInTab(tabId).catch(() => undefined)
@@ -444,6 +474,7 @@ export function registerWebNotes(): void {
           await chrome.tabs
             .sendMessage(tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: 0 })
             .catch(() => undefined)
+          await bootWebNotesFrames(tabId)
         })()
       }, 250),
     )
@@ -458,9 +489,20 @@ export function registerWebNotes(): void {
       bootTab(details.tabId)
       return
     }
-    chrome.tabs
-      .sendMessage(details.tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: details.frameId })
-      .catch(() => undefined)
+    void (async () => {
+      const tab = await chrome.tabs.get(details.tabId).catch(() => undefined)
+      const settings = await getCachedSettings()
+      if (!tab || !isFeatureActive(settings, Boolean(tab.incognito)) || hostExcluded(details.url, settings)) return
+      await chrome.tabs
+        .sendMessage(details.tabId, { type: 'WEB_NOTES_BOOT', intent: 'boot' }, { frameId: details.frameId })
+        .catch(() => undefined)
+    })()
+  })
+
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    const timer = pending.get(tabId)
+    if (timer) clearTimeout(timer)
+    pending.delete(tabId)
   })
 
   if (chrome.tabs?.query) {

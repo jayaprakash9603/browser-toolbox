@@ -11,7 +11,6 @@ export function Boot() {
         import('@/modules'),
         import('@/app/routePreload'),
         import('@/i18n'),
-        import('@/app/App'),
       ])
       registerModules()
       preloadRouteFromHash()

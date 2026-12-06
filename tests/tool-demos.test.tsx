@@ -16,6 +16,7 @@ registerModules()
 /** Tools whose website page has no walkthrough yet; they show a still poster. */
 const WITHOUT_DEMO = [
   'developer.timestamp-toolkit',
+  'web.link-preview',
   'qa.selector-studio',
   'text.studio',
   'developer.formatter-studio',

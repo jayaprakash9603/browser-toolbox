@@ -43,6 +43,25 @@ describe('context menu rebuild queue', () => {
     expect(buildChatPulseMenus).toHaveBeenCalled()
   })
 
+  it('coalesces a rebuild requested while the current build is still running', async () => {
+    const { buildPipMenus } = await import('@/chrome/background/pip')
+    let release!: () => void
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.mocked(buildPipMenus).mockImplementationOnce(() => blocked)
+
+    const first = enqueueContextMenuRebuild()
+    await vi.waitFor(() => expect(chrome.contextMenus.removeAll).toHaveBeenCalledTimes(1))
+    const second = enqueueContextMenuRebuild()
+
+    expect(chrome.contextMenus.removeAll).toHaveBeenCalledTimes(1)
+    release()
+    await Promise.all([first, second])
+
+    expect(chrome.contextMenus.removeAll).toHaveBeenCalledTimes(2)
+  })
+
   it('puts Mobile Simulator next to Open One Panel so a page right-click can open the overlay', async () => {
     await enqueueContextMenuRebuild()
     const created = vi.mocked(chrome.contextMenus.create).mock.calls.map(([properties]) => properties)

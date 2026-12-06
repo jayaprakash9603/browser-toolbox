@@ -16,8 +16,7 @@ const { version } = JSON.parse(
 
 const buildTarget = resolveBuildTarget(process.env.BUILD_TARGET)
 const isFirefox = isFirefoxTarget(buildTarget)
-const firefoxExtensionId =
-  process.env.FIREFOX_EXTENSION_ID?.trim() || DEFAULT_FIREFOX_EXTENSION_ID
+const firefoxExtensionId = process.env.FIREFOX_EXTENSION_ID?.trim() || DEFAULT_FIREFOX_EXTENSION_ID
 
 const chromiumPermissions = [
   'sidePanel',
@@ -116,6 +115,13 @@ export default defineManifest({
       run_at: 'document_idle',
     },
     {
+      js: ['src/chrome/content/linkPreview/boot.ts'],
+      // file:// pages only run this script when the user turns on "Allow access to file URLs".
+      matches: ['http://*/*', 'https://*/*', 'file:///*'],
+      run_at: 'document_idle',
+      all_frames: true,
+    },
+    {
       js: ['src/chrome/content/webNotesBoot.ts'],
       matches: ['http://*/*', 'https://*/*'],
       run_at: 'document_idle',
@@ -195,6 +201,7 @@ export default defineManifest({
         'draw.html',
         'page-draw.html',
         'web-notes.html',
+        'link-preview.html',
       ],
     },
   ],

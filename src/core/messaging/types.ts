@@ -244,9 +244,19 @@ export type ExtensionMessage =
       anchor?: import('@/core/webNotes').WebNoteAnchor
     }
   | { type: 'WEB_NOTES_PATCH_SETTINGS'; patch: Partial<import('@/core/webNotes').WebNoteSettings> }
-  | { type: 'WEB_NOTES_ENSURE_OVERLAY'; intent?: import('@/core/webNotes').WebNoteIntent; tabId?: number }
+  | {
+      type: 'WEB_NOTES_ENSURE_OVERLAY'
+      intent?: import('@/core/webNotes').WebNoteIntent
+      tabId?: number
+    }
   | { type: 'WEB_NOTES_PING' }
-  | { type: 'WEB_NOTES_BOOT'; intent?: import('@/core/webNotes').WebNoteIntent; click?: { x: number; y: number } }
+  | { type: 'LINK_PREVIEW_OPEN'; url: string }
+  | { type: 'LINK_PREVIEW_FETCH_PAGE'; url: string }
+  | {
+      type: 'WEB_NOTES_BOOT'
+      intent?: import('@/core/webNotes').WebNoteIntent
+      click?: { x: number; y: number }
+    }
   | {
       type: 'WEB_NOTES_COMMAND'
       intent: import('@/core/webNotes').WebNoteIntent
@@ -301,7 +311,10 @@ export type ExtensionMessage =
     }
   | { type: 'PAGE_INSPECTOR_GET' }
   | { type: 'PAGE_INSPECTOR_ACTION'; action: 'undo' | 'reset' | 'deselect' | 'export' }
-  | { type: 'PAGE_INSPECTOR_STATE'; state: import('@/chrome/content/pageInspector/model').PageInspectorState }
+  | {
+      type: 'PAGE_INSPECTOR_STATE'
+      state: import('@/chrome/content/pageInspector/model').PageInspectorState
+    }
   | { type: 'PAGE_INSPECTOR_TAB_STATE'; enabled: boolean }
   | { type: 'PAGE_INSPECTOR_PANEL_GET' }
   | { type: 'PAGE_INSPECTOR_PANEL_SET'; enabled: boolean; labels?: Record<string, string> }
@@ -317,7 +330,9 @@ export type ExtensionMessage =
       type: 'CRAWL_SITE_FOR_LINKS'
       crawlId: string
       crawl: import('@/core/engines/htmlArchive/crawl').CrawlOptions
-      graph?: import('@/core/engines/linkChecker/discover').DiscoverGraphOptions & { seedUrls?: string[] }
+      graph?: import('@/core/engines/linkChecker/discover').DiscoverGraphOptions & {
+        seedUrls?: string[]
+      }
     }
   | { type: 'STOP_LINK_CRAWL'; crawlId: string }
   | { type: 'PAUSE_LINK_CRAWL'; crawlId: string; paused: boolean }
@@ -339,6 +354,8 @@ export type ExtensionMessage =
   | { type: 'LOCATE_PAGE_LINK'; index: number; href: string }
   | { type: 'MARK_PAGE_LINKS'; marks: import('@/core/engines/linkChecker/report').PageLinkMark[] }
   | { type: 'CLEAR_PAGE_LINK_MARKS' }
+  | { type: 'REDIRECT_TRACE_START'; tabId?: number }
+  | { type: 'REDIRECT_TRACE_STOP'; tabId?: number }
   | { type: 'REDIRECT_TRACE_GET'; tabId?: number }
   | { type: 'REDIRECT_TRACE_CLEAR'; tabId?: number }
   | { type: 'SCRAPER_DETECT'; candidateIndex?: number }
@@ -514,7 +531,13 @@ export type ExtensionMessage =
   | { type: 'DOWNLOAD_MANAGER_GET_STATE' }
   | {
       type: 'DOWNLOAD_MANAGER_ENQUEUE'
-      items: { url: string; filename?: string; referrer?: string; pageUrl?: string; pageTitle?: string }[]
+      items: {
+        url: string
+        filename?: string
+        referrer?: string
+        pageUrl?: string
+        pageTitle?: string
+      }[]
     }
   | {
       type: 'DOWNLOAD_MANAGER_QUEUE_UPDATE'
@@ -729,6 +752,8 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'WEB_NOTES_PATCH_SETTINGS',
   'WEB_NOTES_ENSURE_OVERLAY',
   'WEB_NOTES_PING',
+  'LINK_PREVIEW_OPEN',
+  'LINK_PREVIEW_FETCH_PAGE',
   'WEB_NOTES_BOOT',
   'WEB_NOTES_COMMAND',
   'WEB_NOTES_FRAME_SELECTION',
@@ -766,6 +791,8 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'LOCATE_PAGE_LINK',
   'MARK_PAGE_LINKS',
   'CLEAR_PAGE_LINK_MARKS',
+  'REDIRECT_TRACE_START',
+  'REDIRECT_TRACE_STOP',
   'REDIRECT_TRACE_GET',
   'REDIRECT_TRACE_CLEAR',
   'SCRAPER_DETECT',

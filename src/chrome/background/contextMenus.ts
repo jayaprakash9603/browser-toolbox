@@ -6,6 +6,8 @@ import { getSettings } from '@/features/settings/settingsService'
 import { registerContextMenuOnShown } from './contextMenuShown'
 import { buildImageConvertMenus } from './imageConvert'
 import { buildPipMenus } from './pip'
+import { buildLinkPreviewMenus, linkPreviewMenuAllowed } from './linkPreview/menus'
+import { loadLinkPreviewSettings } from '@/core/link-preview/settings'
 import { buildChatPulseMenus } from './sites/whatsappAnalytics'
 import { buildRecorderMenus } from './recorder/contextMenus'
 import { buildScreenshotMenus } from './screenshot/contextMenus'
@@ -25,6 +27,8 @@ import { buildAtsKeywordMenus } from './atsKeywords'
 const logger = createLogger('context-menus')
 
 let rebuildQueue: Promise<void> = Promise.resolve()
+let rebuildRequested = false
+let rebuildInFlight = false
 let onShownRegistered = false
 
 function ensureContextMenuOnShown(): void {
@@ -63,6 +67,7 @@ async function rebuildContextMenusOnce(): Promise<void> {
   if (menu.clipboardHistory && settings.clipboardHistoryEnabled) {
     buildClipboardPanelMenus(createContextMenu)
   }
+  if (linkPreviewMenuAllowed(await loadLinkPreviewSettings())) buildLinkPreviewMenus(createContextMenu)
   const builders: { name: string; run: () => void | Promise<void>; enabled: boolean }[] = [
     { name: 'imageConvert', run: buildImageConvertMenus, enabled: menu.saveImageAs },
     { name: 'pip', run: buildPipMenus, enabled: menu.pictureInPicture },
@@ -126,11 +131,26 @@ async function rebuildContextMenusOnce(): Promise<void> {
   if (webNotesMenu) await refreshWebNotesToggleMenu()
 }
 
-/** Serializes overlapping rebuild requests (storage listeners, install, startup). */
+/** Serializes rebuilds and coalesces bursts from storage/install/startup listeners. */
 export function enqueueContextMenuRebuild(): Promise<void> {
   ensureContextMenuOnShown()
-  rebuildQueue = rebuildQueue
-    .then(() => rebuildContextMenusOnce())
-    .catch((error) => logger.warn('context menu rebuild failed', error))
+  rebuildRequested = true
+  if (!rebuildInFlight) {
+    rebuildInFlight = true
+    rebuildQueue = rebuildQueue
+      .then(async () => {
+        do {
+          rebuildRequested = false
+          try {
+            await rebuildContextMenusOnce()
+          } catch (error) {
+            logger.warn('context menu rebuild failed', error)
+          }
+        } while (rebuildRequested)
+      })
+      .finally(() => {
+        rebuildInFlight = false
+      })
+  }
   return rebuildQueue
 }

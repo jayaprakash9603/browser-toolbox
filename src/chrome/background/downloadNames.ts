@@ -19,8 +19,13 @@ export async function downloadWithName(
   }
 }
 
-export function takeRequestedName(url: string): string | undefined {
-  const name = requestedNames.get(url)
-  requestedNames.delete(url)
-  return name
+export function takeRequestedName(...urls: string[]): string | undefined {
+  for (const url of urls) {
+    if (!url) continue
+    const name = requestedNames.get(url)
+    if (!name) continue
+    requestedNames.delete(url)
+    return name
+  }
+  return undefined
 }

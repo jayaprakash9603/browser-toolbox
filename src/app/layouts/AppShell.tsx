@@ -105,14 +105,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
   useEffect(() => {
     scheduleIdle(() => {
       void import('@/features/command-palette/CommandPalette')
-      void import('@/features/search/searchIndex').then((m) => m.warmSearchIndex())
-      void import('@/app/routePreload').then((m) => m.preloadAppPages())
     })
   }, [])
 
   const openPalette = () => {
     setPaletteMounted(true)
     setPaletteOpen(true)
+    void import('@/features/search/searchIndex').then((m) => m.warmSearchIndex())
   }
 
   useEffect(() => {

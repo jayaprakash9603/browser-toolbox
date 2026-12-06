@@ -15,6 +15,7 @@ import {
   shouldBlockOpenedTabNavigation,
   siteOfUrl,
   type OpenedTabRecord,
+  type ProtectionState,
   type RedirectContext,
 } from '@/core/protection'
 import { threatCategoryForHost } from '@/chrome/background/protection/rules'
@@ -34,6 +35,7 @@ import {
   setOpenerTab,
   setRedirectSession,
 } from './redirectStore'
+import { loadProtectionState } from './stateCache'
 
 const logger = createLogger('protection-opened-tabs')
 const SESSION_KEY = 'protectionOpenedTabs'
@@ -80,8 +82,8 @@ async function buildContext(
   details: chrome.webNavigation.WebNavigationTransitionCallbackDetails,
   record: OpenedTabRecord | null,
   sourceUrl: string | undefined,
+  state: ProtectionState,
 ): Promise<RedirectContext | null> {
-  const state = await getProtectionState()
   if (!state.enabled) return null
   const destUrl = details.url
   if (isExtensionOrAboutUrl(destUrl)) return null
@@ -139,7 +141,7 @@ async function buildContext(
 }
 
 async function onCreated(details: chrome.webNavigation.WebNavigationSourceCallbackDetails): Promise<void> {
-  const state = await getProtectionState()
+  const state = await loadProtectionState()
   if (!state.enabled || !state.openedTabGuard) return
   const opener = await chrome.tabs.get(details.sourceTabId).catch(() => null)
   const record = openedTabRecord(opener?.url, details.url)
@@ -154,7 +156,7 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
   if (details.frameId !== 0) return
   if (isExtensionOrAboutUrl(details.url)) return
 
-  const state = await getProtectionState()
+  const state = await loadProtectionState()
   if (!state.enabled) return
 
   const map = await loadOpenedRecords()
@@ -179,7 +181,7 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
   if (record && isTrustedSiteHost(state.trusted, record.openerSite)) return
 
   if (smart) {
-    const ctx = await buildContext(details, record, sourceUrl)
+    const ctx = await buildContext(details, record, sourceUrl, state)
     if (!ctx) {
       if (!watchOpened || !record) return
     } else {

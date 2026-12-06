@@ -17,6 +17,7 @@ const logger = createLogger('script-studio-bridge')
 const sessionConnectAllowed = new Set<string>()
 const menuCommands = new Map<string, { scriptId: string; name: string; tabId?: number }>()
 const tabState = new Map<number, Record<string, unknown>>()
+let tabCleanupRegistered = false
 
 type GmBridgeMessage = {
   type: 'SS_GM_BRIDGE'
@@ -198,6 +199,23 @@ export async function handleGmBridge(
 }
 
 export function registerGmBridgeListener(): void {
+  if (!tabCleanupRegistered) {
+    tabCleanupRegistered = true
+    chrome.tabs.onRemoved?.addListener((tabId) => {
+      tabState.delete(tabId)
+      for (const [id, command] of menuCommands) {
+        if (command.tabId === tabId) menuCommands.delete(id)
+      }
+    })
+    chrome.tabs.onReplaced?.addListener((addedTabId, removedTabId) => {
+      const saved = tabState.get(removedTabId)
+      tabState.delete(removedTabId)
+      if (saved) tabState.set(addedTabId, saved)
+      for (const command of menuCommands.values()) {
+        if (command.tabId === removedTabId) command.tabId = addedTabId
+      }
+    })
+  }
   chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
     if (!isBridgeMessage(raw)) return false
     void handleGmBridge(raw, sender).then((res) => sendResponse(res))
