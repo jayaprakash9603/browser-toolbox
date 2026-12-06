@@ -26,6 +26,8 @@ export const STORAGE_KEYS = {
   imageDownloader: 'imageDownloader',
   imageLinks: 'imageLinks',
   pip: 'pip',
+  linkPreview: 'linkPreview',
+  linkPreviewHistory: 'linkPreviewHistory',
   keyboardShortcuts: 'keyboardShortcuts',
   netMonitor: 'netMonitor',
   netMonitorLog: 'netMonitorLog',

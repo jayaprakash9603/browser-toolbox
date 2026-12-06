@@ -6,6 +6,8 @@ import { getSettings } from '@/features/settings/settingsService'
 import { registerContextMenuOnShown } from './contextMenuShown'
 import { buildImageConvertMenus } from './imageConvert'
 import { buildPipMenus } from './pip'
+import { buildLinkPreviewMenus, linkPreviewMenuAllowed } from './linkPreview/menus'
+import { loadLinkPreviewSettings } from '@/core/link-preview/settings'
 import { buildChatPulseMenus } from './sites/whatsappAnalytics'
 import { buildRecorderMenus } from './recorder/contextMenus'
 import { buildScreenshotMenus } from './screenshot/contextMenus'
@@ -63,6 +65,7 @@ async function rebuildContextMenusOnce(): Promise<void> {
   if (menu.clipboardHistory && settings.clipboardHistoryEnabled) {
     buildClipboardPanelMenus(createContextMenu)
   }
+  if (linkPreviewMenuAllowed(await loadLinkPreviewSettings())) buildLinkPreviewMenus(createContextMenu)
   const builders: { name: string; run: () => void | Promise<void>; enabled: boolean }[] = [
     { name: 'imageConvert', run: buildImageConvertMenus, enabled: menu.saveImageAs },
     { name: 'pip', run: buildPipMenus, enabled: menu.pictureInPicture },

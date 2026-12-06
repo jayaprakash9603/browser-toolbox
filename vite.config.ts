@@ -120,6 +120,7 @@ export default defineVitestConfig({
         draw: 'draw.html',
         'page-draw': 'page-draw.html',
         'web-notes': 'web-notes.html',
+        'link-preview': 'link-preview.html',
       },
       output: {
         manualChunks(id) {

@@ -84,6 +84,7 @@ import { screenshotModeFromMenuAction } from './screenshot/contextMenus'
 import { startScreenshot } from './screenshot/start'
 import type { ScreenshotMode } from '@/core/screenshot/types'
 import { registerFormMemory } from './formMemory'
+import { handleLinkPreviewMenuClick, isLinkPreviewMenuItem, registerLinkPreview } from './linkPreview'
 import { registerReactDevtools, syncReactDevtoolsState } from './reactDevtools'
 import { registerScriptStudio } from './script-studio'
 import { registerSidePanelNavigation } from './panelNavigation'
@@ -154,6 +155,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
   if (isImageConvertMenuItem(menuItemId)) {
     void handleImageConvertMenuClick(info, tab)
+    return
+  }
+  if (isLinkPreviewMenuItem(menuItemId)) {
+    void handleLinkPreviewMenuClick(info, tab)
     return
   }
   if (isPipMenuItem(menuItemId)) {
@@ -252,6 +257,7 @@ safeRegister('siteQuickActions', registerSiteQuickActionMenuSync)
 safeRegister('chatPulseMenuSync', registerChatPulseMenuSync)
 safeRegister('imageConvert', registerImageConvert)
 safeRegister('pip', registerPip)
+safeRegister('linkPreview', registerLinkPreview)
 safeRegister('shortcuts', registerShortcuts)
 safeRegister('toolbarIcon', registerToolbarIcon)
 safeRegister('netMonitor', registerNetMonitor)

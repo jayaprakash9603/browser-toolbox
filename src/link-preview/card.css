@@ -1,0 +1,25 @@
+@import '../../vendor/mobile-simulator/src/styles/globals.css';
+
+@source '.';
+@source '../shared/components/ui';
+@source '../../vendor/mobile-simulator/src/components/ui';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  /* Wheel and touch scrolling stop at the card's edge instead of moving the page behind it. */
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

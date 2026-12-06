@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Link Preview test page</title>
+    <style>
+      :root { color-scheme: light; }
+      body { font: 15px/1.55 system-ui, sans-serif; margin: 0; background: #fdfcf8; color: #1a1a1a; }
+      main { max-width: 880px; margin: 0 auto; padding: 32px 24px 96px; }
+      h1 { font-size: 26px; margin: 0 0 6px; }
+      h2 { font-size: 17px; margin: 32px 0 8px; border-bottom: 1px solid #e8e6e1; padding-bottom: 6px; }
+      p.lead { color: #4a4a4a; margin-top: 0; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e8e6e1; vertical-align: top; }
+      th { background: #f4f4f5; font-weight: 600; }
+      code { font: 13px ui-monospace, Consolas, monospace; background: #f4f4f5; padding: 1px 5px; border-radius: 5px; }
+      .pass { color: #2f7d57; font-weight: 600; }
+      .none { color: #9a5a06; font-weight: 600; }
+      .blocked { color: #b42318; font-weight: 600; }
+      .card { border: 1px solid #e8e6e1; border-radius: 14px; padding: 14px 16px; background: #fff; margin-top: 12px; }
+      a.big { display: inline-block; padding: 8px 14px; border-radius: 10px; background: #7a50dc; color: #fff; text-decoration: none; margin: 4px 6px 4px 0; }
+      .box { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Link Preview test page</h1>
+      <p class="lead">Use this page to check every activation path and content type. Each link says what should happen.</p>
+
+      <div class="card">
+        <strong>How to try a link</strong>
+        <ul>
+          <li><b>Hover</b> for about half a second: the preview opens.</li>
+          <li>Hover a link (or focus it with <b>Tab</b>) and press <b>Alt + L</b>: the preview opens. You can change the shortcut in the tool's settings.</li>
+          <li><b>Right-click</b> a link, then <b>Browser Toolbox → Preview This Link</b>.</li>
+          <li><b>Escape</b> closes an unpinned preview.</li>
+        </ul>
+      </div>
+
+      <h2>1. Websites that can be embedded</h2>
+      <table>
+        <tr><th>Link</th><th>Expected</th></tr>
+        <tr><td><a href="https://example.com/">https://example.com/</a></td><td class="pass">Opens in the card</td></tr>
+        <tr><td><a href="https://en.wikipedia.org/wiki/Java_(programming_language)">Wikipedia: Java</a></td><td class="pass">Opens in the card</td></tr>
+        <tr><td><a href="https://quickcalci.com/">quickcalci.com</a></td><td class="pass">Opens in the card</td></tr>
+        <tr><td><a href="https://example.com/?a=1&amp;b=2#section">Query and hash</a></td><td class="pass">Opens; the query is kept</td></tr>
+      </table>
+
+      <h2>2. Sites that refuse embedding (expected: “did not load”, with Show page anyway)</h2>
+      <table>
+        <tr><th>Link</th><th>Why</th></tr>
+        <tr><td><a href="https://github.com/">GitHub</a></td><td class="blocked">X-Frame-Options: deny</td></tr>
+        <tr><td><a href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">W3C PDF</a></td><td class="blocked">frame-ancestors: w3.org only, so Chrome shows “refused to connect”</td></tr>
+        <tr><td><a href="https://www.google.com/search?q=java">Google search results</a></td><td class="blocked">X-Frame-Options: SAMEORIGIN</td></tr>
+        <tr><td><a href="https://www.oracle.com/java/technologies/downloads/">Oracle Java downloads</a></td><td class="blocked">Frame policy from the site</td></tr>
+      </table>
+
+      <h2>3. Other content types</h2>
+      <table>
+        <tr><th>Link</th><th>Expected</th></tr>
+        <tr><td><a href="https://placehold.co/600x400.png">PNG image</a></td><td class="pass">Image with zoom and fit</td></tr>
+        <tr><td><a href="https://pdfobject.com/pdf/sample.pdf">PDF document</a></td><td class="pass">PDF viewer in the card</td></tr>
+        <tr><td><a href="https://www.w3schools.com/html/mov_bbb.mp4">MP4 video</a></td><td class="pass">Player with controls, no autoplay</td></tr>
+      </table>
+
+      <h2>4. Local files</h2>
+      <table>
+        <tr><th>Link</th><th>Expected</th></tr>
+        <tr><td><a href="link-preview-local-target.html">Relative local HTML page</a></td><td class="none">Direct-open message (web pages cannot embed local files)</td></tr>
+        <tr><td><a id="absolute-file" href="#">Absolute file URL (edit the href to your path)</a></td><td class="none">Direct-open message; Open in new tab works</td></tr>
+      </table>
+      <div class="card">
+        <strong>Before testing local links</strong>
+        <ol>
+          <li>Open <code>chrome://extensions</code>, find Browser Toolbox, and turn on <b>Allow access to file URLs</b> (under Details). Chrome does not run any extension on file pages without it.</li>
+          <li>Reload the extension, then reload this page from its <code>file://</code> address (drag the file into Chrome).</li>
+          <li>Hover the local link. Expect the local page to show in the card. If Chrome refuses to show local files in the card, it shows “This site did not load here” after about 10 seconds, with <b>Open in new tab</b>.</li>
+        </ol>
+      </div>
+
+      <h2>5. Links that must not open a preview</h2>
+      <table>
+        <tr><th>Link</th><th>Expected</th></tr>
+        <tr><td><a href="#top">Same-page anchor</a></td><td class="none">Nothing (normal scroll)</td></tr>
+        <tr><td><a href="mailto:test@example.com">Email link</a></td><td class="none">Nothing</td></tr>
+        <tr><td><a href="tel:+911234567890">Phone link</a></td><td class="none">Nothing</td></tr>
+        <tr><td><a href="javascript:void(0)">JavaScript link</a></td><td class="none">Nothing</td></tr>
+        <tr><td><a href="https://example.com/file.zip" download>Download link</a></td><td class="none">Nothing (it downloads)</td></tr>
+      </table>
+
+      <h2>6. Nested, shadow DOM and dynamic links</h2>
+      <table>
+        <tr><th>Link</th><th>Expected</th></tr>
+        <tr><td><a href="https://example.com/nested"><span><b>Nested</b> <em>text</em></span></a></td><td class="pass">Opens for the whole link</td></tr>
+        <tr><td><a href="https://example.com/image-link"><img src="https://placehold.co/120x60.png" alt="Image link" /></a></td><td class="pass">Opens for an image link</td></tr>
+        <tr><td><span id="shadow-host"></span></td><td class="pass">Shadow DOM link (created by script below) opens</td></tr>
+        <tr><td><button id="add-link" type="button">Add a link after this</button></td><td class="pass">Dynamically added link opens</td></tr>
+      </table>
+      <div id="dynamic"></div>
+
+      <h2>7. Mixed content</h2>
+      <p>Serve this page over HTTPS and an <code>http://</code> link shows “Blocked: insecure link”. Opened from a file address, the link stays unblocked.</p>
+      <p><a href="http://neverssl.com/">HTTP link (neverssl.com)</a></p>
+    </main>
+
+    <script>
+      // Shadow DOM link: the host page only sees the custom element.
+      const host = document.getElementById('shadow-host')
+      const root = host.attachShadow({ mode: 'open' })
+      root.innerHTML = '<a href="https://example.com/shadow" style="color:#7a50dc">Link inside a shadow root</a>'
+
+      // Dynamically added link: delegated handling must still see it.
+      document.getElementById('add-link').addEventListener('click', () => {
+        const a = document.createElement('a')
+        a.href = 'https://example.com/dynamic'
+        a.textContent = 'Dynamic link (added on click)'
+        a.className = 'big'
+        document.getElementById('dynamic').append(a)
+      })
+
+      // Lets you point the absolute file link at your own path quickly.
+      const fileLink = document.getElementById('absolute-file')
+      fileLink.href = new URL('link-preview-local-target.html', location.href).href
+    </script>
+  </body>
+</html>

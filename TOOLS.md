@@ -158,6 +158,7 @@ Engines: `src/core/engines/` (`json`, `xml`, `yaml`, `sql`, `regex`, `id`, `date
 | ---- | ----- | ---------- |
 | URL Toolkit | `/tools/web/url-toolkit` | Parse, encode/decode, query editor, UTM-style cleaner |
 | Link Toolkit | `/tools/web/link-toolkit` | Page/site link graph, health, and anchors |
+| Smart Link Preview | `/tools/web/link-preview` | Hover, shortcut or right-click a link to preview it in a floating card (websites, images, PDFs, video); settings, pinning, optional history |
 | Image Links | `/tools/web/image-links` | Image URLs, alt text |
 | Page Information | `/tools/web/page-info` | Meta, canonical, OG, Twitter |
 | HTML Bundle Downloader | `/tools/web/html-bundle` | Scan `.html` anchor links, select pages, ZIP with assets (file:// folder fallback) |

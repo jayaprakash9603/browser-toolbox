@@ -223,7 +223,8 @@ const en = {
   'support.report.discard': 'Discard draft',
   'support.report.discardTitle': 'Discard this draft?',
   'support.report.discardBody': 'Title, description, steps, and attachments will be cleared.',
-  'support.report.requiredHint': 'Title and description are required. Nothing is sent automatically.',
+  'support.report.requiredHint':
+    'Title and description are required. Nothing is sent automatically.',
   'support.report.reviewAction': 'Review report',
   'support.report.preview': 'Your report preview',
   'support.report.sendHint':
@@ -250,7 +251,8 @@ const en = {
   'support.report.evidenceCount': 'Attached evidence',
   'support.report.diagnosticsIncluded': 'Diagnostics included',
   'support.report.sanitized': 'Sanitized metadata',
-  'support.report.noAutoSend': 'Generated reports exclude personal cookies, auth tokens, and browsing history.',
+  'support.report.noAutoSend':
+    'Generated reports exclude personal cookies, auth tokens, and browsing history.',
   'support.report.helpTitle': 'Report help and privacy',
   'tool.linkCopied': 'Link copied',
   'tool.openNewTab': 'Open in new tab',
@@ -273,7 +275,8 @@ const en = {
   'settings.screenRecorderSectionDescription':
     'Tab, window, region and screen capture, floating toolbar, and a local video library.',
   'settings.groupFeatures': 'Browser features',
-  'settings.groupFeaturesDescription': 'Shortcuts, image saving, Picture-in-Picture, Draw and Web Notes.',
+  'settings.groupFeaturesDescription':
+    'Shortcuts, image saving, Picture-in-Picture, Draw and Web Notes.',
   'settings.groupData': 'Data & reset',
   'settings.groupDataDescription': 'Clear stored data or restore defaults.',
   'settings.jumpTo': 'Jump to section',
@@ -344,7 +347,8 @@ const en = {
   'settings.contextMenu.clipboardHistoryDescription':
     'Opens the on-page clipboard overlay with your recent copies.',
   'settings.contextMenu.colorPicker': 'Color picker',
-  'settings.contextMenu.colorPickerDescription': 'Start picking a color from the page via the right-click menu.',
+  'settings.contextMenu.colorPickerDescription':
+    'Start picking a color from the page via the right-click menu.',
   'settings.contextMenu.draw': 'Draw on this page',
   'settings.contextMenu.drawDescription':
     'Cover the current website with Excalidraw so you can sketch on it. The page stays visible underneath.',
@@ -506,8 +510,7 @@ const en = {
   'protection.redirect.openerLabel': 'Opened by',
   'protection.redirect.close': 'Close this tab',
   'protection.redirect.proceed': 'Continue to this site',
-  'protection.redirect.trustSite':
-    'Always allow this website (skip redirect checks)',
+  'protection.redirect.trustSite': 'Always allow this website (skip redirect checks)',
   'protection.trusted.contextMenuHint':
     'Right-click a page and choose Pause web protection on this site, same as ad blocking.',
   'protection.redirect.reasonSmart':
@@ -555,7 +558,8 @@ const en = {
   'protection.workflow.placeholder': 'Exact hostname (e.g. auth.mycompany.com)',
   'protection.workflow.add': 'Add',
   'protection.workflow.remove': 'Remove',
-  'protection.workflow.empty': 'No custom workflow hosts. Bundled payment and auth providers still apply.',
+  'protection.workflow.empty':
+    'No custom workflow hosts. Bundled payment and auth providers still apply.',
   'protection.workflow.kind.payment': 'Payment',
   'protection.workflow.kind.auth': 'Authentication',
   'protection.workflow.kind.banking': 'Banking',
@@ -1091,6 +1095,9 @@ const en = {
   'tools.web.link-toolkit.name': 'Link Toolkit',
   'tools.web.link-toolkit.description':
     'Map page and site links as a graph, with health, anchors, and crawl.',
+  'tools.web.link-preview.name': 'Smart Link Preview',
+  'tools.web.link-preview.description':
+    'Hover, shortcut or right-click a link to preview it in a floating card without leaving the page.',
   'tools.web.image-links.name': 'Image Links',
   'tools.web.image-links.description':
     'Preview every image on the page, audit alt text, export the list, and download images or a ZIP.',
