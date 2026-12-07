@@ -113,6 +113,7 @@ export function LinkPreviewCard() {
   const [notice, setNotice] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [readyKey, setReadyKey] = useState('')
+  const [framingKey, setFramingKey] = useState('')
   const [forcedKey, setForcedKey] = useState('')
   const [failure, setFailure] = useState<{ key: string; status: 'blocked' | 'error' } | null>(null)
   // One recovery attempt per image: the background's copy of the bytes, or the reason it failed.
@@ -152,7 +153,23 @@ export function LinkPreviewCard() {
   })()
 
   // Ask the background once per website and reload: it reads the headers and HTML with site access.
-  const websiteKey = current?.kind === 'website' ? key : ''
+  const framingRequired = current?.kind === 'website'
+  const framingReady = !framingRequired || framingKey === key
+  useEffect(() => {
+    if (!framingRequired || !key) return
+    let cancelled = false
+    void sendMessage<boolean>({
+      type: 'LINK_PREVIEW_FRAMING_SET',
+      allowed: true,
+    }).then(() => {
+      if (!cancelled) setFramingKey(key)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [framingRequired, key])
+
+  const websiteKey = framingReady && current?.kind === 'website' ? key : ''
   const websiteUrl = current?.kind === 'website' ? current.url : ''
   useEffect(() => {
     if (!websiteKey) return
@@ -187,6 +204,7 @@ export function LinkPreviewCard() {
   const timerActive =
     derived === null &&
     Boolean(current) &&
+    framingReady &&
     (current?.kind === 'website' || current?.kind === 'local-html') &&
     readyKey !== key
 
@@ -390,6 +408,7 @@ export function LinkPreviewCard() {
     : null
   const showFrame =
     Boolean(current) &&
+    framingReady &&
     (status === 'loading' ||
       status === 'ready' ||
       (status === 'blocked' && (current?.kind === 'website' || current?.kind === 'local-html')))
@@ -619,6 +638,16 @@ export function LinkPreviewCard() {
                     }}
                   />
                 </>
+              )}
+              {current && status === 'loading' && !showFrame && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="bg-card text-muted-foreground absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 text-sm"
+                >
+                  <Loader2Icon className="text-primary size-6 motion-safe:animate-spin" />
+                  <p>Preparing preview…</p>
+                </div>
               )}
               {current && status === 'metadata' && metadata && (
                 <MetadataView

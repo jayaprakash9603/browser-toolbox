@@ -1,8 +1,10 @@
 import { STORAGE_KEYS } from '@/core/constants'
 import { registerMessageHandler } from '@/core/messaging'
+import { loadLinkPreviewSettings, normalizeLinkPreviewSettings } from '@/core/link-preview/settings'
 
 import { enqueueContextMenuRebuild } from '../contextMenus'
 
+import { setLinkPreviewFramingAllowed } from './framing'
 import { fetchLinkPage } from './pageFetch'
 
 export { buildLinkPreviewMenus, isLinkPreviewMenuItem, linkPreviewMenuAllowed } from './menus'
@@ -23,13 +25,31 @@ export async function handleLinkPreviewMenuClick(
 
 /** Settings edits rebuild the context menu so the item appears or disappears immediately. */
 export function registerLinkPreview(): void {
+  const parentOrigin = new URL(chrome.runtime.getURL('')).origin
+
+  void loadLinkPreviewSettings()
+    .then((settings) => setLinkPreviewFramingAllowed(settings.enabled))
+    .catch(() => undefined)
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !(STORAGE_KEYS.linkPreview in changes)) return
     void enqueueContextMenuRebuild()
+    void setLinkPreviewFramingAllowed(
+      normalizeLinkPreviewSettings(changes[STORAGE_KEYS.linkPreview].newValue).enabled,
+    )
+  })
+
+  // Only extension pages may toggle the preview framing rule.
+  registerMessageHandler('LINK_PREVIEW_FRAMING_SET', (message, sender) => {
+    if (message.type !== 'LINK_PREVIEW_FRAMING_SET') return { applied: false }
+    if (!sender.url?.startsWith(parentOrigin)) return { applied: false }
+    if (!message.allowed) return setLinkPreviewFramingAllowed(false)
+    return loadLinkPreviewSettings().then((settings) =>
+      setLinkPreviewFramingAllowed(settings.enabled),
+    )
   })
 
   // Only the extension's own pages may ask for a page's headers and HTML; websites cannot.
-  const parentOrigin = new URL(chrome.runtime.getURL('')).origin
   registerMessageHandler('LINK_PREVIEW_FETCH_PAGE', (message, sender) => {
     if (message.type !== 'LINK_PREVIEW_FETCH_PAGE') return { ok: false, reason: 'invalid' }
     if (!sender.url?.startsWith(parentOrigin)) return { ok: false, reason: 'invalid' }

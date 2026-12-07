@@ -45,14 +45,14 @@
         <tr><td><a href="https://en.wikipedia.org/wiki/Java_(programming_language)">Wikipedia: Java</a></td><td class="pass">Opens in the card</td></tr>
         <tr><td><a href="https://quickcalci.com/">quickcalci.com</a></td><td class="pass">Opens in the card</td></tr>
         <tr><td><a href="https://example.com/?a=1&amp;b=2#section">Query and hash</a></td><td class="pass">Opens; the query is kept</td></tr>
+        <tr><td><a href="https://www.google.com/search?q=java">Google search results</a></td><td class="pass">Opens; the preview removes X-Frame-Options: SAMEORIGIN</td></tr>
       </table>
 
-      <h2>2. Sites that refuse embedding (expected: “did not load”, with Show page anyway)</h2>
+      <h2>2. Sites that still refuse embedding (expected: “did not load”, with Show page anyway)</h2>
       <table>
         <tr><th>Link</th><th>Why</th></tr>
         <tr><td><a href="https://github.com/">GitHub</a></td><td class="blocked">X-Frame-Options: deny</td></tr>
         <tr><td><a href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">W3C PDF</a></td><td class="blocked">frame-ancestors: w3.org only, so Chrome shows “refused to connect”</td></tr>
-        <tr><td><a href="https://www.google.com/search?q=java">Google search results</a></td><td class="blocked">X-Frame-Options: SAMEORIGIN</td></tr>
         <tr><td><a href="https://www.oracle.com/java/technologies/downloads/">Oracle Java downloads</a></td><td class="blocked">Frame policy from the site</td></tr>
       </table>
 

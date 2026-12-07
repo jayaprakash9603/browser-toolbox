@@ -251,6 +251,7 @@ export type ExtensionMessage =
     }
   | { type: 'WEB_NOTES_PING' }
   | { type: 'LINK_PREVIEW_OPEN'; url: string }
+  | { type: 'LINK_PREVIEW_FRAMING_SET'; allowed: boolean }
   | { type: 'LINK_PREVIEW_FETCH_PAGE'; url: string }
   | {
       type: 'WEB_NOTES_BOOT'
@@ -681,6 +682,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'WEB_NOTES_ENSURE_OVERLAY',
   'WEB_NOTES_PING',
   'LINK_PREVIEW_OPEN',
+  'LINK_PREVIEW_FRAMING_SET',
   'LINK_PREVIEW_FETCH_PAGE',
   'WEB_NOTES_BOOT',
   'WEB_NOTES_COMMAND',
