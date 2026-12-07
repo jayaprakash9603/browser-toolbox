@@ -11,7 +11,10 @@ import {
   searchHistory,
   updateLinkPreviewSettings,
 } from '@/core/link-preview/settings'
-import { requestCookiesPermission } from '@/core/security-center/cookieService'
+import {
+  cookiesPermissionGranted,
+  requestCookiesPermission,
+} from '@/core/security-center/cookieService'
 import { parseShortcut } from '@/core/link-preview/shortcut'
 import type {
   LinkPreviewHistoryEntry,
@@ -302,6 +305,11 @@ const THEME_OPTIONS: { value: LinkPreviewTheme; label: string }[] = [
 export default function LinkPreviewTool() {
   const tool = useWebTool('web.link-preview')
   const { settings, update } = useLinkPreviewSettings()
+  const [cookiesGranted, setCookiesGranted] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    void cookiesPermissionGranted().then(setCookiesGranted)
+  }, [])
 
   if (!settings) {
     return (
@@ -320,9 +328,17 @@ export default function LinkPreviewTool() {
         >
           <ToggleRow
             label="Enable Link Preview"
-            hint="Turns on the link listeners on web pages. Off means nothing is injected or listened for."
+            hint="Turns on the link listeners on web pages. Enabling it may ask for cookie access for signed-in previews."
             checked={settings.enabled}
-            onChange={(enabled) => update({ enabled })}
+            onChange={(enabled) => {
+              if (!enabled) {
+                update({ enabled: false })
+                return
+              }
+              void requestCookiesPermission().then((granted) => {
+                update({ enabled: true, ...(granted ? {} : { useSessionCookies: false }) })
+              })
+            }}
           />
           <ToggleRow
             label="Hover to preview"
@@ -488,10 +504,26 @@ export default function LinkPreviewTool() {
                 return
               }
               void requestCookiesPermission().then((granted) => {
+                setCookiesGranted(granted)
                 if (granted) update({ useSessionCookies: true })
               })
             }}
           />
+          {settings.useSessionCookies && cookiesGranted === false && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="justify-self-start"
+              onClick={() =>
+                void requestCookiesPermission().then((granted) => {
+                  setCookiesGranted(granted)
+                  if (granted) update({ useSessionCookies: true })
+                })
+              }
+            >
+              Allow cookie access
+            </Button>
+          )}
           <p className="text-xs text-muted-foreground">
             Metadata is cached in memory for 10 minutes and cleared on page reload. Nothing is sent
             to third parties; favicons come from the linked site only once its preview opens.

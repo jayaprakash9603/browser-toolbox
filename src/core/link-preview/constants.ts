@@ -39,9 +39,9 @@ export const DEFAULT_LINK_PREVIEW_SETTINGS: LinkPreviewSettings = {
   contentVideo: true,
   autoDetectContentType: true,
   openUnsupportedInNewTab: true,
-  useSessionCookies: false,
+  useSessionCookies: true,
   historyEnabled: false,
-  layoutVersion: 4,
+  layoutVersion: 5,
 }
 
 export const LINK_PREVIEW_LIMITS = {

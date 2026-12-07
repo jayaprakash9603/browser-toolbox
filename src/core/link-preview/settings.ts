@@ -82,7 +82,10 @@ export function normalizeLinkPreviewSettings(raw: unknown): LinkPreviewSettings 
     contentVideo: bool(value.contentVideo, d.contentVideo),
     autoDetectContentType: bool(value.autoDetectContentType, d.autoDetectContentType),
     openUnsupportedInNewTab: bool(value.openUnsupportedInNewTab, d.openUnsupportedInNewTab),
-    useSessionCookies: bool(value.useSessionCookies, d.useSessionCookies),
+    // Session reuse became the default in layout version 5 so existing preview settings are
+    // migrated to authenticated page loading instead of retaining the old false default.
+    useSessionCookies:
+      storedVersion >= 5 ? bool(value.useSessionCookies, d.useSessionCookies) : d.useSessionCookies,
     historyEnabled: bool(value.historyEnabled, d.historyEnabled),
   }
 }
