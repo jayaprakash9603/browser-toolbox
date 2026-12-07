@@ -97,6 +97,13 @@ function parse(url: string): URL | null {
   }
 }
 
+function createFramingClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `preview-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
 /**
  * The compact card: a draggable header, the URL bar with the device switch, the page, and a vertical
  * side strip with the actions (open, reload, bookmark, copy, favourite, security, layout, pin, close).
@@ -130,6 +137,7 @@ export function LinkPreviewCard() {
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const dragging = useRef(false)
+  const [framingClientId] = useState(createFramingClientId)
 
   const current = stack[index]
   const key = current ? `${current.url}#${reloadKey}` : ''
@@ -154,6 +162,7 @@ export function LinkPreviewCard() {
 
   // Ask the background once per website and reload: it reads the headers and HTML with site access.
   const framingRequired = current?.kind === 'website'
+  const websiteUrl = current?.kind === 'website' ? current.url : ''
   const framingReady = !framingRequired || framingKey === key
   useEffect(() => {
     if (!framingRequired || !key) return
@@ -161,16 +170,23 @@ export function LinkPreviewCard() {
     void sendMessage<boolean>({
       type: 'LINK_PREVIEW_FRAMING_SET',
       allowed: true,
+      clientId: framingClientId,
+      url: websiteUrl,
     }).then(() => {
       if (!cancelled) setFramingKey(key)
     })
     return () => {
       cancelled = true
+      void sendMessage<boolean>({
+        type: 'LINK_PREVIEW_FRAMING_SET',
+        allowed: false,
+        clientId: framingClientId,
+        url: websiteUrl,
+      })
     }
-  }, [framingRequired, key])
+  }, [framingClientId, framingRequired, key, websiteUrl])
 
   const websiteKey = framingReady && current?.kind === 'website' ? key : ''
-  const websiteUrl = current?.kind === 'website' ? current.url : ''
   useEffect(() => {
     if (!websiteKey) return
     let cancelled = false

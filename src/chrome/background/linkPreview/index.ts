@@ -4,7 +4,7 @@ import { loadLinkPreviewSettings, normalizeLinkPreviewSettings } from '@/core/li
 
 import { enqueueContextMenuRebuild } from '../contextMenus'
 
-import { setLinkPreviewFramingAllowed } from './framing'
+import { setLinkPreviewFramingAllowed, updateLinkPreviewFramingTarget } from './framing'
 import { fetchLinkPage } from './pageFetch'
 
 export { buildLinkPreviewMenus, isLinkPreviewMenuItem, linkPreviewMenuAllowed } from './menus'
@@ -28,24 +28,28 @@ export function registerLinkPreview(): void {
   const parentOrigin = new URL(chrome.runtime.getURL('')).origin
 
   void loadLinkPreviewSettings()
-    .then((settings) => setLinkPreviewFramingAllowed(settings.enabled))
+    .then((settings) => setLinkPreviewFramingAllowed(settings.enabled, settings.useSessionCookies))
     .catch(() => undefined)
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !(STORAGE_KEYS.linkPreview in changes)) return
     void enqueueContextMenuRebuild()
-    void setLinkPreviewFramingAllowed(
-      normalizeLinkPreviewSettings(changes[STORAGE_KEYS.linkPreview].newValue).enabled,
-    )
+    const settings = normalizeLinkPreviewSettings(changes[STORAGE_KEYS.linkPreview].newValue)
+    void setLinkPreviewFramingAllowed(settings.enabled, settings.useSessionCookies)
   })
 
   // Only extension pages may toggle the preview framing rule.
   registerMessageHandler('LINK_PREVIEW_FRAMING_SET', (message, sender) => {
     if (message.type !== 'LINK_PREVIEW_FRAMING_SET') return { applied: false }
     if (!sender.url?.startsWith(parentOrigin)) return { applied: false }
-    if (!message.allowed) return setLinkPreviewFramingAllowed(false)
     return loadLinkPreviewSettings().then((settings) =>
-      setLinkPreviewFramingAllowed(settings.enabled),
+      updateLinkPreviewFramingTarget({
+        allowed: settings.enabled,
+        active: message.allowed,
+        clientId: message.clientId,
+        url: message.url ?? '',
+        useSessionCookies: settings.useSessionCookies,
+      }),
     )
   })
 
@@ -53,6 +57,8 @@ export function registerLinkPreview(): void {
   registerMessageHandler('LINK_PREVIEW_FETCH_PAGE', (message, sender) => {
     if (message.type !== 'LINK_PREVIEW_FETCH_PAGE') return { ok: false, reason: 'invalid' }
     if (!sender.url?.startsWith(parentOrigin)) return { ok: false, reason: 'invalid' }
-    return fetchLinkPage(message.url, parentOrigin)
+    return loadLinkPreviewSettings().then((settings) =>
+      fetchLinkPage(message.url, parentOrigin, settings.useSessionCookies),
+    )
   })
 }

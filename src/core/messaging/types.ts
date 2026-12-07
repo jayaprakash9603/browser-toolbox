@@ -251,7 +251,12 @@ export type ExtensionMessage =
     }
   | { type: 'WEB_NOTES_PING' }
   | { type: 'LINK_PREVIEW_OPEN'; url: string }
-  | { type: 'LINK_PREVIEW_FRAMING_SET'; allowed: boolean }
+  | {
+      type: 'LINK_PREVIEW_FRAMING_SET'
+      allowed: boolean
+      url?: string
+      clientId?: string
+    }
   | { type: 'LINK_PREVIEW_FETCH_PAGE'; url: string }
   | {
       type: 'WEB_NOTES_BOOT'

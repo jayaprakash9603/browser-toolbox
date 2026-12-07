@@ -190,6 +190,10 @@ const chromeMock = {
     onAdded: makeEvent(),
     onRemoved: makeEvent(),
   },
+  cookies: {
+    getAll: vi.fn(async () => []),
+    remove: vi.fn(async () => undefined),
+  },
   tabs: {
     TAB_ID_NONE: -1,
     query: vi.fn(async () => [{ id: 1, url: 'https://example.com', active: true }]),

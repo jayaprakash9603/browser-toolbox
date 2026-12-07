@@ -40,12 +40,13 @@ async function readCapped(response: Response, limit: number): Promise<string> {
 
 /**
  * Fetches a page from the extension's background, which needs site access for the target origin.
- * Cookies are never sent, and the response headers are read to decide whether the browser will
- * allow the page inside the card.
+ * Session cookies are sent only when the user opted into authenticated previews. The response
+ * headers are read to decide whether the browser will allow the page inside the card.
  */
 export async function fetchLinkPage(
   url: string,
   parentOrigin: string,
+  useSessionCookies = false,
 ): Promise<LinkPageFetchResult> {
   let target: URL
   try {
@@ -65,7 +66,7 @@ export async function fetchLinkPage(
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
     const response = await fetch(target.href, {
-      credentials: 'omit',
+      credentials: useSessionCookies ? 'include' : 'omit',
       redirect: 'follow',
       signal: controller.signal,
       headers: { Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5' },

@@ -11,6 +11,7 @@ import {
   searchHistory,
   updateLinkPreviewSettings,
 } from '@/core/link-preview/settings'
+import { requestCookiesPermission } from '@/core/security-center/cookieService'
 import { parseShortcut } from '@/core/link-preview/shortcut'
 import type {
   LinkPreviewHistoryEntry,
@@ -477,6 +478,20 @@ export default function LinkPreviewTool() {
         />
 
         <Section title="Privacy and performance">
+          <ToggleRow
+            label="Use signed-in site sessions"
+            hint="Reuses the linked site’s cookies for authenticated pages and their CSS, scripts, and data. The browser will ask for cookie access the first time."
+            checked={settings.useSessionCookies}
+            onChange={(useSessionCookies) => {
+              if (!useSessionCookies) {
+                update({ useSessionCookies: false })
+                return
+              }
+              void requestCookiesPermission().then((granted) => {
+                if (granted) update({ useSessionCookies: true })
+              })
+            }}
+          />
           <p className="text-xs text-muted-foreground">
             Metadata is cached in memory for 10 minutes and cleared on page reload. Nothing is sent
             to third parties; favicons come from the linked site only once its preview opens.

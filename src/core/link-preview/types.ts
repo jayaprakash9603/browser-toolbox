@@ -33,6 +33,8 @@ export interface LinkPreviewSettings {
   autoDetectContentType: boolean
   /** Unsupported or disabled content opens in a new tab when explicitly activated. */
   openUnsupportedInNewTab: boolean
+  /** Reuse the browser's existing site cookies for authenticated preview pages and assets. */
+  useSessionCookies: boolean
   /** Opt-in local history of previewed URLs. Off by default for privacy. */
   historyEnabled: boolean
   /** Bumped when default sizes change. Older saved sizes are replaced by the current defaults once. */

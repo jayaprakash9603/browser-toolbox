@@ -82,6 +82,7 @@ export function normalizeLinkPreviewSettings(raw: unknown): LinkPreviewSettings 
     contentVideo: bool(value.contentVideo, d.contentVideo),
     autoDetectContentType: bool(value.autoDetectContentType, d.autoDetectContentType),
     openUnsupportedInNewTab: bool(value.openUnsupportedInNewTab, d.openUnsupportedInNewTab),
+    useSessionCookies: bool(value.useSessionCookies, d.useSessionCookies),
     historyEnabled: bool(value.historyEnabled, d.historyEnabled),
   }
 }
