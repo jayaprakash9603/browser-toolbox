@@ -449,11 +449,8 @@ html.dark .one-panel-draw-overlay-menu {
 .one-panel-draw-canvas--see-through .reset-zoom-button,
 .one-panel-draw-canvas--see-through .help-icon,
 .one-panel-draw-canvas--see-through .undo-redo-buttons,
-.one-panel-draw-canvas--see-through .App-menu_top,
+.one-panel-draw-canvas--see-through .main-menu-trigger,
 .one-panel-draw-canvas--see-through .default-sidebar-trigger,
-.one-panel-draw-canvas--see-through .App-toolbar__extra-tools-trigger,
-.one-panel-draw-canvas--see-through .App-toolbar__extra-tools-dropdown,
-.one-panel-draw-canvas--see-through .App-toolbar__divider:has(+ .App-toolbar__extra-tools-trigger),
 .one-panel-draw-canvas--page-pinned .zoom-actions,
 .one-panel-draw-canvas--page-pinned .reset-zoom-button {
   display: none !important;
