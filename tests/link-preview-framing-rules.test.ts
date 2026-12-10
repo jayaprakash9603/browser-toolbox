@@ -101,4 +101,51 @@ describe('link preview framing rules', () => {
     )
     expect(chrome.cookies.getAll).toHaveBeenCalledWith({ url: 'https://jenkins.test/job/one' })
   })
+
+  it('keeps the newest navigation target when an older target is cleaned up late', async () => {
+    ;(
+      chrome.permissions.contains as unknown as { mockResolvedValue: (value: boolean) => void }
+    ).mockResolvedValue(true)
+    ;(
+      chrome.cookies.getAll as unknown as {
+        mockResolvedValue: (value: chrome.cookies.Cookie[]) => void
+      }
+    ).mockResolvedValue([{ name: 'JSESSIONID', value: 'abc', path: '/' } as chrome.cookies.Cookie])
+
+    await updateLinkPreviewFramingTarget({
+      allowed: true,
+      active: true,
+      clientId: 'preview-navigation',
+      url: 'https://jenkins.test/job/one',
+      useSessionCookies: true,
+    })
+    await updateLinkPreviewFramingTarget({
+      allowed: true,
+      active: true,
+      clientId: 'preview-navigation',
+      url: 'https://another.test/job/two',
+      useSessionCookies: true,
+    })
+    await updateLinkPreviewFramingTarget({
+      allowed: true,
+      active: false,
+      clientId: 'preview-navigation',
+      url: 'https://jenkins.test/job/one',
+      useSessionCookies: true,
+    })
+
+    const call = vi.mocked(chrome.declarativeNetRequest.updateSessionRules).mock.calls.at(-1)?.[0]
+    expect(call?.addRules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          action: expect.objectContaining({
+            requestHeaders: [{ header: 'cookie', operation: 'set', value: 'JSESSIONID=abc' }],
+          }),
+          condition: expect.objectContaining({
+            urlFilter: '|https://another.test/',
+          }),
+        }),
+      ]),
+    )
+  })
 })

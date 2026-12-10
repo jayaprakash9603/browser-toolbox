@@ -14,15 +14,16 @@ import {
   removeTrustedHost,
   updateProtectionState,
 } from '@/core/protection'
-import { readFontInspectorTab } from '@/core/design/fontInspectorState'
+import { FONT_INSPECTOR_SESSION_KEY, readFontInspectorTab } from '@/core/design/fontInspectorState'
 import { getChromeMessage } from '@/core/i18n/chromeMessages'
 import { STORAGE_KEYS } from '@/core/constants'
 import { createLogger } from '@/core/logging'
 
 import { resolveElementInspectorForTab, toggleElementInspectorForTab } from './elementInspector'
 import { pushFontInspectorToTab, resolveFontInspectorForTab, toggleFontInspectorForTab } from './fontInspector'
-import { readElementInspectorTab } from '@/core/design/elementInspectorState'
+import { ELEMENT_INSPECTOR_SESSION_KEY, readElementInspectorTab } from '@/core/design/elementInspectorState'
 import { getOverlaySession } from './responsiveViewer/overlaySession'
+import { registerToolStateSync, syncToolStateForActiveTab } from './toolStateSync'
 
 import { syncProtectionState } from './protection'
 
@@ -254,10 +255,17 @@ export function bindSiteQuickActionMenuRebuild(fn: () => Promise<void>): void {
 }
 
 export function registerSiteQuickActionMenuSync(): void {
+  registerToolStateSync(refreshSiteQuickActionMenus)
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && (changes[STORAGE_KEYS.adblock] || changes[STORAGE_KEYS.protection])) {
       void rebuildMenus?.()
       void refreshSiteQuickActionMenusForActiveTab()
+    }
+    if (
+      area === 'session' &&
+      (changes[FONT_INSPECTOR_SESSION_KEY] || changes[ELEMENT_INSPECTOR_SESSION_KEY])
+    ) {
+      void syncToolStateForActiveTab()
     }
   })
   // contextMenus.onShown already refreshes labels for the tab being opened. Older Firefox

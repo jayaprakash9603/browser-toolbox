@@ -4,6 +4,7 @@ import {
   WEB_NOTES_FRAME_CHIP_ID,
   commentBelongsToFrame,
   isWebNotesTopFrame,
+  selectionToolbarAllowed,
   watchWebNotes,
 } from '@/core/webNotes'
 import { isFeatureActive } from '@/core/webNotes/settings'
@@ -51,6 +52,16 @@ function frameComments(comments: WebNoteComment[]): WebNoteComment[] {
   return comments.filter((item) => !item.isDeleted && commentBelongsToFrame(item, location.href, false))
 }
 
+function clearFrameToolbar(): void {
+  if (!toolbarVisible) return
+  toolbarVisible = false
+  void sendMessage({
+    type: 'WEB_NOTES_FRAME_SELECTION',
+    intent: 'clear',
+    frameUrl: location.href,
+  })
+}
+
 function removeLegacyChip(): void {
   document.getElementById(WEB_NOTES_FRAME_CHIP_ID)?.remove()
 }
@@ -71,6 +82,7 @@ async function loadFrameState(): Promise<FramePageState> {
 
 function paintFrame(active?: string | null): void {
   if (!state || !isFeatureActive(state.settings, Boolean(state.incognito)) || !state.settings.inPageCommentsVisible) {
+    clearFrameToolbar()
     lastResolved = []
     clearHighlights()
     clearProgrammaticCommentSelection()
@@ -156,7 +168,7 @@ export function handleFramePointerMove(x: number, y: number): Promise<void> {
 export function syncFrameToolbarFromSelection(): Promise<void> {
   removeLegacyChip()
   const captured = captureSelection()
-  if (!captured || !state?.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) {
+  if (!captured || !state || !selectionToolbarAllowed(state.settings)) {
     return relaySelection('clear')
   }
   return relaySelection('toolbar')

@@ -142,7 +142,12 @@ describe('web notes frame agent', () => {
       return { ok: true, data: { ok: true } }
     })
     applyFrameSync({
-      settings: { ...DEFAULT_WEB_NOTES_SETTINGS, selectionToolbarEnabled: true, textCommentsEnabled: true },
+      settings: {
+        ...DEFAULT_WEB_NOTES_SETTINGS,
+        inPageCommentsVisible: true,
+        selectionToolbarEnabled: true,
+        textCommentsEnabled: true,
+      },
       comments: [],
     })
     document.body.innerHTML = '<p id="quote">Selected phrase</p>'
@@ -162,6 +167,36 @@ describe('web notes frame agent', () => {
     sent.length = 0
     await syncFrameToolbarFromSelection()
     expect(sent).toEqual([expect.objectContaining({ type: 'WEB_NOTES_FRAME_SELECTION', intent: 'clear' })])
+  })
+
+  it('does not show the iframe selection toolbar while comments are hidden', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    vi.mocked(chrome.runtime.sendMessage).mockImplementation(async (message) => {
+      sent.push(message as unknown as Record<string, unknown>)
+      return { ok: true, data: { ok: true } }
+    })
+    applyFrameSync({
+      settings: {
+        ...DEFAULT_WEB_NOTES_SETTINGS,
+        inPageCommentsVisible: false,
+        selectionToolbarEnabled: true,
+        textCommentsEnabled: true,
+      },
+      comments: [],
+    })
+    document.body.innerHTML = '<p id="quote">Selected phrase</p>'
+    const textNode = document.getElementById('quote')?.firstChild as Text
+    const range = document.createRange()
+    range.setStart(textNode, 0)
+    range.setEnd(textNode, 8)
+    range.getBoundingClientRect = () => ({ left: 24, top: 64, width: 42, height: 18 }) as DOMRect
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+
+    await syncFrameToolbarFromSelection()
+
+    expect(sent.some((item) => item.type === 'WEB_NOTES_FRAME_SELECTION' && item.intent === 'toolbar')).toBe(false)
   })
 
   it('relays hover over an iframe highlight to the overlay', async () => {

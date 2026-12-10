@@ -54,3 +54,14 @@ export function isFeatureActive(settings: WebNoteSettings, incognito = false): b
   if (incognito && settings.disableOnIncognito) return false
   return true
 }
+
+export function selectionToolbarAllowed(
+  settings: Pick<WebNoteSettings, 'enabled' | 'inPageCommentsVisible' | 'selectionToolbarEnabled' | 'textCommentsEnabled'>,
+): boolean {
+  return (
+    settings.enabled &&
+    settings.inPageCommentsVisible &&
+    settings.selectionToolbarEnabled &&
+    settings.textCommentsEnabled
+  )
+}

@@ -79,6 +79,10 @@ describe('on-page Draw overlay toolbar', () => {
     expect(css).toContain('.one-panel-draw-canvas--see-through .zoom-actions')
     expect(css).toContain('.one-panel-draw-canvas--see-through .help-icon')
     expect(css).toContain('.one-panel-draw-canvas--see-through .undo-redo-buttons')
+    expect(css).toContain('.one-panel-draw-canvas--see-through .App-menu_top')
+    expect(css).toContain('.one-panel-draw-canvas--see-through .default-sidebar-trigger')
+    expect(css).toContain('.one-panel-draw-canvas--see-through .App-toolbar__extra-tools-trigger')
+    expect(css).toContain('.one-panel-draw-canvas--see-through .App-toolbar__extra-tools-dropdown')
     expect(css).toContain('.one-panel-draw-canvas--page-pinned .zoom-actions')
     expect(css).not.toContain(
       '.one-panel-draw-canvas--recording.one-panel-draw-canvas--see-through .undo-redo-buttons',

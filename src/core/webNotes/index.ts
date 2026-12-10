@@ -52,7 +52,7 @@ export { createPageRecord, isExcludedHost, matchingUrl, pageIdFor, parsePageUrl 
 export { fingerprintPage } from './fingerprint'
 export { clip, normalizeForMatch, normalizeQuote, relativeTime, surroundingContext } from './text'
 export { confidenceBand, createTextAnchor, needsReattach, resolveTextQuote } from './anchors'
-export { authorFromSettings, isFeatureActive, normalizeWebNoteSettings } from './settings'
+export { authorFromSettings, isFeatureActive, normalizeWebNoteSettings, selectionToolbarAllowed } from './settings'
 export {
   addReply,
   createComment,

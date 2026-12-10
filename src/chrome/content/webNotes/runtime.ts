@@ -7,6 +7,7 @@ import {
   commentBelongsToFrame,
   createComment,
   createPageRecord,
+  selectionToolbarAllowed,
   fingerprintPage,
   isExcludedHost,
   watchWebNotes,
@@ -226,7 +227,7 @@ function commentsOnPage(): boolean {
 
 function wantsOverlay(): boolean {
   if (!state) return false
-  if (state.settings.selectionToolbarEnabled && state.settings.textCommentsEnabled) return true
+  if (selectionToolbarAllowed(state.settings)) return true
   if (state.settings.floatingSidebarEnabled && commentsOnPage()) return true
   return commentsOnPage() && liveComments().length > 0
 }
@@ -248,6 +249,7 @@ function overlaySnapshot(extra?: Record<string, unknown>): Record<string, unknow
 function applyVisuals(): void {
   if (!state) return
   if (!isPageEligible(state)) {
+    resetSelectionLifecycle()
     clearHighlights()
     lastResolved = []
     if (overlayFrame()) postToOverlay({ action: 'state', payload: overlaySnapshot() })
@@ -257,6 +259,7 @@ function applyVisuals(): void {
   if (!visible) {
     activeId = null
     hoverId = null
+    resetSelectionLifecycle()
   }
   const targets = visible ? commentsForThisDocument() : []
   if (targets.length > 0) {
@@ -363,8 +366,14 @@ function onSelection(): void {
     })
     return
   }
-  if (!isPageEligible(state)) return
-  if (!state.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) return
+  if (!isPageEligible(state)) {
+    hideToolbar()
+    return
+  }
+  if (!selectionToolbarAllowed(state.settings)) {
+    hideToolbar()
+    return
+  }
   const captured = captureSelection()
   if (!captured) {
     hideToolbar()
@@ -891,7 +900,10 @@ export async function handleFrameSelectionOnTop(payload: {
     return
   }
   await bootWebNotes(payload.intent === 'toolbar' ? 'boot' : payload.intent)
-  if (!state || !isPageEligible(state)) return
+  if (!state || !isPageEligible(state)) {
+    hideToolbar()
+    return
+  }
   const frameUrl = payload.frameUrl || payload.anchor?.frameUrl || ''
   const sourceRect = payload.rect ?? { left: 0, top: 0, width: 0, height: 0 }
   const iframe = frameUrl ? findEmbeddingIframe(frameUrl, lastPointer) : null
@@ -899,7 +911,10 @@ export async function handleFrameSelectionOnTop(payload: {
   const text = payload.text ?? ''
   const anchor = payload.anchor ?? { type: 'text' as const, exactText: text }
   if (payload.intent === 'toolbar') {
-    if (!mapped || !state.settings.selectionToolbarEnabled || !state.settings.textCommentsEnabled) return
+    if (!mapped || !selectionToolbarAllowed(state.settings)) {
+      hideToolbar()
+      return
+    }
     await ensureOverlay('boot')
     postToOverlay({
       action: 'toolbar',

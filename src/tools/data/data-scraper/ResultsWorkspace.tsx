@@ -411,8 +411,8 @@ export function ResultsWorkspace({
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
-        <span className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+        <span className="min-w-0 flex flex-1 flex-wrap items-center gap-2">
           <span>
             {rows.length} extracted · {filtered.rows.length} visible
             {selected.size ? ` · ${selected.size} selected` : ''}
@@ -434,7 +434,7 @@ export function ResultsWorkspace({
             </span>
           )}
         </span>
-        <Button type="button" variant="ghost" size="xs" className="text-orange-600" onClick={onSaveTemplate}>
+        <Button type="button" variant="ghost" size="xs" className="shrink-0 text-orange-600" onClick={onSaveTemplate}>
           <BookmarkIcon className="size-3" />
           Save as template
         </Button>

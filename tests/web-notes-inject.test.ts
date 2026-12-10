@@ -18,7 +18,7 @@ import { mountWebNotesHost } from '@/chrome/content/webNotes/hostMount'
 import { handleWebNotesCommand, unmountWebNotes } from '@/chrome/content/webNotes/runtime'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 import { DEFAULT_WEB_NOTES_SETTINGS } from '@/core/webNotes/constants'
-import { isFeatureActive, normalizeWebNoteSettings } from '@/core/webNotes/settings'
+import { isFeatureActive, normalizeWebNoteSettings, selectionToolbarAllowed } from '@/core/webNotes/settings'
 import { isExtensionMessage } from '@/core/messaging/types'
 
 const source = readFileSync(resolve(process.cwd(), 'public/inject/web-notes.js'), 'utf8')
@@ -184,6 +184,17 @@ describe('web notes menus and gates', () => {
   it('keeps in-page highlights off until the user enables them', () => {
     expect(normalizeWebNoteSettings({}).inPageCommentsVisible).toBe(false)
     expect(normalizeWebNoteSettings({ inPageCommentsVisible: true }).inPageCommentsVisible).toBe(true)
+  })
+
+  it('keeps the selection toolbar off while in-page comments are hidden', () => {
+    const settings = normalizeWebNoteSettings({
+      enabled: true,
+      selectionToolbarEnabled: true,
+      textCommentsEnabled: true,
+      inPageCommentsVisible: false,
+    })
+    expect(selectionToolbarAllowed(settings)).toBe(false)
+    expect(selectionToolbarAllowed({ ...settings, inPageCommentsVisible: true })).toBe(true)
   })
 
   it('keeps data when the feature is disabled', () => {

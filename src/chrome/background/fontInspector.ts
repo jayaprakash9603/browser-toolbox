@@ -3,6 +3,8 @@ import { clearFontInspectorTab, readFontInspectorTab, writeFontInspectorTab } fr
 import { registerMessageHandler } from '@/core/messaging'
 import { createLogger } from '@/core/logging'
 
+import { syncToolStateForTab } from './toolStateSync'
+
 const logger = createLogger('font-inspector')
 
 async function ensureFontScripts(tabId: number): Promise<void> {
@@ -55,6 +57,7 @@ export function registerFontInspector(): void {
     const tab = await getActiveWebTab()
     if (tab?.id == null) throw new Error('No page tab to inspect.')
     await pushFontInspectorToTab(tab.id, message.enabled)
+    await syncToolStateForTab(tab.id)
     return { enabled: message.enabled, tabId: tab.id }
   })
 

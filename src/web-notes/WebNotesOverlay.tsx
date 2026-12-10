@@ -26,6 +26,7 @@ import {
   WEB_NOTES_SIDEBAR_MIN,
   filterComments,
   relativeTime,
+  selectionToolbarAllowed,
   summarizeComments,
   type WebNoteAnchor,
   type WebNoteComment,
@@ -503,7 +504,7 @@ export function WebNotesOverlay() {
         </div>
       ) : null}
 
-      {toolbar && !composer ? (
+      {toolbar && !composer && selectionToolbarAllowed(settings) ? (
         <div
           ref={toolbarRef}
           className="border-border/70 bg-card fixed z-50 flex items-center gap-1 rounded-xl border p-1 shadow-md"

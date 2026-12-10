@@ -11,6 +11,8 @@ import {
 import { registerMessageHandler } from '@/core/messaging'
 import { createLogger } from '@/core/logging'
 
+import { syncToolStateForTab } from './toolStateSync'
+
 const logger = createLogger('element-inspector')
 
 async function ensureInspectorScripts(tabId: number): Promise<void> {
@@ -77,6 +79,7 @@ export function registerElementInspector(): void {
     const tab = await getActiveWebTab()
     if (tab?.id == null) throw new Error('No page tab to inspect.')
     await pushElementInspectorToTab(tab.id, message.enabled, { labels: message.labels })
+    await syncToolStateForTab(tab.id)
     return { enabled: message.enabled, tabId: tab.id }
   })
 

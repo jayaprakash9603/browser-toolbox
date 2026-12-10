@@ -12,6 +12,7 @@ import { registerMessageHandler } from '@/core/messaging'
 import { isRestrictedCaptureUrl } from '@/core/screenshot/restricted'
 
 import { PAGE_DRAW_JS } from './injectPaths'
+import { syncToolStateForTab } from '../toolStateSync'
 
 const logger = createLogger('page-draw')
 const HOST_ID = 'one-panel-page-draw-host'
@@ -157,7 +158,9 @@ export function registerPageDraw(): void {
 
   registerMessageHandler('PAGE_DRAW_PANEL_SET', async (message, sender) => {
     if (message.type !== 'PAGE_DRAW_PANEL_SET') return
-    return setPageDrawOnTab(sender.tab, message.enabled)
+    const result = await setPageDrawOnTab(sender.tab, message.enabled)
+    if (result.tabId != null) await syncToolStateForTab(result.tabId)
+    return result
   })
 
   registerMessageHandler('PAGE_DRAW_TAB_STATE', async (message, sender) => {

@@ -205,7 +205,8 @@ export function updateLinkPreviewFramingTarget(update: PreviewRuleUpdate): Promi
   } else if (update.active) {
     if (parsePreviewUrl(update.url)) activePreviews.set(key, { url: update.url })
   } else {
-    activePreviews.delete(key)
+    const current = activePreviews.get(key)
+    if (current?.url === update.url) activePreviews.delete(key)
   }
   return enqueueRulesUpdate()
 }

@@ -294,8 +294,8 @@ export function SelectorCard(props: Props) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-2 border-t pt-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             size="sm"
@@ -312,10 +312,10 @@ export function SelectorCard(props: Props) {
             {t('dataScraper.cancel')}
           </Button>
         </div>
-        <div className="text-right">
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-muted/30 px-2 py-1.5">
           <div
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
+              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
               props.phaseTone === 'run' &&
                 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200',
               props.phaseTone === 'pause' &&
@@ -336,7 +336,9 @@ export function SelectorCard(props: Props) {
             />
             {props.phaseLabel}
           </div>
-          <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{props.metrics}</div>
+          <div className="min-w-0 truncate text-right font-mono text-[10px] text-muted-foreground">
+            {props.metrics}
+          </div>
         </div>
       </div>
     </section>

@@ -17,6 +17,7 @@ import {
   type ScrapePaginationMode,
   type ScrapeRow,
   type ScrapeTemplate,
+  type ScraperPickMode,
   type ScraperViewMode,
 } from '@/core/scraper'
 import { toolRegistry } from '@/core/registry'
@@ -50,6 +51,7 @@ import {
 import {
   cancelJob,
   cancelPick,
+  clearHighlights,
   detectGrid,
   extractRows,
   highlightSelector,
@@ -93,6 +95,8 @@ export default function DataScraperTool() {
   const [candidateIndex, setCandidateIndex] = useState(0)
   const [candidates, setCandidates] = useState<DetectCandidate[]>([])
   const [showCandidates, setShowCandidates] = useState(false)
+  const [gridVisible, setGridVisible] = useState(false)
+  const [pickMode, setPickMode] = useState<ScraperPickMode | null>(null)
   const [rowSelector, setRowSelector] = useState('')
   const [columns, setColumns] = useState<ScrapeColumn[]>([])
   const [rows, setRows] = useState<ScrapeRow[]>([])
@@ -173,6 +177,45 @@ export default function DataScraperTool() {
     window.setTimeout(() => setToast(null), 2800)
   }
 
+  const beginPick = async (nextMode: ScraperPickMode, contextRowSelector?: string) => {
+    if (tabId == null) return
+    setError(null)
+    try {
+      await startPick(tabId, nextMode, contextRowSelector)
+      setPickMode(nextMode)
+      setGridVisible(false)
+    } catch (e) {
+      setPickMode(null)
+      setError(e instanceof Error ? e.message : 'Pick failed')
+    }
+  }
+
+  const cancelActivePick = async () => {
+    if (tabId == null) return
+    try {
+      await cancelPick(tabId)
+      setPickMode(null)
+      setGridVisible(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not cancel pick')
+    }
+  }
+
+  const toggleGrid = async () => {
+    if (tabId == null || !rowSelector) return
+    try {
+      if (gridVisible) {
+        await clearHighlights(tabId)
+        setGridVisible(false)
+        return
+      }
+      await highlightSelector(tabId, rowSelector, candidates[candidateIndex]?.containerSelector)
+      setGridVisible(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not update grid visibility')
+    }
+  }
+
   const refreshTab = useCallback(async () => {
     try {
       const { tabId: id, url } = await resolveScraperTab()
@@ -203,6 +246,12 @@ export default function DataScraperTool() {
     }, 0)
     return () => window.clearTimeout(timer)
   }, [refreshTab])
+
+  useEffect(() => {
+    return () => {
+      if (tabId != null) void clearHighlights(tabId)
+    }
+  }, [tabId])
 
   const activeJobRef = useRef(false)
   useEffect(() => {
@@ -275,6 +324,8 @@ export default function DataScraperTool() {
         setNextSelector(result.selector)
         notify('Next-page selector set')
       }
+      setPickMode(null)
+      setGridVisible(true)
       setPick(null)
     })
   }, [pick, tabId, columns.length, config, setPick])
@@ -294,6 +345,7 @@ export default function DataScraperTool() {
     setRowSelector(data.candidate.rowSelector)
     setColumns(data.candidate.sampleColumns)
     setMatchCount(data.candidate.rowCount)
+    setGridVisible(true)
     if (activeTabId == null) return
     const { rows: r, rawRows: raw } = await extractRows(activeTabId, {
       ...config,
@@ -511,7 +563,7 @@ export default function DataScraperTool() {
   return (
     <ToolPage tool={tool} contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5">
           <div className="flex rounded-lg bg-muted p-0.5 text-xs">
             {tabs.map((tab) => (
               <button
@@ -533,17 +585,13 @@ export default function DataScraperTool() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              disabled={!tabId}
-              onClick={() => tabId && void cancelPick(tabId)}
-            >
-              Cancel pick
-            </Button>
-            <div className="flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <div className="flex min-w-0 items-center justify-end gap-1">
+            {pickMode && (
+              <Button type="button" size="xs" variant="outline" onClick={() => void cancelActivePick()}>
+                {t('dataScraper.cancelPick')}
+              </Button>
+            )}
+            <div className="flex min-w-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
               <span className="size-1.5 rounded-full bg-emerald-500" />
               <span className="max-w-[90px] truncate text-foreground">{host || 'no tab'}</span>
             </div>
@@ -554,20 +602,22 @@ export default function DataScraperTool() {
 
         {workspaceTab === 'scraper' && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 space-y-2 p-3 pb-2">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 pb-2">
               <ExtractorToolbar
                 candidateCount={candidates.length}
                 canPickColumn={Boolean(rowSelector)}
+                gridVisible={gridVisible}
                 disabled={!tabId}
                 onDetect={() => void runDetect(0)}
                 onTryAnother={() => {
                   const next = (candidateIndex + 1) % Math.max(candidates.length, 1)
                   void runDetect(next)
                 }}
+                onToggleGrid={() => void toggleGrid()}
                 onPickRows={() => {
                   if (!tabId) return
                   notify('Hover the page and click a repeated row. Press Escape on the page to cancel.')
-                  void startPick(tabId, 'row', rowSelector)
+                  void beginPick('row', rowSelector)
                 }}
                 onAddColumn={() => {
                   setColumnDraft({
@@ -633,12 +683,18 @@ export default function DataScraperTool() {
                   void testSelector(tabId, rowSelector).then((res) => {
                     setMatchCount(res.count)
                     setSelectorError(res.error ?? (res.count === 0 ? 'No matches' : null))
-                    if (res.ok) void highlightSelector(tabId, rowSelector)
+                    if (res.ok) {
+                      void highlightSelector(tabId, rowSelector).then(() => setGridVisible(true))
+                    }
                   })
                 }}
-                onPickRows={() => tabId && void startPick(tabId, 'row', rowSelector)}
+                onPickRows={() => {
+                  if (tabId != null) void beginPick('row', rowSelector)
+                }}
                 onNextSelector={setNextSelector}
-                onPickNext={() => tabId && void startPick(tabId, 'next')}
+                onPickNext={() => {
+                  if (tabId != null) void beginPick('next')
+                }}
                 onUrlPattern={setUrlPattern}
                 onMode={setMode}
                 onMaxPages={setMaxPages}
@@ -806,7 +862,9 @@ export default function DataScraperTool() {
         open={columnOpen}
         draft={columnDraft}
         onOpenChange={setColumnOpen}
-        onPick={() => tabId && void startPick(tabId, 'column', rowSelector)}
+        onPick={() => {
+          if (tabId != null) void beginPick('column', rowSelector)
+        }}
         onSave={(col) => {
           setColumns((prev) => {
             const exists = prev.some((c) => c.key === col.key)
