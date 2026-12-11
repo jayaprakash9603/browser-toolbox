@@ -37,7 +37,10 @@ function LibraryHarness() {
           key={item.id}
           recording={item}
           view="grid"
+          selectMode={false}
+          selected={false}
           onOpen={() => undefined}
+          onToggleSelect={() => undefined}
           onAction={onAction}
         />
       ))}

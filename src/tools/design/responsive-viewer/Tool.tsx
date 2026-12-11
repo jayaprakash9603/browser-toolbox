@@ -229,7 +229,7 @@ function CompactViewer() {
                 <Button
                   type="submit"
                   size="icon-xs"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 active:-translate-y-1/2"
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
                   aria-label={t('rv.url.load')}
                   title={t('rv.url.load')}
                 >

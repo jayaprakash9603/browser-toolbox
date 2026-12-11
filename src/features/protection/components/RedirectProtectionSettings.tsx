@@ -74,7 +74,6 @@ const WORKFLOW_ROWS: Row[] = [
 ]
 
 const UNKNOWN_OPTIONS: { value: UnknownRedirectBehavior; labelKey: string }[] = [
-  { value: 'block', labelKey: 'protection.smartRedirect.unknownBlock' },
   { value: 'warn', labelKey: 'protection.smartRedirect.unknownWarn' },
   { value: 'allow', labelKey: 'protection.smartRedirect.unknownAllow' },
 ]
@@ -115,11 +114,11 @@ export function RedirectProtectionSettings({
       <div className="rounded-xl border bg-card p-3">
         <p className="mb-2 text-xs font-medium">{t('protection.smartRedirect.unknownTitle')}</p>
         <ChoiceChips
-          value={rp.unknownBehavior}
+          value={rp.unknownBehavior === 'block' ? 'warn' : rp.unknownBehavior}
           onValueChange={(value) => patchRp({ unknownBehavior: value })}
           options={UNKNOWN_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
           ariaLabel={t('protection.smartRedirect.unknownTitle')}
-          columns={3}
+          columns={2}
         />
       </div>
     </div>

@@ -25,7 +25,10 @@ export const DEFAULT_ANNOTATION_SETTINGS: RecorderAnnotationSettings = {
   size: 'medium',
 }
 
+export const RECORDER_SETTINGS_VERSION = 2
+
 export const DEFAULT_RECORDER_SETTINGS: RecorderSettings = {
+  settingsVersion: RECORDER_SETTINGS_VERSION,
   enabled: true,
   mic: false,
   tabAudio: true,
@@ -70,12 +73,21 @@ function asSource(value: unknown): RecordingSource {
   return SOURCES.includes(value as RecordingSource) ? (value as RecordingSource) : DEFAULT_RECORDER_SETTINGS.defaultSource
 }
 
+function asCompletionNotification(raw?: Partial<RecorderSettings> | null): boolean {
+  const isCurrentVersion = raw?.settingsVersion === RECORDER_SETTINGS_VERSION
+  return isCurrentVersion && typeof raw?.completionNotification === 'boolean'
+    ? raw.completionNotification
+    : DEFAULT_RECORDER_SETTINGS.completionNotification
+}
+
 export function mergeRecorderSettings(raw?: Partial<RecorderSettings> | null): RecorderSettings {
   const toolbar = { ...DEFAULT_TOOLBAR_SETTINGS, ...(raw?.toolbar ?? {}) }
   const annotation = { ...DEFAULT_ANNOTATION_SETTINGS, ...(raw?.annotation ?? {}) }
   const merged: RecorderSettings = {
     ...DEFAULT_RECORDER_SETTINGS,
     ...raw,
+    settingsVersion: RECORDER_SETTINGS_VERSION,
+    completionNotification: asCompletionNotification(raw),
     toolbar: {
       ...toolbar,
       opacity: Math.min(1, Math.max(0.4, Number(toolbar.opacity) || DEFAULT_TOOLBAR_SETTINGS.opacity)),

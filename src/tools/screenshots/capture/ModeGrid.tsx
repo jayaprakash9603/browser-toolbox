@@ -56,7 +56,7 @@ function ModeTile({
       className={cn(
         'group/tile relative flex h-full min-h-16 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-xl border bg-background/70 px-3 py-2.5 text-left shadow-xs outline-none',
         'transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring',
-        'enabled:hover:-translate-y-0.5 enabled:hover:border-primary/30 enabled:hover:bg-card enabled:hover:shadow-md enabled:active:translate-y-0 enabled:active:scale-[0.985]',
+        'enabled:hover:-translate-y-0.5 enabled:hover:border-primary/30 enabled:hover:bg-card enabled:hover:shadow-md',
         'disabled:cursor-not-allowed disabled:opacity-50',
         active && 'border-primary/50 bg-primary/[0.06] ring-2 ring-primary/25 disabled:cursor-progress disabled:opacity-100',
       )}

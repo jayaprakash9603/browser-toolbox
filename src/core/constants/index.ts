@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   redirectTraceSession: 'redirectTraceSession',
   /** Session-only tab leases for the Redirect Tracer's active panel sessions. */
   redirectTraceActive: 'redirectTraceActive',
+  formMemoryApplied: 'formMemoryApplied',
   protection: 'protection',
   protectionStats: 'protectionStats',
   protectionRulesVersion: 'protectionRulesVersion',

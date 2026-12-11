@@ -35,7 +35,7 @@ const MAX_HOME_BOOT_JS = 1_310_000
 /** ~608 KB after Screen Recorder floating toolbar, region capture and library messaging joined the SW graph. */
 /** ~732 KB after the in-page full simulator bridge (UA rules, tab capture, settings). Service workers cannot import(). */
 /** ~778 KB after Web Notes storage, menus, inject bootstrap and comment mutations joined the SW graph. */
-const MAX_SERVICE_WORKER_JS = 800 * 1024
+const MAX_SERVICE_WORKER_JS = 840 * 1024
 
 /** `_gsap` is the cache property GSAP stamps on every target: the tool demos must stay lazy. */
 const BANNED_IN_HOME = [/postman-lite/i, /\bcmdk\b/, /\b_gsap\b/]

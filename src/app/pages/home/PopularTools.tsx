@@ -146,7 +146,7 @@ function PopularToolTile({
           'group relative flex h-full min-h-0 w-full max-w-full min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           expanded
             ? 'box-border grid min-h-[4.75rem] grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_auto_auto] items-center gap-x-2.5 gap-y-0.5 rounded-2xl border p-3 shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)] @[560px]:h-full @[560px]:min-h-0 @[560px]:p-3.5'
-            : 'min-h-12 items-center gap-2 rounded-xl border bg-card p-2 shadow-xs transition-[border-color,background-color,box-shadow] duration-200 hover:border-primary/35 hover:bg-accent/40 hover:shadow-sm active:scale-[0.98] @[560px]:min-h-14',
+            : 'min-h-12 items-center gap-2 rounded-xl border bg-card p-2 shadow-xs transition-[border-color,background-color,box-shadow] duration-200 hover:border-primary/35 hover:bg-accent/40 hover:shadow-sm',
         )}
         style={
           expanded

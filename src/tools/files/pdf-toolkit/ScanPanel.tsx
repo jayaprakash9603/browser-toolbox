@@ -327,7 +327,7 @@ export function ScanPanel() {
                   type="button"
                   onClick={capture}
                   aria-label={t('pdf.scan.capture')}
-                  className="absolute bottom-3 left-1/2 flex size-14 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border-4 border-white/80 bg-white/20 outline-none backdrop-blur transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
+                  className="absolute bottom-3 left-1/2 flex size-14 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border-4 border-white/80 bg-white/20 outline-none backdrop-blur transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="size-10 rounded-full bg-white" />
                 </button>

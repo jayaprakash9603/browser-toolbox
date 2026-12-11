@@ -1,36 +1,27 @@
 /**
  * Page world, top frame, document_start. Breaks the tricks tech-support scam pages use to
  * "lock" the browser: endless alert/confirm loops, forced fullscreen fake error screens,
- * keyboard lock, back-button traps via history flooding, and "Leave site?" prompts.
+ * keyboard lock, and "Leave site?" traps.
  *
- * Normal pages are untouched until enough of these show up together; then the page is put in
- * lockdown and every trick is neutralised at once.
+ * Each trick is restricted on its own only where it is clearly abusive: alert floods are
+ * suppressed while they last, fullscreen without a user gesture is refused, and keyboard lock
+ * outside fullscreen is refused. Full lockdown needs two distinct signals together. History
+ * changes are observed but never blocked, because single-page apps depend on them.
  */
+import { createScamSignalTracker, type ScamSignal } from '@/core/protection/scamSignals'
+
 import { onIsolatedCommand, signalIsolated, userActivationActive } from './pageBridge'
 
 type GuardedWindow = Window & { __toolboxScamGuard?: boolean }
 
-const DIALOG_WINDOW_MS = 15_000
-const DIALOG_FLOOD = 3
-const HISTORY_WINDOW_MS = 3_000
-const HISTORY_FLOOD = 15
-const LOCKDOWN_SCORE = 3
-
-let score = 0
+const tracker = createScamSignalTracker()
 let locked = false
-const dialogTimes: number[] = []
-const historyTimes: number[] = []
 const unloadHandlers: EventListenerOrEventListenerObject[] = []
 
-function recent(times: number[], windowMs: number): number {
-  const cutoff = Date.now() - windowMs
-  while (times.length && times[0] < cutoff) times.shift()
-  return times.length
-}
-
-function addScore(points: number): void {
-  score += points
-  if (!locked && score >= LOCKDOWN_SCORE) lockdown()
+function note(signal: ScamSignal): void {
+  const now = Date.now()
+  tracker.mark(signal, now)
+  if (!locked && tracker.isLockdown(now)) lockdown()
 }
 
 function lockdown(): void {
@@ -60,17 +51,17 @@ function patchDialogs(): void {
   const nativeAlert = window.alert.bind(window)
   const nativeConfirm = window.confirm.bind(window)
   const nativePrompt = window.prompt.bind(window)
-  const gate = (): boolean => {
-    dialogTimes.push(Date.now())
-    if (recent(dialogTimes, DIALOG_WINDOW_MS) >= DIALOG_FLOOD) addScore(LOCKDOWN_SCORE)
-    return !locked
+  const allowed = (): boolean => {
+    const now = Date.now()
+    if (tracker.recordDialog(now)) note('dialogs')
+    return !locked && !tracker.dialogFlood(now)
   }
   window.alert = (message?: unknown) => {
-    if (gate()) nativeAlert(message)
+    if (allowed()) nativeAlert(message)
   }
-  window.confirm = (message?: string) => (gate() ? nativeConfirm(message) : false)
+  window.confirm = (message?: string) => (allowed() ? nativeConfirm(message) : false)
   window.prompt = (message?: string, defaultValue?: string) =>
-    gate() ? nativePrompt(message, defaultValue) : null
+    allowed() ? nativePrompt(message, defaultValue) : null
 }
 
 function patchFullscreen(): void {
@@ -79,7 +70,7 @@ function patchFullscreen(): void {
   if (!native) return
   proto.requestFullscreen = function (this: Element, options?: FullscreenOptions) {
     if (locked || !userActivationActive()) {
-      addScore(1)
+      note('fullscreen')
       return Promise.reject(new DOMException('Fullscreen blocked', 'NotAllowedError'))
     }
     return native.call(this, options)
@@ -93,22 +84,16 @@ function patchKeyboardLock(): void {
   if (!keyboard?.lock) return
   const native = keyboard.lock.bind(keyboard)
   keyboard.lock = (keys?: string[]) => {
-    // Escape-key capture is the signature of "you cannot leave this page" lockers
-    addScore(2)
-    if (locked) return Promise.reject(new DOMException('Keyboard lock blocked', 'NotAllowedError'))
-    return native(keys)
+    if (document.fullscreenElement && !locked) return native(keys)
+    note('keyboard')
+    return Promise.reject(new DOMException('Keyboard lock blocked', 'NotAllowedError'))
   }
 }
 
 function patchHistory(): void {
   const nativePush = history.pushState.bind(history)
   history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
-    historyTimes.push(Date.now())
-    if (recent(historyTimes, HISTORY_WINDOW_MS) >= HISTORY_FLOOD) {
-      addScore(LOCKDOWN_SCORE)
-      return
-    }
-    if (locked) return
+    if (tracker.recordHistoryPush(Date.now())) note('history')
     nativePush(data, unused, url)
   }
 }

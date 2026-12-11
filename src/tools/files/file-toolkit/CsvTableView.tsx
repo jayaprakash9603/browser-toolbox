@@ -138,7 +138,7 @@ export function CsvTableView({ rows }: CsvTableViewProps) {
                         variant="ghost"
                         onClick={() => toggleSort(index)}
                         className={cn(
-                          'group h-auto w-full justify-start gap-1 rounded-none px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent/60 focus-visible:ring-inset focus-visible:ring-offset-0 active:scale-100',
+                          'group h-auto w-full justify-start gap-1 rounded-none px-3 py-2 text-xs font-semibold text-foreground hover:bg-accent/60 focus-visible:ring-inset focus-visible:ring-offset-0',
                           numericColumns[index] && 'justify-end',
                         )}
                       >

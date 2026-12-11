@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_PROTECTION_STATE } from '@/core/protection'
 import {
+  buildProceedOnceRule,
   buildThreatRules,
   buildTrustedAllowRules,
   isProtectionManagedRuleId,
@@ -29,7 +30,7 @@ describe('protection DNR rules', () => {
     expect(redirects.length).toBe(4)
     expect(blocks.length).toBe(redirects.length)
     expect(redirects[0].action.redirect?.regexSubstitution).toContain('blocked.html?c=phishing')
-    expect(redirects[0].priority).toBe(200)
+    expect(redirects[0].priority).toBe(310)
   })
 
   it('every redirect rule pairs regexSubstitution with regexFilter', () => {
@@ -81,6 +82,14 @@ describe('protection DNR rules', () => {
       'chrome-extension://abc',
     )
     expect(noPhish.every((r) => !JSON.stringify(r).includes('phish-a'))).toBe(true)
+  })
+
+  it('known-threat block rules outrank trusted allow rules, and proceed-once stays explicit', () => {
+    const threatRule = buildThreatRules(sampleThreats, ENABLED_PROTECTION_STATE, 'chrome-extension://abc')[0]
+    const trustedRule = buildTrustedAllowRules(['trusted.example'])[0]
+    const proceedRule = buildProceedOnceRule('bad.example')
+    expect(threatRule.priority).toBeGreaterThan(trustedRule.priority ?? 0)
+    expect(proceedRule.priority).toBeGreaterThan(threatRule.priority ?? 0)
   })
 
   it('trusted allow rules use frame resource types only, higher priority and dedicated ids', () => {

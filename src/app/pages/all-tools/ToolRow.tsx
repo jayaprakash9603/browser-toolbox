@@ -22,7 +22,7 @@ export function ToolRow({ row, showCategory }: { row: Row; showCategory: boolean
       to={tool.route}
       onPointerEnter={preload}
       onFocus={preload}
-      className="group flex min-h-14 items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2 outline-none transition-colors duration-200 hover:border-primary/35 hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] motion-reduce:active:scale-100"
+      className="group flex min-h-14 items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2 outline-none transition-colors duration-200 hover:border-primary/35 hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-ringscale-100"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-muted text-foreground/75 transition-[color,background-color,rotate] duration-200 group-hover:-rotate-6 group-hover:bg-primary/10 group-hover:text-primary motion-reduce:group-hover:rotate-0 [&_svg]:size-[18px]">
         <Icon aria-hidden />

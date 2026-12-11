@@ -69,6 +69,11 @@ function isClientRedirect(ctx: RedirectContext): boolean {
   return ctx.transitionQualifiers?.includes('client_redirect') ?? false
 }
 
+/** Heuristics are evidence, not proof: they warn at most. Known threats are blocked earlier, by list match. */
+function capHeuristicAction(action: RedirectAction): RedirectAction {
+  return action === 'block' ? 'warn' : action
+}
+
 export function classifyRedirect(ctx: RedirectContext): RedirectVerdict {
   const reasons: string[] = []
   const settings = ctx.settings
@@ -250,6 +255,6 @@ export function classifyRedirect(ctx: RedirectContext): RedirectVerdict {
     risk,
     score,
     reasons,
-    action,
+    action: capHeuristicAction(action),
   }
 }

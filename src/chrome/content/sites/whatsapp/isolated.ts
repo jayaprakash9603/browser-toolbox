@@ -1,7 +1,7 @@
 import type { WhatsappPlusState } from '@/core/sites/whatsapp'
 import { PAGE_EVT_KEY } from '@/core/sites/whatsapp/constants'
 
-import { postToMain } from './bridge'
+import { onMainEvent, postToMain } from './bridge'
 import { isFeatureOn } from '@/core/sites/whatsapp/helpers'
 
 import { openAnalyticsDashboard } from './features/analyticsDashboard'
@@ -98,6 +98,11 @@ if (!guarded.__toolboxWaEnhancer) {
         return true
       }
       return undefined
+    })
+
+    onMainEvent((evt, payload) => {
+      if (evt !== 'relay' || !payload || typeof payload !== 'object') return
+      void chrome.runtime.sendMessage(payload).catch(() => {})
     })
 
     void chrome.runtime.sendMessage({ type: 'WA_GET_STATUS' }).catch(() => {})

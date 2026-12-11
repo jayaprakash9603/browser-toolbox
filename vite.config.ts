@@ -112,6 +112,7 @@ export default defineVitestConfig({
         index: 'index.html',
         offscreen: 'offscreen.html',
         blocked: 'blocked.html',
+        'adblock-popup': 'adblock-popup.html',
         recorder: 'recorder.html',
         recording: 'recording.html',
         'react-devtools-panel': 'react-devtools-panel.html',

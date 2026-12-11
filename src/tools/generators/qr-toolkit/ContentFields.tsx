@@ -68,7 +68,7 @@ export function PresetPicker({
                 }
               }}
               className={cn(
-                'group/preset relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border bg-card px-1 py-2 text-xs font-medium text-muted-foreground outline-none transition-[color,border-color,transform] duration-150 hover:border-primary/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+                'group/preset relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border bg-card px-1 py-2 text-xs font-medium text-muted-foreground outline-none transition-[color,border-color,transform] duration-150 hover:border-primary/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
                 selected && 'border-primary/40 text-primary hover:text-primary',
               )}
             >

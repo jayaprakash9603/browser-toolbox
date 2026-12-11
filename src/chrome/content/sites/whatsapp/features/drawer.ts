@@ -233,7 +233,10 @@ function downloadCsv(name: string, rows: Record<string, string>[]): void {
 
 // ---------- layout ----------
 
-function listColumn(): DOMRect | null {
+let observedColumn: HTMLElement | null = null
+let columnObserver: ResizeObserver | null = null
+
+function listColumnElement(): HTMLElement | null {
   const side = document.querySelector<HTMLElement>('#side')
   if (!side) return null
   let col: HTMLElement = side
@@ -242,29 +245,41 @@ function listColumn(): DOMRect | null {
     if (Math.abs(pr.width - col.getBoundingClientRect().width) > 2) break
     col = col.parentElement
   }
-  const r = col.getBoundingClientRect()
-  return r.width > 200 ? r : null
+  return col.getBoundingClientRect().width > 200 ? col : null
+}
+
+function observeListColumn(): void {
+  const col = listColumnElement()
+  if (col === observedColumn) return
+  columnObserver?.disconnect()
+  observedColumn = col
+  if (!col || typeof ResizeObserver === 'undefined') return
+  columnObserver ??= new ResizeObserver(() => position())
+  columnObserver.observe(col)
+}
+
+function unobserveListColumn(): void {
+  columnObserver?.disconnect()
+  columnObserver = null
+  observedColumn = null
 }
 
 function position(): void {
   if (!drawer) return
-  const col = listColumn()
+  observeListColumn()
+  const col = observedColumn?.getBoundingClientRect() ?? null
   const launcher = document.getElementById('tbx-wa-launcher')
   const railRight = launcher ? launcher.getBoundingClientRect().right : 64
-  const top = col ? col.top : 0
-  const height = col ? col.height : window.innerHeight
-  // A column wider than half the window is the whole app, not the chat list. Covering it
-  // hides the conversation behind an empty dark panel.
-  const maxWidth = Math.min(480, Math.round(window.innerWidth * 0.46))
-  const fallback = Math.min(440, Math.max(340, window.innerWidth * 0.3))
-  const columnFits = col != null && col.width <= maxWidth
-  const width = columnFits && col ? Math.min(maxWidth, col.width) : Math.min(maxWidth, fallback)
-  const left = columnFits && col ? col.left : railRight
+  const columnFits = col != null && col.width <= window.innerWidth * 0.5
+  const fallbackWidth = Math.min(440, Math.max(340, window.innerWidth * 0.3))
+  const box = columnFits
+    ? { left: col.left, top: col.top, width: col.width, height: col.height }
+    : { left: railRight, top: 0, width: fallbackWidth, height: window.innerHeight }
   Object.assign(drawer.style, {
-    left: `${Math.round(left)}px`,
-    top: `${Math.round(top)}px`,
-    width: `${Math.round(width)}px`,
-    height: `${Math.round(height)}px`,
+    left: `${Math.round(box.left)}px`,
+    top: `${Math.round(box.top)}px`,
+    width: `${Math.round(box.width)}px`,
+    height: `${Math.round(box.height)}px`,
   })
 }
 
@@ -941,6 +956,7 @@ function unbindListeners(): void {
   if (!listenersBound) return
   listenersBound = false
   window.removeEventListener('resize', position)
+  unobserveListColumn()
   document.removeEventListener('keydown', onKey, true)
   chrome.storage.onChanged.removeListener(onStorage)
 }

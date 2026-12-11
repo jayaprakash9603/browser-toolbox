@@ -8,7 +8,10 @@ import {
   type CapturedField,
   type FormActionResult,
   type FormMemoryState,
+  type MemoryField,
+  type PlannedValue,
 } from '@/core/form-memory/model'
+import { STORAGE_KEYS } from '@/core/constants'
 import { loadFormFiles, pruneFormFiles, storeCapturedFiles } from '@/core/form-memory/files'
 import { applyReviewCapture, pageReviewCount, resolvePageReview } from '@/core/form-memory/review'
 import { loadFormMemory, updateFormMemory, watchFormMemory } from '@/core/form-memory/storage'
@@ -137,7 +140,8 @@ export async function fillFormInTab(
           : getChromeMessage('formAlreadyFilled')
     notify(target.id, notice)
   }
-  return { ok: true, ...base, ...pick(page) }
+  if (page.filled > 0) await markApplied(target.id, ref?.id, page.filled)
+  return { ok: true, ...base, ...pick(page), applied: await appliedCount(target.id, ref?.id) }
 }
 
 function pick(page: FormPageResult) {
@@ -183,7 +187,8 @@ export async function clearFormInTab(
         : getChromeMessage('formNothingToClear'),
     )
   }
-  return { ok: true, ...base, ...pick(page) }
+  await clearApplied(target.id)
+  return { ok: true, ...base, ...pick(page), applied: 0 }
 }
 
 async function inspectTab(tabId?: number): Promise<FormActionResult> {
@@ -213,7 +218,86 @@ async function inspectTab(tabId?: number): Promise<FormActionResult> {
     blockedFrameOrigins(target.id, target.url),
   ])
   if (!page) return { ok: false, reason: 'no-access', ...base }
-  return { ok: true, ...base, ...pick(page), ...(frameAccess.length > 0 ? { frameAccess } : {}) }
+  const matchedKeys = new Set(page.matchedKeys ?? [])
+  const plannedFields = [...plan.page, ...plan.global, ...plan.shared].filter((field) => matchedKeys.has(field.key))
+  return {
+    ok: true,
+    ...base,
+    ...pick(page),
+    planned: plannedValues(plannedFields),
+    applied: await appliedCount(target.id, ref?.id),
+    ...(frameAccess.length > 0 ? { frameAccess } : {}),
+  }
+}
+
+const PLANNED_LIMIT = 60
+const MASKED_VALUE = '••••••••'
+
+function plannedValueText(field: MemoryField): string {
+  if (field.inputType === 'password') return MASKED_VALUE
+  if (typeof field.value === 'boolean') return field.value ? '✓' : ''
+  if (Array.isArray(field.value)) return field.display || field.value.join(', ')
+  return field.display || field.value
+}
+
+function plannedValues(fields: MemoryField[]): PlannedValue[] {
+  const seen = new Set<string>()
+  const planned: PlannedValue[] = []
+  for (const field of fields) {
+    if (field.kind === 'file' || seen.has(field.key)) continue
+    seen.add(field.key)
+    const value = plannedValueText(field)
+    if (!value) continue
+    planned.push({
+      label: field.label || field.name || field.auto || field.key,
+      value,
+      secret: field.inputType === 'password',
+    })
+    if (planned.length >= PLANNED_LIMIT) break
+  }
+  return planned
+}
+
+type AppliedRecord = { pageId: string; filled: number }
+type AppliedRecords = Record<string, AppliedRecord>
+
+let appliedWrites: Promise<void> = Promise.resolve()
+
+async function readAppliedRecords(): Promise<AppliedRecords> {
+  const stored = await chrome.storage.session.get(STORAGE_KEYS.formMemoryApplied)
+  return (stored[STORAGE_KEYS.formMemoryApplied] ?? {}) as AppliedRecords
+}
+
+function updateAppliedRecords(update: (records: AppliedRecords) => boolean): Promise<void> {
+  const write = appliedWrites.then(async () => {
+    const records = await readAppliedRecords()
+    if (!update(records)) return
+    await chrome.storage.session.set({ [STORAGE_KEYS.formMemoryApplied]: records })
+  })
+  appliedWrites = write.catch((error: unknown) => logger.warn('applied state write failed', error))
+  return write
+}
+
+async function appliedCount(tabId: number, pageId: string | undefined): Promise<number> {
+  if (!pageId) return 0
+  const record = (await readAppliedRecords())[String(tabId)]
+  return record?.pageId === pageId ? record.filled : 0
+}
+
+function markApplied(tabId: number, pageId: string | undefined, filled: number): Promise<void> {
+  if (!pageId) return Promise.resolve()
+  return updateAppliedRecords((records) => {
+    records[String(tabId)] = { pageId, filled }
+    return true
+  })
+}
+
+function clearApplied(tabId: number): Promise<void> {
+  return updateAppliedRecords((records) => {
+    if (!(String(tabId) in records)) return false
+    delete records[String(tabId)]
+    return true
+  })
 }
 
 /** Embedded frames from other sites need their own site access before their fields can be read. */
@@ -345,9 +429,13 @@ export function registerFormMemory(): void {
     clearTimeout(pruneTimer)
     pruneTimer = setTimeout(() => void pruneFormFiles(state).catch((error) => logger.debug('prune failed', error)), 5000)
   })
+  chrome.tabs.onUpdated.addListener((tabId, info) => {
+    if (info.status === 'loading') void clearApplied(tabId)
+  })
   chrome.tabs.onRemoved.addListener((tabId) => {
     const timer = pending.get(tabId)
     if (timer) clearTimeout(timer)
     pending.delete(tabId)
+    void clearApplied(tabId)
   })
 }

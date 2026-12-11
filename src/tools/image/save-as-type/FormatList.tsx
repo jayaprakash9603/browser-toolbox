@@ -174,7 +174,7 @@ function RowBody({
           aria-label={t(quick ? 'sia.formats.quickOff' : 'sia.formats.quickOn', { format: label })}
           title={t(quick ? 'sia.formats.quickOff' : 'sia.formats.quickOn', { format: label })}
           className={cn(
-            'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none transition-[background-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-90',
+            'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none transition-[background-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring',
             quick ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300' : 'text-muted-foreground/60 hover:bg-accent hover:text-foreground',
           )}
         >

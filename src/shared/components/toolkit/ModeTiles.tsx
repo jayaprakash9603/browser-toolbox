@@ -43,7 +43,7 @@ export function ModeTiles<T extends string>({
             key={tile}
             value={tile}
             className={cn(
-              'group/tile relative flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border bg-card/60 px-2 py-2 text-left outline-none transition-[border-color,background-color,transform] duration-150 hover:border-foreground/15 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] @[480px]:px-2.5',
+              'group/tile relative flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border bg-card/60 px-2 py-2 text-left outline-none transition-[border-color,background-color,transform] duration-150 hover:border-foreground/15 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring',
               active && 'border-transparent',
             )}
           >

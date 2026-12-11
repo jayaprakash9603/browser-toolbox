@@ -57,10 +57,15 @@ interface Drag {
   up: () => void
 }
 
+type BoxLayer = 'margin' | 'border' | 'padding' | 'content'
+const BOX_LAYERS: readonly BoxLayer[] = ['margin', 'border', 'padding', 'content']
+const TAB_ORDER: readonly Tab[] = ['styles', 'code', 'box']
+
 interface Ui {
   host: HTMLDivElement
   hover: HTMLDivElement
   margin: HTMLDivElement
+  border: HTMLDivElement
   padding: HTMLDivElement
   content: HTMLDivElement
   sel: HTMLDivElement
@@ -83,6 +88,7 @@ let suppressClick = false
 let frame = 0
 let tipFor: Element | null = null
 let tab: Tab = 'styles'
+let boxLayer: BoxLayer | null = null
 let minimized = false
 let panelPos: { x: number; y: number } | null = null
 let notifyTimer: ReturnType<typeof setTimeout> | undefined
@@ -459,7 +465,7 @@ function clearTransientOverlays(): void {
   hovered = null
   tipFor = null
   if (!ui) return
-  for (const node of [ui.hover, ui.margin, ui.padding, ui.content]) node.style.display = 'none'
+  for (const node of [ui.hover, ui.margin, ui.border, ui.padding, ui.content]) node.style.display = 'none'
   ui.tip.style.display = 'none'
   ui.guides.replaceChildren()
   schedule()
@@ -510,7 +516,12 @@ function isTyping(event: KeyboardEvent): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 }
 
+function isFromPanel(event: KeyboardEvent): boolean {
+  return ui !== null && event.composedPath().includes(ui.panel)
+}
+
 function onKeyDown(event: KeyboardEvent) {
+  if (isFromPanel(event) && event.key !== 'Escape') return
   if (editing) {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -608,6 +619,7 @@ function buildUi(): Ui {
   const root = make('div', 'root')
   shadow.append(style, root)
   const margin = make('div', 'box', root)
+  const border = make('div', 'box border', root)
   const padding = make('div', 'box padding', root)
   const content = make('div', 'box content', root)
   const hover = make('div', 'hover', root)
@@ -631,7 +643,7 @@ function buildUi(): Ui {
   const toast = make('div', 'toast', root)
   toast.setAttribute('role', 'status')
   document.documentElement.append(host)
-  return { host, hover, margin, padding, content, sel, chip, handles, guides, tip, panel, toast }
+  return { host, hover, margin, border, padding, content, sel, chip, handles, guides, tip, panel, toast }
 }
 
 function schedule() {
@@ -665,27 +677,36 @@ function sides(cs: CSSStyleDeclaration, prefix: string, suffix = '') {
   }
 }
 
+function drawBoxModel(overlays: Ui, target: Element, rect: DOMRect) {
+  const cs = getComputedStyle(target)
+  const m = sides(cs, 'margin')
+  const b = sides(cs, 'border', '-width')
+  const p = sides(cs, 'padding')
+  place(overlays.margin, rect.left - m.l, rect.top - m.t, rect.width + m.l + m.r, rect.height + m.t + m.b)
+  overlays.margin.style.borderWidth = `${m.t}px ${m.r}px ${m.b}px ${m.l}px`
+  place(overlays.border, rect.left, rect.top, rect.width, rect.height)
+  overlays.border.style.borderWidth = `${b.t}px ${b.r}px ${b.b}px ${b.l}px`
+  place(overlays.padding, rect.left + b.l, rect.top + b.t, rect.width - b.l - b.r, rect.height - b.t - b.b)
+  overlays.padding.style.borderWidth = `${p.t}px ${p.r}px ${p.b}px ${p.l}px`
+  place(overlays.content, rect.left + b.l + p.l, rect.top + b.t + p.t, rect.width - b.l - b.r - p.l - p.r, rect.height - b.t - b.b - p.t - p.b)
+  for (const layer of BOX_LAYERS) {
+    overlays[layer].style.opacity = boxLayer === null || boxLayer === layer ? '1' : '0.18'
+  }
+}
+
 function render() {
   frame = 0
   if (!ui || !options.enabled) return
   const live = hovered?.isConnected && hovered !== selected && !drag ? hovered : null
 
-  for (const node of [ui.hover, ui.margin, ui.padding, ui.content]) node.style.display = 'none'
+  for (const node of [ui.hover, ui.margin, ui.border, ui.padding, ui.content]) node.style.display = 'none'
   if (live) {
     const rect = live.getBoundingClientRect()
     place(ui.hover, rect.left, rect.top, rect.width, rect.height)
-    if (options.boxModel) {
-      const cs = getComputedStyle(live)
-      const m = sides(cs, 'margin')
-      const b = sides(cs, 'border', '-width')
-      const p = sides(cs, 'padding')
-      place(ui.margin, rect.left - m.l, rect.top - m.t, rect.width + m.l + m.r, rect.height + m.t + m.b)
-      ui.margin.style.borderWidth = `${m.t}px ${m.r}px ${m.b}px ${m.l}px`
-      place(ui.padding, rect.left + b.l, rect.top + b.t, rect.width - b.l - b.r, rect.height - b.t - b.b)
-      ui.padding.style.borderWidth = `${p.t}px ${p.r}px ${p.b}px ${p.l}px`
-      place(ui.content, rect.left + b.l + p.l, rect.top + b.t + p.t, rect.width - b.l - b.r - p.l - p.r, rect.height - b.t - b.b - p.t - p.b)
-    }
+    if (options.boxModel) drawBoxModel(ui, live, rect)
   }
+  const boxTarget = !live && tab === 'box' && selected?.isConnected ? selected : null
+  if (boxTarget) drawBoxModel(ui, boxTarget, boxTarget.getBoundingClientRect())
   renderTip(options.hoverInfo ? live : null)
 
   const sel = selected?.isConnected ? selected : null
@@ -842,15 +863,24 @@ function renderPanel() {
 
   const tabs = make('div', 'tabs')
   tabs.setAttribute('role', 'tablist')
-  for (const id of ['styles', 'code', 'box'] as Tab[]) {
+  for (const id of TAB_ORDER) {
     const button = make('button', 'tab', tabs)
     button.type = 'button'
     button.setAttribute('role', 'tab')
     button.setAttribute('aria-selected', String(tab === id))
+    button.tabIndex = tab === id ? 0 : -1
     button.textContent = labels[id]
     button.addEventListener('click', () => {
       tab = id
       renderPanel()
+    })
+    button.addEventListener('keydown', (event) => {
+      const next = tabAfterKey(id, event.key)
+      if (!next) return
+      event.preventDefault()
+      tab = next
+      renderPanel()
+      ui?.panel.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
     })
   }
 
@@ -864,7 +894,9 @@ function renderPanel() {
   const copyButton = (text: string, getText: () => string) => {
     const button = make('button', 'btn', actions)
     button.type = 'button'
-    button.append(icon('copy'), text)
+    button.title = text
+    button.append(icon('copy'))
+    make('span', '', button).textContent = text
     button.addEventListener('click', () => void copyText(getText()))
   }
   copyButton(labels.copyCss, () => `${selectorFor(el)} {\n${serializeDeclarations(elementCss((p) => getComputedStyle(el).getPropertyValue(p)), '  ')}\n}`)
@@ -958,8 +990,12 @@ function renderCode(body: HTMLElement, el: Styled) {
 function renderBox(body: HTMLElement, el: Styled) {
   const cs = getComputedStyle(el)
   const rect = el.getBoundingClientRect()
-  const layer = (cls: string, title: string, values: Record<'t' | 'r' | 'b' | 'l', number>, parent: HTMLElement) => {
-    const box = make('div', cls, parent)
+  const layer = (name: BoxLayer, title: string, values: Record<'t' | 'r' | 'b' | 'l', number>, parent: HTMLElement) => {
+    const box = make('div', `box-layer ${name}`, parent)
+    box.dataset.layer = name
+    box.tabIndex = 0
+    box.setAttribute('role', 'group')
+    box.setAttribute('aria-label', title)
     make('span', 't', box).textContent = title
     for (const [key, pos] of [['t', 'top'], ['r', 'right'], ['b', 'bottom'], ['l', 'left']] as const) {
       const n = make('span', `n ${pos}`, box)
@@ -968,12 +1004,52 @@ function renderBox(body: HTMLElement, el: Styled) {
     return box
   }
   const wrap = make('div', 'bm', body)
-  const m = layer('m', labels.margin, sides(cs, 'margin'), wrap)
-  const b = layer('b', labels.border, sides(cs, 'border', '-width'), m)
-  const p = layer('p', labels.padding, sides(cs, 'padding'), b)
+  const m = layer('margin', labels.margin, sides(cs, 'margin'), wrap)
+  const b = layer('border', labels.border, sides(cs, 'border', '-width'), m)
+  const p = layer('padding', labels.padding, sides(cs, 'padding'), b)
   const c = make('div', 'c', p)
+  c.dataset.layer = 'content'
+  c.tabIndex = 0
+  c.setAttribute('role', 'group')
   c.textContent = `${round(px(cs.width) || rect.width)} × ${round(px(cs.height) || rect.height)}`
+  wrap.addEventListener('pointerover', (event) => setBoxLayer(layerElementOf(event.target)?.dataset.layer))
+  wrap.addEventListener('pointerleave', () => setBoxLayer(null))
+  wrap.addEventListener('focusin', (event) => setBoxLayer(layerElementOf(event.target)?.dataset.layer))
+  wrap.addEventListener('focusout', () => setBoxLayer(null))
+  wrap.addEventListener('keydown', (event) => moveBoxFocus(event))
   make('p', 'note', body).textContent = `box-sizing: ${cs.boxSizing}`
+}
+
+function tabAfterKey(current: Tab, key: string): Tab | null {
+  const index = TAB_ORDER.indexOf(current)
+  if (key === 'ArrowRight') return TAB_ORDER[(index + 1) % TAB_ORDER.length]
+  if (key === 'ArrowLeft') return TAB_ORDER[(index - 1 + TAB_ORDER.length) % TAB_ORDER.length]
+  if (key === 'Home') return TAB_ORDER[0]
+  if (key === 'End') return TAB_ORDER[TAB_ORDER.length - 1]
+  return null
+}
+
+function layerElementOf(target: EventTarget | null): HTMLElement | null {
+  return target instanceof HTMLElement ? target.closest<HTMLElement>('[data-layer]') : null
+}
+
+function setBoxLayer(next: string | null | undefined) {
+  const layer = BOX_LAYERS.find((name) => name === next) ?? null
+  if (layer === boxLayer) return
+  boxLayer = layer
+  schedule()
+}
+
+function moveBoxFocus(event: KeyboardEvent) {
+  const current = layerElementOf(event.target)
+  if (!current) return
+  let next: HTMLElement | null = null
+  if (event.key === 'ArrowDown') next = current.querySelector<HTMLElement>(':scope > [data-layer]')
+  if (event.key === 'ArrowUp') next = current.parentElement?.closest<HTMLElement>('[data-layer]') ?? null
+  if (!next) return
+  event.preventDefault()
+  event.stopPropagation()
+  next.focus()
 }
 
 function refreshPanelValues(force = false) {
@@ -994,7 +1070,8 @@ function refreshPanelValues(force = false) {
   }
   if (tab === 'box' && !force) {
     const body = panel.querySelector<HTMLElement>('.body')
-    if (body) {
+    const focusedInside = body?.contains((panel.getRootNode() as ShadowRoot).activeElement) ?? false
+    if (body && !focusedInside) {
       body.replaceChildren()
       renderBox(body, selected)
     }

@@ -1,9 +1,11 @@
 import {
   applyTemplateVariables,
+  findSmartReply,
   getWhatsappPlusState,
   isWithinWorkingHours,
   matchesSmartReply,
   randomDelayMs,
+  smartReplyKey,
   spinText,
   updateWhatsappPlusState,
   type WaRuntimeStatus,
@@ -14,6 +16,31 @@ import { openExtensionPanel } from '@/platform/panel'
 
 import { injectWhatsappIntoOpenTabs, syncWhatsappContentScripts } from './whatsappContentScripts'
 import { syncWaScheduleAlarm, WA_SCHEDULE_ALARM } from './whatsappScheduleAlarm'
+
+type IncomingMessagePayload = {
+  id?: string
+  chatId?: string
+  body?: string
+  fromMe?: boolean
+  isSelfChat?: boolean
+  type?: string
+}
+
+const SMART_REPLY_MIN_DELAY_SEC = 3
+const SMART_REPLY_MAX_DELAY_SEC = 10
+const MAX_HANDLED_INCOMING = 500
+const handledIncomingIds = new Set<string>()
+const smartReplyLastSent = new Map<string, number>()
+
+function rememberIncomingMessage(id: string): boolean {
+  if (handledIncomingIds.has(id)) return false
+  handledIncomingIds.add(id)
+  if (handledIncomingIds.size > MAX_HANDLED_INCOMING) {
+    const oldest = handledIncomingIds.values().next().value
+    if (oldest !== undefined) handledIncomingIds.delete(oldest)
+  }
+  return true
+}
 
 const deletedCache = new Map<string, { body: string; at: number }>()
 const DELETED_CACHE_TTL_MS = 15 * 60_000
@@ -130,6 +157,28 @@ export function registerSitesWhatsapp(): void {
       }
     }
     return null
+  })
+
+  registerMessageHandler('WA_INCOMING_MESSAGE', async (message, sender) => {
+    if (message.type !== 'WA_INCOMING_MESSAGE') return null
+    const incoming = (message.payload ?? {}) as IncomingMessagePayload
+    const tabId = sender.tab?.id
+    const chatId = incoming.chatId ?? ''
+    const text = incoming.body ?? ''
+    const isOwnOutgoing = incoming.fromMe === true && incoming.isSelfChat !== true
+    if (tabId == null || !chatId || !text || isOwnOutgoing || incoming.type !== 'chat') return null
+    if (incoming.id && !rememberIncomingMessage(incoming.id)) return null
+    const state = await getWhatsappPlusState()
+    if (!state.enabled) return null
+    const now = Date.now()
+    const match = findSmartReply(state.data.smartReplies, text, chatId, now, smartReplyLastSent)
+    if (!match) return null
+    smartReplyLastSent.set(smartReplyKey(match.rule.id, chatId), now)
+    const delayMs = randomDelayMs(SMART_REPLY_MIN_DELAY_SEC, SMART_REPLY_MAX_DELAY_SEC)
+    setTimeout(() => {
+      void chrome.tabs.sendMessage(tabId, { type: 'WA_SEND_TEXT', chatId, text: match.reply }).catch(() => {})
+    }, delayMs)
+    return { queued: true, ruleId: match.rule.id }
   })
 
   registerMessageHandler('WA_RUN_BROADCAST', async (message) => {

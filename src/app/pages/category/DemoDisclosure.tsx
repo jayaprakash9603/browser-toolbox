@@ -52,7 +52,7 @@ export function DemoToggle({
           onPointerEnter={preloadPlayer}
           onFocus={preloadPlayer}
           className={cn(
-            'group flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-background py-1 pr-2.5 pl-1 text-xs font-medium text-foreground outline-none transition-[background-color,border-color,color,transform] duration-200 hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none @max-[480px]:pr-1.5',
+            'group flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-background py-1 pr-2.5 pl-1 text-xs font-medium text-foreground outline-none transition-[background-color,border-color,color,transform] duration-200 hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ringsition-none @max-[480px]:pr-1.5',
             open && 'border-primary/40 bg-primary/10 text-primary',
           )}
         >

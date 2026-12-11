@@ -8,7 +8,6 @@ import {
   isTrustedSiteHost,
   mergeWorkflowPolicies,
   allowSite,
-  createRedirectSession,
   openedTabRecord,
   primaryRedirectReasonLabel,
   recordProtectionBlock,
@@ -19,6 +18,13 @@ import {
   type RedirectContext,
 } from '@/core/protection'
 import { threatCategoryForHost } from '@/chrome/background/protection/rules'
+import { clearSuspiciousFlag, flagSuspiciousNavigation } from './suspiciousTabs'
+import { previousDocumentUrl, rememberDocumentUrl } from './redirectStore'
+import {
+  consumeOneUseException,
+  dropExceptionsForTab,
+  grantOneUseException,
+} from './oneUseExceptions'
 import { createLogger } from '@/core/logging'
 
 import {
@@ -33,7 +39,6 @@ import {
   recordRedirectGesture,
   replaceTabRedirectState,
   setOpenerTab,
-  setRedirectSession,
 } from './redirectStore'
 import { loadProtectionState } from './stateCache'
 
@@ -104,7 +109,7 @@ async function buildContext(
   }
   const destHost = hostOfHttpUrl(destUrl)
   const threat = destHost ? await threatCategoryForHost(destHost) : null
-  const hopCount = await noteRedirectHop(details.tabId, now)
+  const hopCount = await noteRedirectHop(details.tabId, now, isObservedRedirect(details))
   const session = await getRedirectSession(details.tabId)
   const policies = mergeWorkflowPolicies(state.workflowHosts)
 
@@ -152,10 +157,39 @@ async function onCreated(details: chrome.webNavigation.WebNavigationSourceCallba
   await setOpenerTab(details.tabId, details.sourceTabId)
 }
 
+function isObservedRedirect(details: chrome.webNavigation.WebNavigationTransitionCallbackDetails): boolean {
+  const qualifiers = details.transitionQualifiers ?? []
+  return qualifiers.includes('server_redirect') || qualifiers.includes('client_redirect')
+}
+
+function isTrustedFlow(
+  state: ProtectionState,
+  destUrl: string,
+  sourceUrl: string | undefined,
+  record: OpenedTabRecord | null,
+): boolean {
+  if (isTrustedHost(state.trusted, destUrl)) return true
+  if (sourceUrl && isTrustedHost(state.trusted, sourceUrl)) return true
+  return Boolean(record && isTrustedSiteHost(state.trusted, record.openerSite))
+}
+
 async function onCommitted(details: chrome.webNavigation.WebNavigationTransitionCallbackDetails): Promise<void> {
   if (details.frameId !== 0) return
   if (isExtensionOrAboutUrl(details.url)) return
+  clearSuspiciousFlag(details.tabId)
+  const previousUrl = await previousDocumentUrl(details.tabId)
+  try {
+    if (await consumeOneUseException(details.tabId, details.url)) return
+    await evaluateCommittedDocument(details, previousUrl)
+  } finally {
+    await rememberDocumentUrl(details.tabId, details.url)
+  }
+}
 
+async function evaluateCommittedDocument(
+  details: chrome.webNavigation.WebNavigationTransitionCallbackDetails,
+  previousUrl: string | undefined,
+): Promise<void> {
   const state = await loadProtectionState()
   if (!state.enabled) return
 
@@ -167,18 +201,12 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
   if (!smart && !watchOpened) return
   if (!smart && !record) return
 
-  if (isTrustedHost(state.trusted, details.url)) return
-
-  let sourceUrl: string | undefined
-  try {
-    const tab = await chrome.tabs.get(details.tabId)
-    sourceUrl = tab.url && tab.url !== details.url ? tab.url : undefined
-  } catch {
-    sourceUrl = undefined
-  }
-
-  if (sourceUrl && isTrustedHost(state.trusted, sourceUrl)) return
-  if (record && isTrustedSiteHost(state.trusted, record.openerSite)) return
+  const sourceUrl = previousUrl && previousUrl !== details.url ? previousUrl : undefined
+  const destThreat =
+    smart && state.redirectProtection.blockMalicious
+      ? await threatCategoryForHost(hostOfHttpUrl(details.url) ?? '')
+      : null
+  if (!destThreat && isTrustedFlow(state, details.url, sourceUrl, record)) return
 
   if (smart) {
     const ctx = await buildContext(details, record, sourceUrl, state)
@@ -209,7 +237,12 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
 
     if (verdict.action === 'allow') return
 
-    if (verdict.action === 'warn' || verdict.action === 'block') {
+    if (verdict.action === 'warn') {
+      flagSuspiciousNavigation(details.tabId, `${ctx.destHost ?? ''}|${verdict.classification}`)
+      return
+    }
+
+    if (verdict.action === 'block') {
       const opener = record?.openerSite ?? ctx.initiatingSite ?? 'unknown'
       const fromHost = ctx.sourceHost ?? ctx.initiatingHost ?? opener
       const toHost = ctx.destHost ?? hostOfHttpUrl(details.url) ?? 'unknown'
@@ -226,9 +259,7 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
           logId: logEntry.id,
         }),
       })
-      if (verdict.action === 'block') {
-        await recordProtectionBlock('redirect', ctx.destHost ?? 'unknown')
-      }
+      await recordProtectionBlock('redirect', ctx.destHost ?? 'unknown')
     }
     return
     }
@@ -237,7 +268,7 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
   if (!watchOpened || !record || !siteOfUrl(details.url)) return
 
   const legacyGesture = await gestureAt(details.tabId)
-  const block = shouldBlockOpenedTabNavigation({
+  const suspicious = shouldBlockOpenedTabNavigation({
     record,
     url: details.url,
     transitionType: details.transitionType,
@@ -246,21 +277,8 @@ async function onCommitted(details: chrome.webNavigation.WebNavigationTransition
     now: Date.now(),
     isTrusted: (url) => isTrustedHost(state.trusted, url),
   })
-  if (block) {
-    const destHost = hostOfHttpUrl(details.url) ?? 'unknown'
-    const query = new URLSearchParams({
-      mode: 'redirect',
-      opener: record.openerSite,
-      from: record.openerSite,
-      to: destHost,
-      reason: primaryRedirectReasonLabel(['cross_domain']),
-      classification: 'SUSPICIOUS_REDIRECT',
-      risk: 'medium',
-    })
-    await chrome.tabs.update(details.tabId, {
-      url: chrome.runtime.getURL(`blocked.html?${query}#${details.url}`),
-    })
-    await recordProtectionBlock('redirect', siteOfUrl(details.url) ?? 'unknown')
+  if (suspicious) {
+    flagSuspiciousNavigation(details.tabId, `${hostOfHttpUrl(details.url) ?? 'unknown'}|opened-tab`)
   }
 }
 
@@ -268,6 +286,7 @@ async function forget(tabId: number): Promise<void> {
   const map = await loadOpenedRecords()
   if (map.delete(tabId)) await saveOpenedRecords()
   await clearTabRedirectState(tabId)
+  await dropExceptionsForTab(tabId)
 }
 
 export function registerOpenedTabGuard(): void {
@@ -298,17 +317,7 @@ export async function allowOpenedTabSite(tabId: number | undefined, url: string)
   const host = hostOfHttpUrl(url)
   if (!host) return
   if (state.redirectProtection.enabled) {
-    const now = Date.now()
-    const session = createRedirectSession({
-      tabId,
-      initiatingHost: host,
-      initiatingSite: siteOfUrl(url) ?? host,
-      kind: 'payment',
-      now,
-      ttlMs: Math.min(state.redirectProtection.sessionTtlMs, 60_000),
-      destHost: host,
-    })
-    await setRedirectSession(tabId, session)
+    await grantOneUseException(tabId, url)
     return
   }
   const map = await loadOpenedRecords()

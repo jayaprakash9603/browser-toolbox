@@ -57,7 +57,7 @@ export function CategoryCard({ category, tools, position = 0, playing = true }: 
     <Link
       to={`/categories/${category.id}`}
       title={description}
-      className="group flex h-full flex-col gap-2 rounded-2xl border bg-card p-1.5 outline-none transition-colors duration-200 hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] motion-reduce:active:scale-100"
+      className="group flex h-full flex-col gap-2 rounded-2xl border bg-card p-1.5 outline-none transition-colors duration-200 hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-ringscale-100"
     >
       <CategoryDemo category={category} tools={tools} position={position} playing={playing} />
 

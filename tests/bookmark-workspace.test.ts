@@ -20,9 +20,17 @@ import {
   suggestCollectionId,
   uniqueFolderTitle,
   upsertItem,
+  type BookmarkWorkspace,
 } from '@/core/bookmarks'
 import { duplicateBookmarkIds, formatBookmarkAge, normalizeBookmarkUrl, parseBookmarkTree } from '@/tools/productivity/bookmarks/service'
 import { deriveBookmarkList } from '@/tools/productivity/bookmarks/bookmarkList'
+
+function workspaceWith(id: string, name: string): BookmarkWorkspace {
+  return {
+    ...parseBookmarkWorkspace(undefined),
+    collections: { [id]: { id, name, icon: "folder", color: "indigo", bookmarkIds: [] } as BookmarkWorkspace["collections"][string] },
+  }
+}
 
 const rows = [
   { id: '1', title: 'React docs', url: 'https://react.dev/learn', folderPath: 'Dev', dateAdded: Date.now() },
@@ -31,9 +39,9 @@ const rows = [
 ]
 
 describe('bookmark workspace overlay', () => {
-  it('parses empty storage into seeded collections', () => {
+  it('parses empty storage without default collections', () => {
     const workspace = parseBookmarkWorkspace(undefined)
-    expect(workspace.collections.development?.name).toBe('Development')
+    expect(Object.keys(workspace.collections)).toEqual([])
     expect(workspace.prefs.nav).toBe('all')
   })
 
@@ -69,7 +77,7 @@ describe('bookmark workspace overlay', () => {
   })
 
   it('suggests design collection for figma', () => {
-    const workspace = parseBookmarkWorkspace(undefined)
+    const workspace = workspaceWith('design', 'Design')
     expect(suggestCollectionId(rows[2], workspace)).toBe('design')
   })
 
@@ -96,7 +104,7 @@ describe('bookmark workspace overlay', () => {
 
   it('organize preview suggests collections for uncategorized rows', () => {
     const library = { rows, folders: [] }
-    const suggestions = organizePreview(library, parseBookmarkWorkspace(undefined))
+    const suggestions = organizePreview(library, workspaceWith('design', 'Design'))
     expect(suggestions.some((item) => item.kind === 'collection')).toBe(true)
   })
 
@@ -127,7 +135,7 @@ describe('bookmark workspace overlay', () => {
   })
 
   it('assigns collections without rewriting chrome titles', () => {
-    let workspace = parseBookmarkWorkspace(undefined)
+    let workspace = workspaceWith('development', 'Development')
     workspace = assignCollection(workspace, '1', 'development', true)
     expect(workspace.collections.development.bookmarkIds).toContain('1')
     expect(workspace.items['1'].collectionIds).toContain('development')
@@ -150,7 +158,7 @@ describe('bookmark workspace overlay', () => {
   })
 
   it('writes collection ids through applyItemFields', () => {
-    const workspace = applyItemFields(parseBookmarkWorkspace(undefined), '3', {
+    const workspace = applyItemFields(workspaceWith('design', 'Design'), '3', {
       collectionIds: ['design'],
       notes: 'brand',
     })
@@ -177,7 +185,7 @@ describe('bookmark workspace overlay', () => {
   })
 
   it('keeps a chrome folder id on a collection', () => {
-    const workspace = setCollectionFolderId(parseBookmarkWorkspace(undefined), 'development', '42')
+    const workspace = setCollectionFolderId(workspaceWith('development', 'Development'), 'development', '42')
     expect(workspace.collections.development.folderId).toBe('42')
     expect(parseBookmarkWorkspace(workspace).collections.development.folderId).toBe('42')
   })

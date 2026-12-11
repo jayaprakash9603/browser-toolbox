@@ -507,7 +507,7 @@ function PagerButton({
       disabled={!name}
       aria-label={name ? `${label}: ${name}` : label}
       className={cn(
-        'group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-card px-2.5 outline-none transition-[color,border-color,background-color,opacity] duration-200 hover:border-primary/35 hover:bg-primary/[0.04] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 motion-reduce:active:scale-100',
+        'group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-card px-2.5 outline-none transition-[color,border-color,background-color,opacity] duration-200 hover:border-primary/35 hover:bg-primary/[0.04] focus-visible:ring-2 focus-visible:ring-ringsabled:pointer-events-none disabled:opacity-40',
         side === 'next' && 'flex-row-reverse text-end',
       )}
     >

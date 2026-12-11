@@ -33,6 +33,14 @@ export async function clearAll(): Promise<void> {
   await set(STORAGE_KEYS.meta, { storageVersion: STORAGE_VERSION } satisfies StorageMeta)
 }
 
-export async function initStorage() {
-  await ensureVersion()
+let versionCheck: Promise<void> | null = null
+
+export function initStorage(): Promise<void> {
+  if (!versionCheck) {
+    versionCheck = ensureVersion().catch((error: unknown) => {
+      versionCheck = null
+      throw error
+    })
+  }
+  return versionCheck
 }

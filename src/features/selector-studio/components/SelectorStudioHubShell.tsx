@@ -357,7 +357,7 @@ export function SelectorStudioHubShell({
               <button
                 type="button"
                 className={cn(
-                  'flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition active:scale-95',
+                  'flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition',
                   outputMode === 'standard'
                     ? 'bg-[var(--sh-orange)] text-white shadow-xs hover:bg-[#e65e00]'
                     : 'border border-[#dadce0] bg-white text-[#202124] hover:bg-[#f8f9fa]',
@@ -370,7 +370,7 @@ export function SelectorStudioHubShell({
               <button
                 type="button"
                 className={cn(
-                  'flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition active:scale-95',
+                  'flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition',
                   outputMode === 'playwright'
                     ? 'bg-[var(--sh-orange)] text-white shadow-xs hover:bg-[#e65e00]'
                     : 'border border-[#dadce0] bg-white text-[#202124] hover:bg-[#f8f9fa]',
@@ -590,7 +590,7 @@ export function SelectorStudioHubShell({
             </div>
             <button
               type="button"
-              className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#dadce0] text-[var(--sh-orange)] transition hover:border-[var(--sh-orange)] hover:bg-[var(--sh-orange)] hover:text-white active:scale-95"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#dadce0] text-[var(--sh-orange)] transition hover:border-[var(--sh-orange)] hover:bg-[var(--sh-orange)] hover:text-white"
               title={t('studio.hub.addVerify')}
               aria-label={t('studio.hub.addVerify')}
               onClick={verifyCustom}

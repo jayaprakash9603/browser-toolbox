@@ -105,18 +105,7 @@ const logger = createLogger('background')
 
 exposeSessionStorageToContentScripts()
 
-chrome.runtime.onInstalled.addListener(() => {
-  logger.info('installed')
-  safeStartup('initStorage', () => initStorage().then(() => enqueueContextMenuRebuild()))
-  safeStartup('youtube', () => syncYoutubeEnhancerState())
-  safeStartup('instagram', () => syncInstagramEnhancerState())
-  safeStartup('pip', () => initPipOnStartup())
-  safeStartup('shortcuts', () => initShortcutsOnStartup())
-  safeStartup('clipboardCapture', () => initClipboardCapture())
-  safeStartup('reactDevtools', () => syncReactDevtoolsState())
-})
-
-chrome.runtime.onStartup.addListener(() => {
+function runBrowserStartupServices(): void {
   safeStartup('contextMenus', () => enqueueContextMenuRebuild())
   safeStartup('youtube', () => syncYoutubeEnhancerState())
   safeStartup('instagram', () => syncInstagramEnhancerState())
@@ -124,6 +113,16 @@ chrome.runtime.onStartup.addListener(() => {
   safeStartup('shortcuts', () => initShortcutsOnStartup())
   safeStartup('clipboardCapture', () => initClipboardCapture())
   safeStartup('reactDevtools', () => syncReactDevtoolsState())
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  logger.info('installed')
+  safeStartup('initStorage', () => initStorage())
+  runBrowserStartupServices()
+})
+
+chrome.runtime.onStartup.addListener(() => {
+  runBrowserStartupServices()
 })
 
 // Site access is optional: registered scripts only run once it is granted, and open tabs need a push.

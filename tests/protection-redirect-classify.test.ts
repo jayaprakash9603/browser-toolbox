@@ -220,7 +220,7 @@ describe('classifyRedirect', () => {
     expect(verdict.completeSession).toBe(true)
   })
 
-  it('does not trust expired gesture for payment', () => {
+  it('warns, never hard-blocks, an expired-gesture redirect even in strict mode', () => {
     const verdict = classifyRedirect(
       ctx({
         destUrl: 'https://checkout.razorpay.com/v1/pay',
@@ -230,6 +230,19 @@ describe('classifyRedirect', () => {
         transitionQualifiers: ['client_redirect'],
         lastGestureOpenerAt: now - REDIRECT_GESTURE_MS - 1,
         lastGestureTabAt: 0,
+        settings: { ...DEFAULT_REDIRECT_PROTECTION, unknownBehavior: 'block' },
+      }),
+    )
+    expect(verdict.action).toBe('warn')
+  })
+
+  it('still blocks a destination on the threat list in strict mode', () => {
+    const verdict = classifyRedirect(
+      ctx({
+        destUrl: 'https://bad.example/login',
+        destHost: 'bad.example',
+        destSite: 'example',
+        destThreatCategory: 'phishing',
         settings: { ...DEFAULT_REDIRECT_PROTECTION, unknownBehavior: 'block' },
       }),
     )

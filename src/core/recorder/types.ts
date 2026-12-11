@@ -78,6 +78,7 @@ export interface RecorderSettings {
   librarySort: LibrarySort
   toolbar: RecorderToolbarSettings
   annotation: RecorderAnnotationSettings
+  settingsVersion: number
 }
 
 /** Tab capture runs in the offscreen document; window/screen capture in a pinned recorder tab. */

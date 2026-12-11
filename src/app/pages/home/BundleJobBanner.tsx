@@ -46,7 +46,7 @@ export function BundleJobBanner() {
             aria-live="polite"
             className={cn(
               'flex min-h-11 items-center gap-2.5 rounded-xl border bg-card p-2.5 shadow-[var(--shadow-card)] outline-none transition-[transform,box-shadow] duration-150',
-              'hover:shadow-[var(--shadow-card-hover)] active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ring',
+              'hover:shadow-[var(--shadow-card-hover)]s-visible:ring-2 focus-visible:ring-ring',
               running && 'border-primary/25',
               failed && 'border-destructive/30',
             )}

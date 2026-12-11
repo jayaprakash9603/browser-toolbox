@@ -79,12 +79,21 @@ const TOOL_ICONS: Record<EditorTool, ReactNode> = {
   details: <InfoIcon className="size-6" />,
 }
 
+const PRIMARY_CLIP_ID = 'clip-video-primary'
+const FRAME_MS = 1000 / 30
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
 export function VideoEditorWorkspace({ recording, onClose }: VideoEditorWorkspaceProps) {
   const { t } = useTranslation()
   const { recordings } = useRecordings()
   const session = useEditorSession(recording)
   const [tool, setTool] = useState<EditorTool | null>('media')
-  const [selectedClipId, setSelectedClipId] = useState<string | null>('clip-video-primary')
+  const [selectedClipId, setSelectedClipId] = useState<string | null>(PRIMARY_CLIP_ID)
+  const [loop, setLoop] = useState(false)
   const [selectedZoomId, setSelectedZoomId] = useState<string | null>(null)
   const [selectedBlurId, setSelectedBlurId] = useState<string | null>(null)
   const [currentTimeMs, setCurrentTimeMs] = useState(0)
@@ -96,6 +105,22 @@ export function VideoEditorWorkspace({ recording, onClose }: VideoEditorWorkspac
   const abortRef = useRef<AbortController | null>(null)
   const timeRef = useRef(0)
   const project = session.project
+
+  const seekVideo = useCallback(
+    (ms: number) => {
+      const target = Math.min(session.durationMs, Math.max(0, ms))
+      timeRef.current = target
+      setCurrentTimeMs(target)
+      for (const clip of project.clips) {
+        if (clip.kind !== 'video' && clip.kind !== 'audio') continue
+        const el = clip.assetId ? session.getSources().videos.get(clip.assetId) : undefined
+        if (!el || target < clip.startMs || target >= clip.endMs) continue
+        const source = (clip.sourceInMs + (target - clip.startMs) * (clip.speed || 1)) / 1000
+        if (Math.abs(el.currentTime - source) > 0.08) el.currentTime = Math.max(0, source)
+      }
+    },
+    [project.clips, session],
+  )
 
   useEffect(() => {
     timeRef.current = currentTimeMs
@@ -112,6 +137,13 @@ export function VideoEditorWorkspace({ recording, onClose }: VideoEditorWorkspac
       const next = timeRef.current + (now - last)
       last = now
       if (next >= session.durationMs) {
+        if (loop) {
+          timeRef.current = 0
+          setCurrentTimeMs(0)
+          last = now
+          frame = requestAnimationFrame(tick)
+          return
+        }
         timeRef.current = session.durationMs
         setCurrentTimeMs(session.durationMs)
         setPlaying(false)
@@ -137,28 +169,53 @@ export function VideoEditorWorkspace({ recording, onClose }: VideoEditorWorkspac
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, project.clips, session])
+  }, [playing, loop, project.clips, session])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      if (isTypingTarget(event.target)) return
+      const modifier = event.ctrlKey || event.metaKey
+      const key = event.key.toLowerCase()
+      if (modifier && key === 'z') {
         event.preventDefault()
         if (event.shiftKey) session.redo()
         else session.undo()
-      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+      } else if (modifier && key === 'y') {
         event.preventDefault()
         session.redo()
+      } else if (modifier && key === 's') {
+        event.preventDefault()
+        void saveChanges()
+      } else if (modifier && key === 'd') {
+        event.preventDefault()
+        if (selectedClipId) session.commit(duplicateClip(project, selectedClipId))
+      } else if (modifier) {
+        return
       } else if (event.code === 'Space') {
         event.preventDefault()
         setPlaying((value) => !value)
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault()
+        const direction = event.key === 'ArrowLeft' ? -1 : 1
+        seekVideo(timeRef.current + direction * (event.shiftKey ? 1000 : FRAME_MS))
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        seekVideo(0)
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        seekVideo(session.durationMs)
+      } else if (key === 's') {
+        if (selectedClipId) session.commit(splitClip(project, selectedClipId, timeRef.current))
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
-        if (selectedClipId) session.commit(deleteClip(project, selectedClipId))
+        event.preventDefault()
+        if (selectedClipId && selectedClipId !== PRIMARY_CLIP_ID) session.commit(deleteClip(project, selectedClipId))
+      } else if (event.key === 'Escape') {
+        setSelectedClipId(null)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [project, selectedClipId, session])
+  }, [project, selectedClipId, session, seekVideo])
 
   const { dirty, save } = session
   useEffect(() => {
@@ -264,20 +321,6 @@ export function VideoEditorWorkspace({ recording, onClose }: VideoEditorWorkspac
         ),
       )}
     </>
-  )
-
-  const seekVideo = useCallback(
-    (ms: number) => {
-      setCurrentTimeMs(ms)
-      for (const clip of project.clips) {
-        if (clip.kind !== 'video' && clip.kind !== 'audio') continue
-        const el = clip.assetId ? session.getSources().videos.get(clip.assetId) : undefined
-        if (!el || ms < clip.startMs || ms >= clip.endMs) continue
-        const source = (clip.sourceInMs + (ms - clip.startMs) * (clip.speed || 1)) / 1000
-        if (Math.abs(el.currentTime - source) > 0.08) el.currentTime = Math.max(0, source)
-      }
-    },
-    [project.clips, session],
   )
 
   return (
@@ -462,6 +505,8 @@ export function VideoEditorWorkspace({ recording, onClose }: VideoEditorWorkspac
         }}
         onTranscript={() => setTool('details')}
         onTimelineZoom={setTimelineZoom}
+        loop={loop}
+        onToggleLoop={() => setLoop((value) => !value)}
       />
       {(exporting || session.error) && (
         <div className="absolute right-4 bottom-40 z-40 rounded-lg border bg-white px-3 py-2 text-sm shadow">

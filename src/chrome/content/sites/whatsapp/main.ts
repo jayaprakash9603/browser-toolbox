@@ -10,6 +10,7 @@ import type { AnalyticsRange } from '@/core/sites/whatsapp/analytics'
 
 import { collectAnalytics } from './analytics/collect'
 import { startPrivacy, stopPrivacy } from './features/privacy'
+import { startSmartReplies, stopSmartReplies } from './features/smartReplies'
 
 type Guarded = Window & {
   __toolboxWaMain?: boolean
@@ -17,6 +18,30 @@ type Guarded = Window & {
     isReady: Promise<void>
     chat: Record<string, unknown>
     contact?: Record<string, unknown>
+  }
+}
+
+function relayToExtension(message: Record<string, unknown>): void {
+  window.postMessage({ [PAGE_EVT_KEY]: 'relay', payload: message }, location.origin || '*')
+}
+
+function summarizeIncoming(msg: unknown): Record<string, unknown> {
+  const m = (msg ?? {}) as {
+    id?: { _serialized?: string; id?: string; fromMe?: boolean; remote?: Wid }
+    body?: string
+    type?: string
+    from?: Wid
+    to?: Wid
+  }
+  const fromMe = m.id?.fromMe === true
+  const isSelfChat = fromMe && Boolean(m.to?._serialized) && m.to?._serialized === m.from?._serialized
+  return {
+    id: m.id?._serialized ?? m.id?.id ?? '',
+    chatId: m.id?.remote?._serialized ?? m.from?._serialized ?? '',
+    body: typeof m.body === 'string' ? m.body : '',
+    fromMe,
+    isSelfChat,
+    type: m.type ?? '',
   }
 }
 
@@ -146,11 +171,13 @@ async function handleCmd(cmd: string, payload: unknown): Promise<void> {
   if (cmd === 'syncState') {
     if (!payload || typeof payload !== 'object') {
       stopPrivacy()
+      stopSmartReplies()
       return
     }
     const p = payload as { values: Record<string, unknown>; data: unknown }
     const state = { enabled: true, values: p.values, data: p.data } as import('@/core/sites/whatsapp').WhatsappPlusState
     startPrivacy(state)
+    startSmartReplies(state)
     return
   }
 
@@ -225,11 +252,15 @@ async function handleCmd(cmd: string, payload: unknown): Promise<void> {
   }
 
   if (cmd === 'cacheMessage' || cmd === 'messageRevoked') {
-    void chrome.runtime.sendMessage({ type: cmd === 'cacheMessage' ? 'WA_CACHE_MESSAGE' : 'WA_MESSAGE_REVOKED', payload })
+    relayToExtension({ type: cmd === 'cacheMessage' ? 'WA_CACHE_MESSAGE' : 'WA_MESSAGE_REVOKED', payload })
+  }
+
+  if (cmd === 'incomingMessage') {
+    relayToExtension({ type: 'WA_INCOMING_MESSAGE', payload: summarizeIncoming(payload) })
   }
 
   if (cmd === 'presence') {
-    void chrome.runtime.sendMessage({ type: 'WA_PRESENCE', payload })
+    relayToExtension({ type: 'WA_PRESENCE', payload })
   }
 
   window.postMessage({ [PAGE_EVT_KEY]: 'ack', payload: cmd }, location.origin || '*')
@@ -247,8 +278,8 @@ if (!guarded.__toolboxWaMain && window === window.top) {
   })
 
   void whenReady().then(() => {
-    void chrome.runtime.sendMessage({ type: 'WA_RUNTIME_STATUS', status: 'ready' })
+    relayToExtension({ type: 'WA_RUNTIME_STATUS', status: 'ready' })
   }).catch(() => {
-    void chrome.runtime.sendMessage({ type: 'WA_RUNTIME_STATUS', status: 'not_logged_in' })
+    relayToExtension({ type: 'WA_RUNTIME_STATUS', status: 'not_logged_in' })
   })
 }

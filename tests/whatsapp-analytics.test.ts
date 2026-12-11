@@ -94,4 +94,48 @@ describe('whatsapp analytics', () => {
     const report = computeReport(data, 'all')
     expect(report.streaks.longest).toBeGreaterThanOrEqual(3)
   })
+
+  it('counts unanswered chats from the last message, not an estimate', () => {
+    const now = Date.now()
+    const data: RawDataset = {
+      ...dataset([
+        msg({ fromMe: false, timestampMs: now - 3_000, chatId: 'a', chatName: 'A' }),
+        msg({ fromMe: true, timestampMs: now - 2_000, chatId: 'b', chatName: 'B' }),
+        msg({ fromMe: false, timestampMs: now - 1_000, chatId: 'b', chatName: 'B' }),
+      ]),
+      chats: [
+        { id: 'a', name: 'A', isGroup: false, unreadCount: 0 },
+        { id: 'b', name: 'B', isGroup: false, unreadCount: 1 },
+      ],
+    }
+    const report = computeReport(data, 'all')
+    expect(report.unanswered).toBe(2)
+    expect(report.readNotReplied).toBe(1)
+  })
+
+  it('excludes system notifications from conversation counts', () => {
+    const now = Date.now()
+    const data = dataset([
+      msg({ fromMe: false, timestampMs: now - 1_000 }),
+      msg({ fromMe: false, timestampMs: now - 500, type: 'e2e_notification', body: '' }),
+      msg({ fromMe: false, timestampMs: now - 400, type: 'call_log', body: '' }),
+    ])
+    const report = computeReport(data, 'all')
+    expect(report.kpis.totalMessages).toBe(1)
+    expect(report.messageTypes.some((t) => t.label === 'call_log')).toBe(true)
+  })
+
+  it('ignores identifiers in word counts and unread-free chats in most unread', () => {
+    const now = Date.now()
+    const data: RawDataset = {
+      ...dataset([msg({ fromMe: false, timestampMs: now, body: 'visit 2wbdafa3pey8ml example' })]),
+      chats: [
+        { id: 'c1', name: 'Alice', isGroup: false, unreadCount: 0 },
+        { id: 'c2', name: 'Bob', isGroup: false, unreadCount: 3 },
+      ],
+    }
+    const report = computeReport(data, 'all')
+    expect(report.topWords.some((w) => /\d/.test(w.label))).toBe(false)
+    expect(report.mostUnread.map((c) => c.label)).toEqual(['Bob'])
+  })
 })

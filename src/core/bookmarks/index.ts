@@ -27,8 +27,6 @@ export {
   COLLECTION_COLORS,
   COLLECTION_COLOR_CLASS,
   COLLECTION_TEXT_CLASS,
-  DEFAULT_COLLECTION_SEEDS,
-  seededCollections,
 } from './defaults'
 export {
   loadBookmarkWorkspace,

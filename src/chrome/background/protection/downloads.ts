@@ -4,6 +4,7 @@ import {
   downloadHost,
   getProtectionState,
   recordProtectionBlock,
+  siteOfUrl,
 } from '@/core/protection'
 import { createLogger } from '@/core/logging'
 
@@ -114,13 +115,17 @@ async function inspect(item: chrome.downloads.DownloadItem, suggest: Suggest): P
   if (!state.enabled || !state.downloadGuard) return allowWithFilename()
 
   const hosts = itemHosts(item)
-  const threatHost = await firstThreat(hosts)
+  const sourceUrl = item.finalUrl || item.url
+  const sourceHosts = [item.url, item.finalUrl].map((url) => (url ? downloadHost(url) : '')).filter(Boolean)
+  const threatHost = await firstThreat(sourceHosts)
   const verdict = assessDownload({
     filename: item.filename,
-    url: item.finalUrl || item.url,
+    url: sourceUrl,
     mime: item.mime ?? '',
     userInitiated: hadRecentGesture(hosts),
     threatCategory: threatHost ? 'threat' : null,
+    sourceSite: siteOfUrl(sourceUrl),
+    referrerSite: item.referrer ? siteOfUrl(item.referrer) : null,
   })
 
   if (verdict.action === 'allow') return allowWithFilename()

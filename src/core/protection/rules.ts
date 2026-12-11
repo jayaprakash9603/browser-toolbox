@@ -1,5 +1,6 @@
 import {
   DOMAINS_PER_RULE,
+  PROCEED_ONCE_RULE_PRIORITY,
   PROCEED_SESSION_RULE_ID_BASE,
   SAFE_DOMAINS,
   THREAT_RULE_ID_BASE,
@@ -143,7 +144,7 @@ export function proceedOnceRuleId(host: string): number {
 export function buildProceedOnceRule(host: string): chrome.declarativeNetRequest.Rule {
   return {
     id: proceedOnceRuleId(host),
-    priority: TRUSTED_RULE_PRIORITY,
+    priority: PROCEED_ONCE_RULE_PRIORITY,
     action: { type: 'allowAllRequests' },
     condition: {
       requestDomains: [host],

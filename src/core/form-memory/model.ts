@@ -111,6 +111,12 @@ export interface FormCapture {
 }
 
 /** Outcome of a fill, clear, save or inspect on a tab, as reported to the panel. */
+export interface PlannedValue {
+  label: string
+  value: string
+  secret: boolean
+}
+
 export interface FormActionResult {
   ok: boolean
   /** `unavailable`: the background did not answer, so the page state is unknown. */
@@ -131,6 +137,10 @@ export interface FormActionResult {
   review: number
   /** Origins of embedded frames on this page that the extension may not read yet. */
   frameAccess?: string[]
+  /** Values the next fill would put on this page, listed before anything is filled. */
+  planned?: PlannedValue[]
+  /** Fields the last fill of this page put values into, until the page is cleared or reloaded. */
+  applied?: number
   learn: boolean
   url?: string
 }

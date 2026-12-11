@@ -298,7 +298,7 @@ export function DuePicker({ value, now, load, onChange, onDone }: DuePickerProps
                     onClick={() => pickDay(day)}
                     className={cn(
                       'relative mx-auto flex size-8 cursor-pointer flex-col items-center justify-center rounded-full text-xs tabular-nums outline-none transition-[background-color,color,transform] duration-150',
-                      'focus-visible:ring-2 focus-visible:ring-ring active:scale-90',
+                      'focus-visible:ring-2 focus-visible:ring-ring',
                       past && 'cursor-not-allowed text-muted-foreground/40',
                       !past && !selected && 'hover:bg-accent',
                       isToday && !selected && 'font-semibold text-primary',

@@ -67,6 +67,7 @@ export async function runFormMemoryPage(args: FormPageArgs): Promise<FormPageRes
     result.total = entries.length
     result.populated = entries.filter((entry) => remembered(entry) && hasValue(entry)).length
     result.matched = matchPage(entries, fields).size
+    result.matchedKeys = [...matchPage(entries, [...fields, ...shared]).keys()]
     if (args.action === 'snapshot') {
       result.fields = (await capture(entries.filter(deliberate))).filter(nonEmpty)
       result.populated = result.fields.length

@@ -4,7 +4,7 @@
  * - Every frame: relays page-world guard signals to the background and reports user
  *   gestures so the download guard can tell clicked downloads from automatic ones.
  */
-import { PAGE_COMMAND_KEY, PAGE_MESSAGE_KEY } from '@/core/protection/constants'
+import { PAGE_MESSAGE_KEY } from '@/core/protection/constants'
 import { assessPage, assessScamText } from '@/core/protection/heuristics'
 import type { ProtectionState, ThreatCategory } from '@/core/protection/types'
 
@@ -103,8 +103,8 @@ const OVERLAY_CSS = `
 const OVERLAY_COPY: Record<OverlayKind, { title: string; body: string; modal: boolean }> = {
   lookalike: {
     title: 'Suspicious sign-in page',
-    body: 'This page asks for a password but the address does not match the real {brand}. Leaving is recommended.',
-    modal: true,
+    body: 'This page asks for a password but the address does not match the real {brand}. Check the address before signing in.',
+    modal: false,
   },
   lookalikeLow: {
     title: '',
@@ -114,7 +114,7 @@ const OVERLAY_COPY: Record<OverlayKind, { title: string; body: string; modal: bo
   techscam: {
     title: 'Fake security alert blocked',
     body: 'This page shows a fake virus or "computer locked" warning to make you call a scam phone number. Your computer is not locked. Do not call the number or install anything it asks for.',
-    modal: true,
+    modal: false,
   },
   clipboard: {
     title: '',
@@ -179,17 +179,11 @@ function renderOverlay(kind: OverlayKind, brand?: string): void {
   shadow.querySelector('[data-action="dismiss"]')?.addEventListener('click', () => removeOverlay())
 }
 
-function postLockdown(): void {
-  window.postMessage({ [PAGE_COMMAND_KEY]: 'lockdown' }, location.origin || '*')
-}
-
 function flagTechScam(): void {
   if (decided) return
   decided = true
   stopObserving()
-  postLockdown()
   renderOverlay('techscam')
-  report('techscam')
 }
 
 function checkScamText(): void {
@@ -206,7 +200,6 @@ function checkLookalike(): void {
   stopObserving()
   if (verdict.level === 'high') {
     renderOverlay('lookalike', verdict.brand)
-    report('lookalike')
   } else {
     renderOverlay('lookalikeLow')
   }

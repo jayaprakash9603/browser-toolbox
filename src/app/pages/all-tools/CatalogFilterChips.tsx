@@ -51,7 +51,7 @@ export function CatalogFilterChips({
         aria-expanded={viewerOpen}
         aria-label={t('allTools.viewer.open')}
         title={t('allTools.viewer.open')}
-        className="group my-0.5 flex w-10 shrink-0 items-center justify-center rounded-2xl border bg-card text-muted-foreground outline-none transition-[color,border-color,background-color] duration-200 hover:border-primary/35 hover:bg-primary/[0.06] hover:text-primary focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:active:scale-100"
+        className="group my-0.5 flex w-10 shrink-0 items-center justify-center rounded-2xl border bg-card text-muted-foreground outline-none transition-[color,border-color,background-color] duration-200 hover:border-primary/35 hover:bg-primary/[0.06] hover:text-primary focus-visible:ring-2 focus-visible:ring-ringscale-100"
       >
         <GalleryHorizontalEndIcon
           className="size-4 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none"

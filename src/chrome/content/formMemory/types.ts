@@ -32,6 +32,8 @@ export interface FormPageResult {
   populated: number
   /** Saved fields that have a control on this page. */
   matched: number
+  /** Keys of the remembered fields (own or shared) that have a control on this page. */
+  matchedKeys?: string[]
   fields?: CapturedField[]
 }
 

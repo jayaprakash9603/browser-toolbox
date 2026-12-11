@@ -5,6 +5,7 @@ import { applyVerdictToSession } from '@/core/protection/redirect/sessionLogic'
 import {
   GESTURE_SESSION_KEY,
   HOP_COUNT_SESSION_KEY,
+  LAST_DOCUMENT_SESSION_KEY,
   META_REFRESH_SESSION_KEY,
   REDIRECT_CHAIN_WINDOW_MS,
   SESSION_STORAGE_KEY,
@@ -20,6 +21,32 @@ let sessions: TabMap<RedirectSession> | null = null
 let hopWindows: TabMap<{ count: number; started: number }> | null = null
 let metaByTab: TabMap<boolean> | null = null
 let openerByTab: TabMap<number> | null = null
+let lastDocuments: TabMap<string> | null = null
+
+async function loadLastDocuments(): Promise<TabMap<string>> {
+  if (lastDocuments) return lastDocuments
+  const stored = await chrome.storage.session.get(LAST_DOCUMENT_SESSION_KEY)
+  lastDocuments = (stored[LAST_DOCUMENT_SESSION_KEY] as TabMap<string>) ?? {}
+  return lastDocuments
+}
+
+async function saveLastDocuments(): Promise<void> {
+  if (!lastDocuments) return
+  await chrome.storage.session.set({ [LAST_DOCUMENT_SESSION_KEY]: lastDocuments })
+}
+
+export async function previousDocumentUrl(tabId: number): Promise<string | undefined> {
+  const map = await loadLastDocuments()
+  return map[String(tabId)]
+}
+
+export async function rememberDocumentUrl(tabId: number, url: string): Promise<void> {
+  const map = await loadLastDocuments()
+  const key = String(tabId)
+  if (map[key] === url) return
+  map[key] = url
+  await saveLastDocuments()
+}
 
 async function loadGestures(): Promise<TabMap<number>> {
   if (gestures) return gestures
@@ -97,12 +124,14 @@ export async function clearTabRedirectState(tabId: number): Promise<void> {
   const s = await loadSessions()
   const h = await loadHops()
   const m = await loadMeta()
+  const d = await loadLastDocuments()
   delete g[key]
   delete s[key]
   delete h[key]
   delete m[key]
+  delete d[key]
   if (openerByTab) delete openerByTab[key]
-  await Promise.all([saveGestures(), saveSessions(), saveHops(), saveMeta()])
+  await Promise.all([saveGestures(), saveSessions(), saveHops(), saveMeta(), saveLastDocuments()])
 }
 
 export async function replaceTabRedirectState(removed: number, added: number): Promise<void> {
@@ -124,6 +153,12 @@ export async function replaceTabRedirectState(removed: number, added: number): P
     g[aKey] = g[rKey]
     delete g[rKey]
     await saveGestures()
+  }
+  const docs = await loadLastDocuments()
+  if (docs[rKey] != null) {
+    docs[aKey] = docs[rKey]
+    delete docs[rKey]
+    await saveLastDocuments()
   }
 }
 
@@ -147,17 +182,18 @@ export async function setRedirectSession(tabId: number, session: RedirectSession
   await saveSessions()
 }
 
-export async function noteRedirectHop(tabId: number, now: number): Promise<number> {
+export async function noteRedirectHop(tabId: number, now: number, isObservedRedirect: boolean): Promise<number> {
   const map = await loadHops()
   const key = String(tabId)
   const current = map[key]
-  if (!current || now - current.started > REDIRECT_CHAIN_WINDOW_MS) {
-    map[key] = { count: 1, started: now }
-  } else {
-    map[key] = { count: current.count + 1, started: current.started }
-  }
+  const live = current && now - current.started <= REDIRECT_CHAIN_WINDOW_MS ? current : null
+  if (!isObservedRedirect) return live?.count ?? 0
+  const next = live
+    ? { count: live.count + 1, started: live.started }
+    : { count: 1, started: now }
+  map[key] = next
   await saveHops()
-  return map[key].count
+  return next.count
 }
 
 export async function setMetaRefreshSignal(tabId: number, value: boolean): Promise<void> {

@@ -93,7 +93,7 @@ export function SelectorsHubTable({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--sh-orange,#ff7700)] text-white transition hover:bg-[#e66a00] active:scale-90"
+                    className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[var(--sh-orange,#ff7700)] text-white transition hover:bg-[#e66a00]"
                     title={t('studio.test')}
                     onClick={(event) => {
                       event.stopPropagation()

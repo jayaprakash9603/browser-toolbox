@@ -60,11 +60,6 @@
   outline-offset: 3px;
 }
 
-.support-action:active {
-  background: color-mix(in srgb, var(--support-tone) 9%, var(--card));
-  box-shadow: none;
-}
-
 .support-action-copy {
   display: grid;
   min-width: 0;

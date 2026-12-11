@@ -95,7 +95,7 @@ export function LibraryPanel({ saved, onApply, onDelete }: LibraryPanelProps) {
                   type="button"
                   onClick={() => onApply(card.colors)}
                   aria-label={t('pg.library.apply', { name: card.name })}
-                  className="flex w-full cursor-pointer flex-col gap-2 rounded-xl border bg-background/60 p-2 text-left outline-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0"
+                  className="flex w-full cursor-pointer flex-col gap-2 rounded-xl border bg-background/60 p-2 text-left outline-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex h-14 overflow-hidden rounded-lg" aria-hidden>
                     {card.colors.map((hex, colorIndex) => (

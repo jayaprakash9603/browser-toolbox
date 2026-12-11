@@ -52,8 +52,12 @@ export interface DownloadSignals {
   mime: string
   /** True when the user clicked or pressed a key on the source page within the gesture window. */
   userInitiated: boolean
-  /** List category of the source host, if any. */
+  /** List category of the file's own source (download URL), if any. Referrers do not count. */
   threatCategory: string | null
+  /** Registrable site of the file URL, or null when unknown. */
+  sourceSite: string | null
+  /** Registrable site of the page that started the download, or null when unknown. */
+  referrerSite: string | null
 }
 
 export type DownloadVerdict =
@@ -93,10 +97,15 @@ export function downloadHost(url: string): string {
   }
 }
 
+/**
+ * Confirm only when an executable-type file arrives without a gesture from a page on another
+ * site. The file extension alone is not evidence; a same-site or unknown-origin download is allowed.
+ */
 export function assessDownload(signals: DownloadSignals): DownloadVerdict {
   if (signals.threatCategory) return { action: 'block', reason: 'threat_host' }
-  if (!signals.userInitiated && isRiskyFile(signals.filename, signals.url, signals.mime)) {
-    return { action: 'confirm', reason: 'automatic_executable' }
-  }
-  return { action: 'allow' }
+  if (signals.userInitiated) return { action: 'allow' }
+  if (!isRiskyFile(signals.filename, signals.url, signals.mime)) return { action: 'allow' }
+  const unsolicitedCrossSite =
+    signals.sourceSite != null && signals.referrerSite != null && signals.sourceSite !== signals.referrerSite
+  return unsolicitedCrossSite ? { action: 'confirm', reason: 'automatic_executable' } : { action: 'allow' }
 }

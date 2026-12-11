@@ -26,6 +26,17 @@ describe('recorder settings', () => {
     expect(merged.toolbar.showCursorTools).toBe(true)
   })
 
+  it('ignores a completion notification saved under the old default', () => {
+    expect(mergeRecorderSettings({ completionNotification: true }).completionNotification).toBe(false)
+    expect(mergeRecorderSettings({ settingsVersion: 1, completionNotification: true }).completionNotification).toBe(false)
+  })
+
+  it('keeps a completion notification the user turned on', () => {
+    const merged = mergeRecorderSettings({ settingsVersion: 2, completionNotification: true })
+    expect(merged.completionNotification).toBe(true)
+    expect(merged.settingsVersion).toBe(2)
+  })
+
   it('maps quality to capture constraints without inventing a size for source', () => {
     expect(videoConstraints('1080p')).toEqual({ width: 1920, height: 1080 })
     expect(videoConstraints('source')).toEqual({})

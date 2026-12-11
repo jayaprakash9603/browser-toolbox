@@ -160,7 +160,7 @@ export default function DummyDataTool() {
               </button>
               <Button
                 size="sm"
-                className="shrink-0 gap-1.5 shadow-sm active:scale-[0.98]"
+                className="shrink-0 gap-1.5 shadow-sm"
                 disabled={count === null}
                 onClick={runGenerate}
               >

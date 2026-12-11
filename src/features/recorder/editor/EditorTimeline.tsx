@@ -38,6 +38,8 @@ interface EditorTimelineProps {
   onAddTitle: () => void
   onTranscript: () => void
   onTimelineZoom: (value: number) => void
+  loop: boolean
+  onToggleLoop: () => void
 }
 
 const TRACKS: { id: EditorClip['track']; label: string }[] = [
@@ -92,6 +94,8 @@ export function EditorTimeline({
   onAddTitle,
   onTranscript,
   onTimelineZoom,
+  loop,
+  onToggleLoop,
 }: EditorTimelineProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: string; mode: 'move' | 'start' | 'end'; originX: number; start: number; end: number } | null>(null)
@@ -132,8 +136,8 @@ export function EditorTimeline({
     <section className="z-20 flex shrink-0 select-none flex-col border-t border-slate-200 bg-white">
       <div className="flex h-12 items-center justify-between border-b border-slate-200 px-4">
         <div className="flex items-center gap-5 text-sm font-medium">
-          <button type="button" className="flex items-center gap-2 font-semibold text-slate-700 hover:text-slate-950" onClick={onTranscript}>
-            Transcript
+          <button type="button" className="flex items-center gap-2 font-semibold text-slate-700 hover:text-slate-950" onClick={onTranscript} title="Clip details and properties">
+            Details
           </button>
           <button type="button" className={cn('flex items-center gap-1.5', splitEnabled ? 'text-slate-700' : 'cursor-not-allowed text-slate-400')} disabled={!splitEnabled} onClick={onSplit}>
             <ScissorsIcon className="size-4" /> Split
@@ -154,7 +158,16 @@ export function EditorTimeline({
             <span className="mx-1 text-slate-400">/</span>
             <span className="text-slate-500">{formatEditorClock(duration)}</span>
           </div>
-          <RepeatIcon className="size-4 text-slate-500" />
+          <button
+            type="button"
+            aria-pressed={loop}
+            aria-label="Loop playback"
+            title="Loop playback"
+            className={cn('rounded p-1', loop ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:text-slate-800')}
+            onClick={onToggleLoop}
+          >
+            <RepeatIcon className="size-4" />
+          </button>
         </div>
         <div className="flex items-center gap-5">
           <div className="flex items-center gap-2">
@@ -179,7 +192,7 @@ export function EditorTimeline({
           </button>
         </div>
       </div>
-      <div ref={scrollRef} className="relative h-36 overflow-x-auto bg-[#fafafa]" onPointerDown={(event) => onSeek(timeFromX(event.clientX))}>
+      <div ref={scrollRef} className="relative h-44 overflow-x-auto overflow-y-hidden bg-[#fafafa]" onPointerDown={(event) => onSeek(timeFromX(event.clientX))}>
         <div className="relative h-full" style={{ width }}>
           <div className="flex h-6 items-end border-b border-slate-300 px-2 font-mono text-[10px] text-slate-500">
             {marks.map((mark) => (

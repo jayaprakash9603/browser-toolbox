@@ -13,6 +13,7 @@ import {
   upsertItem,
 } from '@/core/bookmarks'
 import { runScheduledHealthScan } from './healthScan'
+import { promptBookmarkFolderName, showBookmarkSavedToast } from './pageUi'
 import { getChromeMessage } from '@/core/i18n/chromeMessages'
 import { setPanelRouteIntent } from '@/core/panel/navigationSession'
 import { stashPayload } from '@/core/payloads'
@@ -124,19 +125,20 @@ export async function handleBookmarkMenuClick(
   const title = tab?.title || url || 'Bookmark'
   if (!url || !/^https?:/i.test(url)) return
   if (!(await requestPermissions({ permissions: ['bookmarks'] }))) return
+  const tabId = tab?.id
   if (menuItemId === BM_COLLECTION_NEW) {
+    const defaultName = getChromeMessage('contextMenuBookmarksNewFolder')
+    const prompted = await promptBookmarkFolderName(tabId, defaultName, folderPromptText())
+    if (prompted === null) return
+    const folderName = prompted ?? defaultName
     const workspace = await loadBookmarkWorkspace()
     const known = new Set(Object.keys(workspace.collections))
-    const next = await saveBookmarkToNewFolder(
-      workspace,
-      title,
-      url,
-      getChromeMessage('contextMenuBookmarksNewFolder'),
-    )
+    const next = await saveBookmarkToNewFolder(workspace, title, url, folderName)
     await saveBookmarkWorkspace(next)
     const createdId = Object.keys(next.collections).find((id) => !known.has(id))
     const created = createdId ? next.collections[createdId] : undefined
     if (created?.folderId) addFolderMenuItem(created.folderId, created.name)
+    await announceSaved(tabId, created?.name ?? folderName)
     return
   }
   if (menuItemId.startsWith(INTO_PREFIX)) {
@@ -144,13 +146,16 @@ export async function handleBookmarkMenuClick(
     const workspace = await loadBookmarkWorkspace()
     const next = await saveBookmarkToChromeFolder(workspace, folderId, title, url)
     await saveBookmarkWorkspace(next)
+    await announceSaved(tabId, await chromeFolderTitle(folderId))
     return
   }
   if (menuItemId.startsWith(COLLECTION_PREFIX)) {
     const collectionId = menuItemId.slice(COLLECTION_PREFIX.length)
     const workspace = await loadBookmarkWorkspace()
     const next = await saveBookmarkToCollection(workspace, collectionId, title, url)
-    if (next) await saveBookmarkWorkspace(next)
+    if (!next) return
+    await saveBookmarkWorkspace(next)
+    await announceSaved(tabId, workspace.collections[collectionId]?.name ?? title)
     return
   }
   if (menuItemId !== BM_FAVORITE && menuItemId !== BM_LINK && menuItemId !== BM_PAGE && menuItemId !== BM_READING) {
@@ -160,6 +165,37 @@ export async function handleBookmarkMenuClick(
   if (!created) return
   if (menuItemId === BM_FAVORITE) await patchItem(created.id, { favorite: true })
   if (menuItemId === BM_READING) await patchItem(created.id, { readingStatus: 'unread' })
+  await announceSaved(tabId, savedDetail(menuItemId, title))
+}
+
+function folderPromptText() {
+  return {
+    title: getChromeMessage('bookmarkFolderPromptTitle'),
+    create: getChromeMessage('bookmarkFolderPromptCreate'),
+    cancel: getChromeMessage('bookmarkFolderPromptCancel'),
+  }
+}
+
+function savedDetail(menuItemId: string, title: string): string {
+  if (menuItemId === BM_FAVORITE) return getChromeMessage('bookmarkToastFavorite')
+  if (menuItemId === BM_READING) return getChromeMessage('bookmarkToastReading')
+  return title
+}
+
+async function chromeFolderTitle(folderId: string): Promise<string> {
+  try {
+    const [node] = await chrome.bookmarks.get(folderId)
+    return node?.title || getChromeMessage('bookmarkToastBar')
+  } catch {
+    return getChromeMessage('bookmarkToastBar')
+  }
+}
+
+async function announceSaved(tabId: number | undefined, detail: string): Promise<void> {
+  await showBookmarkSavedToast(tabId, detail, {
+    heading: getChromeMessage('bookmarkToastHeading'),
+    dismiss: getChromeMessage('bookmarkToastDismiss'),
+  })
 }
 
 async function saveOrFind(title: string, url: string): Promise<chrome.bookmarks.BookmarkTreeNode | null> {

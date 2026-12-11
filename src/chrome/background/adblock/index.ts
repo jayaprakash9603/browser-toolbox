@@ -7,6 +7,8 @@ import { getAdblockRuntimeProfile, shouldReconcileNetworkOnTabComplete } from '@
 import { syncAllowlistRules } from './allowlist'
 import { injectIntoOpenTabs, injectYoutubeOpenTabs, syncContentScripts } from './contentScripts'
 import { registerFilterListAlarms, refreshFilterLists } from './filterListSync'
+import { configureMobileAdblockPopup } from './mobilePopup'
+import { syncMobileNetworkFallback } from './mobileNetwork'
 import { syncStaticRulesets } from './rulesets'
 import {
   configureBadge,
@@ -39,6 +41,7 @@ export function syncAdblockState(): Promise<void> {
       await configureBadge(state.enabled)
       await injectIntoOpenTabs(state)
       await injectYoutubeOpenTabs(state)
+      await syncMobileNetworkFallback(state)
       logger.debug('synced', { enabled: state.enabled })
     })
     .catch((error) => logger.warn('sync failed', error))
@@ -71,6 +74,7 @@ function registerTabTracking(): void {
 
 export function registerAdblock(): void {
   runtimeProfile = getAdblockRuntimeProfile()
+  void configureMobileAdblockPopup(runtimeProfile)
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes[STORAGE_KEYS.adblock]) {

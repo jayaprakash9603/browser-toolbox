@@ -6,37 +6,32 @@
  * on the page, so "copy" buttons next to install instructions keep working.
  */
 import { looksLikeShellCommand } from '@/core/protection/heuristics'
+import { commandVisibleIn } from '@/core/protection/clipboardVisibility'
 
 import { signalIsolated } from './pageBridge'
 
 type GuardedWindow = Window & { __toolboxClipboardGuard?: boolean }
 
-const MAX_SCAN_NODES = 5000
-
-function isRendered(el: Element | null): boolean {
-  if (!el) return false
-  const rect = el.getBoundingClientRect()
-  if (rect.width < 4 || rect.height < 4) return false
-  const style = getComputedStyle(el)
-  return style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0.1
+function renderedFieldValues(): string[] {
+  const values: string[] = []
+  for (const field of document.querySelectorAll('textarea, input')) {
+    if (!(field instanceof HTMLTextAreaElement) && !(field instanceof HTMLInputElement)) continue
+    const style = getComputedStyle(field)
+    if (style.display === 'none' || style.visibility === 'hidden') continue
+    if (field.value) values.push(field.value)
+  }
+  return values
 }
 
-/** True when the command is printed somewhere the user can actually read it. */
-function isVisibleOnPage(text: string): boolean {
-  const needle = text.trim().slice(0, 48)
-  if (!needle || !document.body) return false
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  let scanned = 0
-  for (let node = walker.nextNode(); node && scanned < MAX_SCAN_NODES; node = walker.nextNode()) {
-    scanned++
-    if (node.textContent?.includes(needle) && isRendered(node.parentElement)) return true
-  }
-  return false
+function visiblePageTexts(): string[] {
+  const texts = renderedFieldValues()
+  if (document.body) texts.push(document.body.innerText)
+  return texts
 }
 
 function shouldBlock(text: string): boolean {
   if (!looksLikeShellCommand(text)) return false
-  if (isVisibleOnPage(text)) return false
+  if (commandVisibleIn(text, visiblePageTexts())) return false
   signalIsolated('clipboard')
   return true
 }

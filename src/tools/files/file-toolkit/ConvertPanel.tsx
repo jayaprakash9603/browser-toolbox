@@ -191,7 +191,7 @@ export function ConvertPanel({ queue, onQueueChange }: ConvertPanelProps) {
                       onClick={() => toggleTarget(group, target)}
                       disabled={running}
                       className={cn(
-                        'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:cursor-not-allowed disabled:opacity-60',
+                        'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ringsabled:cursor-not-allowed disabled:opacity-60',
                         on
                           ? 'border-primary/50 bg-primary text-primary-foreground shadow-sm'
                           : 'border-border bg-background text-muted-foreground hover:border-foreground/20 hover:text-foreground',

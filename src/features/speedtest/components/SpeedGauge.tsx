@@ -170,7 +170,7 @@ export function SpeedGauge({
               )}
               <span
                 aria-hidden
-                className="absolute inset-0 rounded-full bg-[conic-gradient(from_200deg,var(--speed-down),var(--speed-up),var(--speed-down))] p-[3px] transition-transform duration-200 group-hover:scale-105 group-active:scale-95"
+                className="absolute inset-0 rounded-full bg-[conic-gradient(from_200deg,var(--speed-down),var(--speed-up),var(--speed-down))] p-[3px] transition-transform duration-200 group-hover:scale-105"
               >
                 <span className="block size-full rounded-full bg-card" />
               </span>

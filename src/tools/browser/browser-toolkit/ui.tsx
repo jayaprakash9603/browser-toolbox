@@ -112,7 +112,7 @@ export function ActionTile({
 }: ActionTileProps) {
   const tone = ACCENT[accent]
   const base =
-    'group relative flex min-w-0 rounded-xl border bg-card text-left shadow-xs outline-none transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-foreground/15 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100'
+    'group relative flex min-w-0 rounded-xl border bg-card text-left shadow-xs outline-none transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-foreground/15 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-backgroundsabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none'
 
   return (
     <button

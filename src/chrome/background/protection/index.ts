@@ -53,9 +53,10 @@ export function registerProtection(): void {
 
   registerMessageHandler('PROTECTION_GET_STATS', async () => getProtectionStats())
 
-  registerMessageHandler('PROTECTION_PROCEED_ONCE', async (message) => {
+  registerMessageHandler('PROTECTION_PROCEED_ONCE', async (message, sender) => {
     if (message.type !== 'PROTECTION_PROCEED_ONCE' || !message.url) return null
-    await allowProceedOnce(message.url)
+    if (!sender.url?.startsWith(chrome.runtime.getURL(''))) return null
+    await allowProceedOnce(message.url, sender.tab?.id)
     return { ok: true }
   })
 

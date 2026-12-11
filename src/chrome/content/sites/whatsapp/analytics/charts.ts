@@ -3,23 +3,50 @@ import type { DualSeriesPoint, SeriesPoint } from '@/core/sites/whatsapp/analyti
 const GREEN = '#25d366'
 const MUTED = 'rgba(128,128,128,0.35)'
 
+const SVG_NS = 'http://www.w3.org/2000/svg'
+const LABEL_BAND = 16
+
+function svgNode<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag)
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
+  return node
+}
+
+function shortLabel(label: string): string {
+  return label.length > 5 ? label.slice(-5) : label
+}
+
 export function svgBarChart(points: SeriesPoint[], width = 280, height = 120): SVGSVGElement {
   const max = Math.max(1, ...points.map((p) => p.value))
   const pad = 8
+  const plotHeight = height - LABEL_BAND
   const barW = points.length ? (width - pad * 2) / points.length - 2 : 0
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
-  svg.setAttribute('class', 'tbx-cp-chart')
+  const svg = svgNode('svg', { viewBox: `0 0 ${width} ${height}`, class: 'tbx-cp-chart', role: 'img' })
   points.forEach((p, i) => {
-    const h = ((height - pad * 2) * p.value) / max
-    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-    rect.setAttribute('x', String(pad + i * (barW + 2)))
-    rect.setAttribute('y', String(height - pad - h))
-    rect.setAttribute('width', String(Math.max(1, barW)))
-    rect.setAttribute('height', String(h))
-    rect.setAttribute('fill', GREEN)
-    rect.setAttribute('rx', '2')
+    const x = pad + i * (barW + 2)
+    const h = Math.max(p.value > 0 ? 2 : 0, ((plotHeight - pad) * p.value) / max)
+    const rect = svgNode('rect', {
+      x: String(x),
+      y: String(plotHeight - h),
+      width: String(Math.max(1, barW)),
+      height: String(h),
+      fill: GREEN,
+      rx: '2',
+    })
+    const title = svgNode('title', {})
+    title.textContent = `${p.label}: ${p.value}`
+    rect.appendChild(title)
     svg.appendChild(rect)
+    const text = svgNode('text', {
+      x: String(x + Math.max(1, barW) / 2),
+      y: String(height - 3),
+      'text-anchor': 'middle',
+      'font-size': '8',
+      fill: 'currentColor',
+      opacity: '0.6',
+    })
+    text.textContent = shortLabel(p.label)
+    svg.appendChild(text)
   })
   return svg
 }

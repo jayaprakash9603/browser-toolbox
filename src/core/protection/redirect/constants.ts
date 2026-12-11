@@ -11,6 +11,7 @@ export const MAX_REDIRECT_LOG_ENTRIES = 50
 export const SESSION_STORAGE_KEY = 'protectionRedirectSessions'
 export const GESTURE_SESSION_KEY = 'protectionRedirectGestures'
 export const HOP_COUNT_SESSION_KEY = 'protectionRedirectHopCounts'
+export const LAST_DOCUMENT_SESSION_KEY = 'protectionRedirectLastDocuments'
 export const META_REFRESH_SESSION_KEY = 'protectionRedirectMetaRefresh'
 
 export const DEFAULT_RISK_WEIGHTS: RedirectRiskWeights = {

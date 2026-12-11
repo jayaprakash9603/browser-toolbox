@@ -121,7 +121,7 @@ export function HubSideRail({
             <button
               type="button"
               className={cn(
-                'flex items-center justify-center rounded transition active:scale-95',
+                'flex items-center justify-center rounded transition',
                 hub ? 'size-6' : 'size-8 border border-transparent hover:bg-muted',
                 hub
                   ? 'active' in item && item.active

@@ -22,10 +22,10 @@ export function safeStartup(name: string, fn: () => void | Promise<void>): void 
     const result = fn()
     if (result && typeof (result as Promise<void>).then === 'function') {
       void (result as Promise<void>).catch((error: unknown) => {
-        logger.warn(`${name} failed`, error)
+        logger.error(`${name} failed`, error)
       })
     }
   } catch (error) {
-    logger.warn(`${name} failed`, error)
+    logger.error(`${name} failed`, error)
   }
 }

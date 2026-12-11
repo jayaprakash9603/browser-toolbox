@@ -1,4 +1,4 @@
-import type { BookmarkCollection, CollectionColor } from './model'
+import type { CollectionColor } from './model'
 
 export const COLLECTION_COLORS: readonly CollectionColor[] = [
   'indigo',
@@ -31,28 +31,4 @@ export const COLLECTION_TEXT_CLASS: Record<CollectionColor, string> = {
   rose: 'text-rose-500 dark:text-rose-400',
   slate: 'text-slate-600 dark:text-slate-300',
   teal: 'text-teal-600 dark:text-teal-400',
-}
-
-export const DEFAULT_COLLECTION_SEEDS: readonly Omit<BookmarkCollection, 'bookmarkIds'>[] = [
-  { id: 'development', name: 'Development', icon: 'code', color: 'indigo', seeded: true },
-  { id: 'design', name: 'Design', icon: 'palette', color: 'violet', seeded: true },
-  { id: 'seo-marketing', name: 'SEO & Marketing', icon: 'megaphone', color: 'amber', seeded: true },
-  { id: 'productivity', name: 'Productivity', icon: 'zap', color: 'teal', seeded: true },
-  { id: 'learning', name: 'Learning', icon: 'graduation-cap', color: 'sky', seeded: true },
-  { id: 'research', name: 'Research', icon: 'search', color: 'slate', seeded: true },
-  { id: 'documentation', name: 'Documentation', icon: 'book-open', color: 'indigo', seeded: true },
-  { id: 'social', name: 'Social Media', icon: 'share-2', color: 'rose', seeded: true },
-  { id: 'news', name: 'News', icon: 'newspaper', color: 'amber', seeded: true },
-  { id: 'shopping', name: 'Shopping', icon: 'shopping-bag', color: 'emerald', seeded: true },
-  { id: 'entertainment', name: 'Entertainment', icon: 'clapperboard', color: 'violet', seeded: true },
-  { id: 'finance', name: 'Finance', icon: 'wallet', color: 'teal', seeded: true },
-  { id: 'other', name: 'Other', icon: 'folder', color: 'slate', seeded: true },
-]
-
-export function seededCollections(): Record<string, BookmarkCollection> {
-  const collections: Record<string, BookmarkCollection> = {}
-  for (const seed of DEFAULT_COLLECTION_SEEDS) {
-    collections[seed.id] = { ...seed, bookmarkIds: [] }
-  }
-  return collections
 }

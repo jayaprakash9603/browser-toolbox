@@ -11,6 +11,43 @@ import { renderPanels } from '../analytics/panels'
 import { analyticsMain } from '../bridge'
 
 const ROOT_ID = 'tbx-chatpulse-root'
+const SKELETON_CARDS = 6
+const LOADER_MESSAGE_CLASS = 'tbx-cp-loader__msg'
+
+function loadingView(message: string): HTMLElement {
+  const skeletons = Array.from({ length: SKELETON_CARDS }, () =>
+    el(
+      'div',
+      'tbx-cp-skeleton-card',
+      el('span', 'tbx-cp-skel tbx-cp-skel--title'),
+      el('span', 'tbx-cp-skel tbx-cp-skel--block'),
+      el('span', 'tbx-cp-skel tbx-cp-skel--line'),
+      el('span', 'tbx-cp-skel tbx-cp-skel--line tbx-cp-skel--short'),
+    ),
+  )
+  return el(
+    'div',
+    'tbx-cp-loader',
+    el(
+      'div',
+      'tbx-cp-loader__head',
+      el('span', 'tbx-cp-spinner'),
+      el('span', LOADER_MESSAGE_CLASS, message),
+    ),
+    el('div', 'tbx-cp-loader__bar', el('span')),
+    el('div', 'tbx-cp-skeleton-grid', ...skeletons),
+  )
+}
+
+function setLoadingMessage(loader: HTMLElement, message: string): void {
+  const target = loader.querySelector(`.${LOADER_MESSAGE_CLASS}`)
+  if (target) target.textContent = message
+}
+
+function revealed(grid: HTMLElement): HTMLElement {
+  grid.classList.add('tbx-cp-reveal')
+  return grid
+}
 const PRESETS: AnalyticsRangePreset[] = ['7d', '30d', '90d', '1y', 'all']
 const CLOSE_ICON = 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'
 
@@ -191,10 +228,10 @@ export function openAnalyticsDashboard(): void {
   async function render(dataset: RawDataset) {
     report = computeReport(dataset, currentRange)
     subtitle.textContent = `Analyzed ${report.meta.messageCount} messages across ${report.meta.chatCount} chats · ${report.meta.rangeLabel}`
-    content.replaceChildren(renderPanels(report, worldMapCache || undefined))
+    content.replaceChildren(revealed(renderPanels(report, worldMapCache || undefined)))
     if (worldMapCache == null) {
       worldMapCache = await loadWorldMap(report.countries.map((c) => c.iso2).filter(Boolean))
-      if (worldMapCache && document.getElementById(ROOT_ID)) content.replaceChildren(renderPanels(report, worldMapCache))
+      if (worldMapCache && document.getElementById(ROOT_ID)) content.replaceChildren(revealed(renderPanels(report, worldMapCache)))
     }
   }
 
@@ -205,10 +242,13 @@ export function openAnalyticsDashboard(): void {
       return
     }
     subtitle.textContent = 'Collecting messages…'
-    content.replaceChildren(el('div', 'tbx-cp-loading', el('span', 'tbx-cp-spinner'), 'Analyzing chats…'))
+    const loader = loadingView('Collecting messages…')
+    content.replaceChildren(loader)
     const range = currentRange
     const dataset = await analyticsMain(range, (msg) => {
-      if (seq === loadSeq) subtitle.textContent = msg
+      if (seq !== loadSeq) return
+      subtitle.textContent = msg
+      setLoadingMessage(loader, msg)
     })
     if (seq !== loadSeq) return
     if (!dataset) {

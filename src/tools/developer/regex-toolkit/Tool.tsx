@@ -177,7 +177,7 @@ export default function RegexToolkitTool() {
                   setPattern(entry.pattern)
                   setTab('test')
                 }}
-                className="h-auto w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left whitespace-normal active:scale-[0.99]"
+                className="h-auto w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left whitespace-normal"
               >
                 <span className="text-[13px] font-medium">{entry.label}</span>
                 <code className="break-all font-mono text-xs text-[color:var(--syntax-string)]">

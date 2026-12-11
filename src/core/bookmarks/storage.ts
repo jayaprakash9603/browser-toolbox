@@ -1,10 +1,10 @@
 import { STORAGE_KEYS } from '@/core/constants'
 import { get, set } from '@/core/storage'
 
-import { seededCollections } from './defaults'
 import {
   BOOKMARK_WORKSPACE_VERSION,
   emptyWorkspace,
+  type BookmarkCollection,
   type BookmarkItemMeta,
   type BookmarkWorkspace,
   type BookmarkWorkspacePrefs,
@@ -18,16 +18,20 @@ function asRecord<T>(value: unknown): Record<string, T> {
   return isRecord(value) ? (value as Record<string, T>) : {}
 }
 
+function withoutUnusedSeeds(collections: Record<string, BookmarkCollection>): Record<string, BookmarkCollection> {
+  return Object.fromEntries(
+    Object.entries(collections).filter(([, collection]) => !(collection.seeded && !collection.bookmarkIds?.length)),
+  )
+}
+
 export function parseBookmarkWorkspace(raw: unknown): BookmarkWorkspace {
   const base = emptyWorkspace()
-  if (!isRecord(raw)) {
-    return { ...base, collections: seededCollections() }
-  }
-  const collections = asRecord<BookmarkWorkspace['collections'][string]>(raw.collections)
+  if (!isRecord(raw)) return base
+  const collections = withoutUnusedSeeds(asRecord<BookmarkCollection>(raw.collections))
   return {
     version: BOOKMARK_WORKSPACE_VERSION,
     tags: asRecord(raw.tags),
-    collections: Object.keys(collections).length ? collections : seededCollections(),
+    collections,
     projects: asRecord(raw.projects),
     items: asRecord(raw.items),
     health: asRecord(raw.health),

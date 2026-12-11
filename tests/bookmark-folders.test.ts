@@ -98,6 +98,13 @@ function installBookmarkMock() {
   return { nodes, bookmarks }
 }
 
+function developmentWorkspace() {
+  return {
+    ...parseBookmarkWorkspace(undefined),
+    collections: { development: { id: 'development', name: 'Development', icon: 'code', color: 'indigo', bookmarkIds: [] } },
+  } as ReturnType<typeof parseBookmarkWorkspace>
+}
+
 describe('collection chrome folders', () => {
   beforeEach(() => {
     resetChromeMockStorage()
@@ -107,7 +114,7 @@ describe('collection chrome folders', () => {
   })
 
   it('creates a bookmarks-bar folder for a collection and puts the page inside it', async () => {
-    const workspace = parseBookmarkWorkspace(undefined)
+    const workspace = developmentWorkspace()
     const next = await saveBookmarkToCollection(workspace, 'development', 'React', 'https://react.dev/')
     expect(next).toBeTruthy()
     const folderId = next!.collections.development.folderId
@@ -184,6 +191,7 @@ describe('collection chrome folders', () => {
   })
 
   it('adds the current page inside the chosen collection folder from the context menu', async () => {
+    await chrome.storage.local.set({ [STORAGE_KEYS.bookmarkWorkspace]: developmentWorkspace() })
     await handleBookmarkMenuClick(
       'toolbox.bookmarks.collection.development',
       { menuItemId: 'toolbox.bookmarks.collection.development', pageUrl: 'https://react.dev/' } as chrome.contextMenus.OnClickData,

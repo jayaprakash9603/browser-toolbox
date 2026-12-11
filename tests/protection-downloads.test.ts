@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { assessDownload, downloadHost, fileExtension, isRiskyFile } from '@/core/protection/downloads'
 
-const base = { filename: '', url: 'https://site.test/file', mime: '', userInitiated: false, threatCategory: null }
+const base = {
+  filename: '',
+  url: 'https://site.test/file',
+  mime: '',
+  userInitiated: false,
+  threatCategory: null,
+  sourceSite: 'site.test',
+  referrerSite: 'site.test',
+}
 
 describe('protection download guard', () => {
   it('extracts extensions from Windows and URL paths', () => {
@@ -29,9 +37,14 @@ describe('protection download guard', () => {
     })
   })
 
-  it('asks before keeping executables that started without a click', () => {
-    expect(assessDownload({ ...base, filename: 'invoice.exe' }).action).toBe('confirm')
-    expect(assessDownload({ ...base, filename: 'invoice.exe', userInitiated: true }).action).toBe('allow')
-    expect(assessDownload({ ...base, filename: 'invoice.pdf' }).action).toBe('allow')
+  it('asks before keeping executables that started without a click from another site', () => {
+    expect(assessDownload({ ...base, filename: 'invoice.exe', referrerSite: 'landing.test' }).action).toBe('confirm')
+    expect(assessDownload({ ...base, filename: 'invoice.exe', userInitiated: true, referrerSite: 'landing.test' }).action).toBe('allow')
+    expect(assessDownload({ ...base, filename: 'invoice.pdf', referrerSite: 'landing.test' }).action).toBe('allow')
+  })
+
+  it('does not prompt for a same-site or unknown-origin executable', () => {
+    expect(assessDownload({ ...base, filename: 'installer.exe' }).action).toBe('allow')
+    expect(assessDownload({ ...base, filename: 'installer.exe', referrerSite: null }).action).toBe('allow')
   })
 })

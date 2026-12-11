@@ -81,7 +81,7 @@ function QualitySection({ state, patch }: PanelProps) {
               aria-pressed={active}
               onClick={() => commit(preset.value)}
               className={cn(
-                'relative flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-1 outline-none transition-[border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
+                'relative flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-1 outline-none transition-[border-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring',
                 active ? 'border-transparent text-primary' : 'text-foreground/80 hover:border-foreground/20 hover:bg-accent',
               )}
             >
@@ -184,7 +184,7 @@ function BackgroundSection({ state, patch }: PanelProps) {
                 title={t(`sia.background.swatch.${hex.slice(1)}`)}
                 onClick={() => pick(hex)}
                 className={cn(
-                  'relative flex size-9 cursor-pointer items-center justify-center rounded-full border shadow-xs outline-none transition-transform duration-150 hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95',
+                  'relative flex size-9 cursor-pointer items-center justify-center rounded-full border shadow-xs outline-none transition-transform duration-150 hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   active && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
                 )}
                 style={{ backgroundColor: hex }}

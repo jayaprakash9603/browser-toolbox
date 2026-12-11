@@ -132,6 +132,7 @@ export type ExtensionMessage =
   | { type: 'WA_MESSAGE_REVOKED'; payload?: unknown }
   | { type: 'WA_PRESENCE'; payload?: unknown }
   | { type: 'WA_SMART_REPLY_CHECK'; payload?: unknown }
+  | { type: 'WA_INCOMING_MESSAGE'; payload?: unknown }
   | { type: 'WA_FIRE_WEBHOOK'; event: string; payload: unknown }
   | { type: 'WA_RUN_BROADCAST'; campaignId: string }
   | { type: 'WA_EXPORT'; kind: string }
@@ -638,6 +639,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'WA_MESSAGE_REVOKED',
   'WA_PRESENCE',
   'WA_SMART_REPLY_CHECK',
+  'WA_INCOMING_MESSAGE',
   'WA_FIRE_WEBHOOK',
   'WA_RUN_BROADCAST',
   'WA_EXPORT',

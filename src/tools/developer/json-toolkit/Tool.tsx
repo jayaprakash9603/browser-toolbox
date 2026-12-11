@@ -260,7 +260,7 @@ function TreeNode({ node, depth }: { node: JsonTreeNode; depth: number }) {
           style={indent}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="h-6 w-full justify-start gap-1 rounded px-1 font-mono text-xs font-normal active:scale-100"
+          className="h-6 w-full justify-start gap-1 rounded px-1 font-mono text-xs font-normal"
         >
           <Chevron className="size-3.5 text-muted-foreground" aria-hidden />
           <span className="text-[color:var(--syntax-key)]">{node.key ?? 'root'}</span>
