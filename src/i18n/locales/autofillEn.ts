@@ -40,7 +40,8 @@ export const autofillStrings = {
   'formMemory.bar.saved_other': '{{count}} saved values for this page',
   'formMemory.bar.profile_one': '1 profile answer fits this page',
   'formMemory.bar.profile_other': '{{count}} profile answers fit this page',
-  'formMemory.bar.learning': 'Nothing saved here yet. What you enter waits in Review until you approve it.',
+  'formMemory.bar.learning':
+    'Nothing saved here yet. What you enter waits in Review until you approve it.',
   'formMemory.bar.learningOff': 'Remembering form entries is off in Settings',
 
   'formMemory.toast.filled_one': 'Filled 1 field',
@@ -88,6 +89,13 @@ export const autofillStrings = {
 
   'formMemory.review.hint':
     'What you type into forms waits here first. Pick the value to keep, then save it for its page or make it global so matching fields on any site get it.',
+  'formMemory.review.search': 'Search review entries',
+  'formMemory.review.searchPlaceholder': 'Search fields or URLs…',
+  'formMemory.review.clearSearch': 'Clear review search',
+  'formMemory.review.searchResults': '{{visible}} of {{total}} entries shown',
+  'formMemory.review.noMatchTitle': 'No matching entries',
+  'formMemory.review.noMatchHint':
+    'Nothing matches “{{query}}”. Try a field name, site, or page URL.',
   'formMemory.review.summary_one': '1 entry waiting',
   'formMemory.review.summary_other': '{{count}} entries waiting',
   'formMemory.review.saveAll': 'Save all',
@@ -109,6 +117,8 @@ export const autofillStrings = {
   'formMemory.review.savePage': 'Save for page',
   'formMemory.review.saveGlobal': 'Make global',
   'formMemory.review.saveGlobalHint': 'Fill this value into matching fields on every site',
+  'formMemory.review.expand': 'Expand {{label}}',
+  'formMemory.review.collapse': 'Collapse {{label}}',
   'formMemory.review.dismiss': 'Dismiss',
   'formMemory.review.savedPage': 'Saved {{label}} for this page',
   'formMemory.review.savedGlobal': '{{label}} now fills on every site',

@@ -1,8 +1,21 @@
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCheckIcon, CheckIcon, GlobeIcon, InboxIcon, XIcon } from 'lucide-react'
+import {
+  CheckCheckIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  GlobeIcon,
+  InboxIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react'
 
-import { pageRefFor, type FormMemoryState, type ReviewCandidate, type ReviewEntry } from '@/core/form-memory/model'
+import {
+  pageRefFor,
+  type FormMemoryState,
+  type ReviewCandidate,
+  type ReviewEntry,
+} from '@/core/form-memory/model'
 import {
   approveAllReview,
   approveReview,
@@ -16,8 +29,13 @@ import {
 } from '@/core/form-memory/review'
 import { useToast } from '@/shared/components/toast/useToast'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
 import { cn } from '@/shared/utils/cn'
-import { ReviewAutofillOffPanel, ReviewCaptureOffBanner, ReviewCaptureOffPanel } from './FormAutofillStatusPanel'
+import {
+  ReviewAutofillOffPanel,
+  ReviewCaptureOffBanner,
+  ReviewCaptureOffPanel,
+} from './FormAutofillStatusPanel'
 import { KIND_ICON, valueKey, valueText } from './fieldDisplay'
 
 type Update = (mutate: (current: FormMemoryState) => FormMemoryState) => Promise<FormMemoryState>
@@ -30,6 +48,41 @@ interface ReviewViewProps {
   learnEnabled: boolean
   onEnableAutofill?: () => void
   onEnableLearn?: () => void
+}
+
+function matchesSearch(query: string, values: Array<string | undefined>): boolean {
+  return values.some((value) => Boolean(value?.toLocaleLowerCase().includes(query)))
+}
+
+function filterReviewGroups(groups: ReviewHostGroup[], rawQuery: string): ReviewHostGroup[] {
+  const query = rawQuery.trim().toLocaleLowerCase()
+  if (!query) return groups
+
+  return groups.flatMap((group) => {
+    const pages = group.pages.flatMap((page) => {
+      const pageMatches = matchesSearch(query, [group.host, page.title, page.path, page.url])
+      const entries = pageMatches
+        ? page.entries
+        : page.entries.filter((entry) =>
+            matchesSearch(query, [
+              entry.field.label,
+              entry.field.name,
+              entry.field.key,
+              entry.field.inputType,
+            ]),
+          )
+      return entries.length > 0 ? [{ ...page, entries }] : []
+    })
+    return pages.length > 0
+      ? [
+          {
+            ...group,
+            pages,
+            count: pages.reduce((total, page) => total + page.entries.length, 0),
+          },
+        ]
+      : []
+  })
 }
 
 /** Values captured from forms wait here until the user keeps one for its page, makes it global or drops it. */
@@ -45,6 +98,7 @@ export function ReviewView({
   const { t } = useTranslation()
   const { show } = useToast()
   const currentId = pageRefFor(currentUrl)?.id
+  const [query, setQuery] = useState('')
   const groups = useMemo(() => {
     if (!state) return []
     const all = groupReviewByHost(state)
@@ -52,7 +106,9 @@ export function ReviewView({
     if (current > 0) all.unshift(...all.splice(current, 1))
     return all
   }, [state, currentId])
+  const visibleGroups = useMemo(() => filterReviewGroups(groups, query), [groups, query])
   const total = groups.reduce((sum, group) => sum + group.count, 0)
+  const visibleTotal = visibleGroups.reduce((sum, group) => sum + group.count, 0)
 
   const saveAll = () => {
     void update((current) => approveAllReview(current, 'page', Date.now()))
@@ -86,23 +142,69 @@ export function ReviewView({
       <div className="shrink-0 px-3 pb-2">
         <p className="text-xs leading-snug text-muted-foreground">{t('formMemory.review.hint')}</p>
         {total > 0 && (
-          <div className="mt-2 flex items-center gap-2">
-            <p className="min-w-0 flex-1 truncate text-xs font-medium">{t('formMemory.review.summary', { count: total })}</p>
-            <Button variant="ghost" size="sm" onClick={dismissAll} className="text-muted-foreground">
-              {t('formMemory.review.dismissAll')}
-            </Button>
-            <Button size="sm" onClick={saveAll} title={t('formMemory.review.saveAllHint')}>
-              <CheckCheckIcon aria-hidden />
-              {t('formMemory.review.saveAll')}
-            </Button>
-          </div>
+          <>
+            <div className="relative mt-2">
+              <SearchIcon
+                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <label htmlFor="form-memory-review-search" className="sr-only">
+                {t('formMemory.review.search')}
+              </label>
+              <Input
+                id="form-memory-review-search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('formMemory.review.searchPlaceholder')}
+                className="h-8 pl-8 pr-8 text-xs"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label={t('formMemory.review.clearSearch')}
+                  className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <XIcon className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
+            {query.trim() && (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {t('formMemory.review.searchResults', { visible: visibleTotal, total })}
+              </p>
+            )}
+            <div className="mt-2 flex items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-xs font-medium">
+                {t('formMemory.review.summary', { count: total })}
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={dismissAll}
+                className="text-muted-foreground"
+              >
+                {t('formMemory.review.dismissAll')}
+              </Button>
+              <Button size="sm" onClick={saveAll} title={t('formMemory.review.saveAllHint')}>
+                <CheckCheckIcon aria-hidden />
+                {t('formMemory.review.saveAll')}
+              </Button>
+            </div>
+          </>
         )}
       </div>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
-        {groups.length === 0 ? (
-          <ReviewEmpty />
+        {visibleGroups.length === 0 ? (
+          query.trim() ? (
+            <ReviewNoMatch query={query} />
+          ) : (
+            <ReviewEmpty />
+          )
         ) : (
-          groups.map((group) => <HostSection key={group.host} group={group} update={update} currentId={currentId} />)
+          visibleGroups.map((group) => (
+            <HostSection key={group.host} group={group} update={update} currentId={currentId} />
+          ))
         )}
       </div>
     </div>
@@ -113,12 +215,32 @@ function ReviewEmpty() {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-10 text-center">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
+      <span
+        className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"
+        aria-hidden
+      >
         <InboxIcon className="size-5" />
       </span>
       <p className="text-sm font-semibold">{t('formMemory.review.emptyTitle')}</p>
-      <p className="max-w-72 text-xs leading-relaxed text-muted-foreground">{t('formMemory.review.emptyHint')}</p>
-      <p className="max-w-72 text-[11px] leading-relaxed text-muted-foreground">{t('formMemory.review.emptySettings')}</p>
+      <p className="max-w-72 text-xs leading-relaxed text-muted-foreground">
+        {t('formMemory.review.emptyHint')}
+      </p>
+      <p className="max-w-72 text-[11px] leading-relaxed text-muted-foreground">
+        {t('formMemory.review.emptySettings')}
+      </p>
+    </div>
+  )
+}
+
+function ReviewNoMatch({ query }: { query: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-10 text-center">
+      <SearchIcon className="size-5 text-muted-foreground" aria-hidden />
+      <p className="text-sm font-semibold">{t('formMemory.review.noMatchTitle')}</p>
+      <p className="max-w-72 text-xs leading-relaxed text-muted-foreground">
+        {t('formMemory.review.noMatchHint', { query })}
+      </p>
     </div>
   )
 }
@@ -193,7 +315,9 @@ function candidateText(candidate: ReviewCandidate, checked: string, unchecked: s
 function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
   const { t } = useTranslation()
   const { show } = useToast()
-  const groupName = useId()
+  const radioGroupName = useId()
+  const contentId = useId()
+  const [isOpen, setIsOpen] = useState(true)
   const [picked, setPicked] = useState<string | null>(null)
   const found = entry.values.findIndex((candidate) => valueKey(candidate.value) === picked)
   const index = found === -1 ? 0 : found
@@ -202,9 +326,14 @@ function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
 
   const approve = (scope: ReviewScope) => {
     void update((state) => approveReview(state, entry.id, index, scope, Date.now()))
-    show(t(scope === 'global' ? 'formMemory.review.savedGlobal' : 'formMemory.review.savedPage', { label }), {
-      variant: 'success',
-    })
+    show(
+      t(scope === 'global' ? 'formMemory.review.savedGlobal' : 'formMemory.review.savedPage', {
+        label,
+      }),
+      {
+        variant: 'success',
+      },
+    )
   }
 
   const dismiss = () => {
@@ -217,77 +346,120 @@ function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
 
   return (
     <li className="overflow-hidden rounded-lg border bg-background/60">
-      <div className="flex items-center gap-2 px-2.5 pt-2">
-        <Icon className="size-3.5 shrink-0 text-muted-foreground/80" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium" title={label}>
-          {label}
-        </span>
-        {entry.values.length > 1 && (
-          <span className="shrink-0 text-[11px] text-muted-foreground">
-            {t('formMemory.review.values', { count: entry.values.length })}
+      <div className="flex items-center gap-2 px-2.5 py-2">
+        <button
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          aria-controls={contentId}
+          aria-label={t(isOpen ? 'formMemory.review.collapse' : 'formMemory.review.expand', {
+            label,
+          })}
+          title={t(isOpen ? 'formMemory.review.collapse' : 'formMemory.review.expand', { label })}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Icon className="size-3.5 shrink-0 text-muted-foreground/80" aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-xs font-medium" title={label}>
+            {label}
           </span>
-        )}
+          {entry.values.length > 1 && (
+            <span className="shrink-0 text-[11px] text-muted-foreground">
+              {t('formMemory.review.values', { count: entry.values.length })}
+            </span>
+          )}
+          <ChevronDownIcon
+            className={cn(
+              'size-3.5 shrink-0 text-muted-foreground transition-transform',
+              !isOpen && '-rotate-90',
+            )}
+            aria-hidden
+          />
+        </button>
       </div>
-      <div role="radiogroup" aria-label={t('formMemory.review.pick', { label })} className="space-y-0.5 px-1.5 py-1.5">
-        {entry.values.map((candidate, position) => {
-          const selected = position === index
-          const text = candidateText(candidate, t('formMemory.saved.checked'), t('formMemory.saved.unchecked'))
-          return (
-            <div
-              key={valueKey(candidate.value)}
-              className={cn(
-                'group flex min-h-8 items-center gap-1 rounded-md pr-1 transition-colors',
-                selected ? 'bg-primary/8' : 'hover:bg-accent/60',
-              )}
-            >
-              <label className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 px-1.5">
-                <input
-                  type="radio"
-                  name={groupName}
-                  checked={selected}
-                  onChange={() => setPicked(valueKey(candidate.value))}
-                  className="size-3.5 shrink-0 accent-primary"
-                />
-                <span className="min-w-0 flex-1 truncate text-xs" title={text}>
-                  {text}
-                </span>
-                {candidate.count > 1 && (
-                  <span
-                    className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-semibold text-muted-foreground tabular-nums"
-                    title={t('formMemory.review.times', { count: candidate.count })}
-                  >
-                    ×{candidate.count}
-                  </span>
-                )}
-              </label>
-              {entry.values.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => void update((state) => dismissReviewValue(state, entry.id, position))}
-                  aria-label={t('formMemory.review.removeValue', { value: text })}
-                  title={t('formMemory.review.removeValue', { value: text })}
-                  className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/60 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+      {isOpen && (
+        <div id={contentId}>
+          <div
+            role="radiogroup"
+            aria-label={t('formMemory.review.pick', { label })}
+            className="space-y-0.5 px-1.5 py-1.5"
+          >
+            {entry.values.map((candidate, position) => {
+              const selected = position === index
+              const text = candidateText(
+                candidate,
+                t('formMemory.saved.checked'),
+                t('formMemory.saved.unchecked'),
+              )
+              return (
+                <div
+                  key={valueKey(candidate.value)}
+                  className={cn(
+                    'group flex min-h-8 items-center gap-1 rounded-md pr-1 transition-colors',
+                    selected ? 'bg-primary/8' : 'hover:bg-accent/60',
+                  )}
                 >
-                  <XIcon className="size-3" aria-hidden />
-                </button>
-              )}
-            </div>
-          )
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5 border-t bg-muted/30 px-2 py-1.5">
-        <Button size="xs" onClick={() => approve('page')}>
-          <CheckIcon aria-hidden />
-          {t('formMemory.review.savePage')}
-        </Button>
-        <Button size="xs" variant="outline" onClick={() => approve('global')} title={t('formMemory.review.saveGlobalHint')}>
-          <GlobeIcon aria-hidden />
-          {t('formMemory.review.saveGlobal')}
-        </Button>
-        <Button size="xs" variant="ghost" onClick={dismiss} className="ml-auto text-muted-foreground">
-          {t('formMemory.review.dismiss')}
-        </Button>
-      </div>
+                  <label className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 px-1.5">
+                    <input
+                      type="radio"
+                      name={radioGroupName}
+                      checked={selected}
+                      onChange={() => setPicked(valueKey(candidate.value))}
+                      className="size-3.5 shrink-0 accent-primary"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-xs" title={text}>
+                      {text}
+                    </span>
+                    {candidate.count > 1 && (
+                      <span
+                        className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-semibold text-muted-foreground tabular-nums"
+                        title={t('formMemory.review.times', { count: candidate.count })}
+                      >
+                        ×{candidate.count}
+                      </span>
+                    )}
+                  </label>
+                  {entry.values.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void update((state) => dismissReviewValue(state, entry.id, position))
+                      }
+                      aria-label={t('formMemory.review.removeValue', { value: text })}
+                      title={t('formMemory.review.removeValue', { value: text })}
+                      className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/60 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <XIcon className="size-3" aria-hidden />
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 border-t bg-muted/30 px-2 py-1.5">
+            <Button size="xs" onClick={() => approve('page')}>
+              <CheckIcon aria-hidden />
+              {t('formMemory.review.savePage')}
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => approve('global')}
+              title={t('formMemory.review.saveGlobalHint')}
+            >
+              <GlobeIcon aria-hidden />
+              {t('formMemory.review.saveGlobal')}
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={dismiss}
+              className="ml-auto text-muted-foreground"
+            >
+              {t('formMemory.review.dismiss')}
+            </Button>
+          </div>
+        </div>
+      )}
     </li>
   )
 }

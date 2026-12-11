@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FORM_MEMORY_STATE, type FormMemoryState } from '@/core/form-memory/model'
 import { applyReviewCapture } from '@/core/form-memory/review'
 import { ToastProvider } from '@/shared/components/toast/ToastProvider'
+import '@/tools/productivity/form-autofill/i18n'
 import { ReviewView } from '@/tools/productivity/form-autofill/ReviewView'
 
 const MINUTE = 60_000
@@ -21,6 +22,26 @@ function reviewState(): FormMemoryState {
     10 * MINUTE,
   )
   return state
+}
+
+function reviewStateWithSecondPage(): FormMemoryState {
+  return applyReviewCapture(
+    reviewState(),
+    {
+      url: 'https://b.test/settings',
+      title: 'Settings',
+      fields: [
+        {
+          key: 'text:email',
+          label: 'Email',
+          kind: 'text',
+          name: 'email',
+          value: 'user@example.com',
+        },
+      ],
+    },
+    20 * MINUTE,
+  )
 }
 
 function renderView(state: FormMemoryState) {
@@ -57,6 +78,35 @@ describe('form autofill review view', () => {
     expect(update).toHaveBeenCalledTimes(1)
     expect(Object.values(result().global).map((field) => field.value)).toEqual(['jayaprakash'])
     expect(result().review).toEqual({})
+  })
+
+  it('starts field accordions open and lets the user collapse them', () => {
+    renderView(reviewState())
+
+    const toggle = screen.getByRole('button', { name: 'Collapse Name' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('first_name')).toBeInTheDocument()
+
+    fireEvent.click(toggle)
+
+    expect(screen.getByRole('button', { name: 'Expand Name' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.queryByText('first_name')).not.toBeInTheDocument()
+  })
+
+  it('filters review entries by field names and page URLs', () => {
+    renderView(reviewStateWithSecondPage())
+    const search = screen.getByPlaceholderText('Search fields or URLs…')
+
+    fireEvent.change(search, { target: { value: 'Email' } })
+    expect(screen.getByText('user@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('first_name')).not.toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'b.test/settings' } })
+    expect(screen.getByText('user@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('first_name')).not.toBeInTheDocument()
   })
 
   it('shows an empty state when nothing waits for review', () => {
