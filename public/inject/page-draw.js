@@ -290,7 +290,14 @@
       setRecording(false)
       return
     }
-    if (next.recording === true) setRecording(true, next.ownedByRecording === true)
+    // The recorder re-injects this overlay on every tab activation and pill sync. Re-running
+    // setRecording here would post a 'recording' message that resets the canvas cover the user
+    // just toggled, so only apply recording once and leave the live state alone afterwards.
+    if (next.recording === true) {
+      if (!recording) setRecording(true, next.ownedByRecording === true)
+      else if (next.ownedByRecording === true) host.setAttribute('data-owned-by-recording', 'true')
+      return
+    }
     if (next.seeThrough === true) setSeeThrough(true)
     if (typeof next.src === 'string' && next.src && iframe.getAttribute('src') !== next.src) {
       /* keep the live board; recording is applied through postMessage */

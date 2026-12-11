@@ -7,7 +7,7 @@ export const DEFAULT_DOWNLOAD_MANAGER_SETTINGS: DownloadManagerSettings = {
   enabled: true,
   confirmBeforeDownload: false,
   notifyStarted: false,
-  notifyCompleted: true,
+  notifyCompleted: false,
   notifyFailed: true,
   notifyQueueDone: true,
   autoOrganize: true,

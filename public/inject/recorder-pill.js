@@ -144,9 +144,6 @@
     'button.danger:hover{background:#fef2f2;color:#dc2626}' +
     'button.cam{color:#2563eb}' +
     '.split{width:1px;height:20px;background:#e2e8f0;margin:0 4px}' +
-    '.cursors{display:flex;align-items:center;gap:2px;background:#f1f5f9;border-radius:999px;padding:2px;border:1px solid #e2e8f0}' +
-    '.cursors button{border-radius:999px;width:28px;height:28px}' +
-    '.cursors button.active{background:#cbd5e1}' +
     '.badge{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;border:1px solid #fff}' +
     '.live{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.25)}' +
     '.palette,.emoji{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);border:1px solid #e2e8f0;border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 30px rgba(0,0,0,.16);white-space:nowrap}' +
@@ -235,14 +232,6 @@
     return el
   }
 
-  const cursorGroup = document.createElement('div')
-  cursorGroup.className = 'cursors extra'
-  const pointerBtn = btn('Standard cursor', icon('<path d="M3 3l7 18 3-7 7-3L3 3z" fill="currentColor" stroke="none"/>'), 'active')
-  const clickBtn = btn('Click highlight (click again to turn off)', icon('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2"/>'))
-  const trailBtn = btn('Cursor focus trail (click again to turn off)', icon('<path d="M10 14a5 5 0 100-10 5 5 0 000 10z"/><path d="M21 21l-7.35-7.35"/>'))
-  const spotBtn = btn('Spotlight glow (click again to turn off)', icon('<path d="M12 2l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z" fill="currentColor" stroke="none"/>'))
-  cursorGroup.append(pointerBtn, clickBtn, trailBtn, spotBtn)
-
   const regionBtn = btn('Region highlight / box (click again to turn off)', icon('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 2"/><path d="M15 15l4 4"/>'))
   const textBtn = btn('Insert text box (click again to turn off)', '<span class="tt">T<span>t</span></span>')
   const blurBtn = btn(
@@ -292,7 +281,6 @@
     restartBtn,
     discardBtn,
     split(),
-    cursorGroup,
     regionBtn,
     textBtn,
     blurBtn,
@@ -723,13 +711,6 @@
   }
 
   const setActiveToolButtons = function () {
-    ;[pointerBtn, clickBtn, trailBtn, spotBtn].forEach(function (el) {
-      el.classList.toggle('active', false)
-    })
-    if (cursorMode === 'pointer') pointerBtn.classList.add('active')
-    if (cursorMode === 'click') clickBtn.classList.add('active')
-    if (cursorMode === 'trail') trailBtn.classList.add('active')
-    if (cursorMode === 'spotlight') spotBtn.classList.add('active')
     ;[regionBtn, textBtn, blurBtn, penBtn, stampBtn, eraserBtn].forEach(function (el) {
       el.classList.remove('active')
     })
@@ -774,7 +755,6 @@
     dock.classList.toggle('sm', prefs.size === 'sm')
     dock.classList.toggle('lg', prefs.size === 'lg')
     dock.classList.toggle('compact', Boolean(prefs.compact) || window.innerWidth < 900)
-    cursorGroup.style.display = prefs.showCursorTools === false ? 'none' : ''
     micBtn.style.display = prefs.showAudioControls === false ? 'none' : ''
     camBtn.style.display = prefs.showWebcam === false ? 'none' : ''
     timerWrap.style.display = prefs.showTimer === false ? 'none' : ''
@@ -983,10 +963,6 @@
     emoji.style.display = 'none'
     setActiveToolButtons()
   }
-  pointerBtn.addEventListener('click', function () { setCursor('pointer') })
-  clickBtn.addEventListener('click', function () { setCursor('click') })
-  trailBtn.addEventListener('click', function () { setCursor('trail') })
-  spotBtn.addEventListener('click', function () { setCursor('spotlight') })
   const clearTransientPanels = function () {
     emojiOpen = false
     emoji.style.display = 'none'

@@ -32,7 +32,7 @@ export interface ToolboxBrand {
 // the two drift apart.
 export const TOOLBOX_SURFACES: Record<ColorScheme, ToolboxSurface> = {
   light: {
-    background: '#f7f9fc',
+    background: '#ffffff',
     foreground: '#111827',
     card: '#ffffff',
     cardForeground: '#111827',

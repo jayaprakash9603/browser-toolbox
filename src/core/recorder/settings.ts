@@ -38,7 +38,7 @@ export const DEFAULT_RECORDER_SETTINGS: RecorderSettings = {
   showIndicator: true,
   autoSave: true,
   askFilename: false,
-  completionNotification: true,
+  completionNotification: false,
   micDeviceId: '',
   defaultSource: 'tab',
   confirmDelete: true,
