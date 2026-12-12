@@ -44,6 +44,30 @@ function reviewStateWithSecondPage(): FormMemoryState {
   )
 }
 
+function reviewStateWithFourHosts(): FormMemoryState {
+  let state = reviewStateWithSecondPage()
+  for (const [index, host] of ['c.test', 'd.test'].entries()) {
+    state = applyReviewCapture(
+      state,
+      {
+        url: `https://${host}/profile`,
+        title: 'Profile',
+        fields: [
+          {
+            key: 'text:name',
+            label: 'Name',
+            kind: 'text',
+            name: 'name',
+            value: `person-${index}`,
+          },
+        ],
+      },
+      (index + 3) * MINUTE,
+    )
+  }
+  return state
+}
+
 function renderView(state: FormMemoryState) {
   let current = state
   const update = vi.fn(async (mutate: (value: FormMemoryState) => FormMemoryState) => {
@@ -107,6 +131,21 @@ describe('form autofill review view', () => {
     fireEvent.change(search, { target: { value: 'b.test/settings' } })
     expect(screen.getByText('user@example.com')).toBeInTheDocument()
     expect(screen.queryByText('first_name')).not.toBeInTheDocument()
+  })
+
+  it('folds review data by host like the saved view', () => {
+    renderView(reviewStateWithFourHosts())
+
+    const currentHost = screen.getByRole('button', { name: 'Collapse a.test review data' })
+    const foldedHost = screen.getByRole('button', { name: 'Expand d.test review data' })
+    expect(currentHost).toHaveAttribute('aria-expanded', 'true')
+    expect(foldedHost).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(foldedHost)
+    expect(screen.getByRole('button', { name: 'Collapse d.test review data' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
   })
 
   it('shows an empty state when nothing waits for review', () => {

@@ -122,6 +122,8 @@ export const autofillStrings = {
   'formMemory.review.saveGlobalHint': 'Fill this value into matching fields on every site',
   'formMemory.review.expand': 'Expand {{label}}',
   'formMemory.review.collapse': 'Collapse {{label}}',
+  'formMemory.review.expandSite': 'Expand {{host}} review data',
+  'formMemory.review.collapseSite': 'Collapse {{host}} review data',
   'formMemory.review.dismiss': 'Dismiss',
   'formMemory.review.savedPage': 'Saved {{label}} for this page',
   'formMemory.review.savedGlobal': '{{label}} now fills on every site',

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   CheckCheckIcon,
   CheckIcon,
@@ -201,8 +202,14 @@ export function ReviewView({
             <ReviewEmpty />
           )
         ) : (
-          visibleGroups.map((group) => (
-            <HostSection key={group.host} group={group} update={update} currentId={currentId} />
+          visibleGroups.map((group, index) => (
+            <HostSection
+              key={group.host}
+              group={group}
+              update={update}
+              currentId={currentId}
+              defaultOpen={Boolean(query.trim()) || index === 0 || visibleGroups.length <= 3}
+            />
           ))
         )}
       </div>
@@ -248,12 +255,17 @@ function HostSection({
   group,
   update,
   currentId,
+  defaultOpen,
 }: {
   group: ReviewHostGroup
   update: Update
   currentId: string | undefined
+  defaultOpen: boolean
 }) {
   const { t } = useTranslation()
+  const reduceMotion = useReducedMotion()
+  const bodyId = useId()
+  const [open, setOpen] = useState(defaultOpen)
   const current = group.pages.some((page) => page.pageId === currentId)
   return (
     <section
@@ -262,26 +274,62 @@ function HostSection({
         current && 'border-primary/40 ring-1 ring-primary/15',
       )}
     >
-      <header className="flex items-center gap-2.5 px-3 py-2">
-        <span
-          aria-hidden
-          className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary uppercase"
+      <div className="p-1.5">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          aria-label={t(open ? 'formMemory.review.collapseSite' : 'formMemory.review.expandSite', {
+            host: group.host,
+          })}
+          onClick={() => setOpen((value) => !value)}
+          className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {group.host.replace(/^www\./, '').charAt(0) || '·'}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{group.host}</span>
-        {current && (
-          <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-px text-[10px] font-semibold text-primary">
-            {t('formMemory.saved.thisTab')}
+          <span
+            aria-hidden
+            className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary uppercase"
+          >
+            {group.host.replace(/^www\./, '').charAt(0) || '·'}
           </span>
-        )}
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{group.count}</span>
-      </header>
-      <div className="space-y-3 border-t px-2 pt-2 pb-2.5">
-        {group.pages.map((page) => (
-          <PageReview key={page.pageId} page={page} update={update} />
-        ))}
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{group.host}</span>
+          {current && (
+            <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-px text-[10px] font-semibold text-primary">
+              {t('formMemory.saved.thisTab')}
+            </span>
+          )}
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{group.count}</span>
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              'size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
+              open && 'rotate-180',
+            )}
+          />
+        </button>
       </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={bodyId}
+            key="body"
+            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{
+              height: 0,
+              opacity: 0,
+              transition: { duration: reduceMotion ? 0 : 0.15, ease: 'easeIn' },
+            }}
+            transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-3 border-t px-2 pt-2 pb-2.5">
+              {group.pages.map((page) => (
+                <PageReview key={page.pageId} page={page} update={update} />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }
