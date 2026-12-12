@@ -27,11 +27,18 @@ export function TablePreview({ rows, className }: { rows: string[][]; className?
         <table className="w-max min-w-full border-separate border-spacing-0 text-xs">
           <thead>
             <tr>
-              <th scope="col" className="sticky top-0 left-0 z-20 border-r border-b bg-muted px-2 py-1.5 text-right font-medium text-muted-foreground">
+              <th
+                scope="col"
+                className="sticky top-0 left-0 z-20 border-r border-b bg-muted px-2 py-1.5 text-right font-medium text-muted-foreground"
+              >
                 #
               </th>
               {Array.from({ length: columns }, (_, index) => (
-                <th key={index} scope="col" className="sticky top-0 z-10 border-b bg-muted px-3 py-1.5 text-left font-semibold whitespace-nowrap">
+                <th
+                  key={index}
+                  scope="col"
+                  className="sticky top-0 z-10 border-b bg-muted px-3 py-1.5 text-left font-semibold whitespace-nowrap"
+                >
                   {header[index] || t('fileui.column', { index: index + 1 })}
                 </th>
               ))}
@@ -40,9 +47,15 @@ export function TablePreview({ rows, className }: { rows: string[][]; className?
           <tbody>
             {shown.map((row, rowIndex) => (
               <tr key={rowIndex} className="even:[&>td]:bg-muted/30">
-                <td className="sticky left-0 border-r border-b bg-card px-2 py-1 text-right tabular-nums text-muted-foreground">{rowIndex + 1}</td>
+                <td className="sticky left-0 border-r border-b bg-card px-2 py-1 text-right tabular-nums text-muted-foreground">
+                  {rowIndex + 1}
+                </td>
                 {Array.from({ length: columns }, (_, index) => (
-                  <td key={index} title={(row[index] ?? '').length > 40 ? row[index] : undefined} className="max-w-[32ch] truncate border-b px-3 py-1 whitespace-nowrap">
+                  <td
+                    key={index}
+                    title={(row[index] ?? '').length > 40 ? row[index] : undefined}
+                    className="max-w-[32ch] truncate border-b px-3 py-1 whitespace-nowrap"
+                  >
                     {row[index] ?? ''}
                   </td>
                 ))}
@@ -52,13 +65,24 @@ export function TablePreview({ rows, className }: { rows: string[][]; className?
         </table>
       </div>
       <p className="text-[11px] tabular-nums text-muted-foreground">
-        {t('fileui.rows', { shown: shown.length.toLocaleString(), total: body.length.toLocaleString() })}
+        {t('fileui.rows', {
+          shown: shown.length.toLocaleString(),
+          total: body.length.toLocaleString(),
+        })}
       </p>
     </div>
   )
 }
 
-function TextPreview({ text, language, rows }: { text: string; language: Parameters<typeof TextEditor>[0]['language']; rows?: string[][] }) {
+function TextPreview({
+  text,
+  language,
+  rows,
+}: {
+  text: string
+  language: Parameters<typeof TextEditor>[0]['language']
+  rows?: string[][]
+}) {
   const { t } = useTranslation()
   const [view, setView] = useState<'table' | 'text'>(rows ? 'table' : 'text')
   const clipped = text.length > TEXT_LIMIT ? text.slice(0, TEXT_LIMIT) : text
@@ -80,10 +104,18 @@ function TextPreview({ text, language, rows }: { text: string; language: Paramet
       {view === 'table' && rows ? (
         <TablePreview rows={rows} />
       ) : (
-        <TextEditor value={clipped} readOnly language={language} minRows={18} ariaLabel={t('fileui.previewContent')} />
+        <TextEditor
+          value={clipped}
+          readOnly
+          language={language}
+          minRows={18}
+          ariaLabel={t('fileui.previewContent')}
+        />
       )}
       {text.length > TEXT_LIMIT && view === 'text' && (
-        <p className="text-[11px] text-muted-foreground">{t('fileui.truncated', { limit: TEXT_LIMIT.toLocaleString() })}</p>
+        <p className="text-[11px] text-muted-foreground">
+          {t('fileui.truncated', { limit: TEXT_LIMIT.toLocaleString() })}
+        </p>
       )}
     </div>
   )
@@ -113,13 +145,29 @@ function HtmlPreview({ html }: { html: string }) {
           className="h-[60dvh] min-h-80 w-full rounded-lg border bg-white"
         />
       ) : (
-        <TextEditor value={html.slice(0, TEXT_LIMIT)} readOnly language="html" minRows={18} ariaLabel={t('fileui.previewContent')} />
+        <TextEditor
+          value={html.slice(0, TEXT_LIMIT)}
+          readOnly
+          language="html"
+          minRows={18}
+          ariaLabel={t('fileui.previewContent')}
+        />
       )}
     </div>
   )
 }
 
-function ImagePreview({ blob, width, height, name }: { blob: Blob; width: number; height: number; name: string }) {
+function ImagePreview({
+  blob,
+  width,
+  height,
+  name,
+}: {
+  blob: Blob
+  width: number
+  height: number
+  name: string
+}) {
   const { t } = useTranslation()
   const url = useMemo(() => URL.createObjectURL(blob), [blob])
   useEffect(() => () => URL.revokeObjectURL(url), [url])
@@ -133,12 +181,44 @@ function ImagePreview({ blob, width, height, name }: { blob: Blob; width: number
           backgroundSize: '16px 16px',
         }}
       >
-        <img src={url} alt={name} className="max-h-[58dvh] max-w-full object-contain drop-shadow-md" />
+        <img
+          src={url}
+          alt={name}
+          className="max-h-[58dvh] max-w-full object-contain drop-shadow-md"
+        />
       </div>
       <figcaption className="text-[11px] tabular-nums text-muted-foreground">
         {t('fileui.dims', { width: width.toLocaleString(), height: height.toLocaleString() })}
       </figcaption>
     </figure>
+  )
+}
+
+function MediaPreview({
+  blob,
+  mediaType,
+  name,
+}: {
+  blob: Blob
+  mediaType: 'video' | 'audio'
+  name: string
+}) {
+  const url = useMemo(() => URL.createObjectURL(blob), [blob])
+  useEffect(() => () => URL.revokeObjectURL(url), [url])
+  if (mediaType === 'video') {
+    return (
+      <video
+        src={url}
+        controls
+        aria-label={name}
+        className="max-h-[62dvh] w-full rounded-xl border bg-black"
+      />
+    )
+  }
+  return (
+    <div className="flex items-center justify-center rounded-xl border bg-card p-6">
+      <audio src={url} controls aria-label={name} className="w-full max-w-xl" />
+    </div>
   )
 }
 
@@ -171,7 +251,9 @@ function ArchivePreview({ entries, total }: { entries: ArchiveEntryInfo[]; total
               <span className="min-w-0 flex-1 truncate font-mono text-xs" title={entry.path}>
                 {entry.path}
               </span>
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatBytes(entry.size)}</span>
+              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                {formatBytes(entry.size)}
+              </span>
             </li>
           )
         })}
@@ -215,7 +297,9 @@ export function HexTable({ rows }: { rows: HexRow[] }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.offset} className="even:bg-muted/30">
-              <td className="border-r px-2 text-muted-foreground tabular-nums">{row.offset.toString(16).padStart(8, '0')}</td>
+              <td className="border-r px-2 text-muted-foreground tabular-nums">
+                {row.offset.toString(16).padStart(8, '0')}
+              </td>
               <td className="px-2 whitespace-pre tabular-nums">
                 {row.hex.slice(0, 8).join(' ')}
                 {row.hex.length > 8 ? `  ${row.hex.slice(8).join(' ')}` : ''}
@@ -243,15 +327,31 @@ export function ArtifactPreview({ artifact }: { artifact: FileArtifact }) {
         </p>
       )}
       {preview.kind === 'pdf' && <PdfPagesPreview layout={preview.layout} />}
-      {preview.kind === 'document' && <DocumentPreview blocks={preview.blocks} settings={preview.settings} />}
+      {preview.kind === 'document' && (
+        <DocumentPreview blocks={preview.blocks} settings={preview.settings} />
+      )}
       {preview.kind === 'html' && <HtmlPreview html={preview.html} />}
       {preview.kind === 'image' && (
-        <ImagePreview blob={artifact.blob} width={preview.width} height={preview.height} name={artifact.name} />
+        <ImagePreview
+          blob={artifact.blob}
+          width={preview.width}
+          height={preview.height}
+          name={artifact.name}
+        />
       )}
-      {preview.kind === 'text' && <TextPreview text={preview.text} language={preview.language} rows={preview.rows} />}
+      {preview.kind === 'text' && (
+        <TextPreview text={preview.text} language={preview.language} rows={preview.rows} />
+      )}
       {preview.kind === 'table' && <TablePreview rows={preview.rows} />}
-      {preview.kind === 'archive' && <ArchivePreview entries={preview.entries} total={artifact.blob.size} />}
-      {preview.kind === 'pdfFile' && <PdfFilePreview blob={artifact.blob} password={preview.password} />}
+      {preview.kind === 'archive' && (
+        <ArchivePreview entries={preview.entries} total={artifact.blob.size} />
+      )}
+      {preview.kind === 'pdfFile' && (
+        <PdfFilePreview blob={artifact.blob} password={preview.password} />
+      )}
+      {preview.kind === 'media' && (
+        <MediaPreview blob={artifact.blob} mediaType={preview.mediaType} name={artifact.name} />
+      )}
       {preview.kind === 'binary' && <BinaryPreview blob={artifact.blob} />}
     </div>
   )

@@ -1,4 +1,4 @@
-import type { CapturedField, CapturedFile } from '@/core/form-memory/model'
+import type { CapturedField, CapturedFile, SkippedFile } from '@/core/form-memory/model'
 import { MAX_FILE_BYTES } from '@/core/form-memory/files'
 
 import { memo } from './cache'
@@ -16,7 +16,8 @@ export function editableText(host: HTMLElement): string {
 /** What a div dropdown shows, minus a placeholder such as "Select…". */
 export function shownText(host: HTMLElement): string {
   const text = clip(host.textContent ?? '', 300)
-  const placeholder = placeholderOf(host) || clip(host.querySelector('[class*="placeholder" i]')?.textContent ?? '')
+  const placeholder =
+    placeholderOf(host) || clip(host.querySelector('[class*="placeholder" i]')?.textContent ?? '')
   return placeholder && same(text, placeholder) ? '' : text
 }
 
@@ -24,7 +25,10 @@ export function widgetValue({ type, host, items }: Widget): FieldValue {
   if (type === 'check') return { value: isChecked(host) }
   if (type === 'radios') {
     const checked = items.find(isChecked)
-    return { value: checked ? radioValue(checked) : '', display: checked ? optionLabel(checked) : undefined }
+    return {
+      value: checked ? radioValue(checked) : '',
+      display: checked ? optionLabel(checked) : undefined,
+    }
   }
   return { value: type === 'combo' ? shownText(host) : editableText(host) }
 }
@@ -43,11 +47,17 @@ export function currentValue(entry: Entry): FieldValue {
   }
   if (entry.kind === 'multi') {
     const options = [...(el as HTMLSelectElement).selectedOptions]
-    return { value: options.map((option) => option.value), display: options.map((option) => clip(option.text, 60)).join(', ') }
+    return {
+      value: options.map((option) => option.value),
+      display: options.map((option) => clip(option.text, 60)).join(', '),
+    }
   }
   if (entry.kind === 'select') {
     const option = (el as HTMLSelectElement).selectedOptions[0]
-    return { value: (el as HTMLSelectElement).value, display: option ? clip(option.text, 120) : undefined }
+    return {
+      value: (el as HTMLSelectElement).value,
+      display: option ? clip(option.text, 120) : undefined,
+    }
   }
   return { value: el.value }
 }
@@ -80,18 +90,24 @@ function read(entry: Entry): CapturedField {
   }
 }
 
-async function encodeFiles(input: HTMLInputElement): Promise<CapturedFile[]> {
-  const out: CapturedFile[] = []
+async function encodeFiles(
+  input: HTMLInputElement,
+): Promise<{ files: CapturedFile[]; skipped: SkippedFile[] }> {
+  const files: CapturedFile[] = []
+  const skipped: SkippedFile[] = []
   for (const file of [...(input.files ?? [])].slice(0, MAX_FILES)) {
-    if (file.size > MAX_FILE_BYTES) continue
+    if (file.size > MAX_FILE_BYTES) {
+      skipped.push({ name: file.name, reason: 'large' })
+      continue
+    }
     const bytes = new Uint8Array(await file.arrayBuffer())
     let binary = ''
     for (let index = 0; index < bytes.length; index += 0x8000) {
       binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000))
     }
-    out.push({ name: file.name, type: file.type, size: file.size, data: btoa(binary) })
+    files.push({ name: file.name, type: file.type, size: file.size, data: btoa(binary) })
   }
-  return out
+  return { files, skipped }
 }
 
 /** What each entry holds now, in the shape the background stores; picked files come with their contents. */
@@ -100,8 +116,13 @@ export async function capture(entries: Entry[]): Promise<CapturedField[]> {
     entries.map(async (entry) => {
       const field = read(entry)
       if (entry.kind !== 'file' || entry.widget) return field
-      const files = await encodeFiles(entry.els[0] as HTMLInputElement)
-      return { ...field, value: files.map((file) => file.name), files }
+      const { files, skipped } = await encodeFiles(entry.els[0] as HTMLInputElement)
+      return {
+        ...field,
+        value: files.map((file) => file.name),
+        files,
+        ...(skipped.length > 0 ? { skippedFiles: skipped } : {}),
+      }
     }),
   )
 }

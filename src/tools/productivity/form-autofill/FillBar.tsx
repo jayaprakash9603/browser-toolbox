@@ -102,8 +102,12 @@ export function FillBar({
     ? t('formMemory.bar.planned', { count: planned.length })
     : t('formMemory.bar.saved', { count: savedValues.length })
 
+  const savedForPage = info?.saved ?? 0
   const canFill =
-    !unavailable && busy == null && applied === 0 && (planned.length > 0 || profileCount > 0)
+    !unavailable &&
+    busy == null &&
+    applied === 0 &&
+    (planned.length > 0 || savedForPage > 0 || profileCount > 0)
   const canClear = !unavailable && busy == null && (applied > 0 || populated > 0)
 
   const status = (() => {

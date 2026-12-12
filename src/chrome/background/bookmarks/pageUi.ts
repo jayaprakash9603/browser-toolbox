@@ -100,27 +100,22 @@ function renderSavedToast(heading: string, detail: string, dismissLabel: string)
 
   const host = document.createElement('div')
   host.id = HOST_ID
-  host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647;'
+  host.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;'
   const shadow = host.attachShadow({ mode: 'open' })
 
   const style = document.createElement('style')
   style.textContent = `
-    .toast { position: fixed; right: 16px; bottom: 16px; box-sizing: border-box; width: min(360px, calc(100vw - 32px)); display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 12px; padding: 14px 12px 16px 14px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; background: #111827; color: #f8fafc; box-shadow: 0 16px 40px rgba(2, 6, 23, 0.35); font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; pointer-events: auto; animation: toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; overflow: hidden; }
+    .toast { box-sizing: border-box; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 32px)); padding: 10px 8px 10px 12px; border-radius: 999px; background: rgb(15 23 42 / 0.94); color: #f8fafc; box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.45); font: 500 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
     .toast.leaving { animation: toast-out 180ms ease-in both; }
-    .icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: rgba(34, 197, 94, 0.16); color: #4ade80; }
-    .icon svg { width: 16px; height: 16px; }
-    .text { min-width: 0; }
-    .title { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
-    .detail { margin: 2px 0 0; color: #cbd5e1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .close { display: grid; place-items: center; width: 24px; height: 24px; margin: -4px -4px 0 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #94a3b8; cursor: pointer; }
-    .close:hover, .close:focus-visible { background: rgba(255, 255, 255, 0.08); color: #f8fafc; outline: none; }
-    .close svg { width: 14px; height: 14px; }
-    .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #4ade80; transform-origin: left; animation: toast-timer ${DURATION_MS}ms linear forwards; }
-    .toast:hover .bar { animation-play-state: paused; }
-    @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
-    @keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
-    @keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-    @media (prefers-reduced-motion: reduce) { .toast, .bar { animation: none; } .bar { display: none; } }
+    .icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: 999px; background: #10b981; color: #ffffff; font-weight: 700; font-size: 12px; }
+    .text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .detail { color: #94a3b8; font-weight: 400; }
+    .close { display: grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #94a3b8; cursor: pointer; }
+    .close:hover, .close:focus-visible { background: rgb(255 255 255 / 0.08); color: #f8fafc; outline: none; }
+    .close svg { width: 12px; height: 12px; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+    @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
   `
 
   const svgNs = 'http://www.w3.org/2000/svg'
@@ -129,7 +124,7 @@ function renderSavedToast(heading: string, detail: string, dismissLabel: string)
     element.setAttribute('viewBox', '0 0 24 24')
     element.setAttribute('fill', 'none')
     element.setAttribute('stroke', 'currentColor')
-    element.setAttribute('stroke-width', '2')
+    element.setAttribute('stroke-width', '2.5')
     element.setAttribute('stroke-linecap', 'round')
     element.setAttribute('stroke-linejoin', 'round')
     element.setAttribute('aria-hidden', 'true')
@@ -146,18 +141,17 @@ function renderSavedToast(heading: string, detail: string, dismissLabel: string)
   toast.setAttribute('role', 'status')
   toast.setAttribute('aria-live', 'polite')
 
-  const icon = document.createElement('div')
+  const icon = document.createElement('span')
   icon.className = 'icon'
-  icon.appendChild(svg(['M20 6L9 17l-5-5']))
+  icon.textContent = '✓'
 
-  const text = document.createElement('div')
+  const text = document.createElement('span')
   text.className = 'text'
-  const title = document.createElement('p')
-  title.className = 'title'
+  const title = document.createElement('span')
   title.textContent = heading
-  const name = document.createElement('p')
+  const name = document.createElement('span')
   name.className = 'detail'
-  name.textContent = detail
+  name.textContent = ` · ${detail}`
   name.title = detail
   text.append(title, name)
 
@@ -167,10 +161,7 @@ function renderSavedToast(heading: string, detail: string, dismissLabel: string)
   close.setAttribute('aria-label', dismissLabel)
   close.appendChild(svg(['M18 6L6 18', 'M6 6l12 12']))
 
-  const bar = document.createElement('div')
-  bar.className = 'bar'
-
-  toast.append(icon, text, close, bar)
+  toast.append(icon, text, close)
   shadow.append(style, toast)
 
   let timer = 0

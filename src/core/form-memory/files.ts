@@ -1,4 +1,4 @@
-import type { CapturedField, FormMemoryState, MemoryField } from './model'
+import type { CapturedField, FormMemoryState, MemoryField, SkippedFile } from './model'
 
 /** Each remembered file lives under its own key so form memory itself stays small to read and write. */
 export const FORM_FILE_PREFIX = 'tbx.formFile.'
@@ -22,7 +22,9 @@ export interface StoredFormFile {
 function isStoredFile(value: unknown): value is StoredFormFile {
   if (!value || typeof value !== 'object') return false
   const item = value as Record<string, unknown>
-  return typeof item.name === 'string' && typeof item.type === 'string' && typeof item.data === 'string'
+  return (
+    typeof item.name === 'string' && typeof item.type === 'string' && typeof item.data === 'string'
+  )
 }
 
 async function contentId(data: string): Promise<string> {
@@ -38,25 +40,45 @@ async function storedFileKeys(): Promise<string[]> {
   return keys.filter((key) => key.startsWith(FORM_FILE_PREFIX))
 }
 
-/** Keeps the picked files and replaces their contents in the capture with the ids they are stored under. */
-export async function storeCapturedFiles(fields: CapturedField[]): Promise<CapturedField[]> {
-  if (!fields.some((field) => field.kind === 'file')) return fields
+export interface StoredCapture {
+  fields: CapturedField[]
+  skipped: SkippedFile[]
+}
+
+/** Keeps the picked files, replaces their contents in the capture with the ids they are stored under, and reports the files that were not kept. */
+export async function storeCapturedFilesWithReport(
+  fields: CapturedField[],
+): Promise<StoredCapture> {
+  if (!fields.some((field) => field.kind === 'file')) return { fields, skipped: [] }
   let used = await chrome.storage.local.getBytesInUse(await storedFileKeys()).catch(() => 0)
   const stored: CapturedField[] = []
+  const skipped: SkippedFile[] = []
   for (const field of fields) {
     if (field.kind !== 'file') {
       stored.push(field)
       continue
     }
     const picked = field.files ?? []
+    skipped.push(...(field.skippedFiles ?? []))
     const kept: { id: string; name: string }[] = []
     for (const file of picked) {
-      if (!file.data || file.size > MAX_FILE_BYTES) continue
+      if (!file.data) continue
+      if (file.size > MAX_FILE_BYTES) {
+        skipped.push({ name: file.name, reason: 'large' })
+        continue
+      }
       const id = await contentId(file.data)
-      if (used + file.data.length > MAX_TOTAL_BYTES) continue
+      if (used + file.data.length > MAX_TOTAL_BYTES) {
+        skipped.push({ name: file.name, reason: 'storage' })
+        continue
+      }
       freshFiles.set(id, Date.now())
       await chrome.storage.local.set({
-        [`${FORM_FILE_PREFIX}${id}`]: { name: file.name, type: file.type, data: file.data } satisfies StoredFormFile,
+        [`${FORM_FILE_PREFIX}${id}`]: {
+          name: file.name,
+          type: file.type,
+          data: file.data,
+        } satisfies StoredFormFile,
       })
       used += file.data.length
       kept.push({ id, name: file.name })
@@ -70,12 +92,31 @@ export async function storeCapturedFiles(fields: CapturedField[]): Promise<Captu
       files: undefined,
     })
   }
-  return stored
+  return { fields: stored, skipped }
 }
 
-export async function loadFormFiles(fields: MemoryField[]): Promise<Record<string, StoredFormFile>> {
+export async function storeCapturedFiles(fields: CapturedField[]): Promise<CapturedField[]> {
+  return (await storeCapturedFilesWithReport(fields)).fields
+}
+
+export async function readStoredFormFiles(ids: readonly string[]): Promise<StoredFormFile[]> {
+  if (ids.length === 0) return []
+  const stored = await chrome.storage.local.get(ids.map((id) => `${FORM_FILE_PREFIX}${id}`))
+  return ids.flatMap((id) => {
+    const file = stored[`${FORM_FILE_PREFIX}${id}`]
+    return isStoredFile(file) ? [file] : []
+  })
+}
+
+export async function loadFormFiles(
+  fields: MemoryField[],
+): Promise<Record<string, StoredFormFile>> {
   const ids = [
-    ...new Set(fields.filter((field) => field.kind === 'file').flatMap((field) => (Array.isArray(field.value) ? field.value : []))),
+    ...new Set(
+      fields
+        .filter((field) => field.kind === 'file')
+        .flatMap((field) => (Array.isArray(field.value) ? field.value : [])),
+    ),
   ]
   if (ids.length === 0) return {}
   const stored = await chrome.storage.local.get(ids.map((id) => `${FORM_FILE_PREFIX}${id}`))
@@ -90,11 +131,14 @@ export async function loadFormFiles(fields: MemoryField[]): Promise<Record<strin
 function referencedFileIds(state: FormMemoryState): Set<string> {
   const ids = new Set<string>()
   const add = (kind: string, value: unknown) => {
-    if (kind === 'file' && Array.isArray(value)) for (const id of value) if (typeof id === 'string') ids.add(id)
+    if (kind === 'file' && Array.isArray(value))
+      for (const id of value) if (typeof id === 'string') ids.add(id)
   }
-  for (const page of Object.values(state.pages)) for (const field of Object.values(page.fields)) add(field.kind, field.value)
+  for (const page of Object.values(state.pages))
+    for (const field of Object.values(page.fields)) add(field.kind, field.value)
   for (const field of Object.values(state.global)) add(field.kind, field.value)
-  for (const entry of Object.values(state.review)) for (const candidate of entry.values) add(entry.field.kind, candidate.value)
+  for (const entry of Object.values(state.review))
+    for (const candidate of entry.values) add(entry.field.kind, candidate.value)
   return ids
 }
 

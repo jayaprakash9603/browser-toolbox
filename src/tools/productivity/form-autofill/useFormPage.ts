@@ -23,7 +23,9 @@ const UNAVAILABLE: FormActionResult = {
 function inspect(): Promise<FormActionResult | undefined> {
   return Promise.race([
     sendMessage<FormActionResult>({ type: 'FORM_MEMORY_RUN', action: 'inspect' }),
-    new Promise<undefined>((resolve) => window.setTimeout(() => resolve(undefined), INSPECT_TIMEOUT_MS)),
+    new Promise<undefined>((resolve) =>
+      window.setTimeout(() => resolve(undefined), INSPECT_TIMEOUT_MS),
+    ),
   ])
 }
 

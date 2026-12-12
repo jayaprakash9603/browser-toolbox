@@ -80,6 +80,8 @@ export interface FormMemoryState {
   /** Captured values waiting for approval, keyed by `reviewIdFor`. */
   review: Record<string, ReviewEntry>
   settings: FormMemorySettings
+  /** Picked files that were not kept, newest first. */
+  fileNotices?: FileNotice[]
 }
 
 /** A file picked in a form, read in the page; `data` is base64. */
@@ -101,6 +103,22 @@ export interface CapturedField {
   auto?: string
   /** File contents for `file` fields, swapped for stored ids before the capture is kept. */
   files?: CapturedFile[]
+  skippedFiles?: SkippedFile[]
+}
+
+export type SkippedFileReason = 'large' | 'storage'
+
+export interface SkippedFile {
+  name: string
+  reason: SkippedFileReason
+}
+
+/** A picked file that was not kept, shown in Review until the user clears it. */
+export interface FileNotice extends SkippedFile {
+  id: string
+  url: string
+  title: string
+  at: number
 }
 
 export interface FormCapture {
@@ -374,6 +392,54 @@ function normalizeReview(raw: unknown): Record<string, ReviewEntry> {
   return review
 }
 
+const MAX_FILE_NOTICES = 20
+
+function isSkippedFileReason(value: unknown): value is SkippedFileReason {
+  return value === 'large' || value === 'storage'
+}
+
+function normalizeFileNotices(raw: unknown): FileNotice[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((item): FileNotice[] => {
+    if (!item || typeof item !== 'object') return []
+    const notice = item as Record<string, unknown>
+    const name = cleanText(notice.name, 200)
+    if (!name || !isSkippedFileReason(notice.reason)) return []
+    return [
+      {
+        id: cleanText(notice.id, 80) ?? `${name}-${String(notice.at)}`,
+        name,
+        reason: notice.reason,
+        url: cleanText(notice.url, 2000) ?? '',
+        title: cleanText(notice.title, 200) ?? '',
+        at: typeof notice.at === 'number' ? notice.at : 0,
+      },
+    ]
+  })
+}
+
+export function addFileNotices(
+  state: FormMemoryState,
+  skipped: SkippedFile[],
+  source: { url: string; title?: string },
+  now: number,
+): FormMemoryState {
+  if (skipped.length === 0) return state
+  const title = cleanText(source.title, 200) ?? ''
+  const notices = skipped.map((file, index): FileNotice => ({
+    id: `${now}-${index}`,
+    name: cleanText(file.name, 200) ?? 'file',
+    reason: file.reason,
+    url: source.url,
+    title,
+    at: now,
+  }))
+  return {
+    ...state,
+    fileNotices: [...notices, ...(state.fileNotices ?? [])].slice(0, MAX_FILE_NOTICES),
+  }
+}
+
 export function normalizeFormMemoryState(raw: unknown): FormMemoryState {
   if (!raw || typeof raw !== 'object') return DEFAULT_FORM_MEMORY_STATE
   const item = raw as Record<string, unknown>
@@ -389,6 +455,7 @@ export function normalizeFormMemoryState(raw: unknown): FormMemoryState {
     pages,
     global: normalizeGlobal(item.global),
     review: normalizeReview(item.review),
+    fileNotices: normalizeFileNotices(item.fileNotices),
     settings: {
       enabled: settings.enabled !== false,
       learn: settings.learn === true,

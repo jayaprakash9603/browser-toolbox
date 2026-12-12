@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Autofill — Input Test Page</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; }
+    main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .intro { color: #475569; font-size: 14px; margin: 0 0 24px; }
+    section { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    h2 { font-size: 15px; margin: 0 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #334155; font-weight: 600; }
+    input, select, textarea { font: inherit; font-size: 14px; font-weight: 400; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
+    textarea { min-height: 72px; resize: vertical; }
+    .wide { grid-column: 1 / -1; }
+    .check { flex-direction: row; align-items: center; font-weight: 500; }
+    .check input { width: 16px; height: 16px; }
+    .hint { font-size: 11px; color: #64748b; font-weight: 400; }
+    .editable { min-height: 60px; padding: 8px 10px; border: 1px dashed #94a3b8; border-radius: 8px; font-size: 14px; }
+    .file-name { font-size: 12px; color: #047857; word-break: break-all; min-height: 16px; }
+    button { font: inherit; font-size: 14px; padding: 9px 16px; border: 0; border-radius: 8px; background: #b83404; color: #fff; cursor: pointer; }
+    .actions { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+    #result { font-size: 13px; color: #334155; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Form Autofill — Input Test Page</h1>
+  <p class="intro">Fill the page with saved values, then check which fields were captured, which were filled, and which were skipped. Password and card fields should never be captured.</p>
+
+  <form id="test-form" autocomplete="on">
+
+    <section>
+      <h2>1. Basic text inputs</h2>
+      <div class="grid">
+        <label>Full name <input type="text" name="full_name" autocomplete="name" placeholder="Full name"></label>
+        <label>First name <input type="text" name="first_name" autocomplete="given-name"></label>
+        <label>Last name <input type="text" name="last_name" autocomplete="family-name"></label>
+        <label>Username <input type="text" name="username" autocomplete="username"></label>
+        <label>Company <input type="text" name="organization" autocomplete="organization"></label>
+        <label>Job title <input type="text" name="job_title" autocomplete="organization-title"></label>
+        <label>Email <input type="email" name="email" autocomplete="email"></label>
+        <label>Work email <input type="email" name="work_email"></label>
+        <label>Phone <input type="tel" name="phone" autocomplete="tel"></label>
+        <label>Website <input type="url" name="website" autocomplete="url"></label>
+        <label>Search <input type="search" name="search_query" placeholder="Search"></label>
+        <label>Quantity <input type="number" name="quantity" min="0" max="100" step="1"></label>
+        <label>Price <input type="number" name="price" step="0.01"></label>
+        <label>Rating <input type="range" name="rating" min="0" max="10" value="5"></label>
+        <label>Brand colour <input type="color" name="brand_color" value="#b83404"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Date and time inputs</h2>
+      <div class="grid">
+        <label>Date of birth <input type="date" name="dob" autocomplete="bday"></label>
+        <label>Meeting time <input type="time" name="meeting_time"></label>
+        <label>Start date and time <input type="datetime-local" name="starts_at"></label>
+        <label>Billing month <input type="month" name="billing_month"></label>
+        <label>Sprint week <input type="week" name="sprint_week"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Address and identity</h2>
+      <div class="grid">
+        <label class="wide">Street address <input type="text" name="street" autocomplete="street-address"></label>
+        <label>Address line 2 <input type="text" name="address_line2" autocomplete="address-line2"></label>
+        <label>City <input type="text" name="city" autocomplete="address-level2"></label>
+        <label>State / region <input type="text" name="region" autocomplete="address-level1"></label>
+        <label>Postal code <input type="text" name="postal_code" autocomplete="postal-code"></label>
+        <label>Country
+          <select name="country" autocomplete="country">
+            <option value="">Select a country</option>
+            <option value="US">United States</option>
+            <option value="IN">India</option>
+            <option value="GB">United Kingdom</option>
+            <option value="DE">Germany</option>
+          </select>
+        </label>
+        <label>Tax ID <input type="text" name="tax_id"></label>
+        <label>Gender
+          <select name="gender">
+            <option value="">Prefer not to say</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Choices: select, multi-select, datalist, checkboxes, radios</h2>
+      <div class="grid">
+        <label>Plan
+          <select name="plan">
+            <option value="">Choose a plan</option>
+            <option value="free">Free</option>
+            <option value="pro">Pro</option>
+            <option value="team">Team</option>
+          </select>
+        </label>
+        <label>Interests (multi-select)
+          <select name="interests" multiple size="4">
+            <option value="design">Design</option>
+            <option value="engineering">Engineering</option>
+            <option value="marketing">Marketing</option>
+            <option value="finance">Finance</option>
+          </select>
+        </label>
+        <label>City (datalist)
+          <input type="text" name="city_list" list="city-options" placeholder="Start typing">
+          <datalist id="city-options">
+            <option value="San Francisco"></option>
+            <option value="Mumbai"></option>
+            <option value="London"></option>
+            <option value="Berlin"></option>
+          </datalist>
+        </label>
+        <fieldset class="wide" style="border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:16px;">
+          <legend class="hint" style="width:100%;">Contact preferences (checkboxes)</legend>
+          <label class="check"><input type="checkbox" name="newsletter" value="yes"> Newsletter</label>
+          <label class="check"><input type="checkbox" name="sms_alerts" value="yes"> SMS alerts</label>
+          <label class="check"><input type="checkbox" name="terms" value="accepted"> Accept terms</label>
+        </fieldset>
+        <fieldset class="wide" style="border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:16px;">
+          <legend class="hint" style="width:100%;">Billing cycle (radios)</legend>
+          <label class="check"><input type="radio" name="billing" value="monthly"> Monthly</label>
+          <label class="check"><input type="radio" name="billing" value="yearly"> Yearly</label>
+          <label class="check"><input type="radio" name="billing" value="lifetime"> Lifetime</label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Long text and rich text</h2>
+      <div class="grid">
+        <label class="wide">Message (textarea)
+          <textarea name="message" placeholder="Write a message"></textarea>
+        </label>
+        <label class="wide">Notes (textarea, prefilled)
+          <textarea name="notes">Please call before delivery.</textarea>
+        </label>
+        <div class="wide">
+          <p class="hint" style="margin:0 0 6px;">Rich text (contenteditable, not a form field)</p>
+          <div class="editable" contenteditable="true" role="textbox" aria-label="Bio">Write a short bio</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>6. Sensitive and ignored fields (should not be captured)</h2>
+      <div class="grid">
+        <label>Password <input type="password" name="password" autocomplete="new-password"></label>
+        <label>Confirm password <input type="password" name="confirm_password"></label>
+        <label>Card number <input type="text" name="cc_number" autocomplete="cc-number" inputmode="numeric"></label>
+        <label>Card expiry <input type="text" name="cc_exp" autocomplete="cc-exp" placeholder="MM / YY"></label>
+        <label>CVC <input type="text" name="cc_csc" autocomplete="cc-csc"></label>
+        <label>Read-only code <input type="text" name="readonly_code" value="ABC-123" readonly></label>
+        <label>Disabled field <input type="text" name="disabled_field" value="do not fill" disabled></label>
+        <input type="hidden" name="csrf_token" value="hidden-token-123">
+      </div>
+    </section>
+
+    <section>
+      <h2>7. File uploads: single file, by type</h2>
+      <p class="hint" style="margin:0 0 10px;">Each picker shows the file name after you choose a file. Try each one with a matching file, and with a wrong type to see what the page accepts.</p>
+      <div class="grid">
+        <label>Any file <input type="file" name="any_file" data-kind="any"><span class="file-name" data-for="any_file"></span></label>
+        <label>Image (jpg, png, webp, gif) <input type="file" name="image" accept="image/*" data-kind="image"><span class="file-name" data-for="image"></span></label>
+        <label>PDF <input type="file" name="pdf" accept="application/pdf,.pdf" data-kind="pdf"><span class="file-name" data-for="pdf"></span></label>
+        <label>Word document (.doc, .docx) <input type="file" name="word" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-kind="word"><span class="file-name" data-for="word"></span></label>
+        <label>Spreadsheet (.xls, .xlsx) <input type="file" name="excel" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-kind="excel"><span class="file-name" data-for="excel"></span></label>
+        <label>CSV <input type="file" name="csv" accept=".csv,text/csv" data-kind="csv"><span class="file-name" data-for="csv"></span></label>
+        <label>Plain text or Markdown <input type="file" name="text" accept=".txt,.md,text/plain,text/markdown" data-kind="text"><span class="file-name" data-for="text"></span></label>
+        <label>PowerPoint (.ppt, .pptx) <input type="file" name="slides" accept=".ppt,.pptx" data-kind="slides"><span class="file-name" data-for="slides"></span></label>
+        <label>JSON or XML <input type="file" name="data" accept=".json,.xml,application/json,text/xml" data-kind="data"><span class="file-name" data-for="data"></span></label>
+        <label>Archive (.zip) <input type="file" name="archive" accept=".zip,application/zip" data-kind="archive"><span class="file-name" data-for="archive"></span></label>
+        <label>Audio <input type="file" name="audio" accept="audio/*" data-kind="audio"><span class="file-name" data-for="audio"></span></label>
+        <label>Video <input type="file" name="video" accept="video/*" data-kind="video"><span class="file-name" data-for="video"></span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>8. File uploads: multiple files</h2>
+      <div class="grid">
+        <label>Multiple images <input type="file" name="gallery" accept="image/*" multiple data-kind="gallery"><span class="file-name" data-for="gallery"></span></label>
+        <label>Multiple PDFs <input type="file" name="pdf_pack" accept=".pdf" multiple data-kind="pdf-pack"><span class="file-name" data-for="pdf_pack"></span></label>
+        <label>Mixed documents <input type="file" name="attachments" accept=".pdf,.doc,.docx,.xlsx,.csv,.txt,image/*" multiple data-kind="attachments"><span class="file-name" data-for="attachments"></span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>9. Submit</h2>
+      <div class="actions">
+        <button type="submit">Submit test form</button>
+        <span id="result" aria-live="polite"></span>
+      </div>
+    </section>
+  </form>
+</main>
+<script>
+  const form = document.getElementById('test-form')
+  for (const input of form.querySelectorAll('input[type="file"]')) {
+    input.addEventListener('change', () => {
+      const names = [...input.files].map((file) => `${file.name} (${file.type || 'unknown type'})`).join(', ')
+      const label = form.querySelector(`.file-name[data-for="${input.name}"]`)
+      if (label) label.textContent = names
+    })
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const data = new FormData(form)
+    const lines = []
+    for (const [key, value] of data.entries()) {
+      if (value instanceof File) {
+        if (value.name) lines.push(`${key}: file ${value.name}`)
+      } else if (value !== '') {
+        lines.push(`${key}: ${value}`)
+      }
+    }
+    document.getElementById('result').textContent = lines.length
+      ? `${lines.length} values submitted`
+      : 'Nothing filled in yet'
+  })
+</script>
+</body>
+</html>

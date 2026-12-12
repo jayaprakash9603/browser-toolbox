@@ -80,7 +80,10 @@ export function AutofillOffPanel({ onEnable, className }: PanelProps & { onEnabl
 }
 
 /** Review tab when autofill is fully off. */
-export function ReviewAutofillOffPanel({ onEnable, className }: PanelProps & { onEnable: () => void }) {
+export function ReviewAutofillOffPanel({
+  onEnable,
+  className,
+}: PanelProps & { onEnable: () => void }) {
   const { t } = useTranslation()
   return (
     <StatusShell
@@ -96,7 +99,10 @@ export function ReviewAutofillOffPanel({ onEnable, className }: PanelProps & { o
 }
 
 /** Review tab when remembering new entries is off (default). */
-export function ReviewCaptureOffPanel({ onEnableLearn, className }: PanelProps & { onEnableLearn: () => void }) {
+export function ReviewCaptureOffPanel({
+  onEnableLearn,
+  className,
+}: PanelProps & { onEnableLearn: () => void }) {
   const { t } = useTranslation()
   return (
     <StatusShell
@@ -125,8 +131,16 @@ export function ReviewCaptureOffBanner({
       )}
       role="status"
     >
-      <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">{t('formMemory.review.captureOffBody')}</p>
-      <Button type="button" size="sm" variant="secondary" className="shrink-0" onClick={onEnableLearn}>
+      <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
+        {t('formMemory.review.captureOffBody')}
+      </p>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        className="shrink-0"
+        onClick={onEnableLearn}
+      >
         {t('formMemory.review.enableCapture')}
       </Button>
     </div>
@@ -144,8 +158,13 @@ export function SavedBrowseHint({ className }: PanelProps) {
       )}
       role="status"
     >
-      <ToggleRightIcon className="mt-0.5 size-4 shrink-0 text-amber-800 dark:text-amber-200" aria-hidden />
-      <p className="text-xs leading-snug text-amber-900 dark:text-amber-100">{t('formMemory.saved.browseWhileOff')}</p>
+      <ToggleRightIcon
+        className="mt-0.5 size-4 shrink-0 text-amber-800 dark:text-amber-200"
+        aria-hidden
+      />
+      <p className="text-xs leading-snug text-amber-900 dark:text-amber-100">
+        {t('formMemory.saved.browseWhileOff')}
+      </p>
     </div>
   )
 }

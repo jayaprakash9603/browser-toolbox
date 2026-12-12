@@ -1,5 +1,6 @@
 import {
   FORM_AUTOFILL_ROUTE,
+  addFileNotices,
   applyCapture,
   isHostBlocked,
   markPageFilled,
@@ -12,7 +13,11 @@ import {
   type PlannedValue,
 } from '@/core/form-memory/model'
 import { STORAGE_KEYS } from '@/core/constants'
-import { loadFormFiles, pruneFormFiles, storeCapturedFiles } from '@/core/form-memory/files'
+import {
+  loadFormFiles,
+  pruneFormFiles,
+  storeCapturedFilesWithReport,
+} from '@/core/form-memory/files'
 import { applyReviewCapture, pageReviewCount, resolvePageReview } from '@/core/form-memory/review'
 import { loadFormMemory, updateFormMemory, watchFormMemory } from '@/core/form-memory/storage'
 import { getActiveWebTab } from '@/chrome/contentScriptClient'
@@ -348,10 +353,12 @@ async function saveTab(tabId?: number): Promise<FormActionResult> {
   if (!page) return { ok: false, reason: 'no-access', ...EMPTY, url: target.url }
   const url = target.url
   const ref = pageRefFor(url)
-  const fields = await storeCapturedFiles(page.fields ?? [])
+  const { fields, skipped } = await storeCapturedFilesWithReport(page.fields ?? [])
   const next = await updateFormMemory((current) => {
-    const saved = applyCapture(current, { url, title: target.title, fields }, Date.now())
-    return ref ? resolvePageReview(saved, ref.id) : saved
+    const now = Date.now()
+    const saved = applyCapture(current, { url, title: target.title, fields }, now)
+    const resolved = ref ? resolvePageReview(saved, ref.id) : saved
+    return addFileNotices(resolved, skipped, { url, title: target.title }, now)
   })
   const plan = planFill(next, url, false)
   return {
@@ -426,16 +433,14 @@ export function registerFormMemory(): void {
     const captured = capturedFields(message.fields)
     const current = await loadFormMemory()
     if (captured.length === 0 || !current.settings.enabled || !current.settings.learn) return
-    const fields = await storeCapturedFiles(captured)
-    await updateFormMemory((current) =>
-      current.settings.enabled && current.settings.learn
-        ? applyReviewCapture(
-            current,
-            { url, title: sender.tab?.title ?? message.title, fields },
-            Date.now(),
-          )
-        : current,
-    )
+    const title = sender.tab?.title ?? message.title
+    const { fields, skipped } = await storeCapturedFilesWithReport(captured)
+    await updateFormMemory((current) => {
+      if (!current.settings.enabled || !current.settings.learn) return current
+      const now = Date.now()
+      const reviewed = applyReviewCapture(current, { url, title, fields }, now)
+      return addFileNotices(reviewed, skipped, { url, title }, now)
+    })
   })
 
   registerMessageHandler('FORM_MEMORY_RUN', async (message) => {

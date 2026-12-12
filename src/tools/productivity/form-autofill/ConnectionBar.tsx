@@ -92,10 +92,16 @@ export function ConnectionBar({
             >
               <GlobeIcon className="size-3.5" />
               <span
-                className={cn('absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card', DOT[status])}
+                className={cn(
+                  'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card',
+                  DOT[status],
+                )}
               />
             </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] leading-5 font-semibold" title={page?.url}>
+            <span
+              className="min-w-0 flex-1 truncate text-[13px] leading-5 font-semibold"
+              title={page?.url}
+            >
               {title}
             </span>
             <AnimatePresence initial={false}>
@@ -135,7 +141,10 @@ export function ConnectionBar({
             title={scanEnabled ? t('autofill.bar.refresh') : t('formMemory.bar.scanToStart')}
             className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60"
           >
-            <RotateCwIcon className={cn('size-4', busy && 'motion-safe:animate-spin')} aria-hidden />
+            <RotateCwIcon
+              className={cn('size-4', busy && 'motion-safe:animate-spin')}
+              aria-hidden
+            />
           </button>
         </div>
 
@@ -146,7 +155,11 @@ export function ConnectionBar({
               key="details"
               initial={reduceMotion ? false : { height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0, transition: { duration: reduceMotion ? 0 : 0.16, ease: 'easeIn' } }}
+              exit={{
+                height: 0,
+                opacity: 0,
+                transition: { duration: reduceMotion ? 0 : 0.16, ease: 'easeIn' },
+              }}
               transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden"
             >
@@ -154,7 +167,10 @@ export function ConnectionBar({
                 <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   {page && (
                     <span
-                      className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium', BADGE[status])}
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium',
+                        BADGE[status],
+                      )}
                     >
                       <span aria-hidden className={cn('size-1.5 rounded-full', DOT[status])} />
                       {statusLabel}

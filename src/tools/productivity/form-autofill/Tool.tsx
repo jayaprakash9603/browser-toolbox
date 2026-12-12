@@ -241,7 +241,7 @@ export default function FormAutofillTool() {
       }
       contentClassName="flex min-h-0 flex-col overflow-hidden p-0"
     >
-      <div className="shrink-0 px-3 pb-2">
+      <div className="shrink-0 px-3 pt-2 pb-2">
         <Segmented
           value={view}
           onValueChange={changeView}

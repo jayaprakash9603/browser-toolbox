@@ -1,10 +1,11 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   CheckCheckIcon,
   CheckIcon,
   ChevronDownIcon,
+  ExternalLinkIcon,
   GlobeIcon,
   InboxIcon,
   SearchIcon,
@@ -13,6 +14,7 @@ import {
 
 import {
   pageRefFor,
+  type FileNotice,
   type FormMemoryState,
   type ReviewCandidate,
   type ReviewEntry,
@@ -38,6 +40,8 @@ import {
   ReviewCaptureOffPanel,
 } from './FormAutofillStatusPanel'
 import { KIND_ICON, valueKey, valueText } from './fieldDisplay'
+import { FormFilePreview } from './FormFilePreview'
+import { fileIdsOf } from './filePreviewModel'
 
 type Update = (mutate: (current: FormMemoryState) => FormMemoryState) => Promise<FormMemoryState>
 
@@ -87,6 +91,36 @@ function filterReviewGroups(groups: ReviewHostGroup[], rawQuery: string): Review
 }
 
 /** Values captured from forms wait here until the user keeps one for its page, makes it global or drops it. */
+function FileNotices({ notices, update }: { notices: FileNotice[]; update: Update }) {
+  const { t } = useTranslation()
+  if (notices.length === 0) return null
+  const dismissNotices = () => void update((current) => ({ ...current, fileNotices: [] }))
+  return (
+    <div
+      role="status"
+      className="mx-3 mt-2 flex shrink-0 items-start gap-2 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs dark:bg-amber-950/30"
+    >
+      <ul className="min-w-0 flex-1 space-y-1">
+        {notices.map((notice) => (
+          <li key={notice.id} className="break-words">
+            <span className="font-medium">{notice.name}</span>{' '}
+            <span className="text-muted-foreground">
+              {t(
+                notice.reason === 'large'
+                  ? 'formMemory.files.skippedLarge'
+                  : 'formMemory.files.skippedStorage',
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Button variant="ghost" size="sm" onClick={dismissNotices} className="shrink-0">
+        {t('formMemory.files.skippedDismiss')}
+      </Button>
+    </div>
+  )
+}
+
 export function ReviewView({
   state,
   update,
@@ -110,6 +144,18 @@ export function ReviewView({
   const visibleGroups = useMemo(() => filterReviewGroups(groups, query), [groups, query])
   const total = groups.reduce((sum, group) => sum + group.count, 0)
   const visibleTotal = visibleGroups.reduce((sum, group) => sum + group.count, 0)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
+  const selectedEntries = visibleGroups
+    .flatMap((group) => group.pages.flatMap((page) => page.entries))
+    .filter((entry) => selected.has(entry.id))
+  const toggleEntry = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const clearSelection = () => setSelected(new Set())
 
   const saveAll = () => {
     void update((current) => approveAllReview(current, 'page', Date.now()))
@@ -137,6 +183,7 @@ export function ReviewView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <FileNotices notices={state.fileNotices ?? []} update={update} />
       {!learnEnabled && onEnableLearn && total > 0 && (
         <ReviewCaptureOffBanner onEnableLearn={onEnableLearn} className="shrink-0" />
       )}
@@ -156,26 +203,26 @@ export function ReviewView({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('formMemory.review.searchPlaceholder')}
-                className="h-8 pl-8 pr-8 text-xs"
+                className="h-9 pl-8 pr-8 text-[13px]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={t('formMemory.review.clearSearch')}
-                  className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <XIcon className="size-3.5" aria-hidden />
                 </button>
               )}
             </div>
             {query.trim() && (
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {t('formMemory.review.searchResults', { visible: visibleTotal, total })}
               </p>
             )}
-            <div className="mt-2 flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-xs font-medium">
+            <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
+              <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                 {t('formMemory.review.summary', { count: total })}
               </p>
               <Button
@@ -194,7 +241,28 @@ export function ReviewView({
           </>
         )}
       </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
+      {selectedEntries.length > 0 && (
+        <div className="mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+          <p className="min-w-0 flex-1 text-xs font-semibold">
+            {t('formMemory.review.selected', { count: selectedEntries.length })}
+          </p>
+          <BulkActions
+            entries={selectedEntries}
+            update={update}
+            label={t('formMemory.review.selected', { count: selectedEntries.length })}
+            onDone={clearSelection}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearSelection}
+            className="text-muted-foreground"
+          >
+            {t('formMemory.review.clearSelection')}
+          </Button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 pb-3">
         {visibleGroups.length === 0 ? (
           query.trim() ? (
             <ReviewNoMatch query={query} />
@@ -208,6 +276,8 @@ export function ReviewView({
               group={group}
               update={update}
               currentId={currentId}
+              selected={selected}
+              onToggle={toggleEntry}
               defaultOpen={Boolean(query.trim()) || index === 0 || visibleGroups.length <= 3}
             />
           ))
@@ -255,11 +325,15 @@ function HostSection({
   group,
   update,
   currentId,
+  selected,
+  onToggle,
   defaultOpen,
 }: {
   group: ReviewHostGroup
   update: Update
   currentId: string | undefined
+  selected: ReadonlySet<string>
+  onToggle: (id: string) => void
   defaultOpen: boolean
 }) {
   const { t } = useTranslation()
@@ -283,21 +357,23 @@ function HostSection({
             host: group.host,
           })}
           onClick={() => setOpen((value) => !value)}
-          className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
             aria-hidden
-            className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary uppercase"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-sm font-semibold text-primary uppercase"
           >
             {group.host.replace(/^www\./, '').charAt(0) || '·'}
           </span>
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{group.host}</span>
           {current && (
-            <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-px text-[10px] font-semibold text-primary">
+            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
               {t('formMemory.saved.thisTab')}
             </span>
           )}
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{group.count}</span>
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
+            {group.count}
+          </span>
           <ChevronDownIcon
             aria-hidden
             className={cn(
@@ -322,9 +398,25 @@ function HostSection({
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="space-y-3 border-t px-2 pt-2 pb-2.5">
+            <div className="space-y-3 border-t px-2.5 pt-2.5 pb-3">
+              <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-1.5">
+                <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground">
+                  {t('formMemory.review.allOnSite')}
+                </p>
+                <BulkActions
+                  entries={group.pages.flatMap((page) => page.entries)}
+                  update={update}
+                  label={t('formMemory.review.allOnSite')}
+                />
+              </div>
               {group.pages.map((page) => (
-                <PageReview key={page.pageId} page={page} update={update} />
+                <PageReview
+                  key={page.pageId}
+                  page={page}
+                  update={update}
+                  selected={selected}
+                  onToggle={onToggle}
+                />
               ))}
             </div>
           </motion.div>
@@ -334,20 +426,52 @@ function HostSection({
   )
 }
 
-function PageReview({ page, update }: { page: ReviewPageGroup; update: Update }) {
+function PageReview({
+  page,
+  update,
+  selected,
+  onToggle,
+}: {
+  page: ReviewPageGroup
+  update: Update
+  selected: ReadonlySet<string>
+  onToggle: (id: string) => void
+}) {
+  const { t } = useTranslation()
   return (
     <div>
-      <div className="px-1">
-        <p className="truncate text-xs font-medium" title={page.title}>
-          {page.title}
-        </p>
-        <p className="truncate font-mono text-[11px] text-muted-foreground" title={page.url}>
-          {page.path}
-        </p>
+      <div className="flex items-start gap-2 border-l-2 border-primary/40 pl-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-medium" title={page.title}>
+            {page.title}
+          </p>
+          <p className="truncate font-mono text-[11px] text-muted-foreground" title={page.url}>
+            {page.path}
+          </p>
+        </div>
+        {/^https?:\/\//.test(page.url) && (
+          <a
+            href={page.url}
+            target="_blank"
+            rel="noreferrer"
+            title={page.url}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t('formMemory.review.more')}
+            <ExternalLinkIcon className="size-3" aria-hidden />
+          </a>
+        )}
+        <BulkActions entries={page.entries} update={update} label={page.title} />
       </div>
-      <ul className="mt-1.5 space-y-1.5">
+      <ul className="mt-2 divide-y overflow-hidden rounded-lg border bg-background">
         {page.entries.map((entry) => (
-          <ReviewItem key={entry.id} entry={entry} update={update} />
+          <ReviewItem
+            key={entry.id}
+            entry={entry}
+            update={update}
+            selected={selected.has(entry.id)}
+            onToggle={() => onToggle(entry.id)}
+          />
         ))}
       </ul>
     </div>
@@ -359,7 +483,114 @@ function candidateText(candidate: ReviewCandidate, checked: string, unchecked: s
   return valueText(candidate)
 }
 
-function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
+function approveEntries(
+  state: FormMemoryState,
+  entries: ReviewEntry[],
+  scope: ReviewScope,
+  now: number,
+): FormMemoryState {
+  return entries.reduce((next, entry) => approveReview(next, entry.id, 0, scope, now), state)
+}
+
+function BulkActions({
+  entries,
+  update,
+  label,
+  onDone,
+}: {
+  entries: ReviewEntry[]
+  update: Update
+  label: string
+  onDone?: () => void
+}) {
+  const { t } = useTranslation()
+  const { show } = useToast()
+  const count = entries.length
+  if (count === 0) return null
+
+  const keep = (scope: ReviewScope) => {
+    const now = Date.now()
+    void update((state) => approveEntries(state, entries, scope, now))
+    show(
+      t(scope === 'global' ? 'formMemory.review.globalAll' : 'formMemory.review.savedAll', {
+        count,
+      }),
+      {
+        variant: 'success',
+      },
+    )
+    onDone?.()
+  }
+
+  const reject = () => {
+    void update((state) =>
+      dismissReview(
+        state,
+        entries.map((entry) => entry.id),
+      ),
+    )
+    show(t('formMemory.review.dismissedAll', { count }), {
+      variant: 'info',
+      undo: () => void update((state) => restoreReview(state, entries)),
+    })
+    onDone?.()
+  }
+
+  return (
+    <div role="group" aria-label={label} className="flex shrink-0 items-center gap-0.5">
+      <RowAction label={t('formMemory.review.bulk.savePage')} onClick={() => keep('page')}>
+        <CheckIcon className="size-4" aria-hidden />
+      </RowAction>
+      <RowAction label={t('formMemory.review.bulk.global')} onClick={() => keep('global')}>
+        <GlobeIcon className="size-4" aria-hidden />
+      </RowAction>
+      <RowAction label={t('formMemory.review.bulk.reject')} onClick={reject} destructive>
+        <XIcon className="size-4" aria-hidden />
+      </RowAction>
+    </div>
+  )
+}
+
+function RowAction({
+  label,
+  onClick,
+  destructive = false,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  destructive?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-70 transition-colors group-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        destructive
+          ? 'hover:bg-destructive/10 hover:text-destructive'
+          : 'hover:bg-accent hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function ReviewItem({
+  entry,
+  update,
+  selected,
+  onToggle,
+}: {
+  entry: ReviewEntry
+  update: Update
+  selected: boolean
+  onToggle: () => void
+}) {
   const { t } = useTranslation()
   const { show } = useToast()
   const radioGroupName = useId()
@@ -370,6 +601,8 @@ function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
   const index = found === -1 ? 0 : found
   const Icon = KIND_ICON[entry.field.kind]
   const label = entry.field.label
+  const checked = t('formMemory.saved.checked')
+  const unchecked = t('formMemory.saved.unchecked')
 
   const approve = (scope: ReviewScope) => {
     void update((state) => approveReview(state, entry.id, index, scope, Date.now()))
@@ -377,9 +610,7 @@ function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
       t(scope === 'global' ? 'formMemory.review.savedGlobal' : 'formMemory.review.savedPage', {
         label,
       }),
-      {
-        variant: 'success',
-      },
+      { variant: 'success' },
     )
   }
 
@@ -392,8 +623,21 @@ function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
   }
 
   return (
-    <li className="overflow-hidden rounded-lg border bg-background/60">
-      <div className="flex items-center gap-2 px-2.5 py-2">
+    <li className="group">
+      <div
+        className={cn(
+          'flex min-h-[54px] items-center gap-2 px-2.5 py-2 transition-colors',
+          isOpen ? 'bg-muted/40' : 'hover:bg-accent/50',
+          selected && 'bg-primary/5',
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onToggle}
+          aria-label={t('formMemory.review.select', { label })}
+          className="size-4 shrink-0 cursor-pointer accent-primary"
+        />
         <button
           type="button"
           onClick={() => setIsOpen((open) => !open)}
@@ -402,109 +646,126 @@ function ReviewItem({ entry, update }: { entry: ReviewEntry; update: Update }) {
           aria-label={t(isOpen ? 'formMemory.review.collapse' : 'formMemory.review.expand', {
             label,
           })}
-          title={t(isOpen ? 'formMemory.review.collapse' : 'formMemory.review.expand', { label })}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Icon className="size-3.5 shrink-0 text-muted-foreground/80" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-xs font-medium" title={label}>
-            {label}
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Icon className="size-4" aria-hidden />
           </span>
-          {entry.values.length > 1 && (
-            <span className="shrink-0 text-[11px] text-muted-foreground">
-              {t('formMemory.review.values', { count: entry.values.length })}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-xs font-medium" title={label}>
+                {label}
+              </span>
+              {entry.values.length > 1 && (
+                <span className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-semibold text-muted-foreground tabular-nums">
+                  {t('formMemory.review.values', { count: entry.values.length })}
+                </span>
+              )}
             </span>
-          )}
+          </span>
           <ChevronDownIcon
-            className={cn(
-              'size-3.5 shrink-0 text-muted-foreground transition-transform',
-              !isOpen && '-rotate-90',
-            )}
             aria-hidden
+            className={cn(
+              'size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
+              isOpen && 'rotate-180',
+            )}
           />
         </button>
       </div>
       {isOpen && (
-        <div id={contentId}>
-          <div
-            role="radiogroup"
-            aria-label={t('formMemory.review.pick', { label })}
-            className="space-y-0.5 px-1.5 py-1.5"
-          >
-            {entry.values.map((candidate, position) => {
-              const selected = position === index
-              const text = candidateText(
-                candidate,
-                t('formMemory.saved.checked'),
-                t('formMemory.saved.unchecked'),
-              )
-              return (
-                <div
-                  key={valueKey(candidate.value)}
-                  className={cn(
-                    'group flex min-h-8 items-center gap-1 rounded-md pr-1 transition-colors',
-                    selected ? 'bg-primary/8' : 'hover:bg-accent/60',
-                  )}
-                >
-                  <label className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 px-1.5">
-                    <input
-                      type="radio"
-                      name={radioGroupName}
-                      checked={selected}
-                      onChange={() => setPicked(valueKey(candidate.value))}
-                      className="size-3.5 shrink-0 accent-primary"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-xs" title={text}>
-                      {text}
-                    </span>
-                    {candidate.count > 1 && (
-                      <span
-                        className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-semibold text-muted-foreground tabular-nums"
-                        title={t('formMemory.review.times', { count: candidate.count })}
-                      >
-                        ×{candidate.count}
-                      </span>
-                    )}
-                  </label>
-                  {entry.values.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void update((state) => dismissReviewValue(state, entry.id, position))
-                      }
-                      aria-label={t('formMemory.review.removeValue', { value: text })}
-                      title={t('formMemory.review.removeValue', { value: text })}
-                      className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/60 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+        <div id={contentId} className="overflow-hidden">
+            <div className="space-y-2.5 border-t bg-muted/30 px-2.5 py-2.5 pl-[3.25rem]">
+              <div
+                role="radiogroup"
+                aria-label={t('formMemory.review.pick', { label })}
+                className="space-y-1"
+              >
+                {entry.values.map((candidate, position) => {
+                  const selected = position === index
+                  const text = candidateText(candidate, checked, unchecked)
+                  return (
+                    <div
+                      key={valueKey(candidate.value)}
+                      className={cn(
+                        'group/value flex min-h-9 items-center gap-1 rounded-md border pr-1 transition-colors',
+                        selected
+                          ? 'border-primary/40 bg-primary/10'
+                          : 'border-transparent bg-background hover:bg-accent/60',
+                      )}
                     >
-                      <XIcon className="size-3" aria-hidden />
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 border-t bg-muted/30 px-2 py-1.5">
-            <Button size="xs" onClick={() => approve('page')}>
-              <CheckIcon aria-hidden />
-              {t('formMemory.review.savePage')}
-            </Button>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => approve('global')}
-              title={t('formMemory.review.saveGlobalHint')}
-            >
-              <GlobeIcon aria-hidden />
-              {t('formMemory.review.saveGlobal')}
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={dismiss}
-              className="ml-auto text-muted-foreground"
-            >
-              {t('formMemory.review.dismiss')}
-            </Button>
-          </div>
+                      <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 py-1">
+                        <input
+                          type="radio"
+                          name={radioGroupName}
+                          checked={selected}
+                          onChange={() => setPicked(valueKey(candidate.value))}
+                          className="size-4 shrink-0 accent-primary"
+                        />
+                        <span
+                          className="min-w-0 flex-1 break-words text-xs font-medium whitespace-pre-wrap"
+                          title={text}
+                        >
+                          {text}
+                        </span>
+                        {candidate.count > 1 && (
+                          <span
+                            className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-semibold text-muted-foreground tabular-nums"
+                            title={t('formMemory.review.times', { count: candidate.count })}
+                          >
+                            ×{candidate.count}
+                          </span>
+                        )}
+                      </label>
+                      {entry.values.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void update((state) => dismissReviewValue(state, entry.id, position))
+                          }
+                          aria-label={t('formMemory.review.removeValue', { value: text })}
+                          title={t('formMemory.review.removeValue', { value: text })}
+                          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <XIcon className="size-3.5" aria-hidden />
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              {entry.field.kind === 'file' && (
+                <FormFilePreview ids={fileIdsOf(entry.values[index]?.value)} />
+              )}
+              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                <span className="shrink-0 font-medium">{t('formMemory.review.fieldKey')}</span>
+                <span className="min-w-0 truncate font-mono" title={entry.field.key}>
+                  {entry.field.key}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={() => approve('page')}>
+                  <CheckIcon aria-hidden />
+                  {t('formMemory.review.savePage')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => approve('global')}
+                  title={t('formMemory.review.saveGlobalHint')}
+                >
+                  <GlobeIcon aria-hidden />
+                  {t('formMemory.review.saveGlobal')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={dismiss}
+                  className="ml-auto text-muted-foreground"
+                >
+                  {t('formMemory.review.dismiss')}
+                </Button>
+              </div>
+            </div>
         </div>
       )}
     </li>

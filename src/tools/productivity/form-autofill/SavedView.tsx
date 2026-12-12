@@ -5,6 +5,7 @@ import {
   BookmarkIcon,
   BookmarkPlusIcon,
   ChevronDownIcon,
+  ExternalLinkIcon,
   GlobeIcon,
   Loader2Icon,
   SearchIcon,
@@ -40,6 +41,8 @@ import { Input } from '@/shared/components/ui/input'
 import { Switch } from '@/shared/components/ui/switch'
 import { cn } from '@/shared/utils/cn'
 import { KIND_ICON, valueText } from './fieldDisplay'
+import { FormFilePreview } from './FormFilePreview'
+import { fileIdsOf } from './filePreviewModel'
 
 type Update = (mutate: (current: FormMemoryState) => FormMemoryState) => Promise<FormMemoryState>
 
@@ -54,7 +57,9 @@ function filterGroups(groups: MemoryHostGroup[], query: string): MemoryHostGroup
     const pages = group.pages.flatMap((page) => {
       if (matches(query, page.title, page.path)) return [page]
       const fields = Object.fromEntries(
-        Object.entries(page.fields).filter(([, field]) => matches(query, field.label, valueText(field))),
+        Object.entries(page.fields).filter(([, field]) =>
+          matches(query, field.label, valueText(field)),
+        ),
       )
       return Object.keys(fields).length > 0 ? [{ ...page, fields }] : []
     })
@@ -120,7 +125,11 @@ export function SavedView({ state, update, currentUrl, canSave, saving, onSave }
             disabled={!canSave || saving}
             title={t('formMemory.saved.saveHint')}
           >
-            {saving ? <Loader2Icon className="motion-safe:animate-spin" aria-hidden /> : <BookmarkPlusIcon aria-hidden />}
+            {saving ? (
+              <Loader2Icon className="motion-safe:animate-spin" aria-hidden />
+            ) : (
+              <BookmarkPlusIcon aria-hidden />
+            )}
             <span className="hidden @[320px]:inline">{t('formMemory.saved.save')}</span>
             <span className="sr-only @[320px]:hidden">{t('formMemory.saved.save')}</span>
           </Button>
@@ -161,7 +170,10 @@ function SavedEmpty({ learn }: { learn: boolean }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-10 text-center">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
+      <span
+        className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"
+        aria-hidden
+      >
         <BookmarkIcon className="size-5" />
       </span>
       <p className="text-sm font-semibold">{t('formMemory.saved.emptyTitle')}</p>
@@ -169,7 +181,10 @@ function SavedEmpty({ learn }: { learn: boolean }) {
         {learn ? t('formMemory.saved.emptyHint') : t('formMemory.saved.emptyOff')}
       </p>
       {!learn && (
-        <Link to="/settings" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
+        <Link
+          to="/settings"
+          className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
           {t('formMemory.saved.openSettings')}
         </Link>
       )}
@@ -192,12 +207,19 @@ function GlobalCard({ fields, update }: { fields: MemoryField[]; update: Update 
   return (
     <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
       <header className="flex items-center gap-2.5 px-3 py-2">
-        <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        >
           <GlobeIcon className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold">{t('formMemory.global.title')}</span>
-          <span className="block truncate text-xs text-muted-foreground">{t('formMemory.global.hint')}</span>
+          <span className="block truncate text-[13px] font-semibold">
+            {t('formMemory.global.title')}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {t('formMemory.global.hint')}
+          </span>
         </span>
       </header>
       <ul className="mx-2 mb-2.5 divide-y divide-border/70 overflow-hidden rounded-lg border bg-background/60">
@@ -206,7 +228,11 @@ function GlobalCard({ fields, update }: { fields: MemoryField[]; update: Update 
             key={globalKeyFor(field)}
             field={field}
             onRemove={() => removeField(field)}
-            onChange={(value) => void update((state) => updateGlobalField(state, globalKeyFor(field), value, Date.now()))}
+            onChange={(value) =>
+              void update((state) =>
+                updateGlobalField(state, globalKeyFor(field), value, Date.now()),
+              )
+            }
           />
         ))}
       </ul>
@@ -267,7 +293,12 @@ function HostCard({
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className={cn('truncate text-[13px] font-semibold', group.blocked && 'text-muted-foreground')}>
+              <span
+                className={cn(
+                  'truncate text-[13px] font-semibold',
+                  group.blocked && 'text-muted-foreground',
+                )}
+              >
                 {group.host}
               </span>
               {current && (
@@ -314,13 +345,22 @@ function HostCard({
             key="body"
             initial={reduceMotion ? false : { height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0, transition: { duration: reduceMotion ? 0 : 0.15, ease: 'easeIn' } }}
+            exit={{
+              height: 0,
+              opacity: 0,
+              transition: { duration: reduceMotion ? 0 : 0.15, ease: 'easeIn' },
+            }}
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
             <div className="space-y-3 border-t px-2 pt-2 pb-2.5">
               {group.pages.map((page) => (
-                <PageBlock key={page.id} page={page} update={update} current={page.id === currentId} />
+                <PageBlock
+                  key={page.id}
+                  page={page}
+                  update={update}
+                  current={page.id === currentId}
+                />
               ))}
             </div>
           </motion.div>
@@ -330,7 +370,15 @@ function HostCard({
   )
 }
 
-function PageBlock({ page, update, current }: { page: MemoryPage; update: Update; current: boolean }) {
+function PageBlock({
+  page,
+  update,
+  current,
+}: {
+  page: MemoryPage
+  update: Update
+  current: boolean
+}) {
   const { t } = useTranslation()
   const { show } = useToast()
   const fields = Object.values(page.fields).sort((a, b) => a.label.localeCompare(b.label))
@@ -365,6 +413,18 @@ function PageBlock({ page, update, current }: { page: MemoryPage; update: Update
             {page.path}
           </p>
         </div>
+        {/^https?:\/\//.test(page.url) && (
+          <a
+            href={page.url}
+            target="_blank"
+            rel="noreferrer"
+            title={page.url}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t('formMemory.review.more')}
+            <ExternalLinkIcon className="size-3" aria-hidden />
+          </a>
+        )}
         <Button
           variant="ghost"
           size="icon-xs"
@@ -382,7 +442,11 @@ function PageBlock({ page, update, current }: { page: MemoryPage; update: Update
             key={field.key}
             field={field}
             onRemove={() => removeField(field)}
-            onChange={(value) => void update((state) => updateMemoryField(state, page.id, field.key, value, Date.now()))}
+            onChange={(value) =>
+              void update((state) =>
+                updateMemoryField(state, page.id, field.key, value, Date.now()),
+              )
+            }
           />
         ))}
       </ul>
@@ -422,7 +486,10 @@ function FieldRow({
   return (
     <li className="group flex min-h-9 items-center gap-2 px-2.5 py-1">
       <Icon className="size-3.5 shrink-0 text-muted-foreground/80" aria-hidden />
-      <span className="w-[38%] min-w-0 shrink-0 truncate text-xs text-muted-foreground" title={field.label}>
+      <span
+        className="w-[38%] min-w-0 shrink-0 truncate text-xs text-muted-foreground"
+        title={field.label}
+      >
         {field.label}
       </span>
       <div className="min-w-0 flex-1">
@@ -447,7 +514,11 @@ function FieldRow({
               field.value ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground',
             )}
           >
-            {field.value ? <SquareCheckIcon className="size-3.5" aria-hidden /> : <SquareIcon className="size-3.5" aria-hidden />}
+            {field.value ? (
+              <SquareCheckIcon className="size-3.5" aria-hidden />
+            ) : (
+              <SquareIcon className="size-3.5" aria-hidden />
+            )}
             {field.value ? t('formMemory.saved.checked') : t('formMemory.saved.unchecked')}
           </button>
         ) : editable ? (
@@ -463,6 +534,11 @@ function FieldRow({
           <span className="block truncate px-1.5 text-xs font-medium" title={text}>
             {text}
           </span>
+        )}
+        {field.kind === 'file' && (
+          <div className="mt-1 px-1">
+            <FormFilePreview ids={fileIdsOf(field.value)} />
+          </div>
         )}
       </div>
       <button

@@ -20,6 +20,7 @@ export type ArtifactPreview =
   | { kind: 'archive'; entries: ArchiveEntryInfo[] }
   /** A finished PDF rendered with PDF.js; `password` opens an encrypted file. */
   | { kind: 'pdfFile'; password?: string }
+  | { kind: 'media'; mediaType: 'video' | 'audio' }
   | { kind: 'binary' }
 
 /** A generated file held in memory until the user previews and saves it. */
@@ -46,12 +47,19 @@ export function splitFileName(name: string): { stem: string; ext: string } {
 
 /** Base name for a new PDF (no path, no .pdf). Empty or invalid input uses `fallback`. */
 export function sanitizePdfStem(raw: string, fallback = 'merged'): string {
-  const stripped = raw.trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\.pdf$/i, '').trim()
+  const stripped = raw
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\.pdf$/i, '')
+    .trim()
   return stripped || fallback
 }
 
 /** Download name after inline rename; blank stem falls back to the artifact’s original name. */
-export function resolveArtifactName(artifact: FileArtifact, stemOverrides: Record<string, string>): string {
+export function resolveArtifactName(
+  artifact: FileArtifact,
+  stemOverrides: Record<string, string>,
+): string {
   const { stem: defaultStem, ext } = splitFileName(artifact.name)
   const raw = artifact.id in stemOverrides ? stemOverrides[artifact.id] : defaultStem
   const clean = raw.replace(/[\\/:*?"<>|]+/g, '').trim()
@@ -63,7 +71,10 @@ export function downloadArtifact(artifact: FileArtifact, name = artifact.name): 
   downloadBlob(artifact.blob, name)
 }
 
-export async function artifactsToZip(artifacts: FileArtifact[], names: Record<string, string> = {}): Promise<Blob> {
+export async function artifactsToZip(
+  artifacts: FileArtifact[],
+  names: Record<string, string> = {},
+): Promise<Blob> {
   const files = await Promise.all(
     artifacts.map(async (artifact) => ({
       name: names[artifact.id] ?? artifact.name,
@@ -151,12 +162,20 @@ export async function artifactFromBytes(
 
   if (mime.startsWith('image/')) {
     const size = await imageSize(blob)
-    if (size) return createArtifact({ name, blob, format, preview: { kind: 'image', ...size }, ...extra })
+    if (size)
+      return createArtifact({ name, blob, format, preview: { kind: 'image', ...size }, ...extra })
   }
-  if (mime === 'application/pdf') return createArtifact({ name, blob, format: 'PDF', preview: { kind: 'pdfFile' }, ...extra })
+  if (mime === 'application/pdf')
+    return createArtifact({ name, blob, format: 'PDF', preview: { kind: 'pdfFile' }, ...extra })
   if (bytes.length <= TEXT_PREVIEW_LIMIT && textHead(bytes) !== null) {
     const text = new TextDecoder().decode(bytes)
-    return createArtifact({ name, blob, format, preview: { kind: 'text', text, language: languageFor(name) }, ...extra })
+    return createArtifact({
+      name,
+      blob,
+      format,
+      preview: { kind: 'text', text, language: languageFor(name) },
+      ...extra,
+    })
   }
   return createArtifact({ name, blob, format, preview: { kind: 'binary' }, ...extra })
 }
