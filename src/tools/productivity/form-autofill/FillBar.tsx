@@ -37,20 +37,29 @@ function urlPart(url: string | undefined, part: 'host' | 'origin'): string {
   }
 }
 
-function PlannedValues({ values }: { values: NonNullable<FormActionResult['planned']> }) {
-  const { t } = useTranslation()
+function ValueList({
+  values,
+  label,
+}: {
+  values: NonNullable<FormActionResult['planned']>
+  label: string
+}) {
   return (
-    <section aria-label={t('formMemory.bar.plannedLabel')} className="mb-2">
-      <p className="mb-1 text-xs font-medium text-foreground">
-        {t('formMemory.bar.planned', { count: values.length })}
-      </p>
+    <section aria-label={label} className="mb-2">
+      <p className="mb-1 text-xs font-medium text-foreground">{label}</p>
       <ul className="scrollbar-styled max-h-36 divide-y overflow-y-auto rounded-md border bg-muted/40 text-xs">
         {values.map((item, index) => (
-          <li key={`${item.label}-${index}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-2 px-2 py-1.5">
+          <li
+            key={`${item.label}-${index}`}
+            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-2 px-2 py-1.5"
+          >
             <span className="truncate text-muted-foreground" title={item.label}>
               {item.label}
             </span>
-            <span className="truncate font-medium tabular-nums" title={item.secret ? undefined : item.value}>
+            <span
+              className="truncate font-medium tabular-nums"
+              title={item.secret ? undefined : item.value}
+            >
               {item.value}
             </span>
           </li>
@@ -66,29 +75,52 @@ function PlannedValues({ values }: { values: NonNullable<FormActionResult['plann
  * values on the page, or whenever the page holds values. Both follow the page state, not the
  * panel, so they stay correct after the panel closes and reopens.
  */
-export function FillBar({ info, profileCount, busy, shortcut, onAction, onAllowAccess, onOpenReview }: FillBarProps) {
+export function FillBar({
+  info,
+  profileCount,
+  busy,
+  shortcut,
+  onAction,
+  onAllowAccess,
+  onOpenReview,
+}: FillBarProps) {
   const { t } = useTranslation()
   const reason = info?.reason
-  const unavailable = !info || reason === 'no-tab' || reason === 'restricted' || reason === 'unavailable'
+  const unavailable =
+    !info || reason === 'no-tab' || reason === 'restricted' || reason === 'unavailable'
   const needsAccess = reason === 'no-access'
   const host = urlPart(info?.url, 'host')
   const frameAccess = info?.frameAccess ?? []
   const topOrigin = urlPart(info?.url, 'origin')
   const planned = info?.planned ?? []
+  const savedValues = info?.savedValues ?? []
   const applied = info?.applied ?? 0
   const populated = info?.populated ?? 0
+  const showPlanned = applied === 0 && planned.length > 0
+  const visibleValues = showPlanned ? planned : savedValues
+  const visibleValuesLabel = showPlanned
+    ? t('formMemory.bar.planned', { count: planned.length })
+    : t('formMemory.bar.saved', { count: savedValues.length })
 
-  const canFill = !unavailable && busy == null && applied === 0 && (planned.length > 0 || profileCount > 0)
+  const canFill =
+    !unavailable && busy == null && applied === 0 && (planned.length > 0 || profileCount > 0)
   const canClear = !unavailable && busy == null && (applied > 0 || populated > 0)
 
   const status = (() => {
     if (!info) return { icon: Loader2Icon, text: t('formMemory.bar.checking'), spin: true }
-    if (reason === 'no-tab' || reason === 'restricted') return { icon: CircleSlashIcon, text: t('formMemory.bar.restricted') }
-    if (reason === 'unavailable') return { icon: CircleSlashIcon, text: t('formMemory.bar.unavailable') }
+    if (reason === 'no-tab' || reason === 'restricted')
+      return { icon: CircleSlashIcon, text: t('formMemory.bar.restricted') }
+    if (reason === 'unavailable')
+      return { icon: CircleSlashIcon, text: t('formMemory.bar.unavailable') }
     if (needsAccess) return { icon: KeyRoundIcon, text: t('formMemory.bar.needsAccess', { host }) }
-    if (reason === 'blocked') return { icon: CircleSlashIcon, text: t('formMemory.bar.blocked', { host }) }
+    if (reason === 'blocked')
+      return { icon: CircleSlashIcon, text: t('formMemory.bar.blocked', { host }) }
     if (applied > 0) {
-      return { icon: BookmarkCheckIcon, text: t('formMemory.bar.appliedNote', { count: applied }), tone: 'text-emerald-700 dark:text-emerald-300' }
+      return {
+        icon: BookmarkCheckIcon,
+        text: t('formMemory.bar.appliedNote', { count: applied }),
+        tone: 'text-emerald-700 dark:text-emerald-300',
+      }
     }
     if (info.saved > 0) {
       return {
@@ -97,7 +129,8 @@ export function FillBar({ info, profileCount, busy, shortcut, onAction, onAllowA
         tone: 'text-emerald-700 dark:text-emerald-300',
       }
     }
-    if (profileCount > 0) return { icon: SparklesIcon, text: t('formMemory.bar.profile', { count: profileCount }) }
+    if (profileCount > 0)
+      return { icon: SparklesIcon, text: t('formMemory.bar.profile', { count: profileCount }) }
     return {
       icon: SparklesIcon,
       text: info.learn ? t('formMemory.bar.learning') : t('formMemory.bar.learningOff'),
@@ -109,10 +142,16 @@ export function FillBar({ info, profileCount, busy, shortcut, onAction, onAllowA
   return (
     <div className="shrink-0 border-t bg-card px-3 pt-2 pb-3 shadow-[0_-6px_16px_-12px_rgb(0_0_0/0.35)]">
       <p
-        className={cn('mb-2 flex min-h-4 items-center gap-1.5 text-xs leading-4 text-muted-foreground', status.tone)}
+        className={cn(
+          'mb-2 flex min-h-4 items-center gap-1.5 text-xs leading-4 text-muted-foreground',
+          status.tone,
+        )}
         aria-live="polite"
       >
-        <StatusIcon className={cn('size-3.5 shrink-0', status.spin && 'motion-safe:animate-spin')} aria-hidden />
+        <StatusIcon
+          className={cn('size-3.5 shrink-0', status.spin && 'motion-safe:animate-spin')}
+          aria-hidden
+        />
         <span className="min-w-0 truncate">{status.text}</span>
       </p>
       {pendingReview > 0 && (
@@ -122,7 +161,9 @@ export function FillBar({ info, profileCount, busy, shortcut, onAction, onAllowA
           className="mb-2 flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-md bg-amber-500/10 px-2 text-left text-xs font-medium text-amber-800 outline-none transition-colors hover:bg-amber-500/15 focus-visible:ring-2 focus-visible:ring-ring dark:text-amber-300"
         >
           <InboxIcon className="size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{t('formMemory.bar.review', { count: pendingReview })}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {t('formMemory.bar.review', { count: pendingReview })}
+          </span>
           <span className="shrink-0 underline-offset-2">{t('formMemory.bar.openReview')}</span>
         </button>
       )}
@@ -153,7 +194,9 @@ export function FillBar({ info, profileCount, busy, shortcut, onAction, onAllowA
         </Button>
       ) : (
         <>
-          {applied === 0 && planned.length > 0 && <PlannedValues values={planned} />}
+          {visibleValues.length > 0 && (
+            <ValueList values={visibleValues} label={visibleValuesLabel} />
+          )}
           <div className="flex gap-2">
             <ActionButton
               action="clear"
@@ -206,7 +249,11 @@ function ActionButton({
       disabled={!enabled}
       aria-keyshortcuts={shortcut || undefined}
     >
-      {busy ? <Loader2Icon className="motion-safe:animate-spin" aria-hidden /> : <Icon aria-hidden />}
+      {busy ? (
+        <Loader2Icon className="motion-safe:animate-spin" aria-hidden />
+      ) : (
+        <Icon aria-hidden />
+      )}
       <span className="truncate">{label}</span>
       {shortcut && (
         <kbd

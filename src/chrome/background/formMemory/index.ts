@@ -65,7 +65,10 @@ function scriptable(url: string | undefined): url is string {
   return Boolean(url && /^(https?|file):/i.test(url) && !isRestrictedCaptureUrl(url))
 }
 
-async function resolveTab(tab?: chrome.tabs.Tab, tabId?: number): Promise<chrome.tabs.Tab | undefined> {
+async function resolveTab(
+  tab?: chrome.tabs.Tab,
+  tabId?: number,
+): Promise<chrome.tabs.Tab | undefined> {
   if (tabId != null) return chrome.tabs.get(tabId).catch(() => undefined)
   if (tab?.id != null && tab.url) return tab
   return (await getActiveWebTab()) ?? tab
@@ -102,6 +105,7 @@ export async function fillFormInTab(
   const base = {
     ...EMPTY,
     saved: plan.page.length,
+    savedValues: plannedValues(plan.page),
     shared: plan.global.length + plan.shared.length,
     learn: state.settings.learn,
     url: target.url,
@@ -109,7 +113,10 @@ export async function fillFormInTab(
   if (blocked) {
     return { ok: false, reason: 'blocked', ...base }
   }
-  const late = { one: getChromeMessage('formFilledOne'), other: getChromeMessage('formFilledOther') }
+  const late = {
+    one: getChromeMessage('formFilledOne'),
+    other: getChromeMessage('formFilledOther'),
+  }
   const shared = [...plan.global, ...plan.shared]
   const page = await runInTab(target.id, {
     action: 'fill',
@@ -168,13 +175,19 @@ export async function clearFormInTab(
   const state = await loadFormMemory()
   if (!state.settings.enabled) return { ok: false, reason: 'blocked', ...EMPTY, url: target.url }
   const plan = planFill(state, target.url, true)
+  const base = {
+    ...EMPTY,
+    saved: plan.page.length,
+    savedValues: plannedValues(plan.page),
+    learn: state.settings.learn,
+    url: target.url,
+  }
   const page = await runInTab(target.id, {
     action: 'clear',
     fields: plan.page,
     shared: [...plan.global, ...plan.shared],
     watch: state.settings.learn,
   })
-  const base = { ...EMPTY, saved: plan.page.length, learn: state.settings.learn, url: target.url }
   if (!page) {
     if (source === 'shortcut') await openPanelFallback(target.windowId)
     return { ok: false, reason: 'no-access', ...base }
@@ -202,12 +215,14 @@ async function inspectTab(tabId?: number): Promise<FormActionResult> {
   const base = {
     ...EMPTY,
     saved: plan.page.length,
+    savedValues: plannedValues(plan.page),
     shared: plan.global.length + plan.shared.length,
     review: pageReviewCount(state, ref?.id),
     learn: state.settings.learn,
     url: target.url,
   }
-  if (ref && isHostBlocked(state.settings, ref.host)) return { ok: true, reason: 'blocked', ...base }
+  if (ref && isHostBlocked(state.settings, ref.host))
+    return { ok: true, reason: 'blocked', ...base }
   const [page, frameAccess] = await Promise.all([
     runInTab(target.id, {
       action: 'inspect',
@@ -219,7 +234,9 @@ async function inspectTab(tabId?: number): Promise<FormActionResult> {
   ])
   if (!page) return { ok: false, reason: 'no-access', ...base }
   const matchedKeys = new Set(page.matchedKeys ?? [])
-  const plannedFields = [...plan.page, ...plan.global, ...plan.shared].filter((field) => matchedKeys.has(field.key))
+  const plannedFields = [...plan.page, ...plan.global, ...plan.shared].filter((field) =>
+    matchedKeys.has(field.key),
+  )
   return {
     ok: true,
     ...base,
@@ -312,7 +329,9 @@ async function blockedFrameOrigins(tabId: number, topUrl: string): Promise<strin
   }
   const blocked: string[] = []
   for (const origin of origins) {
-    const allowed = await chrome.permissions.contains({ origins: [`${origin}/*`] }).catch(() => true)
+    const allowed = await chrome.permissions
+      .contains({ origins: [`${origin}/*`] })
+      .catch(() => true)
     if (!allowed) blocked.push(origin)
   }
   return blocked
@@ -335,11 +354,21 @@ async function saveTab(tabId?: number): Promise<FormActionResult> {
     return ref ? resolvePageReview(saved, ref.id) : saved
   })
   const plan = planFill(next, url, false)
-  return { ok: true, ...EMPTY, ...pick(page), saved: plan.page.length, learn: next.settings.learn, url }
+  return {
+    ok: true,
+    ...EMPTY,
+    ...pick(page),
+    saved: plan.page.length,
+    savedValues: plannedValues(plan.page),
+    learn: next.settings.learn,
+    url,
+  }
 }
 
 function capturedFields(raw: unknown[]): CapturedField[] {
-  return raw.filter((item): item is CapturedField => Boolean(item && typeof item === 'object')).slice(0, 200)
+  return raw
+    .filter((item): item is CapturedField => Boolean(item && typeof item === 'object'))
+    .slice(0, 200)
 }
 
 const pending = new Map<number, ReturnType<typeof setTimeout>>()
@@ -377,7 +406,10 @@ function schedulePageReady(tabId: number): void {
 const recent = new Map<string, number>()
 
 /** Chrome's command and the in-page shortcut listener can both report one key press. */
-export async function runFormCommand(command: 'form-fill' | 'form-clear', tab?: chrome.tabs.Tab): Promise<void> {
+export async function runFormCommand(
+  command: 'form-fill' | 'form-clear',
+  tab?: chrome.tabs.Tab,
+): Promise<void> {
   const now = Date.now()
   if (now - (recent.get(command) ?? 0) < 500) return
   recent.set(command, now)
@@ -397,7 +429,11 @@ export function registerFormMemory(): void {
     const fields = await storeCapturedFiles(captured)
     await updateFormMemory((current) =>
       current.settings.enabled && current.settings.learn
-        ? applyReviewCapture(current, { url, title: sender.tab?.title ?? message.title, fields }, Date.now())
+        ? applyReviewCapture(
+            current,
+            { url, title: sender.tab?.title ?? message.title, fields },
+            Date.now(),
+          )
         : current,
     )
   })
@@ -427,7 +463,10 @@ export function registerFormMemory(): void {
   watchFormMemory((state) => {
     cachedState = state
     clearTimeout(pruneTimer)
-    pruneTimer = setTimeout(() => void pruneFormFiles(state).catch((error) => logger.debug('prune failed', error)), 5000)
+    pruneTimer = setTimeout(
+      () => void pruneFormFiles(state).catch((error) => logger.debug('prune failed', error)),
+      5000,
+    )
   })
   chrome.tabs.onUpdated.addListener((tabId, info) => {
     if (info.status === 'loading') void clearApplied(tabId)

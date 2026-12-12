@@ -2,7 +2,8 @@ export const FORM_MEMORY_KEY = 'tbx.formMemory'
 export const FORM_AUTOFILL_ROUTE = '/tools/productivity/form-autofill'
 
 /** `file` values are ids of files kept under their own storage keys (see `files.ts`). */
-export type MemoryFieldKind = 'text' | 'textarea' | 'select' | 'multi' | 'checkbox' | 'radio' | 'file'
+export type MemoryFieldKind =
+  'text' | 'textarea' | 'select' | 'multi' | 'checkbox' | 'radio' | 'file'
 
 export type MemoryValue = string | boolean | string[]
 
@@ -135,6 +136,8 @@ export interface FormActionResult {
   shared: number
   /** Fields on this page with values waiting for review. */
   review: number
+  /** Values remembered for this exact page, shown while page controls are being matched. */
+  savedValues?: PlannedValue[]
   /** Origins of embedded frames on this page that the extension may not read yet. */
   frameAccess?: string[]
   /** Values the next fill would put on this page, listed before anything is filled. */
@@ -166,7 +169,15 @@ export const MAX_REVIEW_ENTRIES = 300
 export const MAX_REVIEW_CANDIDATES = 8
 const MAX_FIELDS_PER_PAGE = 200
 const MAX_VALUE_LENGTH = 4000
-const KINDS = new Set<MemoryFieldKind>(['text', 'textarea', 'select', 'multi', 'checkbox', 'radio', 'file'])
+const KINDS = new Set<MemoryFieldKind>([
+  'text',
+  'textarea',
+  'select',
+  'multi',
+  'checkbox',
+  'radio',
+  'file',
+])
 
 export function isMemoryFieldKind(value: unknown): value is MemoryFieldKind {
   return typeof value === 'string' && KINDS.has(value as MemoryFieldKind)
@@ -191,7 +202,12 @@ export function pageRefFor(rawUrl: string | undefined): PageRef | null {
   const path = url.pathname.replace(/\/+$/, '') || '/'
   const local = url.protocol === 'file:'
   const origin = local ? 'file://' : url.origin
-  return { id: `${origin}${path}`, url: `${origin}${url.pathname}`, host: local ? 'file' : url.host, path }
+  return {
+    id: `${origin}${path}`,
+    url: `${origin}${url.pathname}`,
+    host: local ? 'file' : url.host,
+    path,
+  }
 }
 
 export function isHostBlocked(settings: FormMemorySettings, host: string): boolean {
@@ -208,7 +224,9 @@ export function isEmptyValue(field: Pick<MemoryField, 'kind' | 'value'>): boolea
 export function cleanValue(kind: MemoryFieldKind, value: unknown): MemoryValue | null {
   if (kind === 'checkbox') return typeof value === 'boolean' ? value : null
   if (kind === 'multi' || kind === 'file') {
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string').slice(0, 50) : null
+    return Array.isArray(value)
+      ? value.filter((v): v is string => typeof v === 'string').slice(0, 50)
+      : null
   }
   return typeof value === 'string' ? value.slice(0, MAX_VALUE_LENGTH) : null
 }
@@ -268,7 +286,10 @@ export function reviewIdFor(pageId: string, key: string): string {
 /** Fields sharing kind, autocomplete hint, name and label ask the same question on any site. */
 export function globalKeyFor(field: Pick<MemoryField, 'kind' | 'auto' | 'name' | 'label'>): string {
   const auto = field.auto && !/^(on|off)$/i.test(field.auto) ? field.auto.toLowerCase() : ''
-  const label = field.label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const label = field.label
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
   return `${field.kind}|${auto}|${field.name?.toLowerCase() ?? ''}|${label}`
 }
 
@@ -320,7 +341,8 @@ function normalizeReviewEntry(raw: unknown): ReviewEntry | null {
   if (!raw || typeof raw !== 'object') return null
   const item = raw as Record<string, unknown>
   const ref = pageRefFor(typeof item.url === 'string' ? item.url : undefined)
-  const shape = item.field && typeof item.field === 'object' ? (item.field as Record<string, unknown>) : null
+  const shape =
+    item.field && typeof item.field === 'object' ? (item.field as Record<string, unknown>) : null
   if (!ref || !shape || !isMemoryFieldKind(shape.kind)) return null
   const field = normalizeField({ ...shape, value: PLACEHOLDER_VALUE[shape.kind] }, 0)
   if (!field) return null
@@ -390,7 +412,11 @@ function trimPages(pages: Record<string, MemoryPage>): Record<string, MemoryPage
  * Merges what the user just entered into the page's memory. Clearing a field forgets it, so a
  * remembered page always mirrors the last thing typed there.
  */
-export function applyCapture(state: FormMemoryState, capture: FormCapture, now: number): FormMemoryState {
+export function applyCapture(
+  state: FormMemoryState,
+  capture: FormCapture,
+  now: number,
+): FormMemoryState {
   const ref = pageRefFor(capture.url)
   if (!ref || isHostBlocked(state.settings, ref.host)) return state
   const existing = state.pages[ref.id]
@@ -407,7 +433,8 @@ export function applyCapture(state: FormMemoryState, capture: FormCapture, now: 
       continue
     }
     const previous = fields[field.key]
-    if (previous && sameValue(previous.value, field.value) && previous.label === field.label) continue
+    if (previous && sameValue(previous.value, field.value) && previous.label === field.label)
+      continue
     fields[field.key] = field
     changed = true
   }
@@ -441,11 +468,16 @@ export function applyCapture(state: FormMemoryState, capture: FormCapture, now: 
 }
 
 export function sameValue(a: MemoryValue, b: MemoryValue): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => v === b[i])
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((v, i) => v === b[i])
   return a === b
 }
 
-export function removeMemoryField(state: FormMemoryState, pageId: string, key: string): FormMemoryState {
+export function removeMemoryField(
+  state: FormMemoryState,
+  pageId: string,
+  key: string,
+): FormMemoryState {
   const page = state.pages[pageId]
   if (!page?.fields[key]) return state
   const fields = { ...page.fields }
@@ -476,7 +508,10 @@ export function updateMemoryField(
       [pageId]: {
         ...page,
         updatedAt: now,
-        fields: { ...page.fields, [key]: { ...field, value: next, display: undefined, updatedAt: now } },
+        fields: {
+          ...page.fields,
+          [key]: { ...field, value: next, display: undefined, updatedAt: now },
+        },
       },
     },
   }
@@ -490,23 +525,36 @@ export function removeMemoryPage(state: FormMemoryState, pageId: string): FormMe
 }
 
 export function removeMemoryHost(state: FormMemoryState, host: string): FormMemoryState {
-  const pages = Object.fromEntries(Object.entries(state.pages).filter(([, page]) => page.host !== host))
+  const pages = Object.fromEntries(
+    Object.entries(state.pages).filter(([, page]) => page.host !== host),
+  )
   return { ...state, pages }
 }
 
-export function restoreMemoryPages(state: FormMemoryState, restored: MemoryPage[]): FormMemoryState {
+export function restoreMemoryPages(
+  state: FormMemoryState,
+  restored: MemoryPage[],
+): FormMemoryState {
   const pages = { ...state.pages }
   for (const page of restored) pages[page.id] = page
   return { ...state, pages: trimPages(pages) }
 }
 
-export function setPageAutoFill(state: FormMemoryState, pageId: string, autoFill: boolean): FormMemoryState {
+export function setPageAutoFill(
+  state: FormMemoryState,
+  pageId: string,
+  autoFill: boolean,
+): FormMemoryState {
   const page = state.pages[pageId]
   if (!page || page.autoFill === autoFill) return state
   return { ...state, pages: { ...state.pages, [pageId]: { ...page, autoFill } } }
 }
 
-export function setHostBlocked(state: FormMemoryState, host: string, blocked: boolean): FormMemoryState {
+export function setHostBlocked(
+  state: FormMemoryState,
+  host: string,
+  blocked: boolean,
+): FormMemoryState {
   const rest = state.settings.blockedHosts.filter((item) => item !== host)
   return {
     ...state,
@@ -514,12 +562,19 @@ export function setHostBlocked(state: FormMemoryState, host: string, blocked: bo
   }
 }
 
-export function markPageFilled(state: FormMemoryState, pageId: string, now: number): FormMemoryState {
+export function markPageFilled(
+  state: FormMemoryState,
+  pageId: string,
+  now: number,
+): FormMemoryState {
   const page = state.pages[pageId]
   if (!page) return state
   return {
     ...state,
-    pages: { ...state.pages, [pageId]: { ...page, fillCount: page.fillCount + 1, lastFilledAt: now } },
+    pages: {
+      ...state.pages,
+      [pageId]: { ...page, fillCount: page.fillCount + 1, lastFilledAt: now },
+    },
   }
 }
 
@@ -531,7 +586,9 @@ export function setGlobalField(state: FormMemoryState, field: MemoryField): Form
   list.sort((a, b) => b.updatedAt - a.updatedAt)
   return {
     ...state,
-    global: Object.fromEntries(list.slice(0, MAX_GLOBAL_FIELDS).map((item) => [globalKeyFor(item), item])),
+    global: Object.fromEntries(
+      list.slice(0, MAX_GLOBAL_FIELDS).map((item) => [globalKeyFor(item), item]),
+    ),
   }
 }
 
@@ -542,16 +599,30 @@ export function removeGlobalField(state: FormMemoryState, key: string): FormMemo
   return { ...state, global }
 }
 
-export function updateGlobalField(state: FormMemoryState, key: string, value: MemoryValue, now: number): FormMemoryState {
+export function updateGlobalField(
+  state: FormMemoryState,
+  key: string,
+  value: MemoryValue,
+  now: number,
+): FormMemoryState {
   const field = state.global[key]
   if (!field) return state
   const next = cleanValue(field.kind, value)
   if (next === null) return state
   if (isEmptyValue({ kind: field.kind, value: next })) return removeGlobalField(state, key)
-  return { ...state, global: { ...state.global, [key]: { ...field, value: next, display: undefined, updatedAt: now } } }
+  return {
+    ...state,
+    global: {
+      ...state.global,
+      [key]: { ...field, value: next, display: undefined, updatedAt: now },
+    },
+  }
 }
 
-export function restoreGlobalFields(state: FormMemoryState, fields: MemoryField[]): FormMemoryState {
+export function restoreGlobalFields(
+  state: FormMemoryState,
+  fields: MemoryField[],
+): FormMemoryState {
   return fields.reduce(setGlobalField, state)
 }
 
@@ -572,20 +643,31 @@ function sharedIdentity(field: MemoryField): string | null {
   if (!SHARED_KINDS.has(field.kind)) return null
   const auto = field.auto && !/^(on|off)$/i.test(field.auto) ? field.auto.toLowerCase() : ''
   const name = field.name?.toLowerCase() ?? ''
-  const label = field.label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const label = field.label
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
   return auto || name || label ? `${auto}|${name}|${label}` : null
 }
 
 /** A name several fields of one page carry (Jenkins calls every parameter input `value`) says nothing about any of them. */
 function withoutRepeatedNames(fields: MemoryField[]): MemoryField[] {
   const counts = new Map<string, number>()
-  for (const field of fields) if (field.name) counts.set(field.name, (counts.get(field.name) ?? 0) + 1)
-  return fields.map((field) => (field.name && (counts.get(field.name) ?? 0) > 1 ? { ...field, name: undefined } : field))
+  for (const field of fields)
+    if (field.name) counts.set(field.name, (counts.get(field.name) ?? 0) + 1)
+  return fields.map((field) =>
+    field.name && (counts.get(field.name) ?? 0) > 1 ? { ...field, name: undefined } : field,
+  )
 }
 
-export function planFill(state: FormMemoryState, url: string | undefined, includeShared: boolean): FillPlan {
+export function planFill(
+  state: FormMemoryState,
+  url: string | undefined,
+  includeShared: boolean,
+): FillPlan {
   const ref = pageRefFor(url)
-  if (!ref || isHostBlocked(state.settings, ref.host)) return { pageId: null, page: [], global: [], shared: [] }
+  if (!ref || isHostBlocked(state.settings, ref.host))
+    return { pageId: null, page: [], global: [], shared: [] }
   const page = state.pages[ref.id]
   const own = page ? Object.values(page.fields) : []
   const global = Object.values(state.global).sort((a, b) => b.updatedAt - a.updatedAt)
@@ -594,7 +676,11 @@ export function planFill(state: FormMemoryState, url: string | undefined, includ
   const shared: MemoryField[] = []
   const others = Object.values(state.pages)
     .filter((item) => item.id !== ref.id && !isHostBlocked(state.settings, item.host))
-    .flatMap((item) => withoutRepeatedNames(Object.values(item.fields).filter((field) => SHARED_KINDS.has(field.kind))))
+    .flatMap((item) =>
+      withoutRepeatedNames(
+        Object.values(item.fields).filter((field) => SHARED_KINDS.has(field.kind)),
+      ),
+    )
     .sort((a, b) => b.updatedAt - a.updatedAt)
   for (const field of others) {
     const identity = sharedIdentity(field)
@@ -633,7 +719,11 @@ export function groupMemoryByHost(state: FormMemoryState): MemoryHostGroup[] {
   return [...groups.values()].sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
-export function memoryTotals(state: FormMemoryState): { sites: number; pages: number; fields: number } {
+export function memoryTotals(state: FormMemoryState): {
+  sites: number
+  pages: number
+  fields: number
+} {
   const pages = Object.values(state.pages)
   return {
     sites: new Set(pages.map((page) => page.host)).size,
