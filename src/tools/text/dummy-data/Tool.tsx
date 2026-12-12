@@ -1,10 +1,17 @@
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
-import { ChevronDownIcon, SlidersHorizontalIcon, SparklesIcon, WandSparklesIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  WandSparklesIcon,
+} from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
 import {
   buildDummyText,
+  DEFAULT_CHARACTER_SETS,
+  type DummyCharacterSet,
   type DummyLineKind,
   type DummyTextFormat,
   type DummyTextVariant,
@@ -16,6 +23,7 @@ import { ToolPage } from '@/shared/components/ToolPage'
 import { TextEditor } from '@/shared/components/TextEditor'
 import { NumberField, parseNumberInRange } from '@/shared/components/NumberField'
 import { Button } from '@/shared/components/ui/button'
+import { Checkbox } from '@/shared/components/ui/checkbox'
 import { Label } from '@/shared/components/ui/label'
 import { Segmented } from '@/shared/components/ui/segmented'
 import { Slider } from '@/shared/components/ui/slider'
@@ -24,13 +32,24 @@ import { useDeepLinkParam } from '@/shared/hooks/useDeepLinkTab'
 import { cn } from '@/shared/utils/cn'
 import { ToolActions, useTransformTool } from '../_shared'
 
-const MODES = ['paragraphs', 'sentences', 'words', 'lines'] as const
+const MODES = ['paragraphs', 'sentences', 'words', 'lines', 'characters'] as const
 const VARIANTS = ['lorem', 'random'] as const
 const FORMATS = ['plain', 'html', 'markdown', 'json'] as const
 const LINE_KINDS = ['text', 'names', 'emails', 'uuids'] as const
 const SENTENCE_LENGTHS = ['short', 'medium', 'long'] as const
+const CHARACTER_SET_OPTIONS: {
+  value: DummyCharacterSet
+  preview: string
+  labelKey: string
+}[] = [
+  { value: 'lowercase', preview: 'a–z', labelKey: 'text.dummyCharacterSet.lowercase' },
+  { value: 'uppercase', preview: 'A–Z', labelKey: 'text.dummyCharacterSet.uppercase' },
+  { value: 'numbers', preview: '0–9', labelKey: 'text.dummyCharacterSet.numbers' },
+  { value: 'symbols', preview: '!@#', labelKey: 'text.dummyCharacterSet.symbols' },
+  { value: 'spaces', preview: '␠', labelKey: 'text.dummyCharacterSet.spaces' },
+]
 
-type PresetId = 'para3' | 'para5' | 'sent10' | 'words50' | 'names15' | 'emails10'
+type PresetId = 'para3' | 'para5' | 'sent10' | 'words50' | 'chars32' | 'names15' | 'emails10'
 
 const PRESETS: {
   id: PresetId
@@ -39,11 +58,13 @@ const PRESETS: {
   variant?: DummyTextVariant
   lineKind?: DummyLineKind
   format?: DummyTextFormat
+  characterSets?: readonly DummyCharacterSet[]
 }[] = [
   { id: 'para3', mode: 'paragraphs', count: 3, variant: 'lorem' },
   { id: 'para5', mode: 'paragraphs', count: 5, variant: 'lorem' },
   { id: 'sent10', mode: 'sentences', count: 10, variant: 'lorem' },
   { id: 'words50', mode: 'words', count: 50, variant: 'lorem' },
+  { id: 'chars32', mode: 'characters', count: 32, variant: 'random', format: 'plain' },
   { id: 'names15', mode: 'lines', count: 15, lineKind: 'names', format: 'plain' },
   { id: 'emails10', mode: 'lines', count: 10, lineKind: 'emails', format: 'json' },
 ]
@@ -52,9 +73,11 @@ const SEGMENT_GRID: Record<number, string> = {
   2: 'grid w-full grid-cols-2',
   3: 'grid w-full grid-cols-3',
   4: 'grid w-full grid-cols-4',
+  5: 'grid w-full grid-cols-5',
 }
 
 function countMax(mode: LoremMode): number {
+  if (mode === 'characters') return 10_000
   return mode === 'words' ? 500 : 100
 }
 
@@ -70,7 +93,10 @@ export default function DummyDataTool() {
   const [lineKind, setLineKind] = useDeepLinkParam('lineKind', LINE_KINDS, 'text')
   const [sentenceLength, setSentenceLength] = useDeepLinkParam('length', SENTENCE_LENGTHS, 'medium')
 
-  const [countText, setCountText] = useState('3')
+  const [countText, setCountText] = useState(mode === 'characters' ? '32' : '3')
+  const [characterSets, setCharacterSets] = useState<DummyCharacterSet[]>([
+    ...DEFAULT_CHARACTER_SETS,
+  ])
   const [startWithLorem, setStartWithLorem] = useState(true)
   const [optionsOpen, setOptionsOpen] = useState(true)
   const [output, setOutput] = useState('')
@@ -80,6 +106,8 @@ export default function DummyDataTool() {
   const count = parseNumberInRange(countText, 1, max)
   const sliderCount = count ?? 3
   const hasSentences = mode === 'paragraphs' || mode === 'sentences'
+  const isCharacterMode = mode === 'characters'
+  const effectiveFormat = isCharacterMode ? 'plain' : format
 
   const stats = useMemo(() => {
     if (!output) return null
@@ -87,47 +115,78 @@ export default function DummyDataTool() {
     return { chars: output.length, words }
   }, [output])
 
-  const editorLanguage = format === 'json' || format === 'html' ? format : 'text'
-  const codeOutput = format === 'json' || format === 'html'
+  const editorLanguage =
+    effectiveFormat === 'json' || effectiveFormat === 'html' ? effectiveFormat : 'text'
+  const codeOutput = effectiveFormat === 'json' || effectiveFormat === 'html'
 
   const summary = [
     `${count ?? '—'} ${t(`text.dummyMode.${mode}`).toLowerCase()}`,
-    mode === 'lines' ? t(`text.dummyLineKind.${lineKind}`) : t(`text.variant${variant === 'lorem' ? 'Lorem' : 'Random'}`),
-    t(`text.dummyFormat.${format}`),
+    isCharacterMode
+      ? characterSets.length
+        ? characterSets.map((set) => t(`text.dummyCharacterSet.${set}`)).join(', ')
+        : t('text.dummyCharacterSetRequired')
+      : mode === 'lines'
+        ? t(`text.dummyLineKind.${lineKind}`)
+        : t(`text.variant${variant === 'lorem' ? 'Lorem' : 'Random'}`),
+    ...(isCharacterMode ? [] : [t(`text.dummyFormat.${format}`)]),
   ].join(' · ')
 
   const runGenerate = useCallback(() => {
-    if (count === null) return
+    if (count === null || (isCharacterMode && characterSets.length === 0)) return
     const next = buildDummyText({
       mode,
       count,
       variant,
-      format,
+      format: effectiveFormat,
       lineKind,
       startWithLorem: startWithLorem && variant === 'lorem',
       sentenceLength,
+      characterSets,
     })
     setOutput(next)
     setGenTick((n) => n + 1)
-  }, [count, format, lineKind, mode, sentenceLength, startWithLorem, variant])
+  }, [
+    characterSets,
+    count,
+    effectiveFormat,
+    isCharacterMode,
+    lineKind,
+    mode,
+    sentenceLength,
+    startWithLorem,
+    variant,
+  ])
+
+  const handleModeChange = (nextMode: LoremMode) => {
+    setMode(nextMode)
+    if (nextMode === 'characters') {
+      setCountText('32')
+      setFormat('plain')
+    } else if (mode === 'characters') {
+      setCountText(nextMode === 'words' ? '50' : '3')
+    }
+  }
 
   const applyPreset = (preset: (typeof PRESETS)[number]) => {
     const nextVariant = preset.variant ?? variant
     const nextLineKind = preset.lineKind ?? lineKind
     const nextFormat = preset.format ?? format
+    const nextCharacterSets = preset.characterSets ?? characterSets
     setMode(preset.mode)
     setCountText(String(preset.count))
     if (preset.variant) setVariant(preset.variant)
     if (preset.lineKind) setLineKind(preset.lineKind)
     if (preset.format) setFormat(preset.format)
+    if (preset.characterSets) setCharacterSets([...preset.characterSets])
     const next = buildDummyText({
       mode: preset.mode,
       count: preset.count,
       variant: nextVariant,
-      format: nextFormat,
+      format: preset.mode === 'characters' ? 'plain' : nextFormat,
       lineKind: nextLineKind,
       startWithLorem: startWithLorem && nextVariant === 'lorem',
       sentenceLength,
+      characterSets: nextCharacterSets,
     })
     setOutput(next)
     setGenTick((n) => n + 1)
@@ -137,8 +196,13 @@ export default function DummyDataTool() {
     <ToolPage tool={tool} contentClassName="flex min-h-0 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         <FadeIn className="shrink-0">
-          <section className="rounded-xl border bg-card shadow-xs" aria-label={t('text.dummyOptions')}>
-            <div className={cn('flex items-center gap-2 py-2 pr-2 pl-3', optionsOpen && 'border-b')}>
+          <section
+            className="rounded-xl border bg-card shadow-xs"
+            aria-label={t('text.dummyOptions')}
+          >
+            <div
+              className={cn('flex items-center gap-2 py-2 pr-2 pl-3', optionsOpen && 'border-b')}
+            >
               <button
                 type="button"
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -156,12 +220,14 @@ export default function DummyDataTool() {
                   )}
                   aria-hidden
                 />
-                <span className="sr-only">{optionsOpen ? t('text.dummyHideOptions') : t('text.dummyShowOptions')}</span>
+                <span className="sr-only">
+                  {optionsOpen ? t('text.dummyHideOptions') : t('text.dummyShowOptions')}
+                </span>
               </button>
               <Button
                 size="sm"
                 className="shrink-0 gap-1.5 shadow-sm"
-                disabled={count === null}
+                disabled={count === null || (isCharacterMode && characterSets.length === 0)}
                 onClick={runGenerate}
               >
                 <SparklesIcon className="size-4" aria-hidden />
@@ -184,37 +250,87 @@ export default function DummyDataTool() {
                     <Segmented
                       ariaLabel={t('text.dummySectionOutput')}
                       value={mode}
-                      onValueChange={(v) => setMode(v)}
+                      onValueChange={handleModeChange}
                       options={MODES.map((m) => ({ value: m, label: t(`text.dummyMode.${m}`) }))}
                       className={SEGMENT_GRID[MODES.length]}
                     />
                   </OptionField>
 
-                  <OptionPair>
-                    <OptionField label={t('text.dummySectionStyle')}>
-                      <Segmented
-                        ariaLabel={t('text.dummySectionStyle')}
-                        value={variant}
-                        onValueChange={(v) => setVariant(v)}
-                        options={VARIANTS.map((v) => ({
-                          value: v,
-                          label: t(`text.variant${v === 'lorem' ? 'Lorem' : 'Random'}`),
-                        }))}
-                        className={SEGMENT_GRID[VARIANTS.length]}
-                      />
+                  {isCharacterMode ? (
+                    <OptionField
+                      label={t('text.dummyCharacterSets')}
+                      hint={t('text.dummyCharacterSetHint')}
+                    >
+                      <div
+                        className="grid grid-cols-2 gap-1.5 rounded-md border border-input bg-background p-1.5 @[560px]:grid-cols-3"
+                        role="group"
+                        aria-label={t('text.dummyCharacterSets')}
+                      >
+                        {CHARACTER_SET_OPTIONS.map((option) => {
+                          const checked = characterSets.includes(option.value)
+                          return (
+                            <label
+                              key={option.value}
+                              className={cn(
+                                'flex min-h-8 cursor-pointer items-center gap-2 rounded-[5px] px-2 text-xs outline-none transition-colors hover:bg-accent focus-within:ring-2 focus-within:ring-ring',
+                                checked && 'bg-primary/8 text-primary',
+                              )}
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={(nextChecked) => {
+                                  setCharacterSets((current) =>
+                                    nextChecked === true
+                                      ? [...new Set([...current, option.value])]
+                                      : current.filter((set) => set !== option.value),
+                                  )
+                                }}
+                                aria-label={t(option.labelKey)}
+                              />
+                              <span className="min-w-0 flex-1 truncate">{t(option.labelKey)}</span>
+                              <code className="shrink-0 text-[11px] text-muted-foreground">
+                                {option.preview}
+                              </code>
+                            </label>
+                          )
+                        })}
+                      </div>
+                      {characterSets.length === 0 ? (
+                        <p className="mt-1 text-[11px] text-destructive" role="alert">
+                          {t('text.dummyCharacterSetRequired')}
+                        </p>
+                      ) : null}
                     </OptionField>
-                    {hasSentences ? (
-                      <OptionField label={t('text.dummySentenceLength')}>
+                  ) : (
+                    <OptionPair>
+                      <OptionField label={t('text.dummySectionStyle')}>
                         <Segmented
-                          ariaLabel={t('text.dummySentenceLength')}
-                          value={sentenceLength}
-                          onValueChange={(v) => setSentenceLength(v)}
-                          options={SENTENCE_LENGTHS.map((len) => ({ value: len, label: t(`text.dummyLength.${len}`) }))}
-                          className={SEGMENT_GRID[SENTENCE_LENGTHS.length]}
+                          ariaLabel={t('text.dummySectionStyle')}
+                          value={variant}
+                          onValueChange={(v) => setVariant(v)}
+                          options={VARIANTS.map((v) => ({
+                            value: v,
+                            label: t(`text.variant${v === 'lorem' ? 'Lorem' : 'Random'}`),
+                          }))}
+                          className={SEGMENT_GRID[VARIANTS.length]}
                         />
                       </OptionField>
-                    ) : null}
-                  </OptionPair>
+                      {hasSentences ? (
+                        <OptionField label={t('text.dummySentenceLength')}>
+                          <Segmented
+                            ariaLabel={t('text.dummySentenceLength')}
+                            value={sentenceLength}
+                            onValueChange={(v) => setSentenceLength(v)}
+                            options={SENTENCE_LENGTHS.map((len) => ({
+                              value: len,
+                              label: t(`text.dummyLength.${len}`),
+                            }))}
+                            className={SEGMENT_GRID[SENTENCE_LENGTHS.length]}
+                          />
+                        </OptionField>
+                      ) : null}
+                    </OptionPair>
+                  )}
 
                   {mode === 'lines' ? (
                     <OptionField label={t('text.dummySectionLines')}>
@@ -222,21 +338,29 @@ export default function DummyDataTool() {
                         ariaLabel={t('text.dummySectionLines')}
                         value={lineKind}
                         onValueChange={(v) => setLineKind(v)}
-                        options={LINE_KINDS.map((kind) => ({ value: kind, label: t(`text.dummyLineKind.${kind}`) }))}
+                        options={LINE_KINDS.map((kind) => ({
+                          value: kind,
+                          label: t(`text.dummyLineKind.${kind}`),
+                        }))}
                         className={SEGMENT_GRID[LINE_KINDS.length]}
                       />
                     </OptionField>
                   ) : null}
 
-                  <OptionField label={t('text.dummySectionFormat')}>
-                    <Segmented
-                      ariaLabel={t('text.dummySectionFormat')}
-                      value={format}
-                      onValueChange={(v) => setFormat(v)}
-                      options={FORMATS.map((f) => ({ value: f, label: t(`text.dummyFormat.${f}`) }))}
-                      className={SEGMENT_GRID[FORMATS.length]}
-                    />
-                  </OptionField>
+                  {!isCharacterMode ? (
+                    <OptionField label={t('text.dummySectionFormat')}>
+                      <Segmented
+                        ariaLabel={t('text.dummySectionFormat')}
+                        value={format}
+                        onValueChange={(v) => setFormat(v)}
+                        options={FORMATS.map((f) => ({
+                          value: f,
+                          label: t(`text.dummyFormat.${f}`),
+                        }))}
+                        className={SEGMENT_GRID[FORMATS.length]}
+                      />
+                    </OptionField>
+                  ) : null}
 
                   <OptionPair>
                     <OptionField label={t('text.count')} hint={t('text.countRange', { max })}>
@@ -263,7 +387,11 @@ export default function DummyDataTool() {
                     </OptionField>
                     {variant === 'lorem' && hasSentences ? (
                       <div className="flex min-h-8 items-center gap-2">
-                        <Switch id="dummy-lorem-start" checked={startWithLorem} onCheckedChange={setStartWithLorem} />
+                        <Switch
+                          id="dummy-lorem-start"
+                          checked={startWithLorem}
+                          onCheckedChange={setStartWithLorem}
+                        />
                         <Label htmlFor="dummy-lorem-start" className="text-xs">
                           {t('text.dummyStartLorem')}
                         </Label>
@@ -272,7 +400,11 @@ export default function DummyDataTool() {
                   </OptionPair>
 
                   <OptionField label={t('text.dummyPresets')}>
-                    <div className="flex flex-wrap gap-1.5" role="list" aria-label={t('text.dummyPresets')}>
+                    <div
+                      className="flex flex-wrap gap-1.5"
+                      role="list"
+                      aria-label={t('text.dummyPresets')}
+                    >
                       {PRESETS.map((preset, index) => (
                         <motion.button
                           key={preset.id}
@@ -349,7 +481,12 @@ export default function DummyDataTool() {
                   <WandSparklesIcon className="size-5 text-primary" aria-hidden />
                 </div>
                 <p className="max-w-xs text-sm text-muted-foreground">{t('text.dummyEmpty')}</p>
-                <Button size="sm" disabled={count === null} onClick={runGenerate} className="gap-1.5">
+                <Button
+                  size="sm"
+                  disabled={count === null || (isCharacterMode && characterSets.length === 0)}
+                  onClick={runGenerate}
+                  className="gap-1.5"
+                >
                   <SparklesIcon className="size-4" aria-hidden />
                   {t('text.generate')}
                 </Button>
@@ -366,12 +503,22 @@ function OptionPair({ children }: { children: ReactNode }) {
   return <div className="grid gap-x-6 gap-y-2.5 @[600px]:grid-cols-2">{children}</div>
 }
 
-function OptionField({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function OptionField({
+  label,
+  hint,
+  children,
+}: {
+  label: string
+  hint?: string
+  children: ReactNode
+}) {
   return (
     <div className="grid min-w-0 gap-1.5 @[440px]:grid-cols-[7rem_minmax(0,1fr)] @[440px]:items-center @[440px]:gap-3">
       <span className="text-xs font-medium text-muted-foreground">
         {label}
-        {hint ? <span className="ml-1 font-normal text-muted-foreground/70 tabular-nums">({hint})</span> : null}
+        {hint ? (
+          <span className="ml-1 font-normal text-muted-foreground/70 tabular-nums">({hint})</span>
+        ) : null}
       </span>
       <div className="min-w-0">{children}</div>
     </div>

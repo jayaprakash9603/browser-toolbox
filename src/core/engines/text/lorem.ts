@@ -118,7 +118,19 @@ export function generateRandomParagraphs(count: number): string {
   ).join('\n\n')
 }
 
-export type LoremMode = 'paragraphs' | 'sentences' | 'words' | 'lines'
+export function generateCharacters(
+  count: number,
+  characterSets: readonly DummyCharacterSet[] = DEFAULT_CHARACTER_SETS,
+): string {
+  const pool = [...new Set(characterSets)].map((set) => CHARACTER_POOLS[set]).join('')
+  if (!pool) return ''
+  return Array.from(
+    { length: Math.max(0, count) },
+    () => pool[randomIndex(pool.length)] ?? '',
+  ).join('')
+}
+
+export type LoremMode = 'paragraphs' | 'sentences' | 'words' | 'lines' | 'characters'
 
 export type DummyTextVariant = 'lorem' | 'random'
 
@@ -127,6 +139,22 @@ export type DummyLineKind = 'text' | 'names' | 'emails' | 'uuids'
 export type DummyTextFormat = 'plain' | 'html' | 'markdown' | 'json'
 
 export type DummySentenceLength = 'short' | 'medium' | 'long'
+
+export type DummyCharacterSet = 'lowercase' | 'uppercase' | 'numbers' | 'symbols' | 'spaces'
+
+export const DEFAULT_CHARACTER_SETS: readonly DummyCharacterSet[] = [
+  'lowercase',
+  'uppercase',
+  'numbers',
+]
+
+const CHARACTER_POOLS: Record<DummyCharacterSet, string> = {
+  lowercase: 'abcdefghijklmnopqrstuvwxyz',
+  uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  numbers: '0123456789',
+  symbols: '!@#$%^&*()-_=+[]{};:,.?/\\|~`\'"<>',
+  spaces: ' ',
+}
 
 export const LOREM_OPENING =
   'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
@@ -180,12 +208,20 @@ function generateSentenceWithLength(seed: number, length: DummySentenceLength): 
 
 function generateRandomSentenceWithLength(length: DummySentenceLength): string {
   const wordCount =
-    length === 'short' ? 5 + randomIndex(4) : length === 'long' ? 14 + randomIndex(8) : 8 + randomIndex(6)
+    length === 'short'
+      ? 5 + randomIndex(4)
+      : length === 'long'
+        ? 14 + randomIndex(8)
+        : 8 + randomIndex(6)
   const text = generateRandomWords(wordCount)
   return text[0].toUpperCase() + text.slice(1) + '.'
 }
 
-function generateParagraphsWithLength(count: number, length: DummySentenceLength, variant: DummyTextVariant): string {
+function generateParagraphsWithLength(
+  count: number,
+  length: DummySentenceLength,
+  variant: DummyTextVariant,
+): string {
   return Array.from({ length: Math.max(0, count) }, (_, i) =>
     Array.from({ length: 3 + (i % 3) }, (_, j) =>
       variant === 'lorem'
@@ -201,7 +237,9 @@ function generateSentencesWithLength(
   variant: DummyTextVariant,
 ): string {
   return Array.from({ length: Math.max(0, count) }, (_, i) =>
-    variant === 'lorem' ? generateSentenceWithLength(i * 13, length) : generateRandomSentenceWithLength(length),
+    variant === 'lorem'
+      ? generateSentenceWithLength(i * 13, length)
+      : generateRandomSentenceWithLength(length),
   ).join(' ')
 }
 
@@ -259,15 +297,22 @@ function applyStartWithLorem(text: string, mode: LoremMode): string {
   return text
 }
 
-function formatDummyOutput(text: string, lines: string[] | null, format: DummyTextFormat, mode: LoremMode): string {
+function formatDummyOutput(
+  text: string,
+  lines: string[] | null,
+  format: DummyTextFormat,
+  mode: LoremMode,
+): string {
   if (format === 'plain') {
     return lines ? lines.join('\n') : text
   }
   if (format === 'json') {
     if (lines) return JSON.stringify(lines, null, 2)
+    if (mode === 'characters') return JSON.stringify(text)
     if (mode === 'words') return JSON.stringify(text.split(/\s+/).filter(Boolean), null, 2)
     if (mode === 'paragraphs') return JSON.stringify(text.split('\n\n').filter(Boolean), null, 2)
-    if (mode === 'sentences') return JSON.stringify(text.split(/(?<=\.)\s+/).filter(Boolean), null, 2)
+    if (mode === 'sentences')
+      return JSON.stringify(text.split(/(?<=\.)\s+/).filter(Boolean), null, 2)
     return JSON.stringify([text], null, 2)
   }
   if (format === 'markdown') {
@@ -308,6 +353,7 @@ export interface DummyTextRequest {
   lineKind?: DummyLineKind
   startWithLorem?: boolean
   sentenceLength?: DummySentenceLength
+  characterSets?: readonly DummyCharacterSet[]
 }
 
 export function buildDummyText({
@@ -318,19 +364,24 @@ export function buildDummyText({
   lineKind = 'text',
   startWithLorem = false,
   sentenceLength = 'medium',
+  characterSets = DEFAULT_CHARACTER_SETS,
 }: DummyTextRequest): string {
   let text = ''
   let lines: string[] | null = null
 
-  if (mode === 'lines') {
+  if (mode === 'characters') {
+    text = generateCharacters(count, characterSets)
+  } else if (mode === 'lines') {
     lines = generateLines(count, lineKind, variant)
   } else if (variant === 'lorem') {
     if (mode === 'paragraphs') text = generateParagraphsWithLength(count, sentenceLength, 'lorem')
-    else if (mode === 'sentences') text = generateSentencesWithLength(count, sentenceLength, 'lorem')
+    else if (mode === 'sentences')
+      text = generateSentencesWithLength(count, sentenceLength, 'lorem')
     else text = generateWords(count)
   } else {
     if (mode === 'paragraphs') text = generateParagraphsWithLength(count, sentenceLength, 'random')
-    else if (mode === 'sentences') text = generateSentencesWithLength(count, sentenceLength, 'random')
+    else if (mode === 'sentences')
+      text = generateSentencesWithLength(count, sentenceLength, 'random')
     else text = generateRandomWords(count)
   }
 
@@ -343,6 +394,8 @@ export function buildDummyText({
 
 export function generateLorem(mode: LoremMode, count: number): string {
   switch (mode) {
+    case 'characters':
+      return generateCharacters(count)
     case 'paragraphs':
       return generateParagraphs(count)
     case 'sentences':
@@ -362,6 +415,7 @@ export function generateDummyText(
   if (mode === 'lines') {
     return buildDummyText({ mode, count, variant, lineKind: 'text' })
   }
+  if (mode === 'characters') return generateCharacters(count)
   if (variant === 'lorem') return generateLorem(mode, count)
   switch (mode) {
     case 'paragraphs':

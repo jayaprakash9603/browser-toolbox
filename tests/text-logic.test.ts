@@ -10,6 +10,7 @@ import {
   DEFAULT_WHITESPACE_OPTIONS,
   formatReadingTime,
   buildDummyText,
+  generateCharacters,
   generateDummyText,
   generateLorem,
   removeDuplicateLines,
@@ -203,12 +204,41 @@ describe('lorem ipsum', () => {
     expect(generateDummyText('words', 0, 'random')).toBe('')
   })
 
+  it('generates exact-length character data from the selected sets', () => {
+    const alphanumeric = generateCharacters(200, ['lowercase', 'uppercase', 'numbers'])
+    expect(alphanumeric).toHaveLength(200)
+    expect(alphanumeric).toMatch(/^[a-zA-Z0-9]+$/)
+
+    const symbolsAndSpaces = buildDummyText({
+      mode: 'characters',
+      count: 80,
+      variant: 'random',
+      characterSets: ['symbols', 'spaces'],
+    })
+    expect(symbolsAndSpaces).toHaveLength(80)
+    const allowed = new Set('!@#$%^&*()-_=+[]{};:,.?/\\|~`\'"<> ')
+    expect([...symbolsAndSpaces].every((character) => allowed.has(character))).toBe(true)
+    expect(generateCharacters(10, [])).toBe('')
+  })
+
   it('builds formatted and structured dummy data', () => {
-    const html = buildDummyText({ mode: 'lines', count: 2, variant: 'lorem', format: 'html', lineKind: 'names' })
+    const html = buildDummyText({
+      mode: 'lines',
+      count: 2,
+      variant: 'lorem',
+      format: 'html',
+      lineKind: 'names',
+    })
     expect(html).toContain('<ul>')
     expect(html).toContain('<li>')
 
-    const json = buildDummyText({ mode: 'lines', count: 2, variant: 'random', format: 'json', lineKind: 'emails' })
+    const json = buildDummyText({
+      mode: 'lines',
+      count: 2,
+      variant: 'random',
+      format: 'json',
+      lineKind: 'emails',
+    })
     const emails = JSON.parse(json) as string[]
     expect(emails).toHaveLength(2)
     expect(emails[0]).toMatch(/@/)

@@ -244,6 +244,12 @@ export const TOOL_SEARCH_ENTRIES: Record<string, ToolSearchEntry[]> = {
     },
     { id: 'words', labelKey: 'text.words', fallbackLabel: 'Words', params: { mode: 'words' } },
     {
+      id: 'characters',
+      labelKey: 'text.characters',
+      fallbackLabel: 'Characters',
+      params: { mode: 'characters' },
+    },
+    {
       id: 'lorem',
       labelKey: 'text.variantLorem',
       fallbackLabel: 'Lorem ipsum',
@@ -627,7 +633,9 @@ export const TOOL_SEARCH_ENTRIES: Record<string, ToolSearchEntry[]> = {
     tab('inspect', 'studio.tab.inspect', 'Inspect', 'inspect'),
     tab('styles', 'studio.tab.styles', 'Styles', 'inspect', { inspect: 'styles' }),
     tab('computed', 'studio.tab.computed', 'Computed', 'inspect', { inspect: 'computed' }),
-    tab('listeners', 'studio.tab.listeners', 'Event listeners', 'inspect', { inspect: 'listeners' }),
+    tab('listeners', 'studio.tab.listeners', 'Event listeners', 'inspect', {
+      inspect: 'listeners',
+    }),
     tab('frameworks', 'studio.tab.frameworks', 'Frameworks', 'frameworks'),
     tab('history', 'studio.tab.history', 'History', 'history'),
   ],
