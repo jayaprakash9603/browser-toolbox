@@ -108,7 +108,11 @@ export default function FormAutofillTool() {
   const [detailsOpen, setDetailsOpen] = useState(() => readPreference(DETAILS_KEY) === '1')
   const [view, setView] = useState<View>(readView)
   const [busy, setBusy] = useState<FillBarAction | 'access' | 'save' | null>(null)
-  const { info: pageInfo, refresh: refreshPage, run: runPage } = useFormPage(
+  const {
+    info: pageInfo,
+    refresh: refreshPage,
+    run: runPage,
+  } = useFormPage(
     view === 'page' && autofillEnabled,
     pageScanEnabled && autofillEnabled,
     sdk.page?.url,
@@ -156,15 +160,25 @@ export default function FormAutofillTool() {
           }
           const result = await runPage('fill')
           const filled = profileFilled + (result?.filled ?? 0)
-          show(filled > 0 ? t('formMemory.toast.filled', { count: filled }) : t('formMemory.toast.nothing'), {
-            variant: filled > 0 ? 'success' : 'info',
-          })
+          show(
+            filled > 0
+              ? t('formMemory.toast.filled', { count: filled })
+              : t('formMemory.toast.nothing'),
+            {
+              variant: filled > 0 ? 'success' : 'info',
+            },
+          )
         } else {
           const result = await runPage('clear')
           const cleared = result?.cleared ?? 0
-          show(cleared > 0 ? t('formMemory.toast.cleared', { count: cleared }) : t('formMemory.toast.nothingToClear'), {
-            variant: cleared > 0 ? 'success' : 'info',
-          })
+          show(
+            cleared > 0
+              ? t('formMemory.toast.cleared', { count: cleared })
+              : t('formMemory.toast.nothingToClear'),
+            {
+              variant: cleared > 0 ? 'success' : 'info',
+            },
+          )
           if (controller) void controller.scan().catch(() => undefined)
         }
       } finally {
@@ -174,22 +188,25 @@ export default function FormAutofillTool() {
     [autofillEnabled, controller, profileIds, runPage, show, t],
   )
 
-  const allowAccess = useCallback(async (origins: string[]) => {
-    if (!autofillEnabled || origins.length === 0) return
-    setBusy('access')
-    try {
-      const granted = await chrome.permissions
-        .request({ origins: origins.map((origin) => `${origin}/*`) })
-        .catch(() => false)
-      if (granted) {
-        setPageScanEnabled(true)
-        await refreshPage()
-        if (controller) void controller.connect()
+  const allowAccess = useCallback(
+    async (origins: string[]) => {
+      if (!autofillEnabled || origins.length === 0) return
+      setBusy('access')
+      try {
+        const granted = await chrome.permissions
+          .request({ origins: origins.map((origin) => `${origin}/*`) })
+          .catch(() => false)
+        if (granted) {
+          setPageScanEnabled(true)
+          await refreshPage()
+          if (controller) void controller.connect()
+        }
+      } finally {
+        setBusy(null)
       }
-    } finally {
-      setBusy(null)
-    }
-  }, [autofillEnabled, controller, refreshPage])
+    },
+    [autofillEnabled, controller, refreshPage],
+  )
 
   const saveCurrent = useCallback(async () => {
     setBusy('save')
@@ -207,20 +224,23 @@ export default function FormAutofillTool() {
   const canSave = Boolean(pageInfo?.ok) && pageInfo?.reason !== 'blocked'
 
   return (
-    <ToolPage tool={tool} contentClassName="flex min-h-0 flex-col overflow-hidden p-0">
-      <div className="flex items-center justify-between gap-3 border-b border-border/60 px-3 py-2.5">
-        <div className="min-w-0">
-          <p className="text-sm font-medium leading-tight">{t('formMemory.settings.enabled')}</p>
-          <p className="text-xs text-muted-foreground">
-            {autofillEnabled ? t('formMemory.tool.statusOn') : t('formMemory.tool.statusOff')}
-          </p>
+    <ToolPage
+      tool={tool}
+      actions={
+        <div className="flex shrink-0 items-center gap-1.5 border-r border-border/60 pr-2">
+          <span className="text-xs font-medium text-muted-foreground">
+            {t('formMemory.settings.headerLabel')}
+          </span>
+          <Switch
+            checked={autofillEnabled}
+            onCheckedChange={(on) => void memory.patchSettings({ enabled: on })}
+            aria-label={t('formMemory.settings.enabled')}
+            title={autofillEnabled ? t('formMemory.tool.statusOn') : t('formMemory.tool.statusOff')}
+          />
         </div>
-        <Switch
-          checked={autofillEnabled}
-          onCheckedChange={(on) => void memory.patchSettings({ enabled: on })}
-          aria-label={t('formMemory.settings.enabled')}
-        />
-      </div>
+      }
+      contentClassName="flex min-h-0 flex-col overflow-hidden p-0"
+    >
       <div className="shrink-0 px-3 pb-2">
         <Segmented
           value={view}
@@ -313,7 +333,12 @@ export default function FormAutofillTool() {
             onRefreshPage={refreshPage}
           />
           {controller && (
-            <AutofillPanel controller={controller} theme={theme} embedded className={cn(PANEL_LAYOUT)} />
+            <AutofillPanel
+              controller={controller}
+              theme={theme}
+              embedded
+              className={cn(PANEL_LAYOUT)}
+            />
           )}
           <FillBar
             info={pageInfo}

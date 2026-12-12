@@ -140,7 +140,6 @@ export function ReviewView({
         <ReviewCaptureOffBanner onEnableLearn={onEnableLearn} className="shrink-0" />
       )}
       <div className="shrink-0 px-3 pb-2">
-        <p className="text-xs leading-snug text-muted-foreground">{t('formMemory.review.hint')}</p>
         {total > 0 && (
           <>
             <div className="relative mt-2">

@@ -92,8 +92,6 @@ export const autofillStrings = {
   'formMemory.saved.filledTimes_one': 'Filled once',
   'formMemory.saved.filledTimes_other': 'Filled {{count}} times',
 
-  'formMemory.review.hint':
-    'What you type into forms waits here first. Pick the value to keep, then save it for its page or make it global so matching fields on any site get it.',
   'formMemory.review.search': 'Search review entries',
   'formMemory.review.searchPlaceholder': 'Search fields or URLs…',
   'formMemory.review.clearSearch': 'Clear review search',
@@ -139,6 +137,7 @@ export const autofillStrings = {
     'Nothing is scanning or connecting to this page. Turn autofill on to see fields, fill, and optionally capture new entries.',
   'formMemory.tool.turnOn': 'Turn on autofill',
   'formMemory.settings.enabled': 'Enable form autofill',
+  'formMemory.settings.headerLabel': 'Autofill',
   'formMemory.settings.enabledHint':
     'Turn off to stop scanning, remembering and filling forms. Existing saved entries are kept.',
   'formMemory.settings.learn': 'Remember form entries',
