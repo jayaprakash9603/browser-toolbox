@@ -3,7 +3,6 @@ import {
   CheckIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
-  CircleDashedIcon,
   ExternalLinkIcon,
   CircleHelpIcon,
   FolderOpenIcon,
@@ -15,13 +14,14 @@ import {
   MicIcon,
   MicOffIcon,
   MoreVerticalIcon,
+  MousePointer2Icon,
   MousePointerClickIcon,
   PauseIcon,
+  PenToolIcon,
   PlayIcon,
   RotateCcwIcon,
   SaveIcon,
   SearchIcon,
-  SparklesIcon,
   SquareIcon,
   Trash2Icon,
   VideoIcon,
@@ -419,13 +419,13 @@ function RecorderHitLayer({ mode }: { mode: RecordingPageTool }) {
 function RecordingControls({
   session,
   now,
-  pageTool,
-  onPageTool,
+  pageInteraction,
+  onTogglePageInteraction,
 }: {
   session: RecorderSession | null
   now: number
-  pageTool: RecordingPageTool
-  onPageTool: (tool: RecordingPageTool) => void
+  pageInteraction: boolean
+  onTogglePageInteraction: () => void
 }) {
   const { t } = useTranslation()
   const paused = session?.phase === 'paused'
@@ -440,10 +440,6 @@ function RecordingControls({
         : stopping
           ? t('draw.rec.saving')
           : formatClock(elapsedMs(session, now))
-
-  const pickTool = (next: RecordingPageTool) => {
-    onPageTool(pageTool === next && next !== 'pointer' ? 'pointer' : next)
-  }
 
   return (
     <div className="one-panel-draw-toolbar-rec">
@@ -485,25 +481,12 @@ function RecordingControls({
       )}
       <div className="one-panel-draw-toolbar-cursors">
         <ToolbarIconButton
-          label={t('draw.rec.click')}
-          pressed={pageTool === 'click'}
-          onClick={() => pickTool('click')}
+          label={pageInteraction ? t('draw.rec.useTool') : t('draw.rec.useSite')}
+          pressed={pageInteraction}
+          keepCollapsed
+          onClick={onTogglePageInteraction}
         >
-          <CircleDashedIcon />
-        </ToolbarIconButton>
-        <ToolbarIconButton
-          label={t('draw.rec.trail')}
-          pressed={pageTool === 'trail'}
-          onClick={() => pickTool('trail')}
-        >
-          <SearchIcon />
-        </ToolbarIconButton>
-        <ToolbarIconButton
-          label={t('draw.rec.spotlight')}
-          pressed={pageTool === 'spotlight'}
-          onClick={() => pickTool('spotlight')}
-        >
-          <SparklesIcon />
+          {pageInteraction ? <PenToolIcon /> : <MousePointer2Icon />}
         </ToolbarIconButton>
       </div>
     </div>
@@ -520,8 +503,9 @@ export function OverlayToolbar({
   onToggleSeeThrough,
   recording = false,
   pageTool = 'pointer',
-  onPageTool,
   pagePassThrough = false,
+  pageInteraction = false,
+  onTogglePageInteraction,
 }: {
   onClickPage?: () => void
   onOpenTab?: () => void
@@ -532,8 +516,9 @@ export function OverlayToolbar({
   onToggleSeeThrough?: () => void
   recording?: boolean
   pageTool?: RecordingPageTool
-  onPageTool?: (tool: RecordingPageTool) => void
   pagePassThrough?: boolean
+  pageInteraction?: boolean
+  onTogglePageInteraction?: () => void
 }) {
   const { t } = useTranslation()
   const { session, now } = useRecorderSession(recording)
@@ -542,6 +527,7 @@ export function OverlayToolbar({
   const [movableToolbar] = usePageDrawMovableToolbar()
   const movable = pageDrawToolbarIsMovable(recordingActive, movableToolbar)
   const [collapsed, setCollapsed] = useState(() => recordingActive && readToolbarCollapsed())
+  const pinnedIslandPos = useRef<{ left: number; top: number } | null>(null)
   const [webcamOn, setWebcamOn] = useState(false)
 
   useEffect(() => {
@@ -569,6 +555,7 @@ export function OverlayToolbar({
     if (!movable) {
       canvas?.classList.remove('one-panel-draw-canvas--toolbar-collapsed')
       restoreToolbarIslandLayout()
+      pinnedIslandPos.current = null
       return
     }
     canvas?.classList.toggle('one-panel-draw-canvas--toolbar-collapsed', collapsed)
@@ -580,11 +567,12 @@ export function OverlayToolbar({
       applyToolbarIslandPosition(island, saved)
       return
     }
-    if (island.hasAttribute('data-one-panel-toolbar-island')) {
+    if (!pinnedIslandPos.current) {
       const rect = island.getBoundingClientRect()
-      applyToolbarIslandPosition(island, { left: rect.left, top: rect.top })
+      pinnedIslandPos.current = { left: rect.left, top: rect.top }
     }
-  }, [collapsed, movable])
+    applyToolbarIslandPosition(island, pinnedIslandPos.current)
+  }, [collapsed, movable, seeThrough])
 
   if (
     !onClickPage &&
@@ -605,12 +593,12 @@ export function OverlayToolbar({
       {showHit ? <RecorderHitLayer mode={pageTool} /> : null}
       {movable ? <ToolbarGrip /> : null}
       <OverlayToolbarPortal>
-        {recordingActive && onPageTool ? (
+        {recordingActive && onTogglePageInteraction ? (
           <RecordingControls
             session={session}
             now={now}
-            pageTool={pageTool}
-            onPageTool={onPageTool}
+            pageInteraction={pageInteraction}
+            onTogglePageInteraction={onTogglePageInteraction}
           />
         ) : null}
         <div className="one-panel-draw-toolbar-page">

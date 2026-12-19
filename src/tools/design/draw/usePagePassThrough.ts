@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { ensureOverlayToolbarMount } from './overlayToolbarMount'
+import { ensureOverlayToolbarMount, findToolbarIsland } from './overlayToolbarMount'
 import { postToPageDrawHost } from './pageDrawHost'
 
 interface ScreenRect {
@@ -10,11 +10,16 @@ interface ScreenRect {
   height: number
 }
 
+function rectOf(element: Element | null | undefined): ScreenRect[] {
+  if (!element) return []
+  const box = element.getBoundingClientRect()
+  if (box.width === 0 && box.height === 0) return []
+  return [{ left: box.left, top: box.top, width: box.width, height: box.height }]
+}
+
 function toolbarRowRect(): ScreenRect[] {
   const row = ensureOverlayToolbarMount()?.parentElement
-  if (!row) return []
-  const box = row.getBoundingClientRect()
-  return [{ left: box.left, top: box.top, width: box.width, height: box.height }]
+  return [...rectOf(row), ...rectOf(findToolbarIsland())]
 }
 
 function pointInside(x: number, y: number, rects: ScreenRect[]): boolean {
@@ -35,9 +40,11 @@ export function usePagePassThrough(active: boolean): void {
       hovering = inside
       postToPageDrawHost('toolbarHover', { on: inside })
     }
-    const row = ensureOverlayToolbarMount()?.parentElement
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(reportRects) : null
-    if (row) observer?.observe(row)
+    const observed = [ensureOverlayToolbarMount()?.parentElement, findToolbarIsland()]
+    for (const element of observed) {
+      if (element) observer?.observe(element)
+    }
     window.addEventListener('resize', reportRects)
     window.addEventListener('pointermove', onPointerMove, true)
     postToPageDrawHost('passThrough', { on: true })
