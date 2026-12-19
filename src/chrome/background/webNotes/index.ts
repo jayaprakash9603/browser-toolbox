@@ -16,6 +16,7 @@ import {
   parseExportPayload,
   resolvePageContext,
   savePageRecord,
+  setCommentChecklist,
   setCommentColor,
   setCommentPinned,
   setCommentStatus,
@@ -242,6 +243,8 @@ function mutateComment(
       return setCommentTags(comment, message.tags ?? comment.tags)
     case 'color':
       return setCommentColor(comment, message.color)
+    case 'checklist':
+      return setCommentChecklist(comment, message.checklist ?? comment.checklist ?? [])
     case 'reattach':
     case 'move-anchor':
       return {

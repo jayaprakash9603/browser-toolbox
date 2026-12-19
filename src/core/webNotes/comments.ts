@@ -1,5 +1,6 @@
 import { createId } from './id'
 import type {
+  WebNoteChecklistItem,
   WebNoteComment,
   WebNoteFilter,
   WebNoteReply,
@@ -123,6 +124,14 @@ export function setCommentTags(comment: WebNoteComment, tags: string[], now = Da
 
 export function setCommentColor(comment: WebNoteComment, color: string | undefined, now = Date.now()): WebNoteComment {
   return { ...comment, color, updatedAt: now, version: comment.version + 1 }
+}
+
+export function setCommentChecklist(
+  comment: WebNoteComment,
+  checklist: WebNoteChecklistItem[],
+  now = Date.now(),
+): WebNoteComment {
+  return { ...comment, checklist, updatedAt: now, version: comment.version + 1 }
 }
 
 export function softDeleteComment(comment: WebNoteComment, now = Date.now()): WebNoteComment {

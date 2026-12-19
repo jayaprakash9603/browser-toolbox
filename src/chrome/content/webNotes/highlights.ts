@@ -8,11 +8,12 @@ export const HIGHLIGHT_STYLE_ID = 'tbx-web-notes-highlight-style'
 const HIGHLIGHT_NAME = 'tbx-web-notes'
 const ACTIVE_NAME = 'tbx-web-notes-active'
 const FALLBACK_ATTR = 'data-tbx-web-note'
+const COMMENT_SELECTION_ATTR = 'data-tbx-comment-selection'
 type Rect = ResolvedAnchor['rects'][number]
 
 let cachedMap: DocumentTextMap | null = null
 const ranges = new Map<string, Range>()
-let programmaticSelection = false
+let programmaticRange: Range | null = null
 let resolutionCache = new Map<
   string,
   { map: DocumentTextMap; key: string; match: TextQuoteMatch | null; range: Range | null }
@@ -49,11 +50,21 @@ export function ensureHighlightStyles(settings: WebNoteSettings): void {
   }
   const opacity = Math.round(settings.highlightOpacity * 100)
   const tint = `color-mix(in srgb, ${settings.highlightColor} ${Math.min(opacity, 55)}%, transparent)`
+  const selectionTint = `color-mix(in srgb, ${settings.highlightColor} ${opacity}%, transparent)`
   const css = `
     ::highlight(${HIGHLIGHT_NAME}) { background-color: ${tint}; color: inherit; }
     #${WEB_NOTES_LAYER_ID} [${FALLBACK_ATTR}] > i { position: absolute; display: block; border-radius: 2px; background: ${tint}; pointer-events: none; }
+    html[${COMMENT_SELECTION_ATTR}]::selection, html[${COMMENT_SELECTION_ATTR}] ::selection { background-color: ${selectionTint}; color: ${selectionInk(settings.highlightColor)}; }
   `
   if (style.textContent !== css) style.textContent = css
+}
+
+export function selectionInk(hexColor: string): string {
+  const hex = /^#([0-9a-f]{6})$/i.exec(hexColor)?.[1]
+  if (!hex) return 'inherit'
+  const [red, green, blue] = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255)
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  return luminance > 0.55 ? '#111827' : '#ffffff'
 }
 
 function fallbackLayer(create: boolean): HTMLElement | null {
@@ -182,25 +193,39 @@ export function applyNativeCommentSelection(commentId: string | null): boolean {
     clearProgrammaticCommentSelection()
     return false
   }
+  const selected = range.cloneRange()
   selection.removeAllRanges()
   try {
-    selection.addRange(range.cloneRange())
-    programmaticSelection = true
-    return true
+    selection.addRange(selected)
   } catch {
-    programmaticSelection = false
+    clearProgrammaticCommentSelection()
     return false
   }
+  programmaticRange = selected
+  document.documentElement?.setAttribute(COMMENT_SELECTION_ATTR, '')
+  return true
 }
 
 export function clearProgrammaticCommentSelection(): void {
-  if (!programmaticSelection) return
+  if (!programmaticRange) return
+  programmaticRange = null
+  document.documentElement?.removeAttribute(COMMENT_SELECTION_ATTR)
   window.getSelection()?.removeAllRanges()
-  programmaticSelection = false
 }
 
 export function hasProgrammaticCommentSelection(): boolean {
-  return programmaticSelection
+  return programmaticRange !== null
+}
+
+export function isProgrammaticCommentSelection(): boolean {
+  if (!programmaticRange) return false
+  const selection = window.getSelection()
+  if (!selection || selection.rangeCount !== 1) return false
+  const current = selection.getRangeAt(0)
+  return (
+    current.compareBoundaryPoints(Range.START_TO_START, programmaticRange) === 0 &&
+    current.compareBoundaryPoints(Range.END_TO_END, programmaticRange) === 0
+  )
 }
 
 /** Reserved for optional in-page tint layers; hover and active indication use overlay + native selection instead. */

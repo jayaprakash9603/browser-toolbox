@@ -27,6 +27,7 @@ export type ExtensionMessage =
       identityPath?: string
     }
   | { type: 'SELECTOR_STUDIO_CLEAR' }
+  | { type: 'SELECTOR_STUDIO_EVALUATE_PLAYWRIGHT'; expression: string }
   | { type: 'GET_PAGE_INFO' }
   | { type: 'GET_SEO_DATA' }
   | { type: 'SEO_HIGHLIGHT'; kind: import('@/core/engines/seo/types').SeoHighlightKind }
@@ -237,11 +238,13 @@ export type ExtensionMessage =
         | 'reply'
         | 'tags'
         | 'color'
+        | 'checklist'
         | 'reattach'
         | 'move-anchor'
       content?: string
       tags?: string[]
       color?: string
+      checklist?: import('@/core/webNotes').WebNoteChecklistItem[]
       anchor?: import('@/core/webNotes').WebNoteAnchor
     }
   | { type: 'WEB_NOTES_PATCH_SETTINGS'; patch: Partial<import('@/core/webNotes').WebNoteSettings> }
@@ -588,6 +591,7 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'PICK_ELEMENT_CANCEL',
   'SELECTOR_STUDIO_HIGHLIGHT',
   'SELECTOR_STUDIO_CLEAR',
+  'SELECTOR_STUDIO_EVALUATE_PLAYWRIGHT',
   'GET_PAGE_INFO',
   'GET_SEO_DATA',
   'SEO_HIGHLIGHT',

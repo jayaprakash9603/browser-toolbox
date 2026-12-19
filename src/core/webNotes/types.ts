@@ -58,7 +58,14 @@ export interface WebNoteComment {
   deletedAt?: number
   needsReattach: boolean
   color?: string
+  checklist?: WebNoteChecklistItem[]
   version: number
+}
+
+export interface WebNoteChecklistItem {
+  id: string
+  text: string
+  done: boolean
 }
 
 export interface WebNotePage {

@@ -5,6 +5,7 @@ import { clip, normalizeQuote } from '@/core/webNotes/text'
 import type { WebNoteAnchor } from '@/core/webNotes/types'
 
 import { mapDocumentText, offsetsFromRange, rangeFromOffsets, xpathFor } from './domText'
+import { isProgrammaticCommentSelection } from './highlights'
 
 const SKIP_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
@@ -12,6 +13,12 @@ export interface CapturedSelection {
   text: string
   rect: { left: number; top: number; width: number; height: number }
   anchor: WebNoteAnchor
+  range: Range | null
+}
+
+export function measureLiveRange(range: Range): { left: number; top: number; width: number; height: number } | null {
+  if (!range.startContainer.isConnected || !range.endContainer.isConnected) return null
+  return measureRangeRect(range)
 }
 
 function measureRangeRect(range: Range): { left: number; top: number; width: number; height: number } | null {
@@ -33,6 +40,7 @@ function measureRangeRect(range: Range): { left: number; top: number; width: num
 export function captureSelection(): CapturedSelection | null {
   const selection = window.getSelection()
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
+  if (isProgrammaticCommentSelection()) return null
   const live = selection.getRangeAt(0)
   const range = live.cloneRange()
   const ancestor =
@@ -61,6 +69,7 @@ export function captureSelection(): CapturedSelection | null {
     text: clip(text, 400),
     rect,
     anchor: stampFrameAnchor(anchor),
+    range,
   }
 }
 
@@ -86,6 +95,7 @@ export function captureSelectionFromText(
           elementTag: element?.tagName.toLowerCase(),
         }),
       ),
+      range: range ?? null,
     }
   }
   return {
@@ -95,6 +105,7 @@ export function captureSelectionFromText(
       type: 'text',
       exactText: text,
     }),
+    range: null,
   }
 }
 

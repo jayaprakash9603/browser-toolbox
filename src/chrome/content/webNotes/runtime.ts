@@ -45,7 +45,7 @@ import {
 } from './hostMount'
 import { findEmbeddingIframe, mapFrameRectToTop } from './frameGeometry'
 import { getWebNotesContextPointer, setWebNotesContextPointer } from './ownership'
-import { captureLocation, captureSelection, captureSelectionFromText } from './selection'
+import { captureLocation, captureSelection, captureSelectionFromText, measureLiveRange } from './selection'
 
 interface PageState {
   settings: WebNoteSettings
@@ -71,7 +71,10 @@ let state: PageState | null = null
 let loading: { url: string; promise: Promise<PageState> } | null = null
 let loadSeq = 0
 let activeId: string | null = null
+type AnchorTrack = { kind: 'range'; range: Range } | { kind: 'document'; x: number; y: number }
+
 let composerOpen = false
+let trackedAnchor: AnchorTrack | null = null
 let lastResolved: ResolvedAnchor[] = []
 let rectsDirty = false
 let lastPointer = { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 3) }
@@ -120,7 +123,7 @@ function deliverToOverlay(payload: Record<string, unknown>): void {
 }
 
 function queueForOverlay(payload: Record<string, unknown>): void {
-  if (payload.action === 'state' || payload.action === 'toolbar') {
+  if (payload.action === 'state' || payload.action === 'toolbar' || payload.action === 'anchor') {
     const idx = pendingToOverlay.findIndex((item) => item.action === payload.action)
     if (idx >= 0) pendingToOverlay.splice(idx, 1)
   }
@@ -159,6 +162,24 @@ function listen(
 ): void {
   target.addEventListener(type, handler, options)
   cleanups.push(() => target.removeEventListener(type, handler, options))
+}
+
+function trackForRect(rect: { left: number; top: number }, range: Range | null = null): AnchorTrack {
+  if (range) return { kind: 'range', range }
+  return { kind: 'document', x: rect.left + window.scrollX, y: rect.top + window.scrollY }
+}
+
+function trackedAnchorRect(track: AnchorTrack): { left: number; top: number; width: number; height: number } | null {
+  if (track.kind === 'document') {
+    return { left: track.x - window.scrollX, top: track.y - window.scrollY, width: 0, height: 0 }
+  }
+  return measureLiveRange(track.range)
+}
+
+function postTrackedAnchor(): void {
+  if (!trackedAnchor || !overlayFrame()) return
+  const rect = trackedAnchorRect(trackedAnchor)
+  if (rect) postToOverlay({ action: 'anchor', payload: { rect } })
 }
 
 function isPageEligible(next: PageState): boolean {
@@ -309,6 +330,7 @@ async function ensureOverlay(intent: WebNoteIntent = 'boot'): Promise<void> {
 }
 
 function hideToolbar(): void {
+  if (!composerOpen) trackedAnchor = null
   if (overlayFrame()) postToOverlay({ action: 'toolbar', payload: null })
 }
 
@@ -322,6 +344,7 @@ function releaseOverlayFocus(): void {
 
 function resetSelectionLifecycle(): void {
   composerOpen = false
+  trackedAnchor = null
   if (overlayFrame()) {
     postToOverlay({ action: 'cancel' })
     postToOverlay({ action: 'toolbar', payload: null })
@@ -382,6 +405,7 @@ function onSelection(): void {
   debug('Selection detected', captured.text.length)
   clearActive()
   composerOpen = false
+  trackedAnchor = captured.range ? { kind: 'range', range: captured.range } : null
   void ensureOverlay('boot').then(() => {
     debug('Anchor captured', captured.anchor.startOffset, captured.anchor.endOffset)
     postToOverlay({
@@ -601,6 +625,7 @@ function activateListeners(): void {
       if (scrollFrame != null) return
       scrollFrame = window.requestAnimationFrame(() => {
         scrollFrame = null
+        postTrackedAnchor()
         if (commentsOnPage() && overlayFrame()) {
           postToOverlay({ action: 'markers', payload: { markers: markerPayload() } })
         }
@@ -625,6 +650,7 @@ function activateListeners(): void {
   )
   listen(window, 'resize', () => {
     if (state) applyVisuals()
+    postTrackedAnchor()
   })
   listen(
     document,
@@ -852,6 +878,7 @@ function onOverlayMessage(event: MessageEvent): void {
       content: typeof payload.content === 'string' ? payload.content : undefined,
       tags: Array.isArray(payload.tags) ? payload.tags.map(String) : undefined,
       color: typeof payload.color === 'string' ? payload.color : undefined,
+      checklist: Array.isArray(payload.checklist) ? (payload.checklist as never) : undefined,
       anchor: (payload.anchor as never) ?? moved,
     }).then(() => loadState().then(applyVisuals))
     return
@@ -899,6 +926,7 @@ export async function handleFrameSelectionOnTop(payload: {
     hideToolbar()
     return
   }
+  trackedAnchor = null
   await bootWebNotes(payload.intent === 'toolbar' ? 'boot' : payload.intent)
   if (!state || !isPageEligible(state)) {
     hideToolbar()
@@ -1008,6 +1036,9 @@ export async function handleWebNotesCommand(
     const point = click ?? lastPointer
     const captured = captureSelection() ?? (selectionText ? captureSelectionFromText(selectionText, point) : null)
     postToOverlay({ action: 'toolbar', payload: null })
+    trackedAnchor = captured
+      ? trackForRect(captured.rect, captured.range)
+      : trackForRect({ left: point.x, top: point.y })
     postToOverlay({
       action: 'compose',
       payload: captured
@@ -1024,13 +1055,15 @@ export async function handleWebNotesCommand(
   }
   if (intent === 'add-note') {
     const point = click ?? lastPointer
+    const noteRect = { left: point.x + 8, top: point.y + 8, width: 0, height: 0 }
     postToOverlay({ action: 'toolbar', payload: null })
+    trackedAnchor = trackForRect(noteRect)
     postToOverlay({
       action: 'compose',
       payload: {
         type: 'location',
         text: '',
-        rect: { left: point.x + 8, top: point.y + 8, width: 0, height: 0 },
+        rect: noteRect,
         anchor: captureLocation(point),
       },
     })

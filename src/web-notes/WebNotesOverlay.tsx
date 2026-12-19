@@ -41,7 +41,9 @@ import { cn } from '@/shared/utils/cn'
 import { onHostMessage, postToHost } from './bridge'
 import { CommentCard } from './CommentCard'
 import { copy } from './copy'
+import { isPlacementRect, VIEWPORT_MARGIN } from './placement'
 import { SettingsPane } from './SettingsPane'
+import { useFloatingPlacement } from './useFloatingPlacement'
 
 interface ToolbarState {
   text: string
@@ -172,6 +174,21 @@ export function WebNotesOverlay() {
         }
       : null
 
+  const rightInset = sidebar === 'open' ? width + 12 : 12
+  const toolbarShown = Boolean(toolbar && !composer && selectionToolbarAllowed(settings))
+  const toolbarPlacement = useFloatingPlacement({
+    anchor: toolbarShown && toolbar ? toolbar.rect : null,
+    cardRef: toolbarRef,
+    rightInset,
+    gap: 8,
+  })
+  const composerPlacement = useFloatingPlacement({
+    anchor: composer ? composer.rect : null,
+    cardRef: composerRef,
+    rightInset,
+    gap: 8,
+  })
+
   const publishHits = useCallback(() => {
     const extra =
       settings.inPageCommentsVisible && settings.showLocationMarkers
@@ -237,6 +254,13 @@ export function WebNotesOverlay() {
         setToolbar(null)
         setComposer(isSelectionPayload(payload) ? (payload as unknown as ComposerState) : null)
         setDraft('')
+        return
+      }
+      if (action === 'anchor') {
+        const rect = (payload as { rect?: unknown }).rect
+        if (!isPlacementRect(rect)) return
+        setToolbar((current) => (current ? { ...current, rect } : current))
+        setComposer((current) => (current ? { ...current, rect } : current))
         return
       }
       if (action === 'select') {
@@ -381,6 +405,8 @@ export function WebNotesOverlay() {
     sidebar,
     toolbar,
     composer,
+    toolbarPlacement,
+    composerPlacement,
     settingsOpen,
     searchOpen,
     width,
@@ -471,22 +497,21 @@ export function WebNotesOverlay() {
   }
 
   const locationNotes = comments.filter((item) => item.type === 'location' && !item.isDeleted)
-  const rightInset = sidebar === 'open' ? width + 12 : 12
-  const toolbarStyle = toolbar
+  const toolbarStyle = toolbarPlacement
     ? {
-        left: Math.max(8, Math.min(window.innerWidth - rightInset - 220, toolbar.rect.left)),
-        top:
-          toolbar.rect.top >= 48
-            ? toolbar.rect.top - 42
-            : Math.min(window.innerHeight - 48, toolbar.rect.top + toolbar.rect.height + 8),
+        left: toolbarPlacement.left,
+        top: toolbarPlacement.top,
+        display: toolbarPlacement.side === 'docked' ? ('none' as const) : undefined,
       }
-    : undefined
-  const composerStyle = composer
-    ? {
-        left: Math.max(8, Math.min(window.innerWidth - rightInset - 308, composer.rect.left)),
-        top: Math.max(8, Math.min(window.innerHeight - 230, composer.rect.top + composer.rect.height + 8)),
-      }
-    : undefined
+    : { left: 0, top: 0, visibility: 'hidden' as const }
+  const composerStyle = {
+    left: composerPlacement?.left ?? 0,
+    top: composerPlacement?.top ?? 0,
+    maxHeight: `calc(100vh - ${VIEWPORT_MARGIN * 2}px)`,
+    maxWidth: `calc(100vw - ${VIEWPORT_MARGIN * 2}px)`,
+    overflowY: 'auto' as const,
+    visibility: composerPlacement ? ('visible' as const) : ('hidden' as const),
+  }
   const pageCommentsVisible = settings.enabled && settings.inPageCommentsVisible
   const showLauncher = sidebar !== 'open' && pageCommentsVisible && settings.floatingSidebarEnabled
   const showSidebar = sidebar === 'open' && pageCommentsVisible
@@ -595,6 +620,11 @@ export function WebNotesOverlay() {
             <strong className="text-sm">{composer.type === 'location' ? copy.newNote : copy.newComment}</strong>
             <span className="text-muted-foreground text-[0.6875rem]">{copy.draft}</span>
           </div>
+          {composerPlacement?.side === 'docked' ? (
+            <p className="text-muted-foreground text-[0.6875rem]" data-wn-ui="composer-status">
+              {copy.anchorOffscreen}
+            </p>
+          ) : null}
           {composer.text ? (
             <blockquote className="border-primary/30 bg-primary/5 text-muted-foreground rounded-md border-l-2 px-2 py-1 text-xs">
               “{composer.text}”

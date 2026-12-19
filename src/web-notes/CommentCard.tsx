@@ -5,6 +5,7 @@ import { Button } from '@msim/components/ui/button'
 import { Textarea } from '@msim/components/ui/textarea'
 import {
   CheckCircleIcon,
+  CheckSquareIcon,
   CopyIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -18,6 +19,7 @@ import { DEFAULT_TAGS, HIGHLIGHT_COLORS, relativeTime, type WebNoteComment, type
 import { cn } from '@/shared/utils/cn'
 
 import { copy } from './copy'
+import { NoteChecklist, checklistProgress } from './NoteChecklist'
 
 const MENU_WIDTH = 224
 
@@ -102,6 +104,8 @@ export function CommentCard({
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const menuPlacement = useCommentMenuPlacement(menuOpen, menuButtonRef)
   const menuPortal = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.wn') : null
+  const isNote = comment.type !== 'text'
+  const progress = checklistProgress(comment.checklist)
 
   const menuChrome = menuOpen && menuPlacement ? (
     <div
@@ -298,7 +302,13 @@ export function CommentCard({
 
       {menuChrome && menuPortal ? createPortal(menuChrome, menuPortal) : null}
 
-      {expanded ? (
+      {expanded && isNote ? (
+        <div className="border-border border-l-2 pl-2.5" onClick={(event) => event.stopPropagation()}>
+          <NoteChecklist items={comment.checklist ?? []} onChange={(checklist) => onMutate('checklist', { checklist })} />
+        </div>
+      ) : null}
+
+      {expanded && !isNote ? (
         <div className="border-border space-y-2 border-l-2 pl-2.5" onClick={(event) => event.stopPropagation()}>
           {comment.replies.map((reply) => (
             <div key={reply.id} className="bg-muted/50 space-y-1 rounded-lg border px-2 py-1.5">
@@ -360,7 +370,8 @@ export function CommentCard({
             onToggleExpand()
           }}
         >
-          <ReplyIcon /> {copy.reply} ({comment.replies.length})
+          {isNote ? <CheckSquareIcon /> : <ReplyIcon />}{' '}
+          {isNote ? `${copy.checklist} (${progress.done}/${progress.total})` : `${copy.reply} (${comment.replies.length})`}
         </Button>
         <Button
           type="button"
@@ -372,7 +383,7 @@ export function CommentCard({
             onMutate(comment.status === 'resolved' ? 'reopen' : 'resolve')
           }}
         >
-          <CheckCircleIcon /> {comment.status === 'resolved' ? copy.reopen : copy.resolve}
+          <CheckCircleIcon /> {comment.status === 'resolved' ? copy.reopen : isNote ? copy.done : copy.resolve}
         </Button>
       </footer>
     </article>
