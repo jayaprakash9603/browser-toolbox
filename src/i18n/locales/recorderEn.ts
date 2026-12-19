@@ -77,6 +77,8 @@ export const recorderStrings = {
   'recorder.library.search': 'Search in My Library...',
   'recorder.library.searchAria': 'Search recordings',
   'recorder.library.newVideo': 'New Video',
+  'recorder.library.newVideoTitle': 'New recording',
+  'recorder.library.newVideoHint': 'Choose what to record and how, then start.',
   'recorder.library.filterAll': 'All',
   'recorder.library.filterMine': 'My Videos',
   'recorder.library.filterLater': 'Watch Later',

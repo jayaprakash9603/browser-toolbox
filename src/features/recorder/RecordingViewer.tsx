@@ -49,6 +49,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/shared/utils/cn'
 import { afterModalClose } from '@/shared/utils/pointerLock'
 
+import { NewRecordingDialog } from './NewRecordingDialog'
 import { RecordingCaptions } from './RecordingCaptions'
 import { RecordingCard, type LibraryAction } from './RecordingCard'
 import { RecordingEditor } from './RecordingEditor'
@@ -101,6 +102,7 @@ export function RecordingViewer() {
   const [deleteFolderOpen, setDeleteFolderOpen] = useState(false)
   const [selectMode, setSelectMode] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  const [newRecordingOpen, setNewRecordingOpen] = useState(false)
   const [zipping, setZipping] = useState(false)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -185,15 +187,7 @@ export function RecordingViewer() {
     void saveRecorderSettings({ librarySort: next })
   }
 
-  const startNew = async () => {
-    const settings = await loadRecorderSettings()
-    const response = (await chrome.runtime.sendMessage({
-      type: 'RECORDER_START',
-      source: settings.defaultSource,
-      settings,
-    })) as { ok?: boolean; error?: string } | undefined
-    if (response && response.ok === false) flash(response.error ?? t('recorder.start'))
-  }
+  const openNewRecording = () => setNewRecordingOpen(true)
 
   const leaveSelectMode = () => {
     setSelectMode(false)
@@ -301,7 +295,7 @@ export function RecordingViewer() {
             </span>
             <h1 className="text-2xl font-bold tracking-tight">{t('recorder.library.title')}</h1>
           </div>
-          <Button onClick={() => void startNew()}>
+          <Button onClick={openNewRecording}>
             <PlusIcon className="size-4" />
             {t('recorder.library.newVideo')}
           </Button>
@@ -493,6 +487,8 @@ export function RecordingViewer() {
       <RecordingPreview recording={selected(previewId)} onClose={closePreview} />
       <RecordingEditor recording={selected(editId)} onClose={closeEditor} />
       <RecordingCaptions recording={selected(captionsId)} onClose={() => setCaptionsId(null)} onSaved={refresh} />
+
+      <NewRecordingDialog open={newRecordingOpen} onOpenChange={setNewRecordingOpen} />
 
       <Dialog open={Boolean(renameId)} onOpenChange={(open) => !open && closeRename()}>
         <DialogContent>
