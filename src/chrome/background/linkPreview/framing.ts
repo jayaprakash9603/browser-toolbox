@@ -1,4 +1,4 @@
-/** Session rule used only while Smart Link Preview is enabled. */
+/** Session rule used only while Link Preview is enabled. */
 export const LINK_PREVIEW_FRAMING_RULE_ID = 91_105
 export const LINK_PREVIEW_COOKIE_RULE_ID_BASE = 91_106
 

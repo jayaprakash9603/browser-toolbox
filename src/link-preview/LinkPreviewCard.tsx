@@ -13,7 +13,6 @@ import {
   AlertTriangleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
-  ChevronDownIcon,
   CopyIcon,
   ExternalLinkIcon,
   GlobeIcon,
@@ -40,6 +39,8 @@ import { sendMessage } from '@/core/messaging'
 import {
   DEVICE_SIZES,
   FRAME_READY_TYPE,
+  FRAME_URL_TYPE,
+  FRAME_WATCH_TYPE,
   LINK_PREVIEW_SOURCE,
   type CardAction,
   type CardInit,
@@ -113,6 +114,7 @@ export function LinkPreviewCard() {
   const [stack, setStack] = useState<Entry[]>([])
   const [index, setIndex] = useState(0)
   const [device, setDevice] = useState<DeviceMode>('fit')
+  const [frameUrl, setFrameUrl] = useState<string | null>(null)
   const [dock, setDock] = useState<DockMode>('floating')
   const [mode, setMode] = useState<CardMode>('compact')
   const [pinned, setPinned] = useState(false)
@@ -140,6 +142,7 @@ export function LinkPreviewCard() {
   const [framingClientId] = useState(createFramingClientId)
 
   const current = stack[index]
+  const shownUrl = frameUrl ?? current?.url ?? ''
   const key = current ? `${current.url}#${reloadKey}` : ''
 
   // Static outcomes come straight from the inputs; loading/ready/blocked/error are keyed to this URL and reload.
@@ -239,6 +242,8 @@ export function LinkPreviewCard() {
         setDock(data.payload.dock)
       } else if (data.type === 'pinned') {
         setPinned(data.pinned)
+      } else if (data.type === 'mode') {
+        setMode(data.mode)
       }
     }
     window.addEventListener('message', onMessage)
@@ -271,14 +276,24 @@ export function LinkPreviewCard() {
   // which used to drop the ready message and show the page as "did not load".
   useEffect(() => {
     const onFrame = (event: MessageEvent) => {
-      const data = event.data as { source?: string; type?: string } | undefined
-      if (data?.source !== LINK_PREVIEW_SOURCE || data.type !== FRAME_READY_TYPE) return
+      const data = event.data as { source?: string; type?: string; url?: unknown } | undefined
+      if (data?.source !== LINK_PREVIEW_SOURCE) return
       if (event.source !== frameRef.current?.contentWindow) return
-      setReadyKey(keyRef.current)
+      if (data.type === FRAME_READY_TYPE) {
+        setReadyKey(keyRef.current)
+        frameRef.current?.contentWindow?.postMessage({ source: LINK_PREVIEW_SOURCE, type: FRAME_WATCH_TYPE }, '*')
+      }
+      if ((data.type === FRAME_READY_TYPE || data.type === FRAME_URL_TYPE) && typeof data.url === 'string') {
+        setFrameUrl(data.url)
+      }
     }
     window.addEventListener('message', onFrame)
     return () => window.removeEventListener('message', onFrame)
   }, [])
+
+  useEffect(() => {
+    setFrameUrl(null)
+  }, [index, stack.length])
 
   // Measure the body so device frames scale to fit.
   useEffect(() => {
@@ -322,7 +337,7 @@ export function LinkPreviewCard() {
   }
 
   const openNewTab = () => {
-    if (current) window.open(current.url, '_blank', 'noopener,noreferrer')
+    if (current) window.open(shownUrl, '_blank', 'noopener,noreferrer')
   }
   const flash = (message: string) => {
     setNotice(message)
@@ -394,12 +409,12 @@ export function LinkPreviewCard() {
       canBack: index > 0,
       canForward: index < stack.length - 1,
       infoOpen: showInfo,
-      url: current.url,
+      url: shownUrl,
       label: init?.label ?? '',
     })
-  }, [index, stack.length, showInfo, current, init?.label])
+  }, [index, stack.length, showInfo, current, shownUrl, init?.label])
 
-  const parsed = parse(current?.url ?? '')
+  const parsed = parse(shownUrl)
   const host = parsed ? parsed.hostname : ''
   const pageHost = init ? (parse(init.pageUrl)?.hostname ?? '') : ''
   const external = Boolean(host && pageHost && host !== pageHost)
@@ -439,132 +454,112 @@ export function LinkPreviewCard() {
         onPointerUp={onHeaderUp}
         onPointerCancel={onHeaderUp}
       >
-        {minimized ? (
-          <>
-            <span className="text-muted-foreground min-w-0 flex-1 truncate font-mono text-xs">
-              {host}
-            </span>
+        <>
+          <div className="border-border bg-card text-muted-foreground flex min-w-0 flex-1 items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-xs">
+            <LockIcon
+              className={'size-3 shrink-0 ' + (secure ? 'text-success' : 'text-muted-foreground')}
+            />
+            <span className="truncate">{shownUrl}</span>
+          </div>
+          {(() => {
+            const deviceOptions: { value: DeviceMode; label: string; icon: ReactNode }[] = [
+              { value: 'fit', label: 'Desktop', icon: <MonitorIcon /> },
+              { value: 'phone', label: 'Phone 390×844', icon: <SmartphoneIcon /> },
+              { value: 'tablet', label: 'Tablet 820×1180', icon: <TabletIcon /> },
+            ]
+            const active =
+              deviceOptions.find((option) => option.value === device) ?? deviceOptions[0]
+            return (
+              <InlineMenu label={`Device view: ${active.label}`} icon={active.icon} width="w-56">
+                {deviceOptions.map((option) => (
+                  <MenuItem
+                    key={option.value}
+                    icon={option.icon}
+                    checked={device === option.value}
+                    onSelect={() => setDevice(option.value)}
+                  >
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </InlineMenu>
+            )
+          })()}
+          <span aria-hidden="true" className="bg-border mx-0.5 h-5 w-px shrink-0" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={pinned ? 'Unpin preview' : 'Pin preview'}
+            aria-pressed={pinned}
+            className={pinned ? 'text-primary bg-primary/15' : undefined}
+            onClick={() => post({ type: 'pin' })}
+          >
+            {pinned ? <PinOffIcon /> : <PinIcon />}
+          </Button>
+          {pinned && (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Restore preview"
-              onClick={() => setCardMode(init?.mode ?? 'compact')}
+              aria-label="Minimize preview"
+              title="Minimize preview"
+              onClick={() => setCardMode('minimized')}
             >
-              <ChevronDownIcon />
+              <MinusIcon />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close preview"
-              onClick={() => post({ type: 'close' })}
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={mode === 'expanded' ? 'Shrink preview' : 'Enlarge preview'}
+            onClick={() => setCardMode(mode === 'expanded' ? 'compact' : 'expanded')}
+          >
+            {mode === 'expanded' ? <Minimize2Icon /> : <Maximize2Icon />}
+          </Button>
+          <InlineMenu label="More options" icon={<MoreHorizontalIcon />} width="w-60">
+            <MenuItem icon={<ArrowLeftIcon />} disabled={index === 0} onSelect={() => go(-1)}>
+              Back
+            </MenuItem>
+            <MenuItem
+              icon={<ArrowRightIcon />}
+              disabled={index >= stack.length - 1}
+              onSelect={() => go(1)}
             >
-              <XIcon />
-            </Button>
-          </>
-        ) : (
-          <>
-            <div className="border-border bg-card text-muted-foreground flex min-w-0 flex-1 items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-xs">
-              <LockIcon
-                className={'size-3 shrink-0 ' + (secure ? 'text-success' : 'text-muted-foreground')}
-              />
-              <span className="truncate">{current?.url ?? ''}</span>
-            </div>
-            {(() => {
-              const deviceOptions: { value: DeviceMode; label: string; icon: ReactNode }[] = [
-                { value: 'fit', label: 'Desktop', icon: <MonitorIcon /> },
-                { value: 'phone', label: 'Phone 390×844', icon: <SmartphoneIcon /> },
-                { value: 'tablet', label: 'Tablet 820×1180', icon: <TabletIcon /> },
-              ]
-              const active =
-                deviceOptions.find((option) => option.value === device) ?? deviceOptions[0]
-              return (
-                <InlineMenu label={`Device view: ${active.label}`} icon={active.icon} width="w-56">
-                  {deviceOptions.map((option) => (
-                    <MenuItem
-                      key={option.value}
-                      icon={option.icon}
-                      checked={device === option.value}
-                      onSelect={() => setDevice(option.value)}
-                    >
-                      {option.label}
-                    </MenuItem>
-                  ))}
-                </InlineMenu>
-              )
-            })()}
-            <span aria-hidden="true" className="bg-border mx-0.5 h-5 w-px shrink-0" />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={pinned ? 'Unpin preview' : 'Pin preview'}
-              aria-pressed={pinned}
-              className={pinned ? 'text-primary bg-primary/15' : undefined}
-              onClick={() => post({ type: 'pin' })}
+              Forward
+            </MenuItem>
+            <MenuItem icon={<RotateCwIcon />} onSelect={reload}>
+              Reload preview
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem icon={<ExternalLinkIcon />} onSelect={openNewTab}>
+              Open in new tab
+            </MenuItem>
+            <MenuItem
+              icon={<GlobeIcon />}
+              onSelect={() => current && post({ type: 'open-here', url: current.url })}
             >
-              {pinned ? <PinOffIcon /> : <PinIcon />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={mode === 'expanded' ? 'Shrink preview' : 'Enlarge preview'}
-              onClick={() => setCardMode(mode === 'expanded' ? 'compact' : 'expanded')}
+              Open in current tab
+            </MenuItem>
+            <MenuItem
+              icon={<LinkIcon />}
+              onSelect={() => current && copy(current.url, 'Link copied')}
             >
-              {mode === 'expanded' ? <Minimize2Icon /> : <Maximize2Icon />}
-            </Button>
-            <InlineMenu label="More options" icon={<MoreHorizontalIcon />} width="w-60">
-              <MenuItem icon={<ArrowLeftIcon />} disabled={index === 0} onSelect={() => go(-1)}>
-                Back
-              </MenuItem>
-              <MenuItem
-                icon={<ArrowRightIcon />}
-                disabled={index >= stack.length - 1}
-                onSelect={() => go(1)}
-              >
-                Forward
-              </MenuItem>
-              <MenuItem icon={<RotateCwIcon />} onSelect={reload}>
-                Reload preview
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem icon={<ExternalLinkIcon />} onSelect={openNewTab}>
-                Open in new tab
-              </MenuItem>
-              <MenuItem
-                icon={<GlobeIcon />}
-                onSelect={() => current && post({ type: 'open-here', url: current.url })}
-              >
-                Open in current tab
-              </MenuItem>
-              <MenuItem
-                icon={<LinkIcon />}
-                onSelect={() => current && copy(current.url, 'Link copied')}
-              >
-                Copy link
-              </MenuItem>
-              <MenuItem
-                icon={<CopyIcon />}
-                onSelect={() => copy(init?.label ?? '', 'Title copied')}
-              >
-                Copy title
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem
-                icon={<MinusIcon />}
-                onSelect={() => setCardMode(minimized ? (init?.mode ?? 'compact') : 'minimized')}
-              >
-                {minimized ? 'Restore' : 'Minimize'}
-              </MenuItem>
-            </InlineMenu>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close preview"
-              onClick={() => post({ type: 'close' })}
+              Copy link
+            </MenuItem>
+            <MenuItem
+              icon={<CopyIcon />}
+              onSelect={() => copy(init?.label ?? '', 'Title copied')}
             >
-              <XIcon />
-            </Button>
-          </>
-        )}
+              Copy title
+            </MenuItem>
+          </InlineMenu>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close preview"
+            onClick={() => post({ type: 'close' })}
+          >
+            <XIcon />
+          </Button>
+        </>
       </header>
 
       {!minimized && (

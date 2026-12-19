@@ -2,6 +2,8 @@ export type LinkPreviewPosition = 'auto' | 'above' | 'below' | 'left' | 'right'
 export type LinkPreviewTheme = 'system' | 'light' | 'dark'
 export type LinkPreviewMode = 'compact' | 'expanded'
 
+export type LinkPreviewSizePreset = 'small' | 'medium' | 'large' | 'xlarge' | 'custom'
+
 export interface LinkPreviewSettings {
   /** Master switch. When false the content script removes every listener and renders nothing. */
   enabled: boolean
@@ -22,6 +24,7 @@ export interface LinkPreviewSettings {
   defaultMode: LinkPreviewMode
   width: number
   height: number
+  sizePreset: LinkPreviewSizePreset
   theme: LinkPreviewTheme
   animations: boolean
   contentWebsite: boolean

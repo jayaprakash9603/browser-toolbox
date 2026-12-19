@@ -1,4 +1,5 @@
-import { LINK_PREVIEW_COMPACT, LINK_PREVIEW_EXPANDED } from '@/core/link-preview/constants'
+import { LINK_PREVIEW_EXPANDED } from '@/core/link-preview/constants'
+import { compactSizeFor } from '@/core/link-preview/sizing'
 import { isKindEnabled } from '@/core/link-preview/settings'
 import type { Placement } from '@/core/link-preview/placement'
 import {
@@ -16,7 +17,9 @@ import type { LinkPreviewKind, LinkPreviewSettings, LinkTarget } from '@/core/li
 /** Both parts are extension pages (the Web Notes pattern), so they share the simulator design system. */
 const CARD_PAGE = 'link-preview.html'
 const STRIP_PAGE = 'link-preview.html?part=strip'
-const MINIMIZED_HEIGHT = 56
+const CHIP_SIZE = 44
+const CHIP_MARGIN = 16
+const CHIP_DRAG_TOLERANCE_PX = 4
 const OPEN_MS = 260
 const CLOSE_MS = 170
 const SIDE_DOCK_WIDTH = 440
@@ -51,12 +54,22 @@ type CardPayload =
   | { type: 'init'; payload: CardInit }
   | { type: 'pinned'; pinned: boolean }
   | { type: 'action'; action: CardAction }
+  | { type: 'mode'; mode: CardMode }
 
 function extensionOrigin(): string {
   try {
     return new URL(chrome.runtime.getURL('')).origin
   } catch {
     return ''
+  }
+}
+
+function hostInitial(url: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '')
+    return host.charAt(0).toUpperCase() || '•'
+  } catch {
+    return '•'
   }
 }
 
@@ -87,8 +100,13 @@ export class PreviewCard {
   private infoOpen = false
   private placement: Placement | null = null
   private viewport = { width: 0, height: 0 }
+  private stripContentHeight = 0
   private pos = { left: 0, top: 0 }
   private destroyed = false
+  private restoreMode: CardMode = 'compact'
+  private chipPos: { left: number; top: number } | null = null
+  private chipDragged = false
+  private readonly chip: HTMLButtonElement
 
   constructor(options: PreviewCardOptions) {
     this.options = options
@@ -98,6 +116,7 @@ export class PreviewCard {
     this.pinned = options.pinned
     this.el = this.frame('Link preview', 'data-lp-card')
     this.strip = this.frame('Preview actions', 'data-lp-strip')
+    this.chip = this.createChip()
     this.listener = (event) => this.onMessage(event)
   }
 
@@ -132,7 +151,7 @@ export class PreviewCard {
       frame.addEventListener('pointerenter', () => this.options.callbacks.onPointerEnter(this))
       frame.addEventListener('pointerleave', () => this.options.callbacks.onPointerLeave(this))
     }
-    root.append(this.el, this.strip)
+    root.append(this.el, this.strip, this.chip)
     this.el.src = chrome.runtime.getURL(CARD_PAGE)
     this.strip.src = chrome.runtime.getURL(STRIP_PAGE)
     this.animateIn(this.el)
@@ -141,14 +160,13 @@ export class PreviewCard {
 
   setPinned(pinned: boolean): void {
     this.pinned = pinned
+    if (!pinned && this.mode === 'minimized') this.setMode(this.restoreMode)
     this.postCard({ type: 'pinned', pinned })
     this.postStrip()
   }
 
   /** Size for the current mode, bounded by the viewport. */
   size(viewport: { width: number; height: number }): { width: number; height: number } {
-    if (this.mode === 'minimized')
-      return { width: this.widthFor(viewport), height: MINIMIZED_HEIGHT }
     return { width: this.widthFor(viewport), height: this.heightFor(viewport) }
   }
 
@@ -173,11 +191,110 @@ export class PreviewCard {
     this.updateStrip()
   }
 
+  setMode(next: CardMode): void {
+    if (next === this.mode) return
+    if (next === 'minimized') {
+      if (!this.pinned) return
+      this.restoreMode = this.mode
+    }
+    this.mode = next
+    const minimized = next === 'minimized'
+    this.el.style.display = minimized ? 'none' : 'block'
+    this.chip.style.display = minimized ? 'flex' : 'none'
+    if (minimized) {
+      this.showChip()
+    } else if (this.placement) {
+      this.place(this.placement, this.viewport)
+      this.animateIn(this.el)
+    }
+    this.postCard({ type: 'mode', mode: next })
+    this.postStrip()
+  }
+
+  private showChip(): void {
+    this.chip.textContent = hostInitial(this.currentUrl)
+    this.chip.title = this.currentLabel
+    this.chip.setAttribute('aria-label', `Restore preview: ${this.currentLabel}`)
+    const origin = this.chipPos ?? {
+      left: window.innerWidth - CHIP_SIZE - CHIP_MARGIN,
+      top: window.innerHeight - CHIP_SIZE - CHIP_MARGIN,
+    }
+    this.moveChip(origin.left, origin.top)
+    this.animateIn(this.chip)
+  }
+
+  private moveChip(left: number, top: number): void {
+    const maxLeft = Math.max(0, window.innerWidth - CHIP_SIZE)
+    const maxTop = Math.max(0, window.innerHeight - CHIP_SIZE)
+    this.chipPos = {
+      left: Math.min(Math.max(0, left), maxLeft),
+      top: Math.min(Math.max(0, top), maxTop),
+    }
+    this.chip.style.left = `${this.chipPos.left}px`
+    this.chip.style.top = `${this.chipPos.top}px`
+  }
+
+  private createChip(): HTMLButtonElement {
+    const chip = document.createElement('button')
+    chip.type = 'button'
+    chip.setAttribute('data-lp-chip', '')
+    chip.style.cssText =
+      `position:fixed;display:none;align-items:center;justify-content:center;width:${CHIP_SIZE}px;height:${CHIP_SIZE}px;` +
+      'margin:0;padding:0;border:0;border-radius:50%;background:#6965db;color:#fff;' +
+      'font:700 17px/1 system-ui,sans-serif;box-shadow:0 12px 28px -10px rgba(26,22,40,.55);' +
+      'cursor:grab;touch-action:none;user-select:none;pointer-events:auto;'
+    this.attachChipDrag(chip)
+    return chip
+  }
+
+  private attachChipDrag(chip: HTMLButtonElement): void {
+    let grab: { pointerX: number; pointerY: number; origin: { left: number; top: number } } | null =
+      null
+    chip.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return
+      this.chipDragged = false
+      grab = {
+        pointerX: event.clientX,
+        pointerY: event.clientY,
+        origin: { ...(this.chipPos ?? { left: 0, top: 0 }) },
+      }
+      chip.setPointerCapture(event.pointerId)
+      chip.style.cursor = 'grabbing'
+      if (typeof chip.animate === 'function')
+        chip.animate([{ transform: 'scale(0.86)' }, { transform: 'scale(1)' }], {
+          duration: 180,
+          easing: 'ease-out',
+        })
+    })
+    chip.addEventListener('pointermove', (event) => {
+      if (!grab) return
+      const dx = event.clientX - grab.pointerX
+      const dy = event.clientY - grab.pointerY
+      if (!this.chipDragged && Math.hypot(dx, dy) < CHIP_DRAG_TOLERANCE_PX) return
+      this.chipDragged = true
+      this.moveChip(grab.origin.left + dx, grab.origin.top + dy)
+    })
+    const release = () => {
+      grab = null
+      chip.style.cursor = 'grab'
+    }
+    chip.addEventListener('pointerup', release)
+    chip.addEventListener('pointercancel', release)
+    chip.addEventListener('click', () => {
+      if (this.chipDragged) {
+        this.chipDragged = false
+        return
+      }
+      this.setMode(this.restoreMode)
+    })
+  }
+
   /** Stops both parts at once, then fades them out (when animations are on) before removal. */
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
     window.removeEventListener('message', this.listener)
+    this.chip.remove()
     for (const frame of [this.el, this.strip]) {
       if (
         this.options.settings.animations &&
@@ -218,17 +335,18 @@ export class PreviewCard {
     this.strip.style.display = hidden ? 'none' : 'block'
     if (hidden) return
     const width = parseFloat(this.el.style.width) || 0
-    const height = parseFloat(this.el.style.height) || 0
+    const cardHeight = parseFloat(this.el.style.height) || 0
     const { left, top } = this.pos
     const side = this.stripSide(width)
     let stripLeft: number
     if (side === 'left') stripLeft = left - STRIP_GAP - STRIP_WIDTH
     else if (side === 'right') stripLeft = left + width + STRIP_GAP
     else stripLeft = left + width - STRIP_WIDTH - STRIP_GAP
+    const stripHeight = this.stripContentHeight > 0 ? Math.min(this.stripContentHeight, cardHeight) : cardHeight
     this.strip.style.left = `${stripLeft}px`
-    this.strip.style.top = `${top}px`
+    this.strip.style.top = `${top + (cardHeight - stripHeight) / 2}px`
     this.strip.style.width = `${STRIP_WIDTH}px`
-    this.strip.style.height = `${height}px`
+    this.strip.style.height = `${stripHeight}px`
   }
 
   private stripSide(width: number): 'left' | 'right' | 'overlay' {
@@ -245,7 +363,7 @@ export class PreviewCard {
     const preferred =
       this.mode === 'expanded'
         ? LINK_PREVIEW_EXPANDED.width
-        : this.options.settings.width || LINK_PREVIEW_COMPACT.width
+        : compactSizeFor(this.options.settings).width
     const room = viewport.width - VIEW_MARGIN * 2 - STRIP_WIDTH - STRIP_GAP
     return Math.min(preferred, Math.max(320, room))
   }
@@ -255,7 +373,7 @@ export class PreviewCard {
     const preferred =
       this.mode === 'expanded'
         ? LINK_PREVIEW_EXPANDED.height
-        : this.options.settings.height || LINK_PREVIEW_COMPACT.height
+        : compactSizeFor(this.options.settings).height
     return Math.min(preferred, Math.max(240, viewport.height - VIEW_MARGIN * 2))
   }
 
@@ -305,7 +423,7 @@ export class PreviewCard {
     }
   }
 
-  private animateIn(frame: HTMLIFrameElement): void {
+  private animateIn(frame: HTMLElement): void {
     if (!this.options.settings.animations || typeof frame.animate !== 'function') return
     frame.animate(
       [
@@ -354,6 +472,10 @@ export class PreviewCard {
       case 'ready':
         this.postStrip()
         return
+      case 'strip-height':
+        this.stripContentHeight = Math.max(0, message.height)
+        this.updateStrip()
+        return
       case 'pin':
         this.options.callbacks.onPinToggle(this)
         return
@@ -366,9 +488,7 @@ export class PreviewCard {
         this.postStrip()
         return
       case 'mode':
-        this.mode = message.mode
-        if (this.placement) this.place(this.placement, this.viewport)
-        this.postStrip()
+        this.setMode(message.mode)
         return
       case 'action':
         this.postCard({ type: 'action', action: message.action })
@@ -390,9 +510,7 @@ export class PreviewCard {
         this.options.callbacks.onClose(this)
         return
       case 'mode':
-        this.mode = message.mode
-        if (this.placement) this.place(this.placement, this.viewport)
-        this.postStrip()
+        this.setMode(message.mode)
         return
       case 'state':
         this.canBack = message.canBack

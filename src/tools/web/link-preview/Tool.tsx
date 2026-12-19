@@ -20,6 +20,7 @@ import type {
   LinkPreviewHistoryEntry,
   LinkPreviewPosition,
   LinkPreviewSettings,
+  LinkPreviewSizePreset,
   LinkPreviewTheme,
 } from '@/core/link-preview/types'
 import { ToolPage } from '@/shared/components/ToolPage'
@@ -302,6 +303,14 @@ const THEME_OPTIONS: { value: LinkPreviewTheme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
+const SIZE_PRESET_OPTIONS: { value: LinkPreviewSizePreset; label: string }[] = [
+  { value: 'small', label: 'Small 560×420' },
+  { value: 'medium', label: 'Medium 720×560' },
+  { value: 'large', label: 'Large 1000×720' },
+  { value: 'xlarge', label: 'Extra large 1280×860' },
+  { value: 'custom', label: 'Custom' },
+]
+
 export default function LinkPreviewTool() {
   const tool = useWebTool('web.link-preview')
   const { settings, update } = useLinkPreviewSettings()
@@ -416,20 +425,30 @@ export default function LinkPreviewTool() {
             ]}
             onChange={(defaultMode) => update({ defaultMode })}
           />
-          <NumberRow
-            label="Compact width"
-            value={settings.width}
-            limits={LINK_PREVIEW_LIMITS.width}
-            unit="px"
-            onChange={(value) => update({ width: value })}
+          <SelectRow
+            label="Preview size"
+            value={settings.sizePreset}
+            options={SIZE_PRESET_OPTIONS}
+            onChange={(sizePreset) => update({ sizePreset })}
           />
-          <NumberRow
-            label="Compact height"
-            value={settings.height}
-            limits={LINK_PREVIEW_LIMITS.height}
-            unit="px"
-            onChange={(value) => update({ height: value })}
-          />
+          {settings.sizePreset === 'custom' && (
+            <>
+              <NumberRow
+                label="Custom width"
+                value={settings.width}
+                limits={LINK_PREVIEW_LIMITS.width}
+                unit="px"
+                onChange={(value) => update({ width: value })}
+              />
+              <NumberRow
+                label="Custom height"
+                value={settings.height}
+                limits={LINK_PREVIEW_LIMITS.height}
+                unit="px"
+                onChange={(value) => update({ height: value })}
+              />
+            </>
+          )}
           <SelectRow
             label="Theme"
             value={settings.theme}

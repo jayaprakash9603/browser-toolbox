@@ -51,7 +51,7 @@ export const webTools = [
   }),
   defineTool({
     id: 'web.link-preview',
-    name: 'Smart Link Preview',
+    name: 'Link Preview',
     description:
       'Hover, shortcut or right-click any link to preview it in a floating card without leaving the page.',
     category: 'web',

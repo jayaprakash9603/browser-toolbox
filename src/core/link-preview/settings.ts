@@ -12,12 +12,14 @@ import type {
   LinkPreviewMode,
   LinkPreviewPosition,
   LinkPreviewSettings,
+  LinkPreviewSizePreset,
   LinkPreviewTheme,
 } from './types'
 
 const POSITIONS: LinkPreviewPosition[] = ['auto', 'above', 'below', 'left', 'right']
 const THEMES: LinkPreviewTheme[] = ['system', 'light', 'dark']
 const MODES: LinkPreviewMode[] = ['compact', 'expanded']
+const SIZE_PRESETS: LinkPreviewSizePreset[] = ['small', 'medium', 'large', 'xlarge', 'custom']
 
 const SHORTCUT_PATTERN = /^(?:(?:Ctrl|Alt|Shift|Meta)\+)*[A-Za-z0-9]$/
 
@@ -72,6 +74,7 @@ export function normalizeLinkPreviewSettings(raw: unknown): LinkPreviewSettings 
       storedVersion >= 4
         ? clampNumber(value.height, LINK_PREVIEW_LIMITS.height, d.height)
         : d.height,
+    sizePreset: pickOne(value.sizePreset, SIZE_PRESETS, d.sizePreset),
     layoutVersion: d.layoutVersion,
     theme: pickOne(value.theme, THEMES, d.theme),
     animations: bool(value.animations, d.animations),

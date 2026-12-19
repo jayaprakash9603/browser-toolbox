@@ -50,6 +50,7 @@ export type CardToHostMessage =
   /** Header drag, in CSS pixels, from the card's pointer movement. */
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'move'; dx: number; dy: number }
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'dock'; dock: DockMode }
+  | { source: typeof LINK_PREVIEW_SOURCE; type: 'strip-height'; height: number }
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'action'; action: CardAction }
   | {
       source: typeof LINK_PREVIEW_SOURCE
@@ -67,6 +68,7 @@ export type HostToCardMessage =
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'pinned'; pinned: boolean }
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'action'; action: CardAction }
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'strip-state'; state: StripState }
+  | { source: typeof LINK_PREVIEW_SOURCE; type: 'mode'; mode: CardMode }
 
 /** Actions the side strip asks the card to perform (the card owns navigation and its own panels). */
 export type CardAction =
@@ -94,6 +96,10 @@ export interface StripState {
 
 /** Sent by a framed website's own content script, so a page that never ran it was not shown to the user. */
 export const FRAME_READY_TYPE = 'frame-ready'
+/** Sent by a framed page whenever its own address changes (in-page links, history, hash). */
+export const FRAME_URL_TYPE = 'frame-url'
+/** Sent by the card to a framed page once it is ready, so only shown previews watch their address. */
+export const FRAME_WATCH_TYPE = 'frame-watch'
 
 export function isLinkPreviewMessage(
   value: unknown,

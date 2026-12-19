@@ -1105,7 +1105,7 @@ const en = {
   'tools.web.link-toolkit.name': 'Link Toolkit',
   'tools.web.link-toolkit.description':
     'Map page and site links as a graph, with health, anchors, and crawl.',
-  'tools.web.link-preview.name': 'Smart Link Preview',
+  'tools.web.link-preview.name': 'Link Preview',
   'tools.web.link-preview.description':
     'Hover, shortcut or right-click a link to preview it in a floating card without leaving the page.',
   'tools.web.image-links.name': 'Image Links',

@@ -14,6 +14,12 @@ export const LINK_PREVIEW_CACHE_LIMIT = 100
 export const LINK_PREVIEW_LOAD_TIMEOUT_MS = 10_000
 
 export const LINK_PREVIEW_COMPACT = { width: 720, height: 560 } as const
+export const LINK_PREVIEW_SIZE_PRESETS = {
+  small: { width: 560, height: 420 },
+  medium: { width: 720, height: 560 },
+  large: { width: 1000, height: 720 },
+  xlarge: { width: 1280, height: 860 },
+} as const
 export const LINK_PREVIEW_EXPANDED = { width: 1100, height: 760 } as const
 
 export const DEFAULT_LINK_PREVIEW_SETTINGS: LinkPreviewSettings = {
@@ -30,6 +36,7 @@ export const DEFAULT_LINK_PREVIEW_SETTINGS: LinkPreviewSettings = {
   defaultMode: 'compact',
   width: LINK_PREVIEW_COMPACT.width,
   height: LINK_PREVIEW_COMPACT.height,
+  sizePreset: 'medium',
   theme: 'system',
   animations: true,
   contentWebsite: true,
