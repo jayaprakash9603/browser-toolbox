@@ -8,6 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { searchForWorkspaceRoot, type Plugin } from 'vite'
 import { configDefaults, defineConfig as defineVitestConfig } from 'vitest/config'
 import manifest from './manifest.config.ts'
+import { letxpathAliasPlugin } from './scripts/letxpath-alias.mjs'
 import { msimAliasPlugin } from './scripts/msim-alias.mjs'
 import { resolveBuildTarget } from './src/platform/targets.ts'
 
@@ -78,6 +79,7 @@ function exposeContentScriptChunks(): Plugin {
 export default defineVitestConfig({
   plugins: [
     msimAliasPlugin(),
+    letxpathAliasPlugin(),
     react(),
     tailwindcss(),
     crx({ manifest, browser: buildTarget === 'firefox' ? 'firefox' : 'chrome' }),
@@ -155,6 +157,7 @@ export default defineVitestConfig({
       'scripts/react-devtools/**',
       'vendor/mobile-simulator/**/*.spec.ts',
       'vendor/excaliself/**',
+      'vendor/letxpath/**',
     ],
     css: false,
     pool: 'threads',

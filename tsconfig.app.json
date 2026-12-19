@@ -27,5 +27,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src", "tests"],
-  "exclude": ["src/simulator-host", "vendor"]
+  "exclude": ["src/simulator-host", "src/letxpath-host", "vendor"]
 }

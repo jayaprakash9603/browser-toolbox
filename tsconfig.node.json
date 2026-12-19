@@ -19,5 +19,5 @@
     "noFallthroughCasesInSwitch": true,
     "ignoreDeprecations": "6.0"
   },
-  "include": ["vite.config.ts", "manifest.config.ts", "scripts/msim-alias.mjs"]
+  "include": ["vite.config.ts", "manifest.config.ts", "scripts/msim-alias.mjs", "scripts/letxpath-alias.mjs"]
 }

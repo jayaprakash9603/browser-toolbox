@@ -1,0 +1,17 @@
+---
+description: Extend LetXPath behavior in src/letxpath-host, never in vendor/letxpath.
+globs: src/letxpath-host/**
+alwaysApply: false
+---
+
+# LetXPath overlay
+
+`src/letxpath-host/` is the only place where the studio changes how LetXPath logic runs.
+
+- Page-side bundle shape, glue, and snippets go in `engine.ts`, `xpathGlue.ts`, and `snippets.ts`.
+- Replace an upstream module by adding `overrides/<same-path-as-vendor-app-src>` that wraps `@letxpath-upstream/...`.
+- Do not edit `vendor/letxpath` or the upstream repo to make a change work.
+- Keep upstream BSD-3-Clause notices in any file that copies or adapts upstream code.
+- Do not import React or `panel/*.tsx` from host code. Host modules run in the content bundle.
+- App-facing types live in `src/core/engines/selector-studio/letxpathTypes.ts`, not in host modules.
+- Typecheck the overlay with `tsconfig.letxpath.json`. Record license changes in `docs/selector-studio/letxpath-licenses.md`.

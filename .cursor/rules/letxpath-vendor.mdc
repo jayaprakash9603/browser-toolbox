@@ -1,0 +1,28 @@
+---
+description: Keep vendor/letxpath frozen; LetXPath behavior belongs in src/letxpath-host.
+alwaysApply: true
+---
+
+# Frozen LetXPath core
+
+Never write, patch, format, rename, or delete files in:
+
+- `vendor/letxpath/**` (verbatim upstream snapshot, including `LICENSE` and `SOURCE.txt`)
+- `vendor/letxpath.lock.json`
+
+That tree is core. The studio does not fork it, not even a one-line fix.
+
+## Where LetXPath behavior goes instead
+
+| Need | Put it here |
+| --- | --- |
+| Different behavior of an upstream module | `src/letxpath-host/overrides/<same-relative-path>` wrapping `@letxpath-upstream/...` |
+| Glue, bundle shape, page-side locators, snippets | `src/letxpath-host/` (`engine.ts`, `xpathGlue.ts`, `snippets.ts`) |
+| Merge, ranking, settings, UI | `src/core/engines/selector-studio/`, `src/features/selector-studio/` |
+| Refresh the snapshot | `npm run letxpath:sync -- --ref <ref>` only |
+
+Import as `@letxpath/...` (overlay wins). Wrappers that call upstream use `@letxpath-upstream/...` so they cannot recurse.
+
+Do not import `app/src/content.ts`, `app/src/record.ts`, `app/service_worker.ts`, `app/devtools/devtools.ts`, or `panel/EmailTestingTab.tsx`. They register chrome listeners at load or ship recorder, devtools, and email features that are out of scope.
+
+`npm run letxpath:frozen` (also hooked from build and typecheck) fails if vendor diverges from `vendor/letxpath.lock.json`.

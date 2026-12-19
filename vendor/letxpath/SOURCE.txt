@@ -1,0 +1,10 @@
+FROZEN UPSTREAM SNAPSHOT. Do not edit anything in this directory.
+Studio behavior lives in src/letxpath-host (overlay), never here or in the LetXPath git repo.
+Refresh only with: npm run letxpath:sync -- --ref <git-ref>
+Not copied: .git, node_modules, and the upstream .gitignore (it would hide vendored files in this repo).
+{
+  "repo": "https://github.com/ortoniKC/LetXPath.git",
+  "ref": "master",
+  "commit": "448a861e4d215b6451a6944d9d8f98ca12da1aa9",
+  "syncedAt": "2026-12-19T08:03:02.534Z"
+}
