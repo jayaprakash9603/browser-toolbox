@@ -12,6 +12,9 @@ export type PageDrawHostAction =
   | 'scrollBy'
   | 'scrollTo'
   | 'requestScroll'
+  | 'passThrough'
+  | 'toolbarRects'
+  | 'toolbarHover'
 
 export type RecorderOverlayCommand = {
   op: 'dock' | 'cursor' | 'tool' | 'webcam' | 'ripple' | 'pointer' | 'style' | 'addText'

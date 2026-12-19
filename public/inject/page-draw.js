@@ -42,6 +42,9 @@
   var seeThrough = opts.seeThrough === true
   var recording = opts.recording === true
   var clickThrough = false
+  var passThrough = false
+  var toolbarHovered = false
+  var toolbarRects = []
   var host = document.createElement('div')
   host.id = HOST_ID
   host.setAttribute('data-one-panel', 'page-draw')
@@ -203,7 +206,7 @@
   function setClickThrough(on) {
     clickThrough = on
     wrap.setAttribute('data-click-through', on ? 'true' : 'false')
-    iframe.style.pointerEvents = on ? 'none' : 'auto'
+    syncIframePointer()
     iframe.style.visibility = on ? 'hidden' : 'visible'
     iframe.setAttribute('aria-hidden', on ? 'true' : 'false')
     chip.style.display = on ? 'flex' : 'none'
@@ -237,6 +240,7 @@
 
   function unmount(fromRecordingEnd) {
     window.removeEventListener('message', onMessage)
+    window.removeEventListener('pointermove', onHostPointerMove, true)
     window.removeEventListener('scroll', onPageScroll, true)
     iframe.removeEventListener('load', onPageScroll)
     host.removeEventListener(UPDATE_EVENT, onUpdate)
@@ -252,10 +256,30 @@
     } catch (err) {}
   }
 
+  function syncIframePointer() {
+    var pageReceivesInput = clickThrough || (passThrough && !toolbarHovered)
+    iframe.style.pointerEvents = pageReceivesInput ? 'none' : 'auto'
+  }
+
+  function pointInToolbar(x, y) {
+    for (var i = 0; i < toolbarRects.length; i++) {
+      var rect = toolbarRects[i]
+      if (x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height) return true
+    }
+    return false
+  }
+
+  function onHostPointerMove(event) {
+    if (!passThrough || clickThrough || toolbarHovered) return
+    if (!pointInToolbar(event.clientX, event.clientY)) return
+    toolbarHovered = true
+    syncIframePointer()
+  }
+
   function pageClickAt(x, y) {
     iframe.style.pointerEvents = 'none'
     var el = document.elementFromPoint(x, y)
-    iframe.style.pointerEvents = clickThrough ? 'none' : 'auto'
+    syncIframePointer()
     if (!el || el === host || (host.contains && host.contains(el))) return
     if (typeof el.click === 'function') {
       try {
@@ -278,6 +302,16 @@
     if (data.action === 'scrollBy') applyScrollBy(data.dx, data.dy, data.deltaMode)
     if (data.action === 'scrollTo') applyScrollTo(data.left, data.top)
     if (data.action === 'requestScroll') onPageScroll()
+    if (data.action === 'passThrough') {
+      passThrough = data.on === true
+      if (!passThrough) toolbarHovered = false
+      syncIframePointer()
+    }
+    if (data.action === 'toolbarRects') toolbarRects = Array.isArray(data.rects) ? data.rects : []
+    if (data.action === 'toolbarHover') {
+      toolbarHovered = data.on === true
+      syncIframePointer()
+    }
   }
 
   function onUpdate(event) {
@@ -309,6 +343,7 @@
   })
   closeBtn.addEventListener('click', unmount)
   window.addEventListener('message', onMessage)
+  window.addEventListener('pointermove', onHostPointerMove, true)
   window.addEventListener('scroll', onPageScroll, true)
   iframe.addEventListener('load', onPageScroll)
   host.addEventListener(UPDATE_EVENT, onUpdate)

@@ -116,6 +116,7 @@ export function DrawCanvas({
     api: apiReady ? apiRef.current : null,
   })
   const [pageTool, setPageTool] = useState<RecordingPageTool>('pointer')
+  const [canvasToolType, setCanvasToolType] = useState<string>('selection')
   const pageToolRef = useRef<RecordingPageTool>('pointer')
   pageToolRef.current = pageTool
   const [dottedCanvas, setDottedCanvas] = useDrawDottedCanvas()
@@ -267,6 +268,7 @@ export function DrawCanvas({
           snapCamera(appState)
         }
         const toolType = appState.activeTool?.type
+        setCanvasToolType(toolType ?? 'selection')
         if (
           pageToolRef.current !== 'pointer' &&
           toolType &&
@@ -606,6 +608,7 @@ export function DrawCanvas({
           onOpenTab={onOpenTab}
           onCloseOverlay={onCloseOverlay}
           canvasMenu={overlayCanvasMenu}
+          pagePassThrough={recording && seeThrough && canvasToolType === 'selection'}
           onOpenLibrary={
             readOnly
               ? undefined

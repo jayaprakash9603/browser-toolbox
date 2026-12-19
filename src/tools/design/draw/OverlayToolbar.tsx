@@ -52,6 +52,7 @@ import {
   writeToolbarCollapsed,
 } from './overlayToolbarMount'
 import { postToPageDrawHost, type RecorderOverlayCommand } from './pageDrawHost'
+import { usePagePassThrough } from './usePagePassThrough'
 import { usePageDrawMovableToolbar } from './usePageDrawSeeThrough'
 import { useRecorderSession } from './useRecorderSession'
 
@@ -520,6 +521,7 @@ export function OverlayToolbar({
   recording = false,
   pageTool = 'pointer',
   onPageTool,
+  pagePassThrough = false,
 }: {
   onClickPage?: () => void
   onOpenTab?: () => void
@@ -531,10 +533,12 @@ export function OverlayToolbar({
   recording?: boolean
   pageTool?: RecordingPageTool
   onPageTool?: (tool: RecordingPageTool) => void
+  pagePassThrough?: boolean
 }) {
   const { t } = useTranslation()
   const { session, now } = useRecorderSession(recording)
   const recordingActive = recording
+  usePagePassThrough(recordingActive && pagePassThrough)
   const [movableToolbar] = usePageDrawMovableToolbar()
   const movable = pageDrawToolbarIsMovable(recordingActive, movableToolbar)
   const [collapsed, setCollapsed] = useState(() => recordingActive && readToolbarCollapsed())
