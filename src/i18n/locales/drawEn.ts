@@ -14,6 +14,8 @@ export const drawStrings = {
   'draw.openTab': 'Open in tab',
   'draw.library': 'Library',
   'draw.drawings': 'Drawings',
+  'draw.settingsTab': 'Settings',
+  'draw.tabsLabel': 'Draw sections',
   'draw.all': 'All drawings',
   'draw.starred': 'Starred',
   'draw.trash': 'Trash',

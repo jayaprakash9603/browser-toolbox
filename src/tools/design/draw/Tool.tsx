@@ -43,6 +43,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ToolPage } from '@/shared/components/ToolPage'
 import { Button } from '@/shared/components/ui/button'
+import { Segmented } from '@/shared/components/ui/segmented'
 import { Switch } from '@/shared/components/ui/switch'
 import {
   DropdownMenu,
@@ -107,6 +108,7 @@ export default function DrawTool() {
   const [pageError, setPageError] = useState<string | null>(null)
   const [seeThrough, setSeeThrough] = usePageDrawSeeThrough()
   const [movableToolbar, setMovableToolbar] = usePageDrawMovableToolbar()
+  const [panel, setPanel] = useState<'drawings' | 'settings'>('drawings')
   usePendingDrawLibrary((result) => {
     setNotice(
       result.added === 0
@@ -350,46 +352,59 @@ export default function DrawTool() {
         ) : null
       }
     >
-      <div className="flex shrink-0 flex-col gap-2 border-b px-3 py-2">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{t('draw.onPage')}</p>
-            <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.onPageHint')}</p>
-          </div>
-          <Button
-            type="button"
-            size="xs"
-            className="min-h-8"
-            variant={onPage ? 'outline' : 'default'}
-            onClick={() => void toggleOnPage(!onPage)}
-          >
-            <PenLineIcon />
-            {onPage ? t('draw.stopOnPage') : t('draw.startOnPage')}
-          </Button>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{t('draw.showWebsite')}</p>
-            <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.showWebsiteHint')}</p>
-          </div>
-          <Switch
-            checked={seeThrough}
-            onCheckedChange={(value) => void setSeeThrough(value)}
-            aria-label={t('draw.showWebsite')}
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{t('draw.movableToolbar')}</p>
-            <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.movableToolbarHint')}</p>
-          </div>
-          <Switch
-            checked={movableToolbar}
-            onCheckedChange={(value) => void setMovableToolbar(value)}
-            aria-label={t('draw.movableToolbar')}
-          />
-        </div>
+      <div className="flex shrink-0 items-center border-b px-3 py-2">
+        <Segmented
+          ariaLabel={t('draw.tabsLabel')}
+          value={panel}
+          onValueChange={setPanel}
+          options={[
+            { value: 'drawings', label: t('draw.drawings') },
+            { value: 'settings', label: t('draw.settingsTab') },
+          ]}
+        />
       </div>
+      {panel === 'settings' ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">{t('draw.onPage')}</p>
+              <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.onPageHint')}</p>
+            </div>
+            <Button
+              type="button"
+              size="xs"
+              className="min-h-8"
+              variant={onPage ? 'outline' : 'default'}
+              onClick={() => void toggleOnPage(!onPage)}
+            >
+              <PenLineIcon />
+              {onPage ? t('draw.stopOnPage') : t('draw.startOnPage')}
+            </Button>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">{t('draw.showWebsite')}</p>
+              <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.showWebsiteHint')}</p>
+            </div>
+            <Switch
+              checked={seeThrough}
+              onCheckedChange={(value) => void setSeeThrough(value)}
+              aria-label={t('draw.showWebsite')}
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">{t('draw.movableToolbar')}</p>
+              <p className="text-[11px] leading-snug text-muted-foreground">{t('draw.movableToolbarHint')}</p>
+            </div>
+            <Switch
+              checked={movableToolbar}
+              onCheckedChange={(value) => void setMovableToolbar(value)}
+              aria-label={t('draw.movableToolbar')}
+            />
+          </div>
+        </div>
+      ) : null}
       {pageError ? <p className="px-3 pt-2 text-xs text-destructive">{pageError}</p> : null}
       <input
         ref={fileRef}
@@ -404,7 +419,7 @@ export default function DrawTool() {
         }}
       />
       <div
-        className="relative flex min-h-0 flex-1"
+        className={panel === 'settings' ? 'hidden' : 'relative flex min-h-0 flex-1'}
         onDragOver={(event) => {
           event.preventDefault()
           setDragging(true)
