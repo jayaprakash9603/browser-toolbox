@@ -14,6 +14,7 @@ export function roamingPillHostTabId(): number | undefined {
 }
 
 export function usesRoamingPill(session: RecorderSession): boolean {
+  if (session.host !== 'page') return false
   if (session.crop?.exact) return false
   return session.phase !== 'stopping'
 }
