@@ -24,6 +24,12 @@ export interface PickedStore {
   snapshot?: SelectorSnapshot
 }
 
+/** Live match count for a Playwright locator expression. `error` is set when the expression does not parse. */
+export interface PlaywrightCount {
+  matchCount: number
+  error?: string
+}
+
 export interface StudioPageClient {
   kind: 'devtools' | 'side-panel'
   resolveTab(): Promise<{ tabId: number; url?: string } | null>
@@ -38,6 +44,7 @@ export interface StudioPageClient {
     identityPath: string | null,
   ): Promise<InPageHighlightResult>
   clearHighlights(): Promise<void>
+  evaluatePlaywright(expression: string): Promise<PlaywrightCount | null>
   captureDollarZero(): Promise<SelectorSnapshot | null>
   inspectElement(identityPath: string | null): Promise<ElementInspect | null>
   inspectCurrent(): Promise<void>
@@ -142,6 +149,20 @@ function createShared(kind: StudioPageClient['kind'], tabIdOf: () => Promise<num
         await chrome.tabs.sendMessage(tabId, { type: 'SELECTOR_STUDIO_CLEAR' })
       } catch {
         /* overlay was not present */
+      }
+    },
+    async evaluatePlaywright(expression) {
+      const tabId = await tabIdOf()
+      if (tabId == null) return null
+      await ensureContentScriptInTab(tabId)
+      try {
+        const response = (await chrome.tabs.sendMessage(tabId, {
+          type: 'SELECTOR_STUDIO_EVALUATE_PLAYWRIGHT',
+          expression,
+        })) as { ok?: boolean; data?: PlaywrightCount }
+        return response?.data ?? null
+      } catch {
+        return null
       }
     },
     async captureDollarZero() {

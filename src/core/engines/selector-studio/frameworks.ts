@@ -1,6 +1,20 @@
 import { xpathLiteral } from './escape'
+import { letxpathSnippets, type SnippetOptions } from './letxpathSnippets'
 import type { FrameworkId, FrameworkSnippet, SelectorCandidate, SelectorSnapshot } from './types'
 import { TEST_ATTRIBUTES } from './types'
+
+export type FrameworkOptions = SnippetOptions
+
+/** The code panel keys snippets by framework, api and locator. Drop exact repeats so those keys stay unique. */
+function uniqueSnippets(items: FrameworkSnippet[]): FrameworkSnippet[] {
+  const seen = new Set<string>()
+  return items.filter((item) => {
+    const key = `${item.framework}\u0000${item.api}\u0000${item.locator}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
 
 function jsString(value: string): string {
   return JSON.stringify(value)
@@ -26,6 +40,7 @@ function preferred(candidates: SelectorCandidate[], kind: 'css' | 'xpath'): Sele
 export function frameworkSnippets(
   snapshot: SelectorSnapshot,
   candidates: SelectorCandidate[],
+  options: FrameworkOptions = {},
 ): FrameworkSnippet[] {
   const css = preferred(candidates, 'css')
   const xpath = preferred(candidates, 'xpath')
@@ -178,7 +193,7 @@ export function frameworkSnippets(
     })
   }
 
-  return snippets
+  return uniqueSnippets([...snippets, ...letxpathSnippets(snapshot, candidates, options)])
 }
 
 export const FRAMEWORK_LABELS: Record<FrameworkId, string> = {
@@ -187,6 +202,8 @@ export const FRAMEWORK_LABELS: Record<FrameworkId, string> = {
   puppeteer: 'Puppeteer',
   cypress: 'Cypress',
   webdriverio: 'WebdriverIO',
+  protractor: 'Protractor',
+  pom: 'POM',
 }
 
 /** Keep xpathLiteral reachable for tests that assert framework escaping. */

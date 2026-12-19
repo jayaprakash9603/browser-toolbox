@@ -1,8 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cancelPicker, isPickerActive, startPicker } from '@/chrome/content/elementPicker'
+import type { LetXPathBundle } from '@/core/engines/selector-studio/letxpathTypes'
 
 const PICK_KEY = 'toolbox.pickedElement'
+
+interface PickedRecord {
+  snapshot?: { tag: string; attributes: Record<string, string>; letxpath?: LetXPathBundle }
+}
+
+/** The pick is stored after the LetXPath engine loads, so wait for the write instead of a fixed tick. */
+function readPicked(): Promise<PickedRecord> {
+  return vi.waitFor(
+    async () => {
+      const stored = (await chrome.storage.session.get(PICK_KEY)) as Record<string, PickedRecord | undefined>
+      const picked = stored[PICK_KEY]
+      if (!picked) throw new Error('pick not stored yet')
+      return picked
+    },
+    { timeout: 5000 },
+  )
+}
 
 describe('selector-studio element picker', () => {
   beforeEach(async () => {
@@ -27,17 +45,28 @@ describe('selector-studio element picker', () => {
     expect(document.getElementById('toolbox-element-picker-label')).toBeTruthy()
   })
 
-  it('persists a captured snapshot when the user clicks an element', async () => {
+  it('persists a captured snapshot with LetXPath locators when the user clicks an element', async () => {
     document.body.innerHTML = '<form><button id="go" data-testid="submit">Submit</button></form>'
     startPicker()
     const button = document.getElementById('go')!
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    await Promise.resolve()
     expect(isPickerActive()).toBe(false)
-    const stored = (await chrome.storage.session.get(PICK_KEY)) as Record<string, unknown>
-    const picked = stored[PICK_KEY] as { snapshot?: { tag: string; attributes: Record<string, string> } }
+    const picked = await readPicked()
     expect(picked?.snapshot?.tag).toBe('button')
     expect(picked?.snapshot?.attributes['data-testid']).toBe('submit')
+    expect(picked?.snapshot?.letxpath?.locators.some((locator) => locator.attribute === 'data-testid')).toBe(true)
+  })
+
+  it('stores a pick from inside a shadow tree without a LetXPath bundle', async () => {
+    document.body.innerHTML = '<div id="host"></div>'
+    const root = document.getElementById('host')!.attachShadow({ mode: 'open' })
+    root.innerHTML = '<span id="inner">inside</span>'
+    startPicker()
+    const inner = root.getElementById('inner')!
+    inner.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }))
+    const picked = await readPicked()
+    expect(picked?.snapshot?.tag).toBe('span')
+    expect(picked?.snapshot?.letxpath).toBeUndefined()
   })
 
   it('cancels on Escape without writing storage', async () => {

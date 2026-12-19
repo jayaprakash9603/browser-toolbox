@@ -5,6 +5,7 @@ import {
   type SelectorSet,
 } from '@/core/engines/selector'
 import { captureSelectorSnapshot } from '@/core/engines/selector-studio/capture'
+import type { LetXPathBundle } from '@/core/engines/selector-studio/letxpathTypes'
 import type { SelectorSnapshot } from '@/core/engines/selector-studio/types'
 
 import { claimOverlayOwner, releaseOverlayOwner } from './overlay/overlayCoordinator'
@@ -152,7 +153,28 @@ function onClick(event: MouseEvent): void {
     snapshot: captureSelectorSnapshot(target),
   }
   stopPicker()
-  void persistResult(result)
+  void finishPick(target, result)
+}
+
+/**
+ * Attaches the LetXPath bundle, then stores the pick. The overlay is already removed, so the locators
+ * describe the page as the user clicked it.
+ */
+async function finishPick(target: Element, result: PickedElementResult): Promise<void> {
+  const letxpath = await letXPathFor(target)
+  if (letxpath && result.snapshot) result.snapshot = { ...result.snapshot, letxpath }
+  await persistResult(result)
+}
+
+/** The engine loads on the first pick that needs it. Shadow-scoped picks return before the import. */
+async function letXPathFor(target: Element): Promise<LetXPathBundle | undefined> {
+  if (target.shadowRoot != null || target.getRootNode() !== target.ownerDocument) return undefined
+  try {
+    const { buildLetXPathBundle } = await import('@letxpath/engine')
+    return buildLetXPathBundle(target) ?? undefined
+  } catch {
+    return undefined
+  }
 }
 
 async function persistResult(result: PickedElementResult): Promise<void> {

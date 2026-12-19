@@ -18,6 +18,15 @@ const BADGE_TONE: Record<ReturnType<typeof matchBadgeState>['tone'], string> = {
   blocked: 'bg-[#64748b]',
 }
 
+function matchLabel(candidate: SelectorCandidate): string | null {
+  const badge = matchBadgeState(candidate)
+  if (badge.tone === 'invalid' || badge.tone === 'blocked') return null
+  if (badge.count == null) return null
+  if (badge.count === 0) return 'No match'
+  if (badge.count === 1) return badge.tone === 'unique' ? 'Unique' : '1 match'
+  return `${badge.count} matches`
+}
+
 export function SelectorsHubTable({
   model,
   items,
@@ -47,7 +56,7 @@ export function SelectorsHubTable({
     setRunningId(candidate.id)
     try {
       await model.testCandidate(candidate)
-      await model.highlight(candidate)
+      await model.highlightFor(candidate)
     } finally {
       setRunningId(null)
     }
@@ -72,6 +81,7 @@ export function SelectorsHubTable({
             (candidate.kind === 'xpath' && !candidate.evaluateAs) ||
             (candidate.reasons.includes('Playwright') && candidate.expression.includes('xpath='))
           const badge = matchBadgeState(candidate)
+          const countLabel = matchLabel(candidate)
           const zebra = index % 2 === 0
 
           return (
@@ -123,16 +133,18 @@ export function SelectorsHubTable({
                   </button>
                 </div>
               </td>
-              <td className="w-7 px-0.5 py-1 align-middle">
-                <span
-                  className={cn(
-                    'flex min-h-[17px] min-w-[17px] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white',
-                    BADGE_TONE[badge.tone],
-                  )}
-                  title={statusLabel(candidate)}
-                >
-                  {badge.shortLabel}
-                </span>
+              <td className="px-0.5 py-1 align-middle">
+                {countLabel ? (
+                  <span
+                    className={cn(
+                      'inline-flex min-h-[17px] items-center whitespace-nowrap rounded-full px-1.5 text-[9px] font-semibold text-white',
+                      BADGE_TONE[badge.tone],
+                    )}
+                    title={statusLabel(candidate)}
+                  >
+                    {countLabel}
+                  </span>
+                ) : null}
               </td>
               <td className="max-w-[5rem] px-1 py-1 align-middle text-[10px] font-medium text-[#24292f]">
                 <span className="block truncate" title={candidateRowLabel(candidate)}>

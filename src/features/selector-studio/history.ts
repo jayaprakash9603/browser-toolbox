@@ -1,6 +1,17 @@
 import { get, set } from '@/core/storage'
 import { STORAGE_KEYS } from '@/core/constants'
-import type { FrameworkId, RankMode, SelectorCandidate, Uniqueness } from '@/core/engines/selector-studio'
+import {
+  DEFAULT_ATTRIBUTE_PRIORITY,
+  DEFAULT_POM_TEMPLATES,
+  sanitizeAttributePriority,
+  type FrameworkId,
+  type PomAction,
+  type PomLanguage,
+  type PomTemplates,
+  type RankMode,
+  type SelectorCandidate,
+  type Uniqueness,
+} from '@/core/engines/selector-studio'
 
 export const HISTORY_LIMIT = 50
 
@@ -26,15 +37,39 @@ export interface StudioSettings {
   enabled: boolean
   /** Apply element picks from the page automatically */
   livePageSync: boolean
-  /** Test generated locators against the live DOM after each pick */
-  autoVerify: boolean
   /** Include axis / relative / sibling locator strategies when generating */
   includeAxes: boolean
+  /** LetXPath attribute order, highest priority first. Drives the default pick and the attribute locators. */
+  attributePriority: string[]
+  /** Page-object method bodies per language. A blank field falls back to the built-in template. */
+  pomTemplates: Record<PomLanguage, PomTemplates>
 }
 
 export interface StudioStore {
   history: HistoryEntry[]
   settings: StudioSettings
+}
+
+const POM_LANGUAGES: readonly PomLanguage[] = ['jscs', 'javacs']
+const POM_ACTIONS: readonly PomAction[] = ['click', 'send', 'text', 'attr']
+
+/**
+ * Every language and action gets a template: saved strings win, the rest come from the defaults. A partial save
+ * therefore never drops a language, and a blank saved string is kept (the snippet falls back to the default itself).
+ */
+function clonePomTemplates(
+  saved?: Partial<Record<PomLanguage, Partial<PomTemplates>>>,
+): Record<PomLanguage, PomTemplates> {
+  const out = {} as Record<PomLanguage, PomTemplates>
+  for (const language of POM_LANGUAGES) {
+    const templates: PomTemplates = { ...DEFAULT_POM_TEMPLATES[language] }
+    for (const action of POM_ACTIONS) {
+      const value = saved?.[language]?.[action]
+      if (typeof value === 'string') templates[action] = value
+    }
+    out[language] = templates
+  }
+  return out
 }
 
 export const DEFAULT_SETTINGS: StudioSettings = {
@@ -43,14 +78,21 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   autoHighlight: false,
   enabled: true,
   livePageSync: true,
-  autoVerify: true,
   includeAxes: true,
+  attributePriority: [...DEFAULT_ATTRIBUTE_PRIORITY],
+  pomTemplates: clonePomTemplates(),
 }
 
 function normalize(store?: Partial<StudioStore>): StudioStore {
+  const saved = store?.settings
   return {
     history: store?.history ?? [],
-    settings: { ...DEFAULT_SETTINGS, ...store?.settings },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...saved,
+      attributePriority: sanitizeAttributePriority(saved?.attributePriority),
+      pomTemplates: clonePomTemplates(saved?.pomTemplates),
+    },
   }
 }
 

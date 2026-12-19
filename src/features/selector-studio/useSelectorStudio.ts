@@ -5,8 +5,9 @@ import {
   applyEvaluation,
   applyScores,
   generateCandidates,
-  rankCandidates,
+  rankWithLetXPathDefault,
   resolveLocatorQuery,
+  sanitizeAttributePriority,
   snapshotFromCaptured,
   type ElementInspect,
   type RankMode,
@@ -29,6 +30,7 @@ import type { PickedStore, StudioPageClient } from './pageClient'
 
 const VALIDATE_DEBOUNCE_MS = 250
 const PICK_POLL_MS = 350
+const HIGHLIGHT_DURATION_MS = 5000
 
 function snapshotOf(store: PickedStore | null, pageUrl: string): SelectorSnapshot | null {
   if (store?.snapshot) return store.snapshot
@@ -53,6 +55,8 @@ export function useSelectorStudio(client: StudioPageClient) {
   const [inspect, setInspect] = useState<ElementInspect | null>(null)
   const [inspecting, setInspecting] = useState(false)
   const request = useRef(0)
+  const highlightToken = useRef(0)
+  const highlightTimer = useRef<number | undefined>(undefined)
   const lastPickKey = useRef('')
   const settingsRef = useRef(settings)
   settingsRef.current = settings
@@ -96,13 +100,12 @@ export function useSelectorStudio(client: StudioPageClient) {
       const id = ++request.current
       setAnalyzing(true)
       setError(null)
-      const drafts = generateCandidates(next, mode, { includeAxes: settingsRef.current.includeAxes })
-      let scored = rankCandidates(applyScores(drafts, next), mode)
-      const canVerify =
-        settingsRef.current.autoVerify &&
-        next.connected &&
-        next.frame.isTop &&
-        !next.shadowHosts.length
+      const drafts = generateCandidates(next, mode, {
+        includeAxes: settingsRef.current.includeAxes,
+        attributePriority: settingsRef.current.attributePriority,
+      })
+      let scored = rankWithLetXPathDefault(applyScores(drafts, next), mode)
+      const canVerify = next.connected && next.frame.isTop && !next.shadowHosts.length
       if (canVerify) {
         try {
           const queries = scored.map((item) => resolveLocatorQuery(item))
@@ -110,9 +113,11 @@ export function useSelectorStudio(client: StudioPageClient) {
           const verified = scored.map((item, index) =>
             results[index] ? applyEvaluation(item, results[index]) : item,
           )
-          scored = rankCandidates(applyScores(verified, next), mode)
-        } catch {
-          /* keep untested scores if the tab is unavailable */
+          scored = rankWithLetXPathDefault(applyScores(verified, next), mode)
+        } catch (cause) {
+          setError(
+            cause instanceof Error ? cause.message : 'Could not count matches on this page. Pick the element again.',
+          )
         }
       }
       if (id !== request.current) return
@@ -211,9 +216,9 @@ export function useSelectorStudio(client: StudioPageClient) {
       setSettings(next)
       await saveStudioSettings(next)
       if (snapshot) {
-        setCandidates((current) => rankCandidates(current, rankMode))
+        setCandidates((current) => rankWithLetXPathDefault(current, rankMode))
         setActive((current) => {
-          const ranked = rankCandidates(candidates, rankMode)
+          const ranked = rankWithLetXPathDefault(candidates, rankMode)
           return ranked[0] ?? current
         })
       }
@@ -265,6 +270,20 @@ export function useSelectorStudio(client: StudioPageClient) {
     if (snapshot) await applySnapshot(snapshot)
   }, [applySnapshot, client, snapshot])
 
+  /**
+   * Saves the LetXPath attribute order. The ref is updated first, so the re-analysis below reads the new order even
+   * before React re-renders.
+   */
+  const setAttributePriority = useCallback(
+    async (attributePriority: string[]) => {
+      const priority = sanitizeAttributePriority(attributePriority)
+      settingsRef.current = { ...settingsRef.current, attributePriority: priority }
+      await patchSettings({ attributePriority: priority })
+      if (snapshot) await reanalyze()
+    },
+    [patchSettings, reanalyze, snapshot],
+  )
+
   const testCandidate = useCallback(
     async (candidate: SelectorCandidate) => {
       if (!snapshot) return candidate
@@ -273,7 +292,7 @@ export function useSelectorStudio(client: StudioPageClient) {
       const next = result ? applyEvaluation(candidate, result) : candidate
       const scored = applyScores([next], snapshot)[0]
       setCandidates((current) =>
-        rankCandidates(
+        rankWithLetXPathDefault(
           current.map((item) => (item.id === scored.id || item.expression === scored.expression ? scored : item)),
           settings.rankMode,
         ),
@@ -301,6 +320,22 @@ export function useSelectorStudio(client: StudioPageClient) {
     setHighlighting(false)
   }, [client])
 
+  const highlightFor = useCallback(
+    async (candidate: SelectorCandidate, durationMs = HIGHLIGHT_DURATION_MS) => {
+      const token = ++highlightToken.current
+      window.clearTimeout(highlightTimer.current)
+      const query = resolveLocatorQuery(candidate)
+      if (!snapshot) return
+      setHighlighting(true)
+      await client.highlight(query.kind, query.expression, snapshot.identityPath || null)
+      if (token !== highlightToken.current) return
+      highlightTimer.current = window.setTimeout(() => {
+        if (token === highlightToken.current) void clearHighlight()
+      }, durationMs)
+    },
+    [client, clearHighlight, snapshot],
+  )
+
   const verifyAllCandidates = useCallback(async () => {
     if (!snapshot || !candidates.length) return
     if (!snapshot.connected || !snapshot.frame.isTop || snapshot.shadowHosts.length) return
@@ -311,7 +346,7 @@ export function useSelectorStudio(client: StudioPageClient) {
       const verified = candidates.map((item, index) =>
         results[index] ? applyEvaluation(item, results[index]) : item,
       )
-      const ranked = rankCandidates(applyScores(verified, snapshot), settings.rankMode)
+      const ranked = rankWithLetXPathDefault(applyScores(verified, snapshot), settings.rankMode)
       setCandidates(ranked)
       setActive((current) => ranked.find((item) => item.id === current?.id) ?? ranked[0] ?? null)
     } finally {
@@ -360,14 +395,14 @@ export function useSelectorStudio(client: StudioPageClient) {
               (item) => item.expression === scored.expression || item.id === scored.id,
             )
             if (exists) {
-              return rankCandidates(
+              return rankWithLetXPathDefault(
                 current.map((item) =>
                   item.expression === scored.expression || item.id === scored.id ? scored : item,
                 ),
                 settingsRef.current.rankMode,
               )
             }
-            return rankCandidates([scored, ...current], settingsRef.current.rankMode)
+            return rankWithLetXPathDefault([scored, ...current], settingsRef.current.rankMode)
           })
           setActive(scored)
         })
@@ -394,6 +429,7 @@ export function useSelectorStudio(client: StudioPageClient) {
     setActive,
     settings,
     setRankMode,
+    setAttributePriority,
     patchSettings,
     history,
     setHistory,
@@ -411,6 +447,7 @@ export function useSelectorStudio(client: StudioPageClient) {
     testCandidate,
     verifyAllCandidates,
     highlight,
+    highlightFor,
     clearHighlight,
     saveActive,
     validateExpression,

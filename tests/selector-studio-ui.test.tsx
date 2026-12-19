@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { SelectorCandidate, SelectorSnapshot } from '@/core/engines/selector-studio'
+import {
+  DEFAULT_ATTRIBUTE_PRIORITY,
+  DEFAULT_POM_TEMPLATES,
+  type SelectorCandidate,
+  type SelectorSnapshot,
+} from '@/core/engines/selector-studio'
 import { SelectorStudioPanelView } from '@/features/selector-studio/components/SelectorStudioPanelView'
 import { SelectorStudioView } from '@/features/selector-studio/components/SelectorStudioView'
 import '@/features/selector-studio/i18n'
@@ -94,10 +99,12 @@ function model(partial: Partial<SelectorStudioModel> = {}): SelectorStudioModel 
       autoHighlight: false,
       enabled: true,
       livePageSync: true,
-      autoVerify: true,
       includeAxes: true,
+      attributePriority: [...DEFAULT_ATTRIBUTE_PRIORITY],
+      pomTemplates: DEFAULT_POM_TEMPLATES,
     },
     setRankMode: vi.fn(),
+    setAttributePriority: vi.fn(),
     patchSettings: vi.fn(),
     history: [],
     setHistory: vi.fn(),
@@ -115,6 +122,7 @@ function model(partial: Partial<SelectorStudioModel> = {}): SelectorStudioModel 
     testCandidate: vi.fn(),
     verifyAllCandidates: vi.fn(),
     highlight: vi.fn(),
+    highlightFor: vi.fn(),
     clearHighlight: vi.fn(),
     saveActive: vi.fn(),
     validateExpression: vi.fn(),
@@ -133,6 +141,7 @@ function model(partial: Partial<SelectorStudioModel> = {}): SelectorStudioModel 
       evaluate: vi.fn(),
       highlight: vi.fn(),
       clearHighlights: vi.fn(),
+      evaluatePlaywright: vi.fn(),
       captureDollarZero: vi.fn(),
       inspectElement: vi.fn(),
       inspectCurrent: vi.fn(),
@@ -150,8 +159,7 @@ describe('Selector Studio UI', () => {
     renderStudio(<SelectorStudioView model={model()} />)
     expect(screen.getByRole('heading', { name: 'Selector Studio' })).toBeInTheDocument()
     expect(screen.getAllByText('button[data-testid="submit"]').length).toBeGreaterThan(0)
-    expect(screen.getByRole('tab', { name: 'Selectors' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Attributes' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
   })
 
   it('does not show page-validation status when selectors are untested', () => {
@@ -173,7 +181,7 @@ describe('Selector Studio UI', () => {
     renderStudio(<SelectorStudioView model={model()} />)
     const badges = screen.getAllByTitle(/UNIQUE/i)
     expect(badges.length).toBeGreaterThan(0)
-    expect(badges[0]).toHaveTextContent('1')
+    expect(badges[0]).toHaveTextContent('Unique')
   })
 
   it('shows Playwright locators when Playwright output mode is selected', async () => {
@@ -233,12 +241,10 @@ describe('Selector Studio UI', () => {
     expect(pick).toHaveBeenCalled()
   })
 
-  it('shows XPath in the selectors table and opens Code tab', async () => {
-    const user = userEvent.setup()
+  it('shows XPath in the selectors table without tabs', () => {
     renderStudio(<SelectorStudioView model={model()} />)
     expect(screen.getAllByText('//*[@id="login-button"]').length).toBeGreaterThan(0)
-    await user.click(screen.getByRole('tab', { name: 'Code' }))
-    expect(screen.getByText('Playwright · getByTestId')).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
   })
 
   it('highlights from the side rail', async () => {
@@ -283,7 +289,7 @@ describe('Selector Studio UI', () => {
         })}
       />,
     )
-    await user.click(screen.getByRole('tab', { name: 'History' }))
+    await user.click(screen.getByRole('button', { name: /history/i }))
     expect(screen.getByText('Checkout submit')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(saveActive).toHaveBeenCalled()
@@ -323,69 +329,14 @@ describe('Selector Studio UI', () => {
     renderStudio(<SelectorStudioPanelView model={model()} />)
     expect(screen.getByLabelText(/studio enabled/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /pick element/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Attributes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.getByText(/devtools.*elements/i)).toBeInTheDocument()
   })
 
   it('renders DevTools Elements sidebar with selector hub', () => {
     renderStudio(<SelectorStudioView model={model()} pane />)
     expect(screen.queryByLabelText(/studio enabled/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Selectors' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Attributes' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Inspect' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.getAllByText('button[data-testid="submit"]').length).toBeGreaterThan(0)
-  })
-
-  it('shows the selected element box model with padding and margin', async () => {
-    const user = userEvent.setup()
-    renderStudio(
-      <SelectorStudioView
-        pane
-        model={model({
-          elementInspect: {
-            inlineStyle: '',
-            classes: ['primary'],
-            computed: [],
-            rules: [],
-            listeners: [],
-            box: { width: 80, height: 32, x: 0, y: 0 },
-            margin: { top: 24, right: 0, bottom: 0, left: 0 },
-            padding: { top: 8, right: 16, bottom: 8, left: 16 },
-            listenerSource: 'attributes',
-          },
-        })}
-      />,
-    )
-    await user.click(screen.getByRole('tab', { name: 'Inspect' }))
-    expect(screen.getByTestId('studio-box-model')).toBeInTheDocument()
-    expect(screen.getByText('Margin')).toBeInTheDocument()
-    expect(screen.getByText('Padding')).toBeInTheDocument()
-  })
-
-  it('shows computed styles and listeners under Inspect', async () => {
-    const user = userEvent.setup()
-    renderStudio(
-      <SelectorStudioView
-        model={model({
-          elementInspect: {
-            inlineStyle: 'color: red',
-            classes: ['primary'],
-            computed: [{ name: 'display', value: 'flex' }],
-            rules: [{ selector: 'button.primary', cssText: 'color: red', href: 'inline' }],
-            listeners: [{ type: 'click', source: 'attribute', count: 1 }],
-            box: { width: 80, height: 32, x: 0, y: 0 },
-            margin: { top: 8, right: 0, bottom: 8, left: 0 },
-            padding: { top: 6, right: 12, bottom: 6, left: 12 },
-            listenerSource: 'attributes',
-          },
-        })}
-      />,
-    )
-    await user.click(screen.getByRole('tab', { name: 'Inspect' }))
-    expect(screen.getByText('button.primary')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Computed' }))
-    expect(screen.getByText('display')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Event listeners' }))
-    expect(screen.getByText('click')).toBeInTheDocument()
   })
 })

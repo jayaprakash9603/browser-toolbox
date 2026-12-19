@@ -1,5 +1,6 @@
 import { generateCssCandidates } from './css'
-import { applyScores, rankCandidates } from './score'
+import { letxpathMerge, rankWithLetXPathDefault } from './letxpathMerge'
+import { applyScores } from './score'
 import type { RankMode, SelectorCandidate, SelectorSnapshot } from './types'
 import { utilityCandidatesFrom } from './utility'
 import { generateXPathCandidates } from './xpath'
@@ -10,18 +11,29 @@ const AXIS_STRATEGIES = new Set<SelectorCandidate['strategy']>([
   'parent-child',
   'sibling',
   'structural',
+  'letxpath-axes',
 ])
+
+export interface GenerateOptions {
+  includeAxes?: boolean
+  /** Attribute priority for LetXPath locators. Defaults to DEFAULT_ATTRIBUTE_PRIORITY. */
+  attributePriority?: readonly string[]
+}
 
 export function generateCandidates(
   snapshot: SelectorSnapshot,
   mode: RankMode = 'stable',
-  options?: { includeAxes?: boolean },
+  options?: GenerateOptions,
 ): SelectorCandidate[] {
-  let raw = [...generateCssCandidates(snapshot), ...generateXPathCandidates(snapshot)]
+  let raw = letxpathMerge(
+    [...generateCssCandidates(snapshot), ...generateXPathCandidates(snapshot)],
+    snapshot,
+    { attributePriority: options?.attributePriority },
+  )
   if (options?.includeAxes === false) {
     raw = raw.filter((item) => !AXIS_STRATEGIES.has(item.strategy))
   }
-  const ranked = rankCandidates(applyScores(raw, snapshot), mode)
+  const ranked = rankWithLetXPathDefault(applyScores(raw, snapshot), mode)
   return [...ranked, ...utilityCandidatesFrom(ranked, snapshot)]
 }
 

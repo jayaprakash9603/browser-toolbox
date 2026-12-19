@@ -8,6 +8,9 @@ import { cn } from '@/shared/utils/cn'
 
 import type { SelectorStudioModel } from '../useSelectorStudio'
 
+import { AttributePriorityEditor } from './AttributePriorityEditor'
+import { PomTemplatesEditor } from './PomTemplatesEditor'
+
 function InspectorRow({
   label,
   description,
@@ -112,6 +115,24 @@ export function StudioSettingsControls({
     )
   }
 
+  /** Label plus free-form content, laid out like selectBlock. Used by the list and template editors. */
+  const fieldBlock = (label: string, content: ReactNode) => {
+    if (stacked) {
+      return (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] text-muted-foreground">{label}</span>
+          {content}
+        </div>
+      )
+    }
+    return (
+      <div className="border-b border-border/60 px-2.5 py-2 last:border-b-0">
+        <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+        <div className="mt-1.5 flex flex-col gap-2">{content}</div>
+      </div>
+    )
+  }
+
   return (
     <>
       {toggleRow(
@@ -169,6 +190,27 @@ export function StudioSettingsControls({
           ))}
         </select>,
       )}
+      {fieldBlock(
+        t('studio.priority.title'),
+        <>
+          <AttributePriorityEditor
+            value={settings.attributePriority}
+            disabled={!settings.enabled}
+            onChange={(next) => void model.setAttributePriority(next)}
+          />
+          <p className="text-[10px] leading-snug text-muted-foreground">
+            {t('studio.priority.help')}
+          </p>
+        </>,
+      )}
+      <div
+        className={stacked ? undefined : 'border-b border-border/60 px-2.5 py-2 last:border-b-0'}
+      >
+        <PomTemplatesEditor
+          value={settings.pomTemplates}
+          onChange={(next) => void model.patchSettings({ pomTemplates: next })}
+        />
+      </div>
     </>
   )
 }

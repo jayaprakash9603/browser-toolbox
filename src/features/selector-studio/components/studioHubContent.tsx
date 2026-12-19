@@ -97,10 +97,17 @@ export function CodePanel({ model }: { model: SelectorStudioModel }) {
   const { t } = useTranslation()
   const snippets = useMemo(() => {
     if (!model.snapshot) return []
-    const all = frameworkSnippets(model.snapshot, model.candidates)
+    const all = frameworkSnippets(model.snapshot, model.candidates, {
+      pomTemplates: model.settings.pomTemplates,
+    })
     const preferred = all.filter((item) => item.framework === model.settings.defaultFramework)
     return [...preferred, ...all.filter((item) => item.framework !== model.settings.defaultFramework)]
-  }, [model.candidates, model.settings.defaultFramework, model.snapshot])
+  }, [
+    model.candidates,
+    model.settings.defaultFramework,
+    model.settings.pomTemplates,
+    model.snapshot,
+  ])
 
   if (!model.snapshot) return <HubEmpty />
   return (

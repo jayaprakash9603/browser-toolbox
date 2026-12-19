@@ -1,3 +1,5 @@
+import type { LetXPathBundle, LetXPathCandidateMeta } from './letxpathTypes'
+
 export type SelectorKind = 'css' | 'xpath'
 
 export type SelectorStrategy =
@@ -5,9 +7,11 @@ export type SelectorStrategy =
   | 'test-attribute'
   | 'semantic'
   | 'attribute'
+  | 'letxpath-priority'
   | 'class'
   | 'compound'
   | 'text'
+  | 'letxpath-text'
   | 'relative'
   | 'parent-child'
   | 'sibling'
@@ -16,6 +20,9 @@ export type SelectorStrategy =
   | 'predicate'
   | 'nth'
   | 'has'
+  | 'letxpath-label'
+  | 'letxpath-axes'
+  | 'letxpath-table'
   | 'scope'
   | 'shadow'
   | 'frame'
@@ -24,7 +31,8 @@ export type Uniqueness = 'unique' | 'multiple' | 'none' | 'unknown'
 
 export type RankMode = 'stable' | 'shortest' | 'readable' | 'specific' | 'automation'
 
-export type FrameworkId = 'selenium' | 'playwright' | 'puppeteer' | 'cypress' | 'webdriverio'
+/** Keep existing ids: `defaultFramework` is persisted in chrome.storage. */
+export type FrameworkId = 'selenium' | 'playwright' | 'puppeteer' | 'cypress' | 'webdriverio' | 'protractor' | 'pom'
 
 export type CandidateContext = 'browser' | 'requires-shadow' | 'requires-frame' | 'cannot-verify'
 
@@ -65,6 +73,8 @@ export interface FrameContext {
 }
 
 export interface SelectorSnapshot {
+  /** LetXPath locators for the picked element, attached by the picker. Absent on legacy and devtools captures. */
+  letxpath?: LetXPathBundle
   tag: string
   id: string
   classes: string[]
@@ -105,6 +115,8 @@ export interface SelectorCandidate {
   piercePath?: string[]
   /** When display text is not a valid DOM query (e.g. jQuery), evaluate with this instead. */
   evaluateAs?: ValidationQuery
+  /** Set when LetXPath produced this locator too (new candidate or an existing one it matched). */
+  letxpath?: LetXPathCandidateMeta
 }
 
 export interface ValidationQuery {
@@ -122,7 +134,7 @@ export interface EvaluationResult {
 export interface FrameworkSnippet {
   framework: FrameworkId
   label: string
-  language: 'python' | 'typescript' | 'javascript'
+  language: 'python' | 'typescript' | 'javascript' | 'java' | 'csharp'
   api: string
   locator: string
   code: string
@@ -144,25 +156,31 @@ export const STABLE_ATTRIBUTES = [
   'for',
 ] as const
 
+/** Tie-break order when scores are equal. Existing relative order is unchanged; LetXPath strategies sit beside their kin. */
 export const STRATEGY_PRIORITY: Record<SelectorStrategy, number> = {
   'test-attribute': 0,
   id: 1,
   semantic: 2,
   attribute: 3,
-  compound: 4,
-  class: 5,
-  relative: 6,
-  ancestor: 7,
-  'parent-child': 8,
-  sibling: 9,
-  text: 10,
-  predicate: 11,
-  has: 12,
-  nth: 13,
-  scope: 14,
-  structural: 15,
-  shadow: 16,
-  frame: 17,
+  'letxpath-priority': 4,
+  compound: 5,
+  class: 6,
+  'letxpath-label': 7,
+  relative: 8,
+  'letxpath-axes': 9,
+  ancestor: 10,
+  'parent-child': 11,
+  sibling: 12,
+  text: 13,
+  'letxpath-text': 14,
+  predicate: 15,
+  has: 16,
+  nth: 17,
+  'letxpath-table': 18,
+  scope: 19,
+  structural: 20,
+  shadow: 21,
+  frame: 22,
 }
 
 export const RANK_MODES: RankMode[] = ['stable', 'shortest', 'readable', 'specific', 'automation']

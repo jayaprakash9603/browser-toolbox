@@ -19,6 +19,7 @@ import {
   clearSeoHighlight,
   clearStudioHighlights,
   collectPageLinks,
+  countStudioPlaywright,
   collectPageSvgs,
   collectSeoData,
   extractReadablePage,
@@ -261,6 +262,8 @@ if (!contentAlreadyInstalled) chrome.runtime.onMessage.addListener((raw, sender,
         sendResponse,
         clearStudioHighlights().then(() => ({ cleared: true })),
       )
+    case 'SELECTOR_STUDIO_EVALUATE_PLAYWRIGHT':
+      return sendAsync(sendResponse, countStudioPlaywright(raw.expression))
     case 'GET_PAGE_INFO':
       sendResponse({ ok: true, data: collectPageInfo() })
       return false

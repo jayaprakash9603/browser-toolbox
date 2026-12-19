@@ -52,6 +52,10 @@ export function candidateRowLabel(candidate: SelectorCandidate): string {
   return 'XPath'
 }
 
+export function isPlaywrightCandidate(candidate: SelectorCandidate): boolean {
+  return candidate.reasons.includes('Playwright')
+}
+
 export function isRelativeCandidate(candidate: SelectorCandidate): boolean {
   return REL.has(candidate.strategy)
 }

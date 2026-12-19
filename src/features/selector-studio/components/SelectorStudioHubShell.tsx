@@ -28,8 +28,10 @@ import { useDeepLinkTab } from '@/shared/hooks/useDeepLinkTab'
 import { cn } from '@/shared/utils/cn'
 
 import type { SelectorCandidate } from '@/core/engines/selector-studio'
+import { DISPLAY_CANDIDATE_LIMIT, pickDisplayCandidates } from '@/core/engines/selector-studio/display'
 
 import type { SelectorStudioModel } from '../useSelectorStudio'
+import { isPlaywrightCandidate } from './candidateRowLabel'
 import { HubAttributesTable } from './HubAttributesTable'
 import { HubSettingsPanel } from './HubSettingsPanel'
 import { InspectPanel, type InspectSection } from './InspectPanel'
@@ -53,7 +55,15 @@ export type SelectorStudioHubVariant = 'panel' | 'devtools' | 'pane'
 type OutputMode = 'standard' | 'playwright'
 type FilterPreset = 'recommended' | 'xpath' | 'css' | 'framework'
 
-const FRAMEWORK_OPTIONS: FrameworkId[] = ['playwright', 'selenium', 'cypress', 'puppeteer', 'webdriverio']
+const FRAMEWORK_OPTIONS: FrameworkId[] = [
+  'playwright',
+  'selenium',
+  'cypress',
+  'puppeteer',
+  'webdriverio',
+  'protractor',
+  'pom',
+]
 
 const PRESETS: FilterPreset[] = ['recommended', 'xpath', 'css', 'framework']
 
@@ -122,6 +132,7 @@ export function SelectorStudioHubShell({
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [hideStaleBanner, setHideStaleBanner] = useState(false)
+  const [showAllRows, setShowAllRows] = useState(false)
   const { snapshot, settings } = model
 
   useEffect(() => {
@@ -140,11 +151,23 @@ export function SelectorStudioHubShell({
     if (selectorKind === 'css') list = list.filter((item) => item.kind === 'css')
     if (selectorKind === 'xpath') list = list.filter((item) => item.kind === 'xpath')
     if (outputMode === 'playwright') {
-      const playwrightRows = list.filter((item) => item.reasons.includes('Playwright'))
+      const playwrightRows = list.filter(isPlaywrightCandidate)
       if (playwrightRows.length) list = playwrightRows
+    } else {
+      list = list.filter((item) => !isPlaywrightCandidate(item))
     }
     return list
   }, [model.candidates, outputMode, preset, selectorKind])
+
+  const displayItems = useMemo(() => {
+    if (showAllRows) return tableItems
+    const curated = pickDisplayCandidates(tableItems)
+    const active = model.active
+    if (active && !curated.some((item) => item.id === active.id) && tableItems.some((item) => item.id === active.id)) {
+      return [active, ...curated]
+    }
+    return curated
+  }, [model.active, showAllRows, tableItems])
 
   const playgroundCandidate = model.active ?? playgroundPinned
 
@@ -241,21 +264,6 @@ export function SelectorStudioHubShell({
 
   const toggleSettings = () => setSettingsOpen((open) => !open)
 
-  const devtoolsTabs: { id: HubTab; label: string }[] = pane
-    ? [
-        { id: 'selectors', label: t('studio.hub.tabSelectors') },
-        { id: 'attributes', label: t('studio.tab.attributes') },
-        { id: 'inspect', label: t('studio.tab.inspect') },
-        { id: 'code', label: t('studio.tab.code') },
-      ]
-    : [
-        { id: 'selectors', label: t('studio.hub.tabSelectors') },
-        { id: 'attributes', label: t('studio.tab.attributes') },
-        { id: 'inspect', label: t('studio.tab.inspect') },
-        { id: 'code', label: t('studio.tab.code') },
-        { id: 'history', label: t('studio.tab.history') },
-      ]
-
   const selectorTypeLabel =
     selectorKind === 'mixed'
       ? t('studio.hub.typeMixed')
@@ -325,39 +333,25 @@ export function SelectorStudioHubShell({
 
       <h1 className="sr-only">{t('studio.hub.title')}</h1>
 
-      <div className="flex h-8 shrink-0 items-center gap-1.5 overflow-visible border-b border-[#dadce0] bg-[#f1f3f4] px-2 text-[11px]">
-        <div
-          className="flex h-full min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="tablist"
-          aria-label={t('studio.panel.navLabel')}
-        >
-          {devtoolsTabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className={cn(
-                'flex h-full shrink-0 items-center px-2.5 transition-colors',
-                tab === item.id
-                  ? 'relative border border-[#dadce0] border-t-2 border-t-[#1a73e8] bg-white font-medium text-[#1a73e8]'
-                  : 'text-[#5f6368] hover:text-[#202124]',
-              )}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex shrink-0 items-center gap-1.5 overflow-visible border-b border-[#dadce0] bg-white px-2.5 py-1.5 text-[11px]">
+        {tab !== 'selectors' && (
+          <button
+            type="button"
+            className="flex h-7 shrink-0 items-center gap-1 rounded border border-[#dadce0] bg-white px-2 text-[11px] font-medium text-[#202124] hover:bg-[#f8f9fa]"
+            onClick={() => setTab('selectors')}
+          >
+            <ChevronDownIcon className="size-2.5 rotate-90" aria-hidden />
+            {t('studio.hub.tabSelectors')}
+          </button>
+        )}
 
         {tab === 'selectors' && (
           <>
-            <span className="h-4 w-px shrink-0 bg-[#dadce0]" aria-hidden />
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 className={cn(
-                  'flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition',
+                  'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-[11px] font-semibold transition',
                   outputMode === 'standard'
                     ? 'bg-[var(--sh-orange)] text-white shadow-xs hover:bg-[#e65e00]'
                     : 'border border-[#dadce0] bg-white text-[#202124] hover:bg-[#f8f9fa]',
@@ -370,7 +364,7 @@ export function SelectorStudioHubShell({
               <button
                 type="button"
                 className={cn(
-                  'flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition',
+                  'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-[11px] font-semibold transition',
                   outputMode === 'playwright'
                     ? 'bg-[var(--sh-orange)] text-white shadow-xs hover:bg-[#e65e00]'
                     : 'border border-[#dadce0] bg-white text-[#202124] hover:bg-[#f8f9fa]',
@@ -412,11 +406,9 @@ export function SelectorStudioHubShell({
             </div>
           </>
         )}
-      </div>
-
-      {tab === 'selectors' && (
-        <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-b border-[#e1e4e8] bg-[#f6f8fa] px-2 text-[10px] text-[#5f6368]">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {tab === 'selectors' && (
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <label className="flex cursor-pointer items-center gap-1">
               <span className="text-[11px] font-medium text-[#202124]">{t('studio.hub.axes')}</span>
               <HubToggle
@@ -494,8 +486,9 @@ export function SelectorStudioHubShell({
               </div>
             )}
           </div>
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
       {disabled && (
         <div
@@ -628,11 +621,22 @@ export function SelectorStudioHubShell({
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <SelectorsHubTable
                   model={model}
-                  items={tableItems}
+                  items={displayItems}
                   fontScale={fontScale}
                   selectedId={selectedRowId}
                   onSelectId={setSelectedRowId}
                 />
+                {tableItems.length > DISPLAY_CANDIDATE_LIMIT && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllRows((open) => !open)}
+                    className="w-full px-3 py-1.5 text-left text-[10.5px] text-[#1a73e8] hover:bg-[#f3f4f6]"
+                  >
+                    {showAllRows
+                      ? t('studio.hub.showFewer', { count: DISPLAY_CANDIDATE_LIMIT })
+                      : t('studio.hub.showAll', { count: tableItems.length })}
+                  </button>
+                )}
               </div>
               {snapshot && <RelationshipExplorer snapshot={snapshot} />}
             </div>

@@ -17,8 +17,35 @@ export {
   escapeCssIdent,
   xpathLiteral,
 } from './escape'
-export { FRAMEWORK_LABELS, frameworkSnippets } from './frameworks'
-export { bestCandidate, candidatesByKind, generateCandidates } from './generate'
+export { FRAMEWORK_LABELS, frameworkSnippets, type FrameworkOptions } from './frameworks'
+export { bestCandidate, candidatesByKind, generateCandidates, type GenerateOptions } from './generate'
+export {
+  isLetXPathPriorityPick,
+  letxpathMerge,
+  pinLetXPathDefault,
+  rankWithLetXPathDefault,
+  type LetXPathMergeOptions,
+} from './letxpathMerge'
+export { letxpathSnippets, type SnippetOptions } from './letxpathSnippets'
+export {
+  DEFAULT_ATTRIBUTE_PRIORITY,
+  type LetXPathBundle,
+  type LetXPathCandidateMeta,
+  type LetXPathCypressRow,
+  type LetXPathFamily,
+  type LetXPathLocator,
+  type LetXPathPlaywrightRow,
+  type PomAction,
+  type PomLanguage,
+  type PomNames,
+  type PomTemplates,
+} from './letxpathTypes'
+export { DEFAULT_POM_TEMPLATES, seleniumJavaLocator } from './snippetBuilders'
+export {
+  isValidAttributeName,
+  normalizeAttributeName,
+  sanitizeAttributePriority,
+} from './attributePriority'
 export { applyScores, compareCandidates, rankCandidates, scoreCandidate, uniquenessOf } from './score'
 export { generatedClassesOf, isGeneratedClass, looksStableId } from './stability'
 export type {

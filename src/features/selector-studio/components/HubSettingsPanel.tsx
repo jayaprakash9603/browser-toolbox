@@ -6,6 +6,9 @@ import { Button } from '@/shared/components/ui/button'
 
 import type { SelectorStudioModel } from '../useSelectorStudio'
 
+import { AttributePriorityEditor } from './AttributePriorityEditor'
+import { PomTemplatesEditor } from './PomTemplatesEditor'
+
 export function HubSettingsPanel({
   model,
   showHeading = true,
@@ -59,14 +62,6 @@ export function HubSettingsPanel({
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
-          checked={model.settings.autoVerify}
-          onChange={(event) => void model.patchSettings({ autoVerify: event.target.checked })}
-        />
-        {t('studio.hub.autoVerify')}
-      </label>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
           checked={model.settings.includeAxes}
           onChange={(event) =>
             void model.patchSettings({ includeAxes: event.target.checked }).then(() => {
@@ -76,6 +71,21 @@ export function HubSettingsPanel({
         />
         {t('studio.hub.axes')}
       </label>
+      <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
+        <span className="text-muted-foreground">{t('studio.priority.title')}</span>
+        <AttributePriorityEditor
+          value={model.settings.attributePriority}
+          disabled={!model.settings.enabled}
+          onChange={(next) => void model.setAttributePriority(next)}
+        />
+        <p className="text-[10px] leading-snug text-muted-foreground">
+          {t('studio.priority.help')}
+        </p>
+      </div>
+      <PomTemplatesEditor
+        value={model.settings.pomTemplates}
+        onChange={(next) => void model.patchSettings({ pomTemplates: next })}
+      />
       <div className="space-y-1 border-t border-border/60 pt-2 text-muted-foreground">
         <p className="font-medium text-foreground">{t('studio.shortcuts')}</p>
         <p>{t('studio.shortcut.pick')}</p>

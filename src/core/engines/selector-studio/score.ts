@@ -36,8 +36,14 @@ export function scoreCandidate(candidate: SelectorCandidate, snapshot: SelectorS
     case 'semantic':
       score += 12
       break
+    case 'letxpath-priority':
+      score += 12
+      break
     case 'attribute':
     case 'compound':
+      score += 8
+      break
+    case 'letxpath-label':
       score += 8
       break
     case 'class':
@@ -46,9 +52,11 @@ export function scoreCandidate(candidate: SelectorCandidate, snapshot: SelectorS
     case 'relative':
     case 'ancestor':
     case 'parent-child':
+    case 'letxpath-axes':
       score += 6
       break
     case 'text':
+    case 'letxpath-text':
       score -= 4
       break
     case 'nth':

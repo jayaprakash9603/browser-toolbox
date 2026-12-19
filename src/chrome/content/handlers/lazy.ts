@@ -55,6 +55,11 @@ export async function clearStudioHighlights(): Promise<void> {
   clear()
 }
 
+export async function countStudioPlaywright(expression: string) {
+  const { countPlaywrightMatches: count } = await import('@letxpath/playwrightMatch')
+  return count(expression)
+}
+
 export async function scanHtmlBundleFromDom(options: {
   htmlOnly: boolean
   sameFolderOnly: boolean

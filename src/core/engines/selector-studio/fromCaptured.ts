@@ -1,10 +1,19 @@
 import type { CapturedElement } from '@/core/engines/selector'
 
+import type { LetXPathBundle } from './letxpathTypes'
 import type { SelectorSnapshot } from './types'
 
-/** Rebuild a studio snapshot from the legacy picker payload when a live capture is missing. */
-export function snapshotFromCaptured(element: CapturedElement, pageUrl = ''): SelectorSnapshot {
+/**
+ * Rebuild a studio snapshot from the legacy picker payload when a live capture is missing.
+ * The legacy payload has no LetXPath data. A bundle is carried over only when the caller already has one.
+ */
+export function snapshotFromCaptured(
+  element: CapturedElement,
+  pageUrl = '',
+  letxpath?: LetXPathBundle,
+): SelectorSnapshot {
   return {
+    ...(letxpath ? { letxpath } : {}),
     tag: element.tag,
     id: element.id,
     classes: element.classes,
