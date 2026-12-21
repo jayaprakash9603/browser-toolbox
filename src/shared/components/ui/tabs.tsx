@@ -30,8 +30,7 @@ const SCROLL_BTN =
 const tabsListVariants = cva('inline-flex w-fit items-center text-muted-foreground', {
   variants: {
     variant: {
-      attached:
-        'h-auto w-full gap-0.5 rounded-full border border-primary/15 bg-primary/[0.07] p-1 shadow-inner dark:border-primary/30 dark:bg-primary/10',
+      attached: 'h-auto w-full gap-1 rounded-xl border border-border bg-card px-2 pt-1 shadow-xs',
       chips: 'h-auto gap-1 rounded-xl border bg-muted/40 p-1',
       pill: 'h-9 justify-center rounded-lg bg-muted p-1',
       underline: 'h-9 gap-0 rounded-none border-0 bg-transparent p-0',
@@ -46,7 +45,7 @@ const tabsTriggerVariants = cva(
     variants: {
       variant: {
         attached:
-          'relative z-10 h-9 min-h-9 shrink-0 rounded-full border border-transparent bg-transparent px-2.5 py-1.5 text-sm font-medium leading-none text-muted-foreground transition-[color] duration-200 ease-out hover:text-primary/80 data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none motion-reduce:transition-none [&_svg]:transition-colors [&_svg]:duration-200 data-[state=active]:[&_svg]:text-primary',
+          'relative z-10 min-h-9 shrink-0 rounded-md border-0 bg-transparent px-3 pt-2 pb-2.5 text-sm font-medium leading-none text-muted-foreground transition-[color] duration-200 ease-out hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none motion-reduce:transition-none [&_svg]:transition-colors [&_svg]:duration-200 data-[state=active]:[&_svg]:text-primary',
         chips:
           'relative z-10 min-h-11 rounded-lg border border-transparent bg-transparent px-3 text-xs hover:bg-background/60 hover:text-foreground data-[state=active]:text-primary motion-reduce:transition-none',
         pill: 'relative z-10 h-7 flex-1 rounded-md px-3 hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground',
@@ -186,7 +185,10 @@ function TabsList({
       const next = measureEdges(node)
       return next.start === prev.start && next.end === prev.end ? prev : next
     })
-    const nextUnderline = measureActiveTab(node, resolved === 'underline')
+    const nextUnderline = measureActiveTab(
+      node,
+      resolved === 'underline' || resolved === 'attached',
+    )
     setUnderline((prev) => (indicatorClose(prev, nextUnderline) ? prev : nextUnderline))
   }, [resolved])
 
@@ -207,7 +209,11 @@ function TabsList({
       if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
       const max = node.scrollWidth - node.clientWidth
       if (max <= 0) return
-      if ((event.deltaY < 0 && node.scrollLeft <= 0) || (event.deltaY > 0 && node.scrollLeft >= max - 1)) return
+      if (
+        (event.deltaY < 0 && node.scrollLeft <= 0) ||
+        (event.deltaY > 0 && node.scrollLeft >= max - 1)
+      )
+        return
       event.preventDefault()
       node.scrollLeft += event.deltaY
     }
@@ -256,111 +262,129 @@ function TabsList({
     scrollTabsBy(node, direction, !reduceMotion)
   }
 
-  const overlayFade = wantsScrollChrome && showScrollButtons
-    ? `linear-gradient(to right, ${edges.start ? 'transparent' : '#000'} 0, #000 ${edges.start ? FADE_PX : 0}px, #000 calc(100% - ${edges.end ? FADE_PX : 0}px), ${edges.end ? 'transparent' : '#000'} 100%)`
-    : undefined
+  const overlayFade =
+    wantsScrollChrome && showScrollButtons
+      ? `linear-gradient(to right, ${edges.start ? 'transparent' : '#000'} 0, #000 ${edges.start ? FADE_PX : 0}px, #000 calc(100% - ${edges.end ? FADE_PX : 0}px), ${edges.end ? 'transparent' : '#000'} 100%)`
+      : undefined
 
   return (
     <TabsVariantContext.Provider value={resolved}>
       <TabsDistributionContext.Provider value={distribution}>
-      <div
-        className={cn(
-          'group/tabs-rail relative min-w-0',
-          fullWidth ? 'w-full max-w-full' : 'w-fit max-w-full',
-          resolved === 'underline' && 'border-b border-border',
-        )}
-      >
-        <TabsPrimitive.List
-          ref={listRef}
+        <div
           className={cn(
-            tabsListVariants({ variant: resolved }),
-            'relative w-full min-w-0 scroll-px-2',
-            resolved === 'attached' &&
-              'overflow-x-auto overscroll-x-contain scrollbar-none justify-start',
-            resolved === 'attached' &&
-              distribution === 'expand' &&
-              '[&_[role=tab]]:shrink-0 [&_[role=tab]]:min-w-max',
-            resolved === 'attached' &&
-              distribution === 'equal' &&
-              '[&_[role=tab]]:min-w-max [&_[role=tab]]:flex-1 [&_[role=tab]]:shrink-0',
-            fullWidth &&
-              resolved !== 'attached' &&
-              '[&_[role=tab]]:min-w-0 [&_[role=tab]]:flex-1',
-            !fullWidth && resolved !== 'attached' && 'max-w-full',
-            className,
+            'group/tabs-rail relative min-w-0',
+            fullWidth ? 'w-full max-w-full' : 'w-fit max-w-full',
+            resolved === 'underline' && 'border-b border-border',
           )}
-          style={overlayFade ? { ...style, maskImage: overlayFade, WebkitMaskImage: overlayFade } : style}
-          {...props}
         >
-          {children}
-          {underline.width > 0 && (
-            <motion.span
-              aria-hidden
-              className={cn(
-                'pointer-events-none absolute top-0 left-0',
-                resolved === 'underline' && 'z-20 rounded-full bg-primary',
-                resolved === 'attached' &&
-                  'z-0 rounded-full border border-primary/25 bg-card shadow-sm ring-1 ring-primary/15 dark:border-primary/40 dark:bg-primary/15 dark:ring-primary/25',
-                resolved === 'chips' &&
-                  'z-0 rounded-lg border border-primary/25 bg-background shadow-sm',
-                resolved === 'pill' && 'z-0 rounded-md bg-background shadow-sm',
-              )}
-              initial={false}
-              animate={{
-                left: underline.left,
-                top: underline.top,
-                width: underline.width,
-                height: underline.height,
-              }}
-              transition={
-                reduceMotion
-                  ? { duration: 0 }
-                  : resolved === 'attached'
-                    ? distribution === 'equal'
-                      ? {
-                          left: { type: 'spring', stiffness: 480, damping: 44, mass: 0.8 },
-                          top: { duration: 0 },
-                          width: { duration: 0 },
-                          height: { duration: 0 },
-                        }
-                      : {
-                          left: { type: 'spring', stiffness: 420, damping: 42, mass: 0.85 },
-                          top: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
-                          width: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-                          height: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-                        }
-                    : { type: 'spring', stiffness: 400, damping: 40 }
-              }
-            />
+          <TabsPrimitive.List
+            ref={listRef}
+            className={cn(
+              tabsListVariants({ variant: resolved }),
+              'relative w-full min-w-0 scroll-px-2',
+              resolved === 'attached' &&
+                'overflow-x-auto overscroll-x-contain scrollbar-none justify-start',
+              resolved === 'attached' &&
+                distribution === 'expand' &&
+                '[&_[role=tab]]:shrink-0 [&_[role=tab]]:min-w-max',
+              resolved === 'attached' &&
+                distribution === 'equal' &&
+                '[&_[role=tab]]:min-w-max [&_[role=tab]]:flex-1 [&_[role=tab]]:shrink-0',
+              fullWidth &&
+                resolved !== 'attached' &&
+                '[&_[role=tab]]:min-w-0 [&_[role=tab]]:flex-1',
+              !fullWidth && resolved !== 'attached' && 'max-w-full',
+              className,
+            )}
+            style={
+              overlayFade
+                ? { ...style, maskImage: overlayFade, WebkitMaskImage: overlayFade }
+                : style
+            }
+            {...props}
+          >
+            {children}
+            {resolved === 'attached' && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-2 bottom-0 h-px bg-border"
+              />
+            )}
+            {underline.width > 0 && (
+              <motion.span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute top-0 left-0',
+                  resolved === 'underline' && 'z-20 rounded-full bg-primary',
+                  resolved === 'attached' && 'z-20 rounded-full bg-primary',
+                  resolved === 'chips' &&
+                    'z-0 rounded-lg border border-primary/25 bg-background shadow-sm',
+                  resolved === 'pill' && 'z-0 rounded-md bg-background shadow-sm',
+                )}
+                initial={false}
+                animate={{
+                  left: underline.left,
+                  top: underline.top,
+                  width: underline.width,
+                  height: underline.height,
+                }}
+                transition={
+                  reduceMotion
+                    ? { duration: 0 }
+                    : resolved === 'attached'
+                      ? distribution === 'equal'
+                        ? {
+                            left: { type: 'spring', stiffness: 480, damping: 44, mass: 0.8 },
+                            top: { duration: 0 },
+                            width: { duration: 0 },
+                            height: { duration: 0 },
+                          }
+                        : {
+                            left: { type: 'spring', stiffness: 420, damping: 42, mass: 0.85 },
+                            top: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+                            width: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+                            height: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+                          }
+                      : { type: 'spring', stiffness: 400, damping: 40 }
+                }
+              />
+            )}
+          </TabsPrimitive.List>
+          {wantsScrollChrome && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  SCROLL_BTN,
+                  'left-0.5',
+                  showScrollButtons && edges.start ? 'opacity-100' : 'opacity-0',
+                )}
+                disabled={!edges.start}
+                aria-label={t('common.scrollTabsLeft')}
+                onClick={() => scroll(-1)}
+              >
+                <ChevronLeftIcon className="size-4" aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  SCROLL_BTN,
+                  'right-0.5',
+                  showScrollButtons && edges.end ? 'opacity-100' : 'opacity-0',
+                )}
+                disabled={!edges.end}
+                aria-label={t('common.scrollTabsRight')}
+                onClick={() => scroll(1)}
+              >
+                <ChevronRightIcon className="size-4" aria-hidden />
+              </Button>
+            </>
           )}
-        </TabsPrimitive.List>
-        {wantsScrollChrome && (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(SCROLL_BTN, 'left-0.5', showScrollButtons && edges.start ? 'opacity-100' : 'opacity-0')}
-              disabled={!edges.start}
-              aria-label={t('common.scrollTabsLeft')}
-              onClick={() => scroll(-1)}
-            >
-              <ChevronLeftIcon className="size-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(SCROLL_BTN, 'right-0.5', showScrollButtons && edges.end ? 'opacity-100' : 'opacity-0')}
-              disabled={!edges.end}
-              aria-label={t('common.scrollTabsRight')}
-              onClick={() => scroll(1)}
-            >
-              <ChevronRightIcon className="size-4" aria-hidden />
-            </Button>
-          </>
-        )}
-      </div>
+        </div>
       </TabsDistributionContext.Provider>
     </TabsVariantContext.Provider>
   )
