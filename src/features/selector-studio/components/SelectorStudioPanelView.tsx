@@ -27,11 +27,11 @@ export function SelectorStudioPanelView({ model }: { model: SelectorStudioModel 
         </section>
 
         <section className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm">
-          <div className="flex flex-col gap-1 p-2">
+          <div className="flex gap-2 p-2">
             <Button
               size="sm"
               variant="outline"
-              className="justify-start"
+              className="flex-1"
               disabled={!model.settings.enabled}
               onClick={() => void model.clearHighlight()}
             >
@@ -40,7 +40,7 @@ export function SelectorStudioPanelView({ model }: { model: SelectorStudioModel 
             <Button
               size="sm"
               variant="ghost"
-              className="justify-start"
+              className="flex-1"
               disabled={!model.settings.enabled}
               onClick={() => void model.clearSelection()}
             >

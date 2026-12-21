@@ -7,7 +7,6 @@ import {
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
-  SparklesIcon,
   Trash2Icon,
   UploadIcon,
 } from 'lucide-react'
@@ -46,7 +45,6 @@ type Props = {
   onCheckUpdates: (ids: string[]) => void
   loadCode: (id: string) => Promise<string | null>
   onCreate?: () => void
-  onBrowseGallery?: () => void
   /** Execution results for the active tab; rows that ran there get a status pill. */
   runs?: TabScriptRuns
 }
@@ -74,7 +72,6 @@ export function LibraryView({
   onCheckUpdates,
   loadCode,
   onCreate,
-  onBrowseGallery,
   runs,
 }: Props) {
   const { t } = useTranslation()
@@ -145,12 +142,6 @@ export function LibraryView({
       >
         <EmptyState className="py-0" icon={FileCode2Icon} title={t('scriptStudio.library.emptyTitle')} description={t('scriptStudio.library.emptyHint')} />
         <div className="flex flex-wrap justify-center gap-2">
-          {onBrowseGallery ? (
-            <Button size="sm" className="min-h-9 gap-1.5" onClick={onBrowseGallery}>
-              <SparklesIcon className="size-4" aria-hidden />
-              {t('scriptStudio.library.browseGallery')}
-            </Button>
-          ) : null}
           {onCreate ? (
             <Button size="sm" variant="outline" className="min-h-9 gap-1.5" onClick={onCreate}>
               <PlusIcon className="size-4" aria-hidden />

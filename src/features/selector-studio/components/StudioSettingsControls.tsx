@@ -3,6 +3,13 @@ import { useTranslation } from 'react-i18next'
 
 import { FRAMEWORK_LABELS, RANK_MODES, type FrameworkId } from '@/core/engines/selector-studio'
 import { Label } from '@/shared/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select'
 import { Switch } from '@/shared/components/ui/switch'
 import { cn } from '@/shared/utils/cn'
 
@@ -160,35 +167,41 @@ export function StudioSettingsControls({
       )}
       {selectBlock(
         t('studio.rank'),
-        <select
-          className="h-8 w-full rounded-md border bg-background px-2 text-[11px]"
+        <Select
           value={settings.rankMode}
           disabled={!settings.enabled}
-          onChange={(event) => void model.setRankMode(event.target.value as (typeof RANK_MODES)[number])}
+          onValueChange={(value) => void model.setRankMode(value as (typeof RANK_MODES)[number])}
         >
-          {RANK_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {t(`studio.rank.${mode}`)}
-            </option>
-          ))}
-        </select>,
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {RANK_MODES.map((mode) => (
+              <SelectItem key={mode} value={mode}>
+                {t(`studio.rank.${mode}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>,
       )}
       {selectBlock(
         t('studio.defaultFramework'),
-        <select
-          className="h-8 w-full rounded-md border bg-background px-2 text-[11px]"
+        <Select
           value={settings.defaultFramework}
           disabled={!settings.enabled}
-          onChange={(event) =>
-            void model.patchSettings({ defaultFramework: event.target.value as FrameworkId })
-          }
+          onValueChange={(value) => void model.patchSettings({ defaultFramework: value as FrameworkId })}
         >
-          {Object.entries(FRAMEWORK_LABELS).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>,
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(FRAMEWORK_LABELS).map(([id, label]) => (
+              <SelectItem key={id} value={id}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>,
       )}
       {fieldBlock(
         t('studio.priority.title'),

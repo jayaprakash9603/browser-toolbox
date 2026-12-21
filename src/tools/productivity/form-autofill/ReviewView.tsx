@@ -498,18 +498,16 @@ function ReviewItemSummary({
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
         <Icon className="size-4" aria-hidden />
       </span>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="max-w-[45%] shrink-0 truncate text-xs font-medium" title={label}>
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="w-28 shrink-0 truncate text-xs font-medium" title={label}>
           {label}
         </span>
-        {valueText && (
-          <span
-            className="min-w-0 flex-1 truncate rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground"
-            title={valueText}
-          >
-            {valueText}
-          </span>
-        )}
+        <span
+          className="min-w-0 flex-1 truncate rounded-md bg-primary/10 px-2.5 py-1.5 text-[13px] text-foreground"
+          title={valueText}
+        >
+          {valueText}
+        </span>
         {valueCount > 1 && (
           <span className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-semibold text-muted-foreground tabular-nums">
             {t('formMemory.review.values', { count: valueCount })}

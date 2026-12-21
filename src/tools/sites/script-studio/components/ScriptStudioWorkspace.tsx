@@ -8,7 +8,6 @@ import {
   LibraryIcon,
   PlusIcon,
   SettingsIcon,
-  SparklesIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
@@ -29,7 +28,6 @@ import { SetupWizard } from './SetupWizard'
 import { StudioGuide } from './StudioGuide'
 
 const BackupView = lazy(() => import('./BackupView').then((m) => ({ default: m.BackupView })))
-const GalleryView = lazy(() => import('./GalleryView').then((m) => ({ default: m.GalleryView })))
 const LibraryView = lazy(() => import('./LibraryView').then((m) => ({ default: m.LibraryView })))
 const SettingsView = lazy(() => import('./SettingsView').then((m) => ({ default: m.SettingsView })))
 const ThisPagePanel = lazy(() => import('./ThisPagePanel').then((m) => ({ default: m.ThisPagePanel })))
@@ -40,7 +38,6 @@ import { FULL_TAB_TABS, PANEL_TABS, type StudioTab } from './workspaceTabs'
 const TAB_ICONS: Record<StudioTab, LucideIcon> = {
   thisPage: GlobeIcon,
   library: LibraryIcon,
-  gallery: SparklesIcon,
   editor: FileCode2Icon,
   settings: SettingsIcon,
   backup: ArchiveRestoreIcon,
@@ -136,11 +133,8 @@ export function ScriptStudioWorkspace({ studio: ss, surface, tab, onTabChange, e
             loadCode={ss.loadCode}
             runs={surface === 'panel' ? runs : undefined}
             onCreate={() => void create()}
-            onBrowseGallery={() => onTabChange('gallery')}
           />
         )
-      case 'gallery':
-        return <GalleryView scripts={index.scripts} onInstall={ss.installFromGallery} onOpen={onEdit} />
       case 'editor':
         if (record && editor?.id === record.id) {
           return (

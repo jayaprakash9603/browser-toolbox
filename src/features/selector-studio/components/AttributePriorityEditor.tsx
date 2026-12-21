@@ -2,11 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isValidAttributeName, normalizeAttributeName } from '@/core/engines/selector-studio'
+import { ArrowDownIcon, ArrowUpIcon, XIcon } from 'lucide-react'
+
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-
-const ICON_BUTTON =
-  'flex size-4 items-center justify-center rounded text-[11px] leading-none text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35'
 
 /**
  * Ordered attribute pills for LetXPath. The first attribute the element has wins the default pick, so the order is
@@ -57,36 +56,42 @@ export function AttributePriorityEditor({
             className="flex items-center gap-0.5 rounded-md border bg-background py-0.5 pr-0.5 pl-1.5 text-[11px]"
           >
             <span className="font-mono text-[#202124]">{attribute}</span>
-            <button
+            <Button
               type="button"
-              className={ICON_BUTTON}
+              variant="ghost"
+              size="icon-xs"
+              className="size-4 rounded [&_svg]:size-3"
               aria-label={t('studio.priority.moveUp', { name: attribute })}
               title={t('studio.priority.moveUp', { name: attribute })}
               disabled={disabled || index === 0}
               onClick={() => move(index, index - 1)}
             >
-              ↑
-            </button>
-            <button
+              <ArrowUpIcon aria-hidden />
+            </Button>
+            <Button
               type="button"
-              className={ICON_BUTTON}
+              variant="ghost"
+              size="icon-xs"
+              className="size-4 rounded [&_svg]:size-3"
               aria-label={t('studio.priority.moveDown', { name: attribute })}
               title={t('studio.priority.moveDown', { name: attribute })}
               disabled={disabled || index === value.length - 1}
               onClick={() => move(index, index + 1)}
             >
-              ↓
-            </button>
-            <button
+              <ArrowDownIcon aria-hidden />
+            </Button>
+            <Button
               type="button"
-              className={ICON_BUTTON}
+              variant="ghost"
+              size="icon-xs"
+              className="size-4 rounded [&_svg]:size-3"
               aria-label={t('studio.priority.remove', { name: attribute })}
               title={t('studio.priority.remove', { name: attribute })}
               disabled={disabled || value.length <= 1}
               onClick={() => remove(index)}
             >
-              ×
-            </button>
+              <XIcon aria-hidden />
+            </Button>
           </li>
         ))}
       </ol>
