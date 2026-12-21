@@ -28,12 +28,12 @@ export const MAX_COUNT = { words: 500, other: 100 } as const
 
 export const STEPS: WalkStep[] = [
   {
-    title: 'Pick paragraphs, sentences, words or lines',
-    body: 'Choose an output type and a count, then press Generate.',
+    title: 'Pick words from the output dropdown',
+    body: 'Choose paragraphs, sentences, words, lines or characters from the dropdown, set a count, then press Generate.',
   },
   {
-    title: 'Switch to words for tight spaces',
-    body: 'Words mode is handy for buttons, labels and character limits.',
+    title: 'Start from a quick preset',
+    body: 'Chips like 3 paragraphs or 10 emails (JSON) set the output, count and export format in one click.',
   },
   {
     title: 'Lorem or Random style',
@@ -41,7 +41,7 @@ export const STEPS: WalkStep[] = [
   },
   {
     title: 'Copy the export',
-    body: 'Copy plain text, or export as HTML, Markdown, or JSON when you need structure.',
+    body: 'Copy plain text, or pick HTML, Markdown or JSON from the Export format dropdown when you need structure.',
   },
 ]
 
