@@ -1,6 +1,5 @@
 import { useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { WandSparklesIcon } from 'lucide-react'
 
 import {
   CASE_STYLES,
@@ -15,25 +14,20 @@ import { ToolPage } from '@/shared/components/ToolPage'
 import { TextEditor } from '@/shared/components/TextEditor'
 import { Button } from '@/shared/components/ui/button'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from '@/shared/components/ui/dropdown-menu'
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from '@/shared/components/ui/context-menu'
 import { useTransformTool } from '../_shared'
 
 interface Transform {
   label: string
   apply: (text: string) => string
-}
-
-interface MenuAnchor {
-  x: number
-  y: number
 }
 
 const NO_CLEAN_OPTIONS: WhitespaceOptions = {
@@ -78,12 +72,15 @@ const LINE_TRANSFORMS: Transform[] = [
 
 const SAMPLE_TEXT = 'Try an example text.\nTry another line.'
 
+function isEditorChrome(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('header, footer') !== null
+}
+
 export default function TextStudioTool() {
   const { t } = useTranslation()
   const tool = useTransformTool('text.studio')
   const [input, setInput] = useState('')
   const [selection, setSelection] = useState<EditorSelection>({ from: 0, to: 0 })
-  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   const hasText = input.length > 0
@@ -95,58 +92,40 @@ export default function TextStudioTool() {
     const next = input.slice(0, from) + transform.apply(input.slice(from, to)) + input.slice(to)
     setInput(next)
     setNotice(`${transform.label} · ${hasSelection ? 'selection' : 'whole text'}`)
-    setMenuAnchor(null)
   }
 
-  const openMenuAtPointer = (event: MouseEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    setMenuAnchor({ x: event.clientX, y: event.clientY })
-  }
-
-  const openMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
-    setMenuAnchor({ x: rect.left, y: rect.bottom + 4 })
+  const handleContextMenu = (event: MouseEvent<HTMLSpanElement>) => {
+    if (!hasText || isEditorChrome(event.target)) event.preventDefault()
   }
 
   const renderTransformItems = (transforms: Transform[]) =>
     transforms.map((transform) => (
-      <DropdownMenuItem
-        key={transform.label}
-        disabled={!hasText}
-        onSelect={() => runTransform(transform)}
-      >
+      <ContextMenuItem key={transform.label} onSelect={() => runTransform(transform)}>
         {transform.label}
-      </DropdownMenuItem>
+      </ContextMenuItem>
     ))
 
   return (
     <ToolPage tool={tool} contentClassName="flex min-h-0 flex-col overflow-hidden">
-      <div className="flex min-h-0 flex-1 flex-col" onContextMenu={openMenuAtPointer}>
-        <TextEditor
-          value={input}
-          onChange={(next) => {
-            setInput(next)
-            setNotice(null)
-          }}
-          onSelectionChange={setSelection}
-          fill
-          enableSearch={false}
-          label={t('common.input')}
-          ariaLabel={t('text.input')}
-          placeholder="Paste or type text…"
-          status={notice ? { tone: 'valid', text: notice } : null}
-          actions={
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 gap-1.5"
-                disabled={!hasText}
-                onClick={openMenuFromButton}
-              >
-                <WandSparklesIcon className="size-3.5" aria-hidden />
-                Transform
-              </Button>
+      <ContextMenu>
+        <ContextMenuTrigger
+          className="flex min-h-0 flex-1 flex-col"
+          onContextMenu={handleContextMenu}
+        >
+          <TextEditor
+            value={input}
+            onChange={(next) => {
+              setInput(next)
+              setNotice(null)
+            }}
+            onSelectionChange={setSelection}
+            fill
+            enableSearch={false}
+            label={t('common.input')}
+            ariaLabel={t('text.input')}
+            placeholder="Paste or type text, then right-click to transform it"
+            status={notice ? { tone: 'valid', text: notice } : null}
+            actions={
               <Button
                 size="sm"
                 variant="ghost"
@@ -158,41 +137,24 @@ export default function TextStudioTool() {
               >
                 Try example
               </Button>
-            </>
-          }
-        />
-
-        <DropdownMenu
-          open={menuAnchor !== null}
-          onOpenChange={(open) => {
-            if (!open) setMenuAnchor(null)
-          }}
-        >
-          <DropdownMenuTrigger asChild>
-            <span
-              aria-hidden
-              className="pointer-events-none fixed size-px"
-              style={{ left: menuAnchor?.x ?? 0, top: menuAnchor?.y ?? 0 }}
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-48">
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger disabled={!hasText}>Convert case</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-                {renderTransformItems(CASE_TRANSFORMS)}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger disabled={!hasText}>Clean whitespace</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                {renderTransformItems(CLEAN_TRANSFORMS)}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuSeparator />
-            {renderTransformItems(LINE_TRANSFORMS)}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+            }
+          />
+        </ContextMenuTrigger>
+        <ContextMenuContent className="min-w-48">
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>Convert case</ContextMenuSubTrigger>
+            <ContextMenuSubContent className="max-h-80 overflow-y-auto">
+              {renderTransformItems(CASE_TRANSFORMS)}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>Clean whitespace</ContextMenuSubTrigger>
+            <ContextMenuSubContent>{renderTransformItems(CLEAN_TRANSFORMS)}</ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSeparator />
+          {renderTransformItems(LINE_TRANSFORMS)}
+        </ContextMenuContent>
+      </ContextMenu>
     </ToolPage>
   )
 }
