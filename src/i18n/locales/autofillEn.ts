@@ -119,6 +119,8 @@ export const autofillStrings = {
   'formMemory.review.removeValue': 'Remove {{value}}',
   'formMemory.review.savePage': 'Save for page',
   'formMemory.review.saveGlobal': 'Make global',
+  'formMemory.review.showFull': 'Show full value',
+  'formMemory.review.showLess': 'Show less',
   'formMemory.review.saveGlobalHint': 'Fill this value into matching fields on every site',
   'formMemory.review.expand': 'Expand {{label}}',
   'formMemory.review.collapse': 'Collapse {{label}}',
