@@ -144,11 +144,13 @@ export default function ColorPickerTool() {
     if (!value) return []
     const base = rgbToOklch(value)
     const seen = new Set<string>()
-    return SHADE_LIGHTNESS.map((l) => rgbToHex(oklchToRgb({ l, c: base.c, h: base.h }))).filter((shade) => {
-      if (seen.has(shade)) return false
-      seen.add(shade)
-      return true
-    })
+    return SHADE_LIGHTNESS.map((l) => rgbToHex(oklchToRgb({ l, c: base.c, h: base.h }))).filter(
+      (shade) => {
+        if (seen.has(shade)) return false
+        seen.add(shade)
+        return true
+      },
+    )
   }, [value])
 
   const contrast = useMemo(
@@ -200,7 +202,9 @@ export default function ColorPickerTool() {
             <label className="relative flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border bg-background text-[13px] font-medium transition-colors focus-within:outline-2 focus-within:outline-ring hover:bg-accent">
               <span
                 className="size-4 rounded-full border border-black/10 dark:border-white/15"
-                style={{ background: hex ?? 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)' }}
+                style={{
+                  background: hex ?? 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
+                }}
               />
               {t('colorPicker.chooseCustom')}
               <input
@@ -241,7 +245,9 @@ export default function ColorPickerTool() {
                   <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-70">
                     {t('colorPicker.current')}
                   </span>
-                  <span className="font-mono text-2xl font-semibold tracking-tight">{hex.toUpperCase()}</span>
+                  <span className="font-mono text-2xl font-semibold tracking-tight">
+                    {hex.toUpperCase()}
+                  </span>
                 </span>
                 <span className="grid size-8 place-items-center rounded-full bg-current/15 backdrop-blur-sm">
                   <AnimatePresence mode="wait" initial={false}>
@@ -252,7 +258,11 @@ export default function ColorPickerTool() {
                       exit={{ scale: 0.5, opacity: 0 }}
                       transition={{ duration: 0.12 }}
                     >
-                      {copiedKey === 'hero' ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
+                      {copiedKey === 'hero' ? (
+                        <CheckIcon className="size-4" />
+                      ) : (
+                        <CopyIcon className="size-4" />
+                      )}
                     </motion.span>
                   </AnimatePresence>
                 </span>
@@ -261,7 +271,9 @@ export default function ColorPickerTool() {
               <section className="flex flex-col gap-1.5" aria-label={t('colorPicker.formats')}>
                 <div className="flex items-baseline justify-between">
                   <h3 className={sectionTitle}>{t('colorPicker.formats')}</h3>
-                  <span className="text-[10px] text-muted-foreground">{t('colorPicker.defaultNote')}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {t('colorPicker.defaultNote')}
+                  </span>
                 </div>
                 <ul className="flex flex-col gap-1">
                   {COLOR_FORMATS.map((format) => (
@@ -282,8 +294,18 @@ export default function ColorPickerTool() {
                 <section className="flex flex-col gap-1.5" aria-label={t('colorPicker.contrast')}>
                   <h3 className={sectionTitle}>{t('colorPicker.contrast')}</h3>
                   <div className="grid grid-cols-2 gap-2">
-                    <ContrastCard label={t('colorPicker.onWhite')} bg="#ffffff" fg={hex} result={contrast.white} />
-                    <ContrastCard label={t('colorPicker.onBlack')} bg="#000000" fg={hex} result={contrast.black} />
+                    <ContrastCard
+                      label={t('colorPicker.onWhite')}
+                      bg="#ffffff"
+                      fg={hex}
+                      result={contrast.white}
+                    />
+                    <ContrastCard
+                      label={t('colorPicker.onBlack')}
+                      bg="#000000"
+                      fg={hex}
+                      result={contrast.black}
+                    />
                   </div>
                 </section>
               )}
@@ -291,7 +313,9 @@ export default function ColorPickerTool() {
               <section className="flex flex-col gap-1.5" aria-label={t('colorPicker.shades')}>
                 <div className="flex items-baseline justify-between">
                   <h3 className={sectionTitle}>{t('colorPicker.shades')}</h3>
-                  <span className="text-[10px] text-muted-foreground">{t('colorPicker.shadesHint')}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {t('colorPicker.shadesHint')}
+                  </span>
                 </div>
                 <div className="scrollbar-styled flex snap-x gap-1 overflow-x-auto overscroll-x-contain pb-1">
                   {shades.map((shade) => (
@@ -305,7 +329,8 @@ export default function ColorPickerTool() {
                       whileTap={reduce ? undefined : { scale: 0.94 }}
                       className={cn(
                         'h-10 min-w-9 flex-1 snap-start rounded-md border border-black/10 focus-visible:outline-2 focus-visible:outline-ring dark:border-white/10',
-                        shade === hex && 'ring-2 ring-foreground ring-offset-2 ring-offset-background',
+                        shade === hex &&
+                          'ring-2 ring-foreground ring-offset-2 ring-offset-background',
                       )}
                       style={{ backgroundColor: shade }}
                     />
@@ -357,7 +382,7 @@ export default function ColorPickerTool() {
           {state.history.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t('colorPicker.historyEmpty')}</p>
           ) : (
-            <ul className="scrollbar-styled grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto overscroll-contain p-0.5">
+            <ul className="scrollbar-styled flex max-h-56 flex-wrap gap-2 overflow-y-auto overscroll-contain p-1">
               <AnimatePresence initial={false} mode="popLayout">
                 {state.history.map((item) => (
                   <HistoryChip
@@ -403,7 +428,9 @@ function FormatRow({
         aria-label={t('colorPicker.copyAs', { format: label })}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span className="w-11 shrink-0 text-[11px] font-semibold text-muted-foreground">{label}</span>
+        <span className="w-11 shrink-0 text-[11px] font-semibold text-muted-foreground">
+          {label}
+        </span>
         <code className="min-w-0 flex-1 truncate font-mono text-[12px]">{text}</code>
         <span className="grid size-5 place-items-center">
           {copied ? (
@@ -442,18 +469,33 @@ function ContrastCard({
   result: ReturnType<typeof checkContrast>
 }) {
   const { t } = useTranslation()
-  const grade = result.aaaNormal ? 'AAA' : result.aaNormal ? 'AA' : result.aaLarge ? 'AA Large' : t('colorPicker.fail')
+  const grade = result.aaaNormal
+    ? 'AAA'
+    : result.aaNormal
+      ? 'AA'
+      : result.aaLarge
+        ? 'AA Large'
+        : t('colorPicker.fail')
   const passes = result.aaLarge
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border p-2" style={{ backgroundColor: bg }}>
+    <div
+      className="flex items-center gap-2.5 rounded-lg border p-2"
+      style={{ backgroundColor: bg }}
+    >
       <span className="text-xl font-bold leading-none" style={{ color: fg }}>
         {t('colorPicker.sample')}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[10px]" style={{ color: bg === '#ffffff' ? '#52525b' : '#a1a1aa' }}>
+        <span
+          className="block truncate text-[10px]"
+          style={{ color: bg === '#ffffff' ? '#52525b' : '#a1a1aa' }}
+        >
           {label}
         </span>
-        <span className="block font-mono text-xs font-semibold" style={{ color: bg === '#ffffff' ? '#18181b' : '#fafafa' }}>
+        <span
+          className="block font-mono text-xs font-semibold"
+          style={{ color: bg === '#ffffff' ? '#18181b' : '#fafafa' }}
+        >
           {result.ratio}:1
         </span>
       </span>
@@ -492,7 +534,7 @@ function HistoryChip({
       animate={{ opacity: 1, scale: 1 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
       transition={SPRING}
-      className="group relative"
+      className="group relative size-9"
     >
       <button
         type="button"
@@ -501,7 +543,7 @@ function HistoryChip({
         aria-label={t('colorPicker.selectColor', { color: item.hex })}
         aria-pressed={active}
         className={cn(
-          'block aspect-square w-full rounded-lg border border-black/10 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring dark:border-white/10',
+          'block size-full rounded-lg border border-black/10 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring dark:border-white/10',
           active && 'ring-2 ring-foreground ring-offset-2 ring-offset-background',
         )}
         style={{ backgroundColor: item.hex }}
