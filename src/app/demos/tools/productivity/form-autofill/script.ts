@@ -95,7 +95,17 @@ export const SECTIONS = [PERSONAL, ACCOUNT]
 export const READY = FIELDS.filter((field) => field.state === 'matched')
 export const MISSING = FIELDS.filter((field) => field.state === 'missing')
 export const explain = (field: Field) => `Same label as your answer "${field.label}"`
-export const fillButton = (count: number) => `Fill selected (${count})`
+export const FILL_LABEL = 'Fill form'
+export const CLEAR_LABEL = 'Clear form'
+export const readyText = (count: number) =>
+  `${count} ${count === 1 ? 'value' : 'values'} ready to fill`
+export const filledText = (count: number) =>
+  `${count} ${count === 1 ? 'field' : 'fields'} filled. Clear form removes the values.`
+export const VIEWS = [
+  { label: 'This page', active: true, count: 0 },
+  { label: 'Review', active: false, count: 2 },
+  { label: 'Saved', active: false, count: 0 },
+]
 
 export const SITE = {
   title: 'Product Designer – Northwind',
@@ -118,14 +128,46 @@ export const PROTECTED_KINDS = [
   'PIN',
 ]
 
+/** Characters typed by hand for one application, and the same week of applications. */
+export const PER_FORM = READY.reduce((sum, field) => sum + (field.answer ?? '').length, 0)
+export const APPLICATIONS = [
+  { company: 'Northwind', portal: 'Greenhouse' },
+  { company: 'Contoso', portal: 'Workday' },
+  { company: 'Fabrikam', portal: 'Lever' },
+  { company: 'Tailspin', portal: 'Ashby' },
+  { company: 'Litware', portal: 'Careers page' },
+]
+export const KEYSTROKES = PER_FORM * APPLICATIONS.length
+
+export const MODES = [
+  { id: 'suggest', label: 'Suggest only', note: 'Shows the answer it would use. You fill.' },
+  { id: 'review', label: 'Review before filling', note: 'Ticks confident matches. You confirm.' },
+  { id: 'trusted', label: 'Trusted site', note: 'Fills in one click on sites you trust.' },
+] as const
+
+export const SHORTCUTS = { fill: 'Ctrl+Shift+C', clear: 'Ctrl+Shift+F' }
+
+/** A signup form remembered per page, for re-testing the same flow. */
+export const SIGNUP = {
+  host: 'staging.northwind.dev',
+  path: '/signup',
+  values: [
+    { label: 'Full name', value: 'QA Tester' },
+    { label: 'Work email', value: 'qa+signup@northwind.dev' },
+    { label: 'Company size', value: '11–50' },
+    { label: 'Send me product news', value: 'Unchecked' },
+  ],
+  filled: 6,
+}
+
 export const STEPS: WalkStep[] = [
   {
     title: 'Read the form',
     body: 'Each field is labelled, recognised and paired with one of your saved answers, with a confidence and the reason.',
   },
   {
-    title: 'Review, then fill',
-    body: 'Confident matches come pre-ticked. Untick any you would rather leave, fill the rest, and undo in one click.',
+    title: 'Fill the form',
+    body: 'Fill form puts every ready value on the page in one click. Clear form takes them back out.',
   },
   {
     title: 'Secrets stay out',
