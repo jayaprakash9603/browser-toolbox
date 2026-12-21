@@ -219,10 +219,10 @@ export default function DummyDataTool() {
 
   return (
     <ToolPage tool={tool} contentClassName="flex min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <FadeIn className="shrink-0">
+      <div className="@container flex min-h-0 flex-1 flex-col gap-3 @[860px]:flex-row">
+        <FadeIn className="shrink-0 @[860px]:w-[360px] @[860px]:self-start">
           <section
-            className="rounded-xl border bg-card shadow-xs"
+            className="@container rounded-xl border bg-card shadow-xs"
             aria-label={t('text.dummyOptions')}
           >
             <div
@@ -269,7 +269,7 @@ export default function DummyDataTool() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? undefined : { opacity: 0, transition: { duration: 0.12 } }}
                   transition={{ duration: reduceMotion ? 0 : 0.2, ease: ENTRANCE.ease }}
-                  className="space-y-2.5 p-3"
+                  className="grid gap-x-3 gap-y-3 p-3 @[440px]:grid-cols-2"
                 >
                   <OptionField label={t('text.dummySectionOutput')}>
                     <OptionSelect
@@ -283,6 +283,7 @@ export default function DummyDataTool() {
 
                   {isCharacterMode ? (
                     <OptionField
+                      wide
                       label={t('text.dummyCharacterSets')}
                       hint={t('text.dummyCharacterSetHint')}
                     >
@@ -327,7 +328,7 @@ export default function DummyDataTool() {
                       ) : null}
                     </OptionField>
                   ) : (
-                    <OptionPair>
+                    <>
                       <OptionField label={t('text.dummySectionStyle')}>
                         <OptionSelect
                           id={`${optionsId}-style`}
@@ -356,7 +357,7 @@ export default function DummyDataTool() {
                           />
                         </OptionField>
                       ) : null}
-                    </OptionPair>
+                    </>
                   )}
 
                   {mode === 'lines' ? (
@@ -389,44 +390,41 @@ export default function DummyDataTool() {
                     </OptionField>
                   ) : null}
 
-                  <OptionPair>
-                    <OptionField label={t('text.count')} hint={t('text.countRange', { max })}>
-                      <div className="flex items-center gap-3">
-                        <Slider
-                          className="flex-1"
-                          min={1}
-                          max={max}
-                          step={1}
-                          value={[sliderCount]}
-                          onValueChange={([v]) => setCountText(String(v))}
-                          thumbLabel={t('text.count')}
-                          getValueText={(v) => String(v)}
-                        />
-                        <NumberField
-                          value={countText}
-                          onChange={setCountText}
-                          min={1}
-                          max={max}
-                          className="h-8 w-20 px-2 text-center"
-                          ariaLabel={t('text.count')}
-                        />
-                      </div>
-                    </OptionField>
-                    {variant === 'lorem' && hasSentences ? (
-                      <div className="flex min-h-8 items-center gap-2">
-                        <Switch
-                          id="dummy-lorem-start"
-                          checked={startWithLorem}
-                          onCheckedChange={setStartWithLorem}
-                        />
-                        <Label htmlFor="dummy-lorem-start" className="text-xs">
-                          {t('text.dummyStartLorem')}
-                        </Label>
-                      </div>
-                    ) : null}
-                  </OptionPair>
-
-                  <OptionField label={t('text.dummyPresets')}>
+                  <OptionField wide label={t('text.count')} hint={t('text.countRange', { max })}>
+                    <div className="flex items-center gap-3">
+                      <Slider
+                        className="flex-1"
+                        min={1}
+                        max={max}
+                        step={1}
+                        value={[sliderCount]}
+                        onValueChange={([v]) => setCountText(String(v))}
+                        thumbLabel={t('text.count')}
+                        getValueText={(v) => String(v)}
+                      />
+                      <NumberField
+                        value={countText}
+                        onChange={setCountText}
+                        min={1}
+                        max={max}
+                        className="h-8 w-20 px-2 text-center"
+                        ariaLabel={t('text.count')}
+                      />
+                    </div>
+                  </OptionField>
+                  {variant === 'lorem' && hasSentences ? (
+                    <div className="col-span-full flex min-h-8 items-center gap-2">
+                      <Switch
+                        id="dummy-lorem-start"
+                        checked={startWithLorem}
+                        onCheckedChange={setStartWithLorem}
+                      />
+                      <Label htmlFor="dummy-lorem-start" className="text-xs">
+                        {t('text.dummyStartLorem')}
+                      </Label>
+                    </div>
+                  ) : null}
+                  <OptionField wide label={t('text.dummyPresets')}>
                     <div
                       className="flex flex-wrap gap-1.5"
                       role="list"
@@ -456,7 +454,8 @@ export default function DummyDataTool() {
                             className={cn(
                               'h-7 cursor-pointer rounded-full border bg-background px-3 text-xs font-medium shadow-xs',
                               'transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                              active && 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15',
+                              active &&
+                                'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15',
                             )}
                             onClick={() => applyPreset(preset)}
                           >
@@ -472,7 +471,10 @@ export default function DummyDataTool() {
           </section>
         </FadeIn>
 
-        <FadeIn delay={STAGGER_SECTION_MS} className="flex min-h-[320px] flex-1 flex-col gap-2">
+        <FadeIn
+          delay={STAGGER_SECTION_MS}
+          className="flex min-h-[320px] min-w-0 flex-1 flex-col gap-2"
+        >
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold">{t('text.generatedText')}</h2>
@@ -566,21 +568,19 @@ function OptionSelect<T extends string>({
   )
 }
 
-function OptionPair({ children }: { children: ReactNode }) {
-  return <div className="grid gap-x-6 gap-y-2.5 @[600px]:grid-cols-2">{children}</div>
-}
-
 function OptionField({
   label,
   hint,
+  wide = false,
   children,
 }: {
   label: string
   hint?: string
+  wide?: boolean
   children: ReactNode
 }) {
   return (
-    <div className="grid min-w-0 gap-1.5 @[440px]:grid-cols-[7rem_minmax(0,1fr)] @[440px]:items-center @[440px]:gap-3">
+    <div className={cn('grid min-w-0 content-start gap-1.5', wide && 'col-span-full')}>
       <span className="text-xs font-medium text-muted-foreground">
         {label}
         {hint ? (

@@ -23,7 +23,7 @@ import {
 import { loadLanguage } from '@/shared/lib/code-editor/languages'
 import { cn } from '@/shared/utils/cn'
 
-import type { CodeEditorProps, CursorPosition } from './CodeEditor'
+import type { CodeEditorProps, CursorPosition, EditorSelection } from './CodeEditor'
 
 function readCursor(state: EditorState): CursorPosition {
   const head = state.selection.main.head
@@ -31,9 +31,15 @@ function readCursor(state: EditorState): CursorPosition {
   return { line: line.number, column: head - line.from + 1 }
 }
 
+function readSelection(state: EditorState): EditorSelection {
+  const { from, to } = state.selection.main
+  return { from, to }
+}
+
 export function CodeEditorImpl({
   value,
   onChange,
+  onSelectionChange,
   language = 'text',
   readOnly = false,
   wrap = false,
@@ -57,9 +63,9 @@ export function CodeEditorImpl({
     themeClass: new Compartment(),
     syntax: new Compartment(),
   })
-  const callbacks = useRef({ onChange, onSubmit, onCursorChange })
+  const callbacks = useRef({ onChange, onSubmit, onCursorChange, onSelectionChange })
   useLayoutEffect(() => {
-    callbacks.current = { onChange, onSubmit, onCursorChange }
+    callbacks.current = { onChange, onSubmit, onCursorChange, onSelectionChange }
   })
   const initial = useRef({ value, readOnly, wrap, placeholder, ariaLabel, appearance })
 
@@ -109,10 +115,14 @@ export function CodeEditorImpl({
           'aria-readonly': String(start.readOnly),
         }),
       ),
+      EditorView.domEventHandlers({
+        mousedown: (event) => event.button === 2,
+      }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) callbacks.current.onChange?.(update.state.doc.toString())
         if (update.docChanged || update.selectionSet) {
           callbacks.current.onCursorChange?.(readCursor(update.state))
+          callbacks.current.onSelectionChange?.(readSelection(update.state))
         }
       }),
     ]

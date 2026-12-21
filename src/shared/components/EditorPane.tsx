@@ -10,7 +10,11 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { readClipboardText } from '@/core/clipboard/clipboardService'
-import { CodeEditor, type CursorPosition } from '@/shared/components/CodeEditor'
+import {
+  CodeEditor,
+  type CursorPosition,
+  type EditorSelection,
+} from '@/shared/components/CodeEditor'
 import { CopyButton } from '@/shared/components/CopyButton'
 import { Button } from '@/shared/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip'
@@ -31,6 +35,7 @@ export interface EditorStatus {
 export interface EditorPaneProps {
   value: string
   onChange?: (value: string) => void
+  onSelectionChange?: (selection: EditorSelection) => void
   language?: EditorLanguage
   readOnly?: boolean
   placeholder?: string
@@ -69,7 +74,10 @@ export function IconAction({
           aria-pressed={pressed}
           disabled={disabled}
           onClick={onClick}
-          className={cn('text-muted-foreground', pressed && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary')}
+          className={cn(
+            'text-muted-foreground',
+            pressed && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+          )}
         >
           {children}
         </Button>
@@ -91,6 +99,7 @@ function download(value: string, language: EditorLanguage) {
 export function EditorPane({
   value,
   onChange,
+  onSelectionChange,
   language = 'text',
   readOnly = false,
   placeholder,
@@ -128,7 +137,11 @@ export function EditorPane({
         </IconAction>
       )}
       {hasHeader && (
-        <IconAction label={t('editor.download')} disabled={!value} onClick={() => download(value, language)}>
+        <IconAction
+          label={t('editor.download')}
+          disabled={!value}
+          onClick={() => download(value, language)}
+        >
           <DownloadIcon />
         </IconAction>
       )}
@@ -179,23 +192,33 @@ export function EditorPane({
         ariaLabel={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
         onSubmit={onSubmit}
         onCursorChange={setCursor}
+        onSelectionChange={onSelectionChange}
         enableSearch={enableSearch}
         className={fill ? 'flex-1' : undefined}
         style={fill ? undefined : { height: `${minRows * 1.3 + 1}rem` }}
       />
       <footer className="flex h-8 shrink-0 items-center gap-3 border-t bg-muted/40 pr-1.5 pl-3 text-[11px] text-muted-foreground tabular-nums">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden whitespace-nowrap" aria-live="polite">
+        <div
+          className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden whitespace-nowrap"
+          aria-live="polite"
+        >
           <span>{t('editor.position', { line: cursor.line, column: cursor.column })}</span>
-          <span aria-hidden className="text-border">|</span>
+          <span aria-hidden className="text-border">
+            |
+          </span>
           <span>{t('common.lines', { count: stats.lines })}</span>
-          <span className="hidden @[560px]:inline">{t('common.words', { count: stats.words })}</span>
+          <span className="hidden @[560px]:inline">
+            {t('common.words', { count: stats.words })}
+          </span>
           <span className="truncate">{t('common.chars', { count: stats.chars })}</span>
         </div>
         {status && (
           <span
             className={cn(
               'inline-flex shrink-0 items-center gap-1 font-medium',
-              status.tone === 'valid' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
+              status.tone === 'valid'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-destructive',
             )}
           >
             {status.tone === 'valid' ? (

@@ -7,9 +7,15 @@ export interface CursorPosition {
   column: number
 }
 
+export interface EditorSelection {
+  from: number
+  to: number
+}
+
 export interface CodeEditorProps {
   value: string
   onChange?: (value: string) => void
+  onSelectionChange?: (selection: EditorSelection) => void
   language?: import('@/shared/lib/code-editor/languages').EditorLanguage
   readOnly?: boolean
   wrap?: boolean

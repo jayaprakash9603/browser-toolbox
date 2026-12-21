@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import type { EditorSelection } from '@/shared/components/CodeEditor'
 import { EditorPane, type EditorStatus } from '@/shared/components/EditorPane'
 import { Textarea } from '@/shared/components/ui/textarea'
 import type { EditorLanguage } from '@/shared/lib/code-editor/languages'
@@ -22,6 +23,7 @@ interface TextEditorProps {
   status?: EditorStatus | null
   wrap?: boolean
   enableSearch?: boolean
+  onSelectionChange?: (selection: EditorSelection) => void
 }
 
 export function TextEditor({
@@ -41,6 +43,7 @@ export function TextEditor({
   status,
   wrap,
   enableSearch = true,
+  onSelectionChange,
 }: TextEditorProps) {
   if (!mono) {
     return (
@@ -77,6 +80,7 @@ export function TextEditor({
       status={status}
       wrap={wrap ?? language === undefined}
       enableSearch={enableSearch}
+      onSelectionChange={onSelectionChange}
       onSubmit={onKeyCommand ? () => onKeyCommand('submit') : undefined}
       className={className}
     />
