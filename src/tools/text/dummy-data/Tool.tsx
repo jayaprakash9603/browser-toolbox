@@ -26,6 +26,13 @@ import { Button } from '@/shared/components/ui/button'
 import { Checkbox } from '@/shared/components/ui/checkbox'
 import { Label } from '@/shared/components/ui/label'
 import { Segmented } from '@/shared/components/ui/segmented'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select'
 import { Slider } from '@/shared/components/ui/slider'
 import { Switch } from '@/shared/components/ui/switch'
 import { useDeepLinkParam } from '@/shared/hooks/useDeepLinkTab'
@@ -72,8 +79,26 @@ const PRESETS: {
 const SEGMENT_GRID: Record<number, string> = {
   2: 'grid w-full grid-cols-2',
   3: 'grid w-full grid-cols-3',
-  4: 'grid w-full grid-cols-4',
-  5: 'grid w-full grid-cols-5',
+}
+
+type DummyPreset = (typeof PRESETS)[number]
+
+interface CurrentConfig {
+  mode: LoremMode
+  count: number | null
+  variant: DummyTextVariant
+  lineKind: DummyLineKind
+  format: DummyTextFormat
+}
+
+function isPresetActive(preset: DummyPreset, current: CurrentConfig): boolean {
+  return (
+    preset.mode === current.mode &&
+    preset.count === current.count &&
+    (preset.variant === undefined || preset.variant === current.variant) &&
+    (preset.lineKind === undefined || preset.lineKind === current.lineKind) &&
+    (preset.format === undefined || preset.format === current.format)
+  )
 }
 
 function countMax(mode: LoremMode): number {
@@ -247,12 +272,12 @@ export default function DummyDataTool() {
                   className="space-y-2.5 p-3"
                 >
                   <OptionField label={t('text.dummySectionOutput')}>
-                    <Segmented
+                    <OptionSelect
+                      id={`${optionsId}-mode`}
                       ariaLabel={t('text.dummySectionOutput')}
                       value={mode}
                       onValueChange={handleModeChange}
                       options={MODES.map((m) => ({ value: m, label: t(`text.dummyMode.${m}`) }))}
-                      className={SEGMENT_GRID[MODES.length]}
                     />
                   </OptionField>
 
@@ -304,27 +329,29 @@ export default function DummyDataTool() {
                   ) : (
                     <OptionPair>
                       <OptionField label={t('text.dummySectionStyle')}>
-                        <Segmented
+                        <OptionSelect
+                          id={`${optionsId}-style`}
                           ariaLabel={t('text.dummySectionStyle')}
                           value={variant}
-                          onValueChange={(v) => setVariant(v)}
+                          onValueChange={setVariant}
                           options={VARIANTS.map((v) => ({
                             value: v,
                             label: t(`text.variant${v === 'lorem' ? 'Lorem' : 'Random'}`),
                           }))}
-                          className={SEGMENT_GRID[VARIANTS.length]}
                         />
                       </OptionField>
                       {hasSentences ? (
                         <OptionField label={t('text.dummySentenceLength')}>
                           <Segmented
                             ariaLabel={t('text.dummySentenceLength')}
+                            size="sm"
                             value={sentenceLength}
-                            onValueChange={(v) => setSentenceLength(v)}
+                            onValueChange={setSentenceLength}
                             options={SENTENCE_LENGTHS.map((len) => ({
                               value: len,
                               label: t(`text.dummyLength.${len}`),
                             }))}
+                            fullWidth
                             className={SEGMENT_GRID[SENTENCE_LENGTHS.length]}
                           />
                         </OptionField>
@@ -334,30 +361,30 @@ export default function DummyDataTool() {
 
                   {mode === 'lines' ? (
                     <OptionField label={t('text.dummySectionLines')}>
-                      <Segmented
+                      <OptionSelect
+                        id={`${optionsId}-lines`}
                         ariaLabel={t('text.dummySectionLines')}
                         value={lineKind}
-                        onValueChange={(v) => setLineKind(v)}
+                        onValueChange={setLineKind}
                         options={LINE_KINDS.map((kind) => ({
                           value: kind,
                           label: t(`text.dummyLineKind.${kind}`),
                         }))}
-                        className={SEGMENT_GRID[LINE_KINDS.length]}
                       />
                     </OptionField>
                   ) : null}
 
                   {!isCharacterMode ? (
                     <OptionField label={t('text.dummySectionFormat')}>
-                      <Segmented
+                      <OptionSelect
+                        id={`${optionsId}-format`}
                         ariaLabel={t('text.dummySectionFormat')}
                         value={format}
-                        onValueChange={(v) => setFormat(v)}
+                        onValueChange={setFormat}
                         options={FORMATS.map((f) => ({
                           value: f,
                           label: t(`text.dummyFormat.${f}`),
                         }))}
-                        className={SEGMENT_GRID[FORMATS.length]}
                       />
                     </OptionField>
                   ) : null}
@@ -380,7 +407,7 @@ export default function DummyDataTool() {
                           onChange={setCountText}
                           min={1}
                           max={max}
-                          className="h-8 w-16"
+                          className="h-8 w-20 px-2 text-center"
                           ariaLabel={t('text.count')}
                         />
                       </div>
@@ -405,27 +432,38 @@ export default function DummyDataTool() {
                       role="list"
                       aria-label={t('text.dummyPresets')}
                     >
-                      {PRESETS.map((preset, index) => (
-                        <motion.button
-                          key={preset.id}
-                          type="button"
-                          role="listitem"
-                          initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{
-                            duration: ENTRANCE.duration,
-                            delay: reduceMotion ? 0 : index * (STAGGER_SECTION_MS / 2),
-                            ease: ENTRANCE.ease,
-                          }}
-                          className={cn(
-                            'h-7 cursor-pointer rounded-full border bg-background px-3 text-xs font-medium shadow-xs',
-                            'transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                          )}
-                          onClick={() => applyPreset(preset)}
-                        >
-                          {t(`text.dummyPreset.${preset.id}`)}
-                        </motion.button>
-                      ))}
+                      {PRESETS.map((preset, index) => {
+                        const active = isPresetActive(preset, {
+                          mode,
+                          count,
+                          variant,
+                          lineKind,
+                          format: effectiveFormat,
+                        })
+                        return (
+                          <motion.button
+                            key={preset.id}
+                            type="button"
+                            role="listitem"
+                            aria-pressed={active}
+                            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: ENTRANCE.duration,
+                              delay: reduceMotion ? 0 : index * (STAGGER_SECTION_MS / 2),
+                              ease: ENTRANCE.ease,
+                            }}
+                            className={cn(
+                              'h-7 cursor-pointer rounded-full border bg-background px-3 text-xs font-medium shadow-xs',
+                              'transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              active && 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15',
+                            )}
+                            onClick={() => applyPreset(preset)}
+                          >
+                            {t(`text.dummyPreset.${preset.id}`)}
+                          </motion.button>
+                        )
+                      })}
                     </div>
                   </OptionField>
                 </motion.div>
@@ -496,6 +534,35 @@ export default function DummyDataTool() {
         </FadeIn>
       </div>
     </ToolPage>
+  )
+}
+
+function OptionSelect<T extends string>({
+  id,
+  ariaLabel,
+  value,
+  onValueChange,
+  options,
+}: {
+  id: string
+  ariaLabel: string
+  value: T
+  onValueChange: (value: T) => void
+  options: readonly { value: T; label: string }[]
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => onValueChange(next as T)}>
+      <SelectTrigger id={id} aria-label={ariaLabel} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
