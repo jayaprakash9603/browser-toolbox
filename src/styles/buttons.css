@@ -1,0 +1,66 @@
+@layer components {
+  .btn-classic {
+    background-color: var(--primary);
+    border: 1px solid var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: none;
+  }
+
+  .btn-classic:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--primary) 88%, white);
+    border-color: color-mix(in srgb, var(--primary) 88%, white);
+  }
+
+  .btn-classic:active:not(:disabled) {
+    background-color: color-mix(in srgb, var(--primary) 84%, black);
+    border-color: color-mix(in srgb, var(--primary) 84%, black);
+  }
+
+  .btn-classic-destructive {
+    background-color: var(--destructive);
+    border-color: var(--destructive);
+    color: #ffffff;
+  }
+
+  .btn-classic-destructive:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--destructive) 88%, white);
+    border-color: color-mix(in srgb, var(--destructive) 88%, white);
+  }
+
+  .btn-classic-destructive:active:not(:disabled) {
+    background-color: color-mix(in srgb, var(--destructive) 84%, black);
+    border-color: color-mix(in srgb, var(--destructive) 84%, black);
+  }
+
+  .btn-classic-surface {
+    background-color: var(--background);
+    border: 1px solid var(--input);
+    color: var(--foreground);
+    box-shadow: none;
+  }
+
+  .btn-classic-surface:hover:not(:disabled) {
+    background-color: var(--accent);
+    border-color: color-mix(in srgb, var(--input) 60%, var(--foreground));
+  }
+
+  .btn-classic-surface:active:not(:disabled) {
+    background-color: var(--secondary);
+  }
+
+  .btn-classic-outline {
+    background-color: transparent;
+    border: 1.5px solid color-mix(in srgb, var(--primary) 55%, var(--input));
+    color: var(--primary);
+    box-shadow: none;
+  }
+
+  .btn-classic-outline:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--primary) 8%, var(--background));
+    border-color: var(--primary);
+  }
+
+  .btn-classic-outline:active:not(:disabled) {
+    background-color: color-mix(in srgb, var(--primary) 14%, var(--background));
+  }
+}
