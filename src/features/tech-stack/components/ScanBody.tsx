@@ -12,6 +12,7 @@ import { ScanSection } from './ScanSection'
 import { TechnologiesTab } from './TechnologiesTab'
 
 const SKELETON_ROWS = 5
+const SCROLL_CONTENT_CLASS = 'mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain'
 
 function LoadingRows() {
   const { t } = useTranslation()
@@ -39,16 +40,16 @@ export function ScanBody({
   const { t } = useTranslation()
   if (state.scan) {
     return (
-      <ScanSection>
+      <ScanSection className="flex min-h-0 flex-1 flex-col">
         {headerNote}
-        <Tabs defaultValue="technologies">
+        <Tabs defaultValue="technologies" className="flex min-h-0 flex-1 flex-col">
           <TabsList variant="attached" fullWidth>
             <TabsTrigger value="technologies" count={state.scan.hits.length}>
               {t('techStack.tab.technologies')}
             </TabsTrigger>
             <TabsTrigger value="more">{t('techStack.tab.moreInfo')}</TabsTrigger>
           </TabsList>
-          <TabsContent value="technologies" className="mt-0">
+          <TabsContent value="technologies" className={SCROLL_CONTENT_CLASS}>
             {state.scan.hits.length === 0 ? (
               <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
                 {t('web.techStack.empty')}
@@ -57,7 +58,7 @@ export function ScanBody({
               <TechnologiesTab hits={state.scan.hits} />
             )}
           </TabsContent>
-          <TabsContent value="more" className="mt-0">
+          <TabsContent value="more" className={SCROLL_CONTENT_CLASS}>
             <MoreInfoTab scan={state.scan} />
           </TabsContent>
         </Tabs>
@@ -74,5 +75,9 @@ export function ScanBody({
       </ScanSection>
     )
   }
-  return <LoadingRows />
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <LoadingRows />
+    </div>
+  )
 }

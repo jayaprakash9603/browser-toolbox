@@ -14,21 +14,11 @@ interface TechScanHeroProps {
   loading: boolean
   accent: string
   actions?: ReactNode
-  /** Sticks under the tool page header while the list scrolls. */
-  pinned?: boolean
   /** Popover shell uses popover surface tokens. */
   inPopover?: boolean
 }
 
-export function TechScanHero({
-  host,
-  count,
-  loading,
-  accent,
-  actions,
-  pinned = false,
-  inPopover = false,
-}: TechScanHeroProps) {
+export function TechScanHero({ host, count, loading, accent, actions, inPopover = false }: TechScanHeroProps) {
   const { t } = useTranslation()
   const reduce = useReducedMotion()
   const title = host || (loading ? t('techStack.scanning') : t('techStack.hero.unknownHost'))
@@ -45,11 +35,10 @@ export function TechScanHero({
       instant
       className={cn(
         'relative shrink-0 overflow-hidden border-b border-border/80 px-3.5 pt-3.5 pb-3',
-        inPopover ? 'z-10 bg-popover' : 'bg-background/95 backdrop-blur-md',
-        pinned && 'sticky top-0 z-[2]',
+        inPopover ? 'z-10 bg-popover' : 'bg-background',
       )}
       style={{
-        background: `linear-gradient(135deg, ${mixTint(accent, 18)}, ${inPopover ? 'var(--popover)' : 'var(--background)'} 68%)`,
+        backgroundImage: `linear-gradient(135deg, ${mixTint(accent, 18)}, ${inPopover ? 'var(--popover)' : 'var(--background)'} 68%)`,
       }}
     >
       <div className="flex items-start gap-3">
