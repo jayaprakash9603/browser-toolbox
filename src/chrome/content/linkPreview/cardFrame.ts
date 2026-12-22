@@ -15,6 +15,7 @@ import {
   type HostFrameRect,
   type StripState,
 } from '@/core/link-preview/protocol'
+import { buildHostFrameClipPath } from '@/core/link-preview/hostFrameClip'
 import { sendMessage } from '@/core/messaging'
 import type { LinkPreviewKind, LinkPreviewSettings, LinkTarget } from '@/core/link-preview/types'
 
@@ -39,6 +40,7 @@ interface HostFrameSyncState {
   reloadKey: number
   visible: boolean
   rect: HostFrameRect
+  cutout: HostFrameRect | null
   device: DeviceMode
   scale: number
 }
@@ -580,6 +582,7 @@ export class PreviewCard {
           reloadKey: message.reloadKey,
           visible: message.visible,
           rect: message.rect,
+          cutout: message.cutout,
           device: message.device,
           scale: message.scale,
         }
@@ -650,7 +653,8 @@ export class PreviewCard {
     const frame = this.ensureHostContentFrame()
     if (!frame) return
     const loadKey = `${sync.url}#${sync.reloadKey}`
-    const visible = sync.visible && this.mode !== 'minimized'
+    const deviceMenuCovers = sync.device !== 'fit' && sync.cutout !== null
+    const visible = sync.visible && this.mode !== 'minimized' && !deviceMenuCovers
     frame.style.display = visible ? 'block' : 'none'
     frame.style.visibility = visible ? 'visible' : 'hidden'
     frame.style.pointerEvents = visible ? 'auto' : 'none'
@@ -681,6 +685,7 @@ export class PreviewCard {
       frame.style.transformOrigin = 'top center'
       frame.style.borderRadius = '24px'
       frame.style.border = '1px solid rgba(15,23,42,.12)'
+      frame.style.clipPath = 'none'
     } else {
       frame.style.left = `${left}px`
       frame.style.top = `${top}px`
@@ -688,8 +693,13 @@ export class PreviewCard {
       frame.style.height = `${Math.max(0, rect.height)}px`
       frame.style.transform = 'none'
       frame.style.transformOrigin = ''
-      frame.style.borderRadius = '0'
+      frame.style.borderRadius = '0 0 15px 15px'
       frame.style.border = '0'
+      frame.style.clipPath = buildHostFrameClipPath(
+        Math.max(0, rect.width),
+        Math.max(0, rect.height),
+        sync.cutout,
+      )
     }
   }
 

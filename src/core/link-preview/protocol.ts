@@ -75,6 +75,7 @@ export type CardToHostMessage =
       reloadKey: number
       visible: boolean
       rect: HostFrameRect
+      cutout: HostFrameRect | null
       device: DeviceMode
       scale: number
     }

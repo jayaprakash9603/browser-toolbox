@@ -54,6 +54,7 @@ import {
   type CardToHostMessage,
   type DeviceMode,
   type DockMode,
+  type HostFrameRect,
   type HostToCardMessage,
 } from '@/core/link-preview/protocol'
 import type { LinkPreviewKind } from '@/core/link-preview/types'
@@ -511,6 +512,7 @@ export function LinkPreviewCard() {
           width: rect.width,
           height: rect.height,
         },
+        cutout: openMenuCutout(rect),
         device,
         scale,
       })
@@ -518,7 +520,12 @@ export function LinkPreviewCard() {
     publish()
     const observer = new ResizeObserver(() => publish())
     observer.observe(node)
-    return () => observer.disconnect()
+    const menus = new MutationObserver(() => publish())
+    menus.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      menus.disconnect()
+    }
   }, [
     useHostFrame,
     current?.url,
@@ -840,6 +847,17 @@ export function LinkPreviewCard() {
       )}
     </div>
   )
+}
+
+function openMenuCutout(body: DOMRect): HostFrameRect | null {
+  const menus = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"]'))
+  if (menus.length === 0) return null
+  const boxes = menus.map((menu) => menu.getBoundingClientRect())
+  const left = Math.min(...boxes.map((box) => box.left)) - body.left
+  const top = Math.min(...boxes.map((box) => box.top)) - body.top
+  const right = Math.max(...boxes.map((box) => box.right)) - body.left
+  const bottom = Math.max(...boxes.map((box) => box.bottom)) - body.top
+  return { left, top, width: right - left, height: bottom - top }
 }
 
 function FrameBody({
