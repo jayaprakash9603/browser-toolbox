@@ -1,3 +1,4 @@
+import './i18n'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import {
   AlertCircleIcon,
