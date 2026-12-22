@@ -12,7 +12,6 @@ import {
 
 import { TECH_STACK_ROUTE } from '../routes'
 import { ScanSection } from './ScanSection'
-import { cn } from '@/shared/utils/cn'
 
 interface ScanFooterProps {
   canExport: boolean
@@ -20,26 +19,15 @@ interface ScanFooterProps {
   onExportCsv: () => void
   onExportJson: () => void
   onNavigate?: () => void
-  inPopover?: boolean
 }
 
-export function ScanFooter({
-  canExport,
-  showOpen,
-  onExportCsv,
-  onExportJson,
-  onNavigate,
-  inPopover = false,
-}: ScanFooterProps) {
+export function ScanFooter({ canExport, showOpen, onExportCsv, onExportJson, onNavigate }: ScanFooterProps) {
   const { t } = useTranslation()
 
   return (
     <ScanSection
       instant
-      className={cn(
-        '@container relative z-10 flex shrink-0 items-center gap-1 border-t border-border/80 p-3',
-        inPopover ? 'bg-popover' : 'bg-background/95 backdrop-blur-md',
-      )}
+      className="@container relative z-10 flex shrink-0 items-center gap-1 border-t border-border/80 bg-popover p-3"
     >
       <div className="flex-1" />
       <DropdownMenu>

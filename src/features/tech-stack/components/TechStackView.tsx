@@ -2,13 +2,12 @@ import { RefreshCwIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
-import { techScanFilename, techScanToCsv, techScanToJson } from '@/core/engines/techStack/export'
 import { SiteAccessBar } from '@/features/site-access/SiteAccessBar'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
 
 import { scanAccent } from '../categoryStyle'
-import { downloadCsv, downloadJson } from '../download'
+import { canExportTechScan, exportTechScanCsv, exportTechScanJson } from '../exportMenuItems'
 import '../i18n'
 import { useTechScan } from '../useTechScan'
 import { ScanBody } from './ScanBody'
@@ -23,32 +22,36 @@ function hostOf(url: string): string {
   }
 }
 
-interface TechStackViewProps {
-  /** The popover scrolls on its own; the tool page lets its container scroll. */
+export type TechStackController = ReturnType<typeof useTechScan>
+
+interface TechStackPanelProps {
+  tech: TechStackController
+  /** The popover scrolls on its own and keeps its export footer; the tool page exports from its header menu. */
   scrollable?: boolean
   /** Tool pages already render the access prompt above their content. */
   showAccessPrompt?: boolean
   onNavigate?: () => void
 }
 
-export function TechStackView({
+export function TechStackPanel({
+  tech,
   scrollable = false,
   showAccessPrompt = false,
   onNavigate,
-}: TechStackViewProps) {
+}: TechStackPanelProps) {
   const { t } = useTranslation()
-  const { state, rescan, checkHeaders, headersBusy, deepScan, deepScanBusy } = useTechScan()
+  const { state, rescan, checkHeaders, headersBusy, deepScan, deepScanBusy } = tech
   const reduce = useReducedMotion()
   const scan = state.scan
   const isLoading = state.status === 'loading'
-  const canExport = state.status === 'ready' && Boolean(scan) && scan!.hits.length > 0
+  const canExport = canExportTechScan(state)
   const accent = scanAccent(state.status === 'error' ? 'error' : isLoading ? 'loading' : 'ready', scan?.hits.length ?? 0)
 
   const exportCsv = () => {
-    if (scan) downloadCsv(techScanToCsv(scan), techScanFilename(scan, 'csv'))
+    if (scan) exportTechScanCsv(scan)
   }
   const exportJson = () => {
-    if (scan) downloadJson(techScanToJson(scan), techScanFilename(scan, 'json'))
+    if (scan) exportTechScanJson(scan)
   }
 
   return (
@@ -70,7 +73,6 @@ export function TechStackView({
           loading={isLoading}
           accent={accent}
           inPopover={scrollable}
-          pinned={!scrollable}
           actions={
             <div className="flex shrink-0 items-center gap-0.5">
               <Button
@@ -104,12 +106,7 @@ export function TechStackView({
             </div>
           }
         />
-        <div
-          className={cn(
-            'relative min-h-0 px-3.5 pt-3 pb-1',
-            scrollable && 'z-0 flex-1 overflow-y-auto overscroll-contain',
-          )}
-        >
+        <div className="flex min-h-0 flex-1 flex-col px-3.5 pt-3 pb-1">
           <ScanBody
             state={state}
             onRetry={rescan}
@@ -122,15 +119,32 @@ export function TechStackView({
             }
           />
         </div>
-        <ScanFooter
-          canExport={canExport}
-          showOpen={Boolean(onNavigate)}
-          inPopover={scrollable}
-          onExportCsv={exportCsv}
-          onExportJson={exportJson}
-          onNavigate={onNavigate}
-        />
+        {scrollable && (
+          <ScanFooter
+            canExport={canExport}
+            showOpen={Boolean(onNavigate)}
+            onExportCsv={exportCsv}
+            onExportJson={exportJson}
+            onNavigate={onNavigate}
+          />
+        )}
       </motion.div>
     </div>
+  )
+}
+
+export function TechStackView({
+  scrollable = false,
+  showAccessPrompt = false,
+  onNavigate,
+}: Omit<TechStackPanelProps, 'tech'>) {
+  const tech = useTechScan()
+  return (
+    <TechStackPanel
+      tech={tech}
+      scrollable={scrollable}
+      showAccessPrompt={showAccessPrompt}
+      onNavigate={onNavigate}
+    />
   )
 }
