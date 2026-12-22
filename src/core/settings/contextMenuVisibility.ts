@@ -5,7 +5,6 @@ export type ContextMenuVisibilityKey =
   | 'screenshot'
   | 'screenRecorder'
   | 'tasks'
-  | 'readingList'
   | 'bookmarks'
   | 'saveImageAs'
   | 'pictureInPicture'
@@ -26,7 +25,6 @@ export const DEFAULT_CONTEXT_MENU_VISIBILITY: ContextMenuVisibility = {
   screenshot: true,
   screenRecorder: true,
   tasks: true,
-  readingList: true,
   bookmarks: true,
   saveImageAs: true,
   pictureInPicture: true,

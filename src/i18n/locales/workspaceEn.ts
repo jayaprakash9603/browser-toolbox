@@ -77,11 +77,6 @@ export const workspaceStrings: Record<string, string> = {
   'support.report.copy': 'Copy report',
   'support.report.copied': 'Copied',
 
-  'readingList.excerpt.title': 'Save selected text',
-  'readingList.excerpt.dismiss': 'Dismiss',
-  'readingList.excerpt.label': 'Selected text',
-  'readingList.excerpt.save': 'Save to Reading List',
-
   'colorPicker.generatePalette': 'Generate palette in sidebar',
   'web.copyMarkdown.emptySelection':
     'Nothing is selected on the page. Select some text and try again.',

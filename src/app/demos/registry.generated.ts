@@ -175,10 +175,6 @@ export const DEMOS: Record<string, DemoEntry> = {
     demo: () => import('./tools/productivity/notes/Demo'),
     steps: () => import('./tools/productivity/notes/script').then((module) => module.STEPS),
   },
-  'productivity.reading-list': {
-    demo: () => import('./tools/productivity/reading-list/Demo'),
-    steps: () => import('./tools/productivity/reading-list/script').then((module) => module.STEPS),
-  },
   'productivity.snippets': {
     demo: () => import('./tools/productivity/snippets/Demo'),
     steps: () => import('./tools/productivity/snippets/script').then((module) => module.STEPS),

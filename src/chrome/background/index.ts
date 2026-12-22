@@ -61,7 +61,6 @@ import { safeRegister, safeStartup } from './safeInit'
 import { initClipboardCapture, registerClipboardCapture } from './clipboardCapture'
 import { registerTimer } from './timer'
 import { handleTaskMenuClick, isTaskMenuItem, registerTasks } from './tasks'
-import { handleReadingListMenuClick, isReadingListMenuItem } from './readingList'
 import {
   bindBookmarkFolderMenuSync,
   handleBookmarkMenuClick,
@@ -167,10 +166,6 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
   if (isTaskMenuItem(menuItemId)) {
     void handleTaskMenuClick(info, tab)
-    return
-  }
-  if (isReadingListMenuItem(menuItemId)) {
-    void handleReadingListMenuClick(info, tab)
     return
   }
   if (isBookmarkMenuItem(menuItemId)) {

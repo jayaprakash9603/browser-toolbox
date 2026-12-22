@@ -18,7 +18,6 @@ import { loadWebNoteSettings } from '@/core/webNotes'
 import { buildWebNotesMenus, refreshWebNotesToggleMenu, webNotesMenuAllowed } from './webNotes/menus'
 import { buildSiteQuickActionMenus } from './siteQuickActions'
 import { buildTaskMenus } from './tasks'
-import { buildReadingListMenus } from './readingList'
 import { buildBookmarkMenus } from './bookmarks'
 import { buildSimulatorMenus } from './responsiveViewer/menuItem'
 
@@ -90,13 +89,6 @@ async function rebuildContextMenusOnce(): Promise<void> {
       buildTaskMenus(createContextMenu)
     } catch (error) {
       logger.warn('tasks menu build failed', error)
-    }
-  }
-  if (menu.readingList) {
-    try {
-      buildReadingListMenus(createContextMenu)
-    } catch (error) {
-      logger.warn('reading list menu build failed', error)
     }
   }
   if (menu.bookmarks) {

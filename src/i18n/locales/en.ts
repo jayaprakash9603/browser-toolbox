@@ -362,8 +362,6 @@ const en = {
     'Start tab, window, region, or screen recordings.',
   'settings.contextMenu.tasks': 'Add to To Do',
   'settings.contextMenu.tasksDescription': 'Save the page, link, or selection to tasks.',
-  'settings.contextMenu.readingList': 'Reading list',
-  'settings.contextMenu.readingListDescription': 'Save selected text to the reading list.',
   'settings.contextMenu.bookmarks': 'Bookmarks',
   'settings.contextMenu.bookmarksDescription':
     'Save the page or a link as a bookmark, including into a folder.',
@@ -1530,9 +1528,6 @@ const en = {
   'tools.productivity.bookmarks.name': 'Bookmarks',
   'tools.productivity.bookmarks.description':
     'Search and manage bookmarks with folders, collections, tags, notes, reading status and health checks.',
-  'tools.productivity.reading-list.name': 'Reading List',
-  'tools.productivity.reading-list.description':
-    'Save the current tab with a note, mark read/unread and export Markdown for research.',
   'tools.privacy.web-protection.name': 'Web Protection',
   'tools.privacy.web-protection.description':
     'Block phishing, malware and scams. Detects fake login pages before you enter a password.',

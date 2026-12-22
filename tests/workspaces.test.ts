@@ -56,9 +56,9 @@ describe('sections', () => {
     expect(sectionPrimary).toContain('security.toolkit')
   })
 
-  it('end at 50 primary tools across five sections', () => {
+  it('end at 49 primary tools across five sections', () => {
     expect(SECTIONS).toHaveLength(5)
-    expect(getPrimaryTools()).toHaveLength(50)
+    expect(getPrimaryTools()).toHaveLength(49)
     for (const section of SECTIONS) {
       expect(getPrimaryToolsForUserCategory(section.id).length).toBeGreaterThan(0)
     }

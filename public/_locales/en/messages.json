@@ -227,9 +227,6 @@
   "contextMenuTaskSelection": {
     "message": "Add “%s” to To Do"
   },
-  "contextMenuReadingListSelection": {
-    "message": "Save to Reading List"
-  },
   "contextMenuBookmarksParent": {
     "message": "Bookmarks"
   },

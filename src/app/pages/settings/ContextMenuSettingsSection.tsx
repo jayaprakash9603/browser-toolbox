@@ -59,12 +59,6 @@ const ROWS: { key: ContextMenuVisibilityKey; labelKey: string; descKey: string; 
     searchId: 'contextMenuTasks',
   },
   {
-    key: 'readingList',
-    labelKey: 'settings.contextMenu.readingList',
-    descKey: 'settings.contextMenu.readingListDescription',
-    searchId: 'contextMenuReadingList',
-  },
-  {
     key: 'bookmarks',
     labelKey: 'settings.contextMenu.bookmarks',
     descKey: 'settings.contextMenu.bookmarksDescription',
