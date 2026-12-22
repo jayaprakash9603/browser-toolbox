@@ -1,0 +1,5263 @@
+{
+  "exportedAt": "2026-12-22T08:47:32.227Z",
+  "rules": [
+    {
+      "name": "React",
+      "category": "js-framework",
+      "website": "https://react.dev",
+      "description": "A library for building user interfaces from components.",
+      "excludes": [
+        "Preact"
+      ],
+      "src": [
+        "(?:^|[/@._-])react(?:-dom)?(?:\\.production|\\.development)?(?:\\.min)?\\.js",
+        "react(?:-with-addons)?[.-]\\d",
+        "react(?:-dom)?@(?<v>\\d+(?:\\.\\d+)+)",
+        "/react(?:-dom)?/(?<v>\\d+(?:\\.\\d+)+)/",
+        "/react@",
+        "(?:^|[/\"'@])react(?:\\.min)?\\.js"
+      ],
+      "inline": [
+        "__REACT_DEVTOOLS_GLOBAL_HOOK__",
+        "__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED",
+        "react-dom/client",
+        "react-dom/production",
+        "from\\s+[\"']react[\"']"
+      ],
+      "html": [
+        "<[^>]+data-react",
+        "id=[\"'][^\"']*react-root",
+        "id=[\"'][^\"']*appReactRoot"
+      ],
+      "meta": {
+        "description": "^Web site created using create-react-app$"
+      },
+      "js": {
+        "React.version": "(?<v>\\d+(?:\\.\\d+)+)",
+        "ReactDOM.version": "(?<v>\\d+(?:\\.\\d+)+)",
+        "__REACT_DEVTOOLS_GLOBAL_HOOK__": "",
+        "__isReactFizzContext": "",
+        "ReactOnRails": ""
+      },
+      "dom": [
+        "[data-reactroot]",
+        "[data-reactid]",
+        "div[id*=\"react-root\"]",
+        "div[id*=\"appReactRoot\"]",
+        "span[id*=\"react-\"]",
+        "body > div._reactRootContainer"
+      ]
+    },
+    {
+      "name": "Next.js",
+      "category": "js-framework",
+      "website": "https://nextjs.org",
+      "implies": [
+        "React",
+        "Node.js"
+      ],
+      "src": [
+        "/_next/static/"
+      ],
+      "url": [
+        "/_next/"
+      ],
+      "js": {
+        "__NEXT_DATA__": "",
+        "next.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "#__next"
+      ],
+      "headers": {
+        "x-powered-by": "^Next\\.js"
+      }
+    },
+    {
+      "name": "Gatsby",
+      "category": "js-framework",
+      "website": "https://www.gatsbyjs.com",
+      "implies": [
+        "React"
+      ],
+      "meta": {
+        "generator": "^Gatsby (?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "#___gatsby"
+      ]
+    },
+    {
+      "name": "Remix",
+      "category": "js-framework",
+      "website": "https://remix.run",
+      "implies": [
+        "React"
+      ],
+      "js": {
+        "__remixContext": ""
+      }
+    },
+    {
+      "name": "Vue.js",
+      "category": "js-framework",
+      "website": "https://vuejs.org",
+      "src": [
+        "(?:^|[/@._-])vue(?:\\.runtime)?(?:\\.global)?(?:\\.prod)?(?:\\.min)?\\.js",
+        "vue@(?<v>\\d+(?:\\.\\d+)+)",
+        "/vue/(?<v>\\d+(?:\\.\\d+)+)/"
+      ],
+      "js": {
+        "Vue.version": "(?<v>\\d+(?:\\.\\d+)+)",
+        "__VUE__": ""
+      },
+      "dom": [
+        "[data-v-app]",
+        "[data-server-rendered]"
+      ]
+    },
+    {
+      "name": "Nuxt.js",
+      "category": "js-framework",
+      "website": "https://nuxt.com",
+      "implies": [
+        "Vue.js",
+        "Node.js"
+      ],
+      "src": [
+        "/_nuxt/"
+      ],
+      "url": [
+        "/_nuxt/"
+      ],
+      "js": {
+        "__NUXT__": "",
+        "$nuxt": ""
+      },
+      "dom": [
+        "#__nuxt"
+      ]
+    },
+    {
+      "name": "Angular",
+      "category": "js-framework",
+      "website": "https://angular.dev",
+      "html": [
+        "ng-version=\"(?<v>\\d+(?:\\.\\d+)+)\""
+      ],
+      "js": {
+        "getAllAngularRootElements": "",
+        "ng.coreTokens": ""
+      },
+      "dom": [
+        "[ng-version]"
+      ]
+    },
+    {
+      "name": "AngularJS",
+      "category": "js-framework",
+      "website": "https://angularjs.org",
+      "src": [
+        "angular(?:\\.min)?\\.js",
+        "angularjs/(?<v>\\d+(?:\\.\\d+)+)/"
+      ],
+      "js": {
+        "angular.version.full": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "[ng-app]",
+        "[data-ng-app]"
+      ]
+    },
+    {
+      "name": "Svelte",
+      "category": "js-framework",
+      "website": "https://svelte.dev",
+      "html": [
+        "class=\"[^\"]{0,200}\\bsvelte-[a-z0-9]{4,8}\\b"
+      ],
+      "js": {
+        "__svelte": ""
+      }
+    },
+    {
+      "name": "SvelteKit",
+      "category": "js-framework",
+      "website": "https://kit.svelte.dev",
+      "implies": [
+        "Svelte"
+      ],
+      "html": [
+        "data-sveltekit-",
+        "__sveltekit"
+      ]
+    },
+    {
+      "name": "Preact",
+      "category": "js-framework",
+      "website": "https://preactjs.com",
+      "src": [
+        "preact(?:\\.min|\\.module)?\\.js",
+        "preact@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "js": {
+        "preact": ""
+      }
+    },
+    {
+      "name": "Alpine.js",
+      "category": "js-framework",
+      "website": "https://alpinejs.dev",
+      "src": [
+        "alpine(?:js)?(?:\\.min)?\\.js",
+        "alpinejs@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "js": {
+        "Alpine.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "[x-data]"
+      ]
+    },
+    {
+      "name": "Ember.js",
+      "category": "js-framework",
+      "website": "https://emberjs.com",
+      "js": {
+        "Ember.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        ".ember-view"
+      ]
+    },
+    {
+      "name": "Backbone.js",
+      "category": "js-framework",
+      "website": "https://backbonejs.org",
+      "src": [
+        "backbone(?:-min)?\\.js"
+      ],
+      "js": {
+        "Backbone.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "htmx",
+      "category": "js-framework",
+      "website": "https://htmx.org",
+      "src": [
+        "htmx(?:\\.min)?\\.js",
+        "htmx\\.org@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "js": {
+        "htmx.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "[hx-get]",
+        "[hx-post]"
+      ]
+    },
+    {
+      "name": "Astro",
+      "category": "js-framework",
+      "website": "https://astro.build",
+      "meta": {
+        "generator": "^Astro v?(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "astro-island"
+      ]
+    },
+    {
+      "name": "Apollo",
+      "category": "js-library",
+      "website": "https://www.apollographql.com",
+      "js": {
+        "__APOLLO_CLIENT__": "",
+        "__APOLLO_STATE__": ""
+      }
+    },
+    {
+      "name": "Express",
+      "category": "web-framework",
+      "website": "https://expressjs.com",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Express"
+      }
+    },
+    {
+      "name": "Ruby on Rails",
+      "category": "web-framework",
+      "website": "https://rubyonrails.org",
+      "implies": [
+        "Ruby"
+      ],
+      "meta": {
+        "csrf-param": "^authenticity_token$"
+      },
+      "headers": {
+        "x-powered-by": "Phusion Passenger"
+      }
+    },
+    {
+      "name": "Django",
+      "category": "web-framework",
+      "website": "https://www.djangoproject.com",
+      "implies": [
+        "Python"
+      ],
+      "html": [
+        "name=[\"']csrfmiddlewaretoken[\"']"
+      ],
+      "cookies": [
+        "^csrftoken$"
+      ]
+    },
+    {
+      "name": "Laravel",
+      "category": "web-framework",
+      "website": "https://laravel.com",
+      "implies": [
+        "PHP"
+      ],
+      "cookies": [
+        "^laravel_session$"
+      ]
+    },
+    {
+      "name": "Symfony",
+      "category": "web-framework",
+      "website": "https://symfony.com",
+      "implies": [
+        "PHP"
+      ],
+      "headers": {
+        "x-debug-token": ""
+      }
+    },
+    {
+      "name": "CodeIgniter",
+      "category": "web-framework",
+      "website": "https://codeigniter.com",
+      "implies": [
+        "PHP"
+      ],
+      "cookies": [
+        "^ci_session$"
+      ]
+    },
+    {
+      "name": "ASP.NET",
+      "category": "web-framework",
+      "website": "https://dotnet.microsoft.com/apps/aspnet",
+      "implies": [
+        "Microsoft IIS"
+      ],
+      "headers": {
+        "x-powered-by": "^ASP\\.NET",
+        "x-aspnet-version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "cookies": [
+        "^ASP\\.NET_SessionId$"
+      ],
+      "html": [
+        "name=\"__VIEWSTATE\""
+      ]
+    },
+    {
+      "name": "Bootstrap",
+      "category": "ui-framework",
+      "website": "https://getbootstrap.com",
+      "src": [
+        "bootstrap(?:\\.bundle)?(?:\\.min)?\\.(?:js|css)",
+        "bootstrap@(?<v>\\d+(?:\\.\\d+)+)",
+        "/bootstrap/(?<v>\\d+(?:\\.\\d+)+)/"
+      ],
+      "js": {
+        "bootstrap.Tooltip.VERSION": "(?<v>\\d+(?:\\.\\d+)+)",
+        "bootstrap.Alert.VERSION": "(?<v>\\d+(?:\\.\\d+)+)",
+        "bootstrap.Alert": "",
+        "jQuery.fn.tooltip.Constructor.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "html": [
+        "/\\*!\\s+\\* Bootstrap v",
+        "link[^>]+href=[^>]*bootstrap[^>]*\\.css",
+        "data-bs-theme",
+        "data-bs-toggle",
+        "--bs-(?:gutter|emphasis|tertiary-bg|secondary-color|secondary-bg|space-x)"
+      ],
+      "dom": [
+        "body[data-bs-theme]",
+        "[data-bs-toggle]",
+        ".navbar-expand",
+        ".carousel-control-prev",
+        "link[href*=\"bootstrap\"]"
+      ]
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "ui-framework",
+      "website": "https://tailwindcss.com",
+      "src": [
+        "cdn\\.tailwindcss\\.com",
+        "tailwind(?:css)?(?:\\.min)?\\.css",
+        "@tailwindcss/browser",
+        "tailwindcss(?:tailwind-config-cdn)?\\.(?:com|js)"
+      ],
+      "meta": {
+        "application-name": "^Tailwind CSS$"
+      },
+      "js": {
+        "tailwind": "",
+        "hexToTailwindColorVar": ""
+      },
+      "html": [
+        "/\\*! tailwindcss v",
+        "class=\"[^\"]{0,300}\\b(?:sm|md|lg|xl):(?:flex|grid|hidden|block|w-|px-|py-|text-|p-|m-)",
+        "--tw-(?:ring|shadow|translate|rotate|scale|border-opacity|bg-opacity|space-x|text-opacity|blur|brightness)"
+      ],
+      "dom": [
+        "link[href*=\"tailwind\"]",
+        "link[href*=\"tailwindcss\"]"
+      ]
+    },
+    {
+      "name": "Bulma",
+      "category": "ui-framework",
+      "website": "https://bulma.io",
+      "src": [
+        "bulma(?:\\.min)?\\.css",
+        "bulma@"
+      ]
+    },
+    {
+      "name": "Foundation",
+      "category": "ui-framework",
+      "website": "https://get.foundation",
+      "src": [
+        "foundation(?:\\.min)?\\.(?:js|css)"
+      ],
+      "js": {
+        "Foundation.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Material UI",
+      "category": "ui-framework",
+      "website": "https://mui.com",
+      "implies": [
+        "React"
+      ],
+      "html": [
+        "class=\"[^\"]{0,200}\\bMui[A-Z][A-Za-z]+-root",
+        "MuiButton-root",
+        "MuiPaper-root"
+      ],
+      "dom": [
+        "style[data-meta=\"MuiPaper\"]",
+        "style[data-meta=\"MuiButton\"]",
+        ".MuiButton-root",
+        ".MuiPaper-root",
+        "div.MuiBox-root",
+        "div.MuiContainer-root",
+        "input.MuiInputBase-input"
+      ]
+    },
+    {
+      "name": "Ant Design",
+      "category": "ui-framework",
+      "website": "https://ant.design",
+      "implies": [
+        "React"
+      ],
+      "dom": [
+        ".ant-btn",
+        ".ant-layout",
+        ".ant-menu",
+        ".ant-card",
+        ".ant-table",
+        ".ant-row"
+      ]
+    },
+    {
+      "name": "Chakra UI",
+      "category": "ui-framework",
+      "website": "https://chakra-ui.com",
+      "implies": [
+        "React"
+      ],
+      "html": [
+        "class=\"[^\"]{0,200}\\bchakra-[a-z]+"
+      ],
+      "dom": [
+        "[class*=\"chakra-\"]",
+        "[data-theme]"
+      ]
+    },
+    {
+      "name": "Radix UI",
+      "category": "ui-framework",
+      "website": "https://www.radix-ui.com",
+      "implies": [
+        "React"
+      ],
+      "html": [
+        "data-radix-",
+        "data-state=\"open\""
+      ],
+      "dom": [
+        "[data-radix-collection-item]",
+        "[data-radix-popper-content-wrapper]"
+      ]
+    },
+    {
+      "name": "Semantic UI",
+      "category": "ui-framework",
+      "website": "https://semantic-ui.com",
+      "src": [
+        "semantic(?:\\.min)?\\.(?:js|css)"
+      ]
+    },
+    {
+      "name": "Materialize CSS",
+      "category": "ui-framework",
+      "website": "https://materializecss.com",
+      "src": [
+        "materialize(?:\\.min)?\\.(?:js|css)"
+      ],
+      "dom": [
+        "link[href*=\"materialize\"]"
+      ]
+    },
+    {
+      "name": "Styled Components",
+      "category": "js-library",
+      "website": "https://styled-components.com",
+      "dom": [
+        "style[data-styled]"
+      ]
+    },
+    {
+      "name": "Emotion",
+      "category": "js-library",
+      "website": "https://emotion.sh",
+      "dom": [
+        "style[data-emotion]"
+      ]
+    },
+    {
+      "name": "Animate.css",
+      "category": "ui-framework",
+      "website": "https://animate.style",
+      "src": [
+        "animate(?:\\.min)?\\.css"
+      ]
+    },
+    {
+      "name": "jQuery",
+      "category": "js-library",
+      "website": "https://jquery.com",
+      "src": [
+        "jquery[.-](?<v>\\d+(?:\\.\\d+)+)(?:\\.min)?\\.js",
+        "jquery(?:\\.min)?\\.js",
+        "code\\.jquery\\.com"
+      ],
+      "js": {
+        "jQuery.fn.jquery": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "jQuery UI",
+      "category": "js-library",
+      "website": "https://jqueryui.com",
+      "implies": [
+        "jQuery"
+      ],
+      "src": [
+        "jquery-ui(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "jQuery.ui.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Lodash",
+      "category": "js-library",
+      "website": "https://lodash.com",
+      "src": [
+        "lodash(?:\\.min)?\\.js",
+        "lodash@(?<v>\\d+(?:\\.\\d+)+)"
+      ]
+    },
+    {
+      "name": "Underscore.js",
+      "category": "js-library",
+      "website": "https://underscorejs.org",
+      "src": [
+        "underscore(?:-min)?\\.js"
+      ]
+    },
+    {
+      "name": "Moment.js",
+      "category": "js-library",
+      "website": "https://momentjs.com",
+      "src": [
+        "moment(?:-with-locales)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "moment.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Axios",
+      "category": "js-library",
+      "website": "https://axios-http.com",
+      "src": [
+        "axios(?:\\.min)?\\.js",
+        "axios@(?<v>\\d+(?:\\.\\d+)+)"
+      ]
+    },
+    {
+      "name": "D3",
+      "category": "js-library",
+      "website": "https://d3js.org",
+      "src": [
+        "(?:^|[/@._-])d3(?:\\.v\\d+)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "d3.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Chart.js",
+      "category": "js-library",
+      "website": "https://www.chartjs.org",
+      "src": [
+        "chart(?:\\.umd)?\\.min\\.js",
+        "chart\\.js@"
+      ],
+      "js": {
+        "Chart.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Three.js",
+      "category": "js-library",
+      "website": "https://threejs.org",
+      "src": [
+        "(?:^|[/@._-])three(?:\\.min|\\.module)?\\.js"
+      ],
+      "js": {
+        "THREE.REVISION": "(?<v>\\d+)"
+      }
+    },
+    {
+      "name": "GSAP",
+      "category": "js-library",
+      "website": "https://gsap.com",
+      "src": [
+        "gsap(?:\\.min)?\\.js",
+        "TweenMax"
+      ],
+      "js": {
+        "gsap.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Lottie",
+      "category": "js-library",
+      "website": "https://airbnb.io/lottie",
+      "src": [
+        "lottie(?:-player|\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "Swiper",
+      "category": "js-library",
+      "website": "https://swiperjs.com",
+      "src": [
+        "swiper(?:-bundle)?(?:\\.min)?\\.js"
+      ],
+      "dom": [
+        ".swiper-wrapper"
+      ]
+    },
+    {
+      "name": "Slick",
+      "category": "js-library",
+      "website": "https://kenwheeler.github.io/slick",
+      "dom": [
+        ".slick-slider"
+      ]
+    },
+    {
+      "name": "Select2",
+      "category": "js-library",
+      "website": "https://select2.org",
+      "dom": [
+        ".select2-container"
+      ]
+    },
+    {
+      "name": "AOS",
+      "category": "js-library",
+      "website": "https://michalsnik.github.io/aos",
+      "dom": [
+        "[data-aos]"
+      ]
+    },
+    {
+      "name": "Modernizr",
+      "category": "js-library",
+      "website": "https://modernizr.com",
+      "js": {
+        "Modernizr._version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "src": [
+        "modernizr"
+      ]
+    },
+    {
+      "name": "Polyfill.io",
+      "category": "js-library",
+      "website": "https://polyfill.io",
+      "src": [
+        "polyfill\\.io",
+        "cdnjs\\.cloudflare\\.com/polyfill"
+      ]
+    },
+    {
+      "name": "Lazysizes",
+      "category": "performance",
+      "website": "https://github.com/aFarkas/lazysizes",
+      "js": {
+        "lazySizes": ""
+      },
+      "src": [
+        "lazysizes(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "Instant.page",
+      "category": "performance",
+      "website": "https://instant.page",
+      "src": [
+        "instant\\.page"
+      ]
+    },
+    {
+      "name": "Partytown",
+      "category": "performance",
+      "website": "https://partytown.builder.io",
+      "src": [
+        "~partytown"
+      ]
+    },
+    {
+      "name": "Webpack",
+      "category": "build-tool",
+      "website": "https://webpack.js.org",
+      "js": {
+        "webpackChunk*": "",
+        "webpackJsonp*": ""
+      }
+    },
+    {
+      "name": "Vite",
+      "category": "build-tool",
+      "website": "https://vite.dev",
+      "html": [
+        "/@vite/client",
+        "type=\"module\" crossorigin src=\"/assets/"
+      ]
+    },
+    {
+      "name": "Parcel",
+      "category": "build-tool",
+      "website": "https://parceljs.org",
+      "js": {
+        "parcelRequire": ""
+      }
+    },
+    {
+      "name": "Hugo",
+      "category": "ssg",
+      "website": "https://gohugo.io",
+      "meta": {
+        "generator": "^Hugo(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Jekyll",
+      "category": "ssg",
+      "website": "https://jekyllrb.com",
+      "meta": {
+        "generator": "^Jekyll(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Hexo",
+      "category": "ssg",
+      "website": "https://hexo.io",
+      "meta": {
+        "generator": "^Hexo(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Eleventy",
+      "category": "ssg",
+      "website": "https://www.11ty.dev",
+      "meta": {
+        "generator": "^Eleventy(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Docusaurus",
+      "category": "ssg",
+      "website": "https://docusaurus.io",
+      "implies": [
+        "React"
+      ],
+      "meta": {
+        "generator": "^Docusaurus(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "VitePress",
+      "category": "ssg",
+      "website": "https://vitepress.dev",
+      "implies": [
+        "Vue.js"
+      ],
+      "meta": {
+        "generator": "^VitePress(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "VuePress",
+      "category": "ssg",
+      "website": "https://vuepress.vuejs.org",
+      "implies": [
+        "Vue.js"
+      ],
+      "meta": {
+        "generator": "^VuePress(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Nextra",
+      "category": "ssg",
+      "website": "https://nextra.site",
+      "implies": [
+        "Next.js",
+        "React"
+      ],
+      "meta": {
+        "generator": "^Nextra(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Starlight",
+      "category": "ssg",
+      "website": "https://starlight.astro.build",
+      "implies": [
+        "Astro"
+      ],
+      "meta": {
+        "generator": "^Starlight(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "WordPress",
+      "category": "cms",
+      "website": "https://wordpress.org",
+      "implies": [
+        "PHP",
+        "MySQL"
+      ],
+      "description": "A publishing platform and content management system.",
+      "meta": {
+        "generator": "^WordPress(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "src": [
+        "/wp-(?:content|includes)/"
+      ],
+      "url": [
+        "/wp-(?:content|includes|json|admin)/"
+      ],
+      "html": [
+        "/wp-(?:content|includes)/",
+        "rel=[\"']https://api\\.w\\.org/[\"']"
+      ],
+      "headers": {
+        "x-pingback": "",
+        "link": "wp-json"
+      }
+    },
+    {
+      "name": "Drupal",
+      "category": "cms",
+      "website": "https://www.drupal.org",
+      "implies": [
+        "PHP"
+      ],
+      "meta": {
+        "generator": "^Drupal(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "headers": {
+        "x-drupal-cache": "",
+        "x-generator": "^Drupal(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "js": {
+        "Drupal": "",
+        "drupalSettings": ""
+      }
+    },
+    {
+      "name": "Joomla",
+      "category": "cms",
+      "website": "https://www.joomla.org",
+      "implies": [
+        "PHP"
+      ],
+      "meta": {
+        "generator": "^Joomla!?(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "js": {
+        "Joomla": ""
+      },
+      "html": [
+        "/media/system/js/",
+        "/media/jui/"
+      ]
+    },
+    {
+      "name": "Ghost",
+      "category": "cms",
+      "website": "https://ghost.org",
+      "implies": [
+        "Node.js"
+      ],
+      "meta": {
+        "generator": "^Ghost(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "html": [
+        "/ghost/api/"
+      ]
+    },
+    {
+      "name": "Wix",
+      "category": "cms",
+      "website": "https://www.wix.com",
+      "meta": {
+        "generator": "^Wix\\.com"
+      },
+      "src": [
+        "static\\.parastorage\\.com",
+        "static\\.wixstatic\\.com"
+      ],
+      "headers": {
+        "x-wix-request-id": ""
+      }
+    },
+    {
+      "name": "Squarespace",
+      "category": "cms",
+      "website": "https://www.squarespace.com",
+      "meta": {
+        "generator": "^Squarespace"
+      },
+      "src": [
+        "static1\\.squarespace\\.com",
+        "assets\\.squarespace\\.com"
+      ],
+      "js": {
+        "Squarespace": ""
+      }
+    },
+    {
+      "name": "Webflow",
+      "category": "cms",
+      "website": "https://webflow.com",
+      "meta": {
+        "generator": "^Webflow"
+      },
+      "src": [
+        "assets-global\\.website-files\\.com",
+        "uploads-ssl\\.webflow\\.com"
+      ],
+      "html": [
+        "data-wf-page="
+      ]
+    },
+    {
+      "name": "Weebly",
+      "category": "cms",
+      "website": "https://www.weebly.com",
+      "src": [
+        "editmysite\\.com",
+        "weebly\\.com"
+      ]
+    },
+    {
+      "name": "Blogger",
+      "category": "cms",
+      "website": "https://www.blogger.com",
+      "meta": {
+        "generator": "^Blogger"
+      },
+      "src": [
+        "blogger\\.com/static",
+        "blogblog\\.com"
+      ]
+    },
+    {
+      "name": "TYPO3",
+      "category": "cms",
+      "website": "https://typo3.org",
+      "implies": [
+        "PHP"
+      ],
+      "meta": {
+        "generator": "^TYPO3"
+      },
+      "html": [
+        "typo3conf/"
+      ]
+    },
+    {
+      "name": "Umbraco",
+      "category": "cms",
+      "website": "https://umbraco.com",
+      "implies": [
+        "ASP.NET"
+      ],
+      "meta": {
+        "generator": "^Umbraco"
+      }
+    },
+    {
+      "name": "Craft CMS",
+      "category": "cms",
+      "website": "https://craftcms.com",
+      "implies": [
+        "PHP"
+      ],
+      "headers": {
+        "x-powered-by": "^Craft CMS"
+      },
+      "cookies": [
+        "^CraftSessionId$"
+      ]
+    },
+    {
+      "name": "Strapi",
+      "category": "cms",
+      "website": "https://strapi.io",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Strapi"
+      }
+    },
+    {
+      "name": "Contentful",
+      "category": "cms",
+      "website": "https://www.contentful.com",
+      "src": [
+        "ctfassets\\.net"
+      ]
+    },
+    {
+      "name": "Sanity",
+      "category": "cms",
+      "website": "https://www.sanity.io",
+      "src": [
+        "cdn\\.sanity\\.io"
+      ]
+    },
+    {
+      "name": "Prismic",
+      "category": "cms",
+      "website": "https://prismic.io",
+      "src": [
+        "prismic\\.io"
+      ]
+    },
+    {
+      "name": "Adobe Experience Manager",
+      "category": "cms",
+      "website": "https://business.adobe.com/products/experience-manager",
+      "implies": [
+        "Java"
+      ],
+      "html": [
+        "/etc\\.clientlibs/",
+        "/content/dam/"
+      ]
+    },
+    {
+      "name": "Sitecore",
+      "category": "cms",
+      "website": "https://www.sitecore.com",
+      "implies": [
+        "ASP.NET"
+      ],
+      "cookies": [
+        "^SC_ANALYTICS_GLOBAL_COOKIE$"
+      ],
+      "html": [
+        "/sitecore/"
+      ]
+    },
+    {
+      "name": "GitBook",
+      "category": "documentation",
+      "website": "https://www.gitbook.com",
+      "meta": {
+        "generator": "^GitBook"
+      }
+    },
+    {
+      "name": "Shopify",
+      "category": "ecommerce",
+      "website": "https://www.shopify.com",
+      "src": [
+        "cdn\\.shopify\\.com"
+      ],
+      "url": [
+        "\\.myshopify\\.com"
+      ],
+      "js": {
+        "Shopify": "",
+        "Shopify.theme.name": ""
+      },
+      "headers": {
+        "x-shopid": "",
+        "x-shopify-stage": ""
+      }
+    },
+    {
+      "name": "WooCommerce",
+      "category": "ecommerce",
+      "website": "https://woocommerce.com",
+      "implies": [
+        "WordPress"
+      ],
+      "meta": {
+        "generator": "^WooCommerce(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "src": [
+        "/wp-content/plugins/woocommerce/"
+      ],
+      "js": {
+        "woocommerce_params": "",
+        "wc_add_to_cart_params": ""
+      },
+      "dom": [
+        ".woocommerce"
+      ]
+    },
+    {
+      "name": "Magento",
+      "category": "ecommerce",
+      "website": "https://business.adobe.com/products/magento/magento-commerce.html",
+      "implies": [
+        "PHP"
+      ],
+      "src": [
+        "/static/(?:version\\d+/)?frontend/",
+        "/mage/(?:cookies|requirejs|apply-main)"
+      ],
+      "js": {
+        "Mage": "",
+        "require.s.contexts._.config.paths.mage": ""
+      },
+      "cookies": [
+        "^mage-cache-sessid$",
+        "^form_key$"
+      ]
+    },
+    {
+      "name": "BigCommerce",
+      "category": "ecommerce",
+      "website": "https://www.bigcommerce.com",
+      "src": [
+        "cdn\\d*\\.bigcommerce\\.com"
+      ],
+      "js": {
+        "BCData": ""
+      }
+    },
+    {
+      "name": "PrestaShop",
+      "category": "ecommerce",
+      "website": "https://prestashop.com",
+      "implies": [
+        "PHP"
+      ],
+      "meta": {
+        "generator": "^PrestaShop"
+      },
+      "js": {
+        "prestashop": ""
+      }
+    },
+    {
+      "name": "OpenCart",
+      "category": "ecommerce",
+      "website": "https://www.opencart.com",
+      "implies": [
+        "PHP"
+      ],
+      "html": [
+        "catalog/view/theme/"
+      ]
+    },
+    {
+      "name": "Shopware",
+      "category": "ecommerce",
+      "website": "https://www.shopware.com",
+      "implies": [
+        "PHP"
+      ],
+      "cookies": [
+        "^sw-states$",
+        "^sw-context-token$"
+      ]
+    },
+    {
+      "name": "Ecwid",
+      "category": "ecommerce",
+      "website": "https://www.ecwid.com",
+      "src": [
+        "app\\.ecwid\\.com"
+      ],
+      "js": {
+        "Ecwid": ""
+      }
+    },
+    {
+      "name": "Salesforce Commerce Cloud",
+      "category": "ecommerce",
+      "website": "https://www.salesforce.com/products/commerce-cloud",
+      "src": [
+        "demandware\\.(?:net|edgesuite\\.net)"
+      ],
+      "html": [
+        "/on/demandware\\.store/"
+      ]
+    },
+    {
+      "name": "VTEX",
+      "category": "ecommerce",
+      "website": "https://vtex.com",
+      "js": {
+        "vtex": ""
+      },
+      "src": [
+        "vteximg\\.com\\.br",
+        "vtexassets\\.com"
+      ]
+    },
+    {
+      "name": "Snipcart",
+      "category": "ecommerce",
+      "website": "https://snipcart.com",
+      "src": [
+        "cdn\\.snipcart\\.com"
+      ],
+      "js": {
+        "Snipcart": ""
+      }
+    },
+    {
+      "name": "Stripe",
+      "category": "payment",
+      "website": "https://stripe.com",
+      "src": [
+        "js\\.stripe\\.com"
+      ],
+      "js": {
+        "Stripe": ""
+      }
+    },
+    {
+      "name": "PayPal",
+      "category": "payment",
+      "website": "https://www.paypal.com",
+      "src": [
+        "paypal\\.com/sdk/js",
+        "paypalobjects\\.com"
+      ],
+      "js": {
+        "paypal": ""
+      }
+    },
+    {
+      "name": "Braintree",
+      "category": "payment",
+      "website": "https://www.braintreepayments.com",
+      "src": [
+        "js\\.braintreegateway\\.com"
+      ],
+      "js": {
+        "braintree": ""
+      }
+    },
+    {
+      "name": "Square",
+      "category": "payment",
+      "website": "https://squareup.com",
+      "src": [
+        "js\\.squareup\\.com",
+        "squarecdn\\.com"
+      ]
+    },
+    {
+      "name": "Razorpay",
+      "category": "payment",
+      "website": "https://razorpay.com",
+      "src": [
+        "checkout\\.razorpay\\.com"
+      ],
+      "js": {
+        "Razorpay": ""
+      }
+    },
+    {
+      "name": "Adyen",
+      "category": "payment",
+      "website": "https://www.adyen.com",
+      "src": [
+        "checkoutshopper-(?:live|test)\\.adyen\\.com"
+      ]
+    },
+    {
+      "name": "Klarna",
+      "category": "payment",
+      "website": "https://www.klarna.com",
+      "src": [
+        "klarna(?:cdn)?\\.com"
+      ]
+    },
+    {
+      "name": "Affirm",
+      "category": "payment",
+      "website": "https://www.affirm.com",
+      "src": [
+        "cdn1\\.affirm\\.com"
+      ],
+      "js": {
+        "affirm": ""
+      }
+    },
+    {
+      "name": "Afterpay",
+      "category": "payment",
+      "website": "https://www.afterpay.com",
+      "src": [
+        "afterpay\\.com",
+        "static\\.afterpay\\.com"
+      ]
+    },
+    {
+      "name": "Mollie",
+      "category": "payment",
+      "website": "https://www.mollie.com",
+      "src": [
+        "js\\.mollie\\.com"
+      ]
+    },
+    {
+      "name": "Google Pay",
+      "category": "payment",
+      "website": "https://pay.google.com",
+      "src": [
+        "pay\\.google\\.com/gp/p/js/pay\\.js"
+      ]
+    },
+    {
+      "name": "Apple Pay",
+      "category": "payment",
+      "website": "https://www.apple.com/apple-pay",
+      "js": {
+        "ApplePaySession": ""
+      }
+    },
+    {
+      "name": "Amazon Pay",
+      "category": "payment",
+      "website": "https://pay.amazon.com",
+      "src": [
+        "static-na\\.payments-amazon\\.com"
+      ]
+    },
+    {
+      "name": "Cashfree",
+      "category": "payment",
+      "website": "https://www.cashfree.com",
+      "src": [
+        "sdk\\.cashfree\\.com"
+      ]
+    },
+    {
+      "name": "Elementor",
+      "category": "page-builder",
+      "website": "https://elementor.com",
+      "implies": [
+        "WordPress"
+      ],
+      "js": {
+        "elementorFrontend": ""
+      },
+      "dom": [
+        ".elementor"
+      ],
+      "html": [
+        "/wp-content/plugins/elementor/"
+      ]
+    },
+    {
+      "name": "Divi",
+      "category": "page-builder",
+      "website": "https://www.elegantthemes.com/gallery/divi",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "et_pb_section",
+        "/themes/Divi/"
+      ]
+    },
+    {
+      "name": "WPBakery",
+      "category": "page-builder",
+      "website": "https://wpbakery.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "js_composer",
+        "vc_row"
+      ]
+    },
+    {
+      "name": "Beaver Builder",
+      "category": "page-builder",
+      "website": "https://www.wpbeaverbuilder.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "fl-builder"
+      ]
+    },
+    {
+      "name": "Yoast SEO",
+      "category": "cms-plugin",
+      "website": "https://yoast.com",
+      "implies": [
+        "WordPress"
+      ],
+      "src": [
+        "/wp-content/plugins/wordpress-seo/"
+      ],
+      "html": [
+        "optimized with the Yoast SEO plugin v(?<v>\\d+(?:\\.\\d+)+)",
+        "Yoast SEO plugin",
+        "class=\"yoast-schema-graph\"",
+        "yoast-schema-graph",
+        "/wp-content/plugins/wordpress-seo/"
+      ]
+    },
+    {
+      "name": "Rank Math",
+      "category": "cms-plugin",
+      "website": "https://rankmath.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "Rank Math SEO"
+      ]
+    },
+    {
+      "name": "All in One SEO",
+      "category": "cms-plugin",
+      "website": "https://aioseo.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "All in One SEO"
+      ]
+    },
+    {
+      "name": "WP Rocket",
+      "category": "cms-plugin",
+      "website": "https://wp-rocket.me",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "WP Rocket",
+        "/wp-content/cache/wp-rocket/"
+      ]
+    },
+    {
+      "name": "LiteSpeed Cache",
+      "category": "cms-plugin",
+      "website": "https://www.litespeedtech.com",
+      "implies": [
+        "WordPress"
+      ],
+      "headers": {
+        "x-litespeed-cache": ""
+      },
+      "html": [
+        "LiteSpeed Cache"
+      ]
+    },
+    {
+      "name": "W3 Total Cache",
+      "category": "cms-plugin",
+      "website": "https://www.boldgrid.com/w3-total-cache",
+      "implies": [
+        "WordPress"
+      ],
+      "requires": [
+        "WordPress"
+      ],
+      "html": [
+        "W3 Total Cache"
+      ]
+    },
+    {
+      "name": "Contact Form 7",
+      "category": "cms-plugin",
+      "website": "https://contactform7.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "wpcf7"
+      ]
+    },
+    {
+      "name": "Jetpack",
+      "category": "cms-plugin",
+      "website": "https://jetpack.com",
+      "implies": [
+        "WordPress"
+      ],
+      "src": [
+        "/wp-content/plugins/jetpack/",
+        "stats\\.wp\\.com"
+      ]
+    },
+    {
+      "name": "Swagger UI",
+      "category": "documentation",
+      "website": "https://swagger.io/tools/swagger-ui",
+      "js": {
+        "SwaggerUIBundle": ""
+      },
+      "dom": [
+        ".swagger-ui"
+      ]
+    },
+    {
+      "name": "Redoc",
+      "category": "documentation",
+      "website": "https://redocly.com/redoc",
+      "src": [
+        "redoc(?:\\.standalone)?(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "MkDocs",
+      "category": "documentation",
+      "website": "https://www.mkdocs.org",
+      "meta": {
+        "generator": "^mkdocs-(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Read the Docs",
+      "category": "documentation",
+      "website": "https://readthedocs.org",
+      "src": [
+        "readthedocs\\.(?:org|io)"
+      ]
+    },
+    {
+      "name": "Google Analytics",
+      "category": "analytics",
+      "website": "https://marketingplatform.google.com/about/analytics",
+      "src": [
+        "googletagmanager\\.com/gtag/js\\?id=(?<v>G|UA)-",
+        "google-analytics\\.com/(?:analytics|ga)\\.js"
+      ],
+      "inline": [
+        "gtag\\(\\s*['\"]config['\"]\\s*,\\s*['\"](?<v>G|UA)-"
+      ],
+      "js": {
+        "GoogleAnalyticsObject": "",
+        "gtag": ""
+      },
+      "cookies": [
+        "^_ga$",
+        "^_ga_[A-Z0-9]+$"
+      ],
+      "versionLabels": {
+        "G": "GA4",
+        "UA": "Universal"
+      }
+    },
+    {
+      "name": "Matomo",
+      "category": "analytics",
+      "website": "https://matomo.org",
+      "src": [
+        "matomo\\.js",
+        "piwik\\.js"
+      ],
+      "js": {
+        "Matomo": "",
+        "Piwik": ""
+      }
+    },
+    {
+      "name": "Plausible",
+      "category": "analytics",
+      "website": "https://plausible.io",
+      "src": [
+        "plausible\\.io/js/"
+      ]
+    },
+    {
+      "name": "Fathom",
+      "category": "analytics",
+      "website": "https://usefathom.com",
+      "src": [
+        "cdn\\.usefathom\\.com"
+      ]
+    },
+    {
+      "name": "PostHog",
+      "category": "analytics",
+      "website": "https://posthog.com",
+      "src": [
+        "posthog(?:\\.min)?\\.js",
+        "us\\.i\\.posthog\\.com",
+        "eu\\.i\\.posthog\\.com"
+      ],
+      "js": {
+        "posthog": ""
+      }
+    },
+    {
+      "name": "Mixpanel",
+      "category": "analytics",
+      "website": "https://mixpanel.com",
+      "src": [
+        "cdn\\.mxpnl\\.com",
+        "mixpanel(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "mixpanel": ""
+      }
+    },
+    {
+      "name": "Segment",
+      "category": "analytics",
+      "website": "https://segment.com",
+      "src": [
+        "cdn\\.segment\\.(?:com|io)"
+      ],
+      "xhr": [
+        "^api\\.segment\\.(?:com|io)$"
+      ],
+      "js": {
+        "analytics.SNIPPET_VERSION": "(?<v>[\\d.]+)"
+      }
+    },
+    {
+      "name": "Amplitude",
+      "category": "analytics",
+      "website": "https://amplitude.com",
+      "src": [
+        "cdn\\.amplitude\\.com"
+      ],
+      "js": {
+        "amplitude": ""
+      }
+    },
+    {
+      "name": "Heap",
+      "category": "analytics",
+      "website": "https://heap.io",
+      "src": [
+        "cdn\\.heapanalytics\\.com"
+      ],
+      "js": {
+        "heap": ""
+      }
+    },
+    {
+      "name": "Hotjar",
+      "category": "analytics",
+      "website": "https://www.hotjar.com",
+      "src": [
+        "static\\.hotjar\\.com",
+        "script\\.hotjar\\.com"
+      ],
+      "js": {
+        "hj": ""
+      }
+    },
+    {
+      "name": "Microsoft Clarity",
+      "category": "analytics",
+      "website": "https://clarity.microsoft.com",
+      "src": [
+        "clarity\\.ms/tag/"
+      ],
+      "js": {
+        "clarity": ""
+      }
+    },
+    {
+      "name": "Crazy Egg",
+      "category": "analytics",
+      "website": "https://www.crazyegg.com",
+      "src": [
+        "script\\.crazyegg\\.com"
+      ]
+    },
+    {
+      "name": "FullStory",
+      "category": "analytics",
+      "website": "https://www.fullstory.com",
+      "src": [
+        "fullstory\\.com/s/fs\\.js",
+        "edge\\.fullstory\\.com"
+      ],
+      "js": {
+        "FS": ""
+      }
+    },
+    {
+      "name": "LogRocket",
+      "category": "analytics",
+      "website": "https://logrocket.com",
+      "src": [
+        "cdn\\.logrocket\\.(?:com|io)",
+        "cdn\\.lr-ingest\\.io"
+      ],
+      "js": {
+        "LogRocket": ""
+      }
+    },
+    {
+      "name": "Mouseflow",
+      "category": "analytics",
+      "website": "https://mouseflow.com",
+      "src": [
+        "cdn\\.mouseflow\\.com"
+      ]
+    },
+    {
+      "name": "Adobe Analytics",
+      "category": "analytics",
+      "website": "https://business.adobe.com/products/analytics",
+      "src": [
+        "omtrdc\\.net",
+        "AppMeasurement(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "s_account": ""
+      }
+    },
+    {
+      "name": "Yandex.Metrica",
+      "category": "analytics",
+      "website": "https://metrica.yandex.com",
+      "src": [
+        "mc\\.yandex\\.(?:ru|com)/metrika/"
+      ],
+      "js": {
+        "ym": ""
+      }
+    },
+    {
+      "name": "Baidu Analytics",
+      "category": "analytics",
+      "website": "https://tongji.baidu.com",
+      "src": [
+        "hm\\.baidu\\.com/hm\\.js"
+      ]
+    },
+    {
+      "name": "Vercel Analytics",
+      "category": "analytics",
+      "website": "https://vercel.com/analytics",
+      "src": [
+        "/_vercel/insights/script\\.js"
+      ]
+    },
+    {
+      "name": "Statcounter",
+      "category": "analytics",
+      "website": "https://statcounter.com",
+      "src": [
+        "statcounter\\.com/counter"
+      ]
+    },
+    {
+      "name": "Google Tag Manager",
+      "category": "tag-manager",
+      "website": "https://tagmanager.google.com",
+      "src": [
+        "googletagmanager\\.com/gtm\\.js"
+      ],
+      "html": [
+        "googletagmanager\\.com/ns\\.html"
+      ],
+      "js": {
+        "google_tag_manager": ""
+      }
+    },
+    {
+      "name": "Cloudflare Zaraz",
+      "category": "performance",
+      "website": "https://zaraz.com",
+      "src": [
+        "/cdn-cgi/zaraz/"
+      ],
+      "js": {
+        "zaraz": ""
+      }
+    },
+    {
+      "name": "Tealium",
+      "category": "tag-manager",
+      "website": "https://tealium.com",
+      "src": [
+        "tags\\.tiqcdn\\.com"
+      ],
+      "js": {
+        "utag": ""
+      }
+    },
+    {
+      "name": "Adobe Launch",
+      "category": "tag-manager",
+      "website": "https://experienceleague.adobe.com/docs/experience-platform/tags",
+      "src": [
+        "assets\\.adobedtm\\.com"
+      ]
+    },
+    {
+      "name": "Google AdSense",
+      "category": "advertising",
+      "website": "https://www.google.com/adsense",
+      "src": [
+        "pagead2\\.googlesyndication\\.com"
+      ],
+      "js": {
+        "adsbygoogle": ""
+      }
+    },
+    {
+      "name": "Google Publisher Tag",
+      "category": "advertising",
+      "website": "https://developers.google.com/publisher-tag",
+      "src": [
+        "securepubads\\.g\\.doubleclick\\.net/tag/js/gpt\\.js"
+      ],
+      "js": {
+        "googletag": ""
+      }
+    },
+    {
+      "name": "DoubleClick",
+      "category": "advertising",
+      "website": "https://marketingplatform.google.com",
+      "src": [
+        "(?:stats|ad)\\.g\\.doubleclick\\.net"
+      ]
+    },
+    {
+      "name": "Meta Pixel",
+      "category": "advertising",
+      "website": "https://www.facebook.com/business/tools/meta-pixel",
+      "src": [
+        "connect\\.facebook\\.net/[a-zA-Z_]+/fbevents\\.js"
+      ],
+      "js": {
+        "fbq": ""
+      }
+    },
+    {
+      "name": "TikTok Pixel",
+      "category": "advertising",
+      "website": "https://ads.tiktok.com",
+      "src": [
+        "analytics\\.tiktok\\.com"
+      ],
+      "js": {
+        "ttq": ""
+      }
+    },
+    {
+      "name": "LinkedIn Insight Tag",
+      "category": "advertising",
+      "website": "https://business.linkedin.com",
+      "src": [
+        "snap\\.licdn\\.com/li\\.lms-analytics"
+      ],
+      "js": {
+        "_linkedin_partner_id": ""
+      }
+    },
+    {
+      "name": "X Pixel",
+      "category": "advertising",
+      "website": "https://ads.x.com",
+      "src": [
+        "static\\.ads-twitter\\.com/uwt\\.js"
+      ],
+      "js": {
+        "twq": ""
+      }
+    },
+    {
+      "name": "Pinterest Tag",
+      "category": "advertising",
+      "website": "https://business.pinterest.com",
+      "src": [
+        "s\\.pinimg\\.com/ct/core\\.js"
+      ],
+      "js": {
+        "pintrk": ""
+      }
+    },
+    {
+      "name": "Snap Pixel",
+      "category": "advertising",
+      "website": "https://forbusiness.snapchat.com",
+      "src": [
+        "sc-static\\.net/scevent"
+      ],
+      "js": {
+        "snaptr": ""
+      }
+    },
+    {
+      "name": "Criteo",
+      "category": "advertising",
+      "website": "https://www.criteo.com",
+      "src": [
+        "static\\.criteo\\.net",
+        "dynamic\\.criteo\\.com"
+      ]
+    },
+    {
+      "name": "Taboola",
+      "category": "advertising",
+      "website": "https://www.taboola.com",
+      "src": [
+        "cdn\\.taboola\\.com"
+      ],
+      "js": {
+        "_taboola": ""
+      }
+    },
+    {
+      "name": "Outbrain",
+      "category": "advertising",
+      "website": "https://www.outbrain.com",
+      "src": [
+        "outbrain\\.com/outbrain\\.js"
+      ]
+    },
+    {
+      "name": "Amazon Advertising",
+      "category": "advertising",
+      "website": "https://advertising.amazon.com",
+      "src": [
+        "amazon-adsystem\\.com"
+      ]
+    },
+    {
+      "name": "HubSpot",
+      "category": "marketing",
+      "website": "https://www.hubspot.com",
+      "src": [
+        "js\\.hs-scripts\\.com",
+        "js\\.hs-analytics\\.net",
+        "js\\.hsforms\\.net",
+        "js\\.hs-banner\\.com"
+      ],
+      "js": {
+        "_hsq": ""
+      }
+    },
+    {
+      "name": "Mailchimp",
+      "category": "marketing",
+      "website": "https://mailchimp.com",
+      "src": [
+        "chimpstatic\\.com",
+        "list-manage\\.com"
+      ]
+    },
+    {
+      "name": "Klaviyo",
+      "category": "marketing",
+      "website": "https://www.klaviyo.com",
+      "src": [
+        "static\\.klaviyo\\.com"
+      ],
+      "js": {
+        "klaviyo": ""
+      }
+    },
+    {
+      "name": "Marketo",
+      "category": "marketing",
+      "website": "https://business.adobe.com/products/marketo",
+      "src": [
+        "munchkin\\.marketo\\.net",
+        "mktoweb\\.com"
+      ],
+      "js": {
+        "Munchkin": ""
+      }
+    },
+    {
+      "name": "Pardot",
+      "category": "marketing",
+      "website": "https://www.salesforce.com/marketing/b2b-automation",
+      "src": [
+        "pi\\.pardot\\.com"
+      ],
+      "js": {
+        "piAId": ""
+      }
+    },
+    {
+      "name": "ActiveCampaign",
+      "category": "marketing",
+      "website": "https://www.activecampaign.com",
+      "src": [
+        "trackcmp\\.net",
+        "activehosted\\.com"
+      ]
+    },
+    {
+      "name": "Brevo",
+      "category": "marketing",
+      "website": "https://www.brevo.com",
+      "src": [
+        "sibautomation\\.com",
+        "sendinblue\\.com"
+      ]
+    },
+    {
+      "name": "ConvertKit",
+      "category": "marketing",
+      "website": "https://convertkit.com",
+      "src": [
+        "f\\.convertkit\\.com",
+        "convertkit\\.com/[^/]{1,60}/index\\.js"
+      ]
+    },
+    {
+      "name": "OneSignal",
+      "category": "marketing",
+      "website": "https://onesignal.com",
+      "src": [
+        "cdn\\.onesignal\\.com"
+      ],
+      "js": {
+        "OneSignal": ""
+      }
+    },
+    {
+      "name": "VWO",
+      "category": "ab-testing",
+      "website": "https://vwo.com",
+      "src": [
+        "dev\\.visualwebsiteoptimizer\\.com"
+      ],
+      "js": {
+        "_vwo_code": ""
+      }
+    },
+    {
+      "name": "Optimizely",
+      "category": "ab-testing",
+      "website": "https://www.optimizely.com",
+      "src": [
+        "cdn\\.optimizely\\.com"
+      ],
+      "js": {
+        "optimizely": ""
+      }
+    },
+    {
+      "name": "LaunchDarkly",
+      "category": "ab-testing",
+      "website": "https://launchdarkly.com",
+      "src": [
+        "launchdarkly\\.com"
+      ]
+    },
+    {
+      "name": "Intercom",
+      "category": "live-chat",
+      "website": "https://www.intercom.com",
+      "src": [
+        "widget\\.intercom\\.io",
+        "js\\.intercomcdn\\.com"
+      ],
+      "js": {
+        "Intercom": ""
+      }
+    },
+    {
+      "name": "Drift",
+      "category": "live-chat",
+      "website": "https://www.drift.com",
+      "src": [
+        "js\\.driftt\\.com"
+      ],
+      "js": {
+        "drift": ""
+      }
+    },
+    {
+      "name": "Zendesk",
+      "category": "live-chat",
+      "website": "https://www.zendesk.com",
+      "src": [
+        "static\\.zdassets\\.com"
+      ],
+      "js": {
+        "zE": ""
+      }
+    },
+    {
+      "name": "Crisp",
+      "category": "live-chat",
+      "website": "https://crisp.chat",
+      "src": [
+        "client\\.crisp\\.chat"
+      ],
+      "js": {
+        "$crisp": ""
+      }
+    },
+    {
+      "name": "Tawk.to",
+      "category": "live-chat",
+      "website": "https://www.tawk.to",
+      "src": [
+        "embed\\.tawk\\.to"
+      ],
+      "js": {
+        "Tawk_API": ""
+      }
+    },
+    {
+      "name": "LiveChat",
+      "category": "live-chat",
+      "website": "https://www.livechat.com",
+      "src": [
+        "cdn\\.livechatinc\\.com"
+      ],
+      "js": {
+        "LiveChatWidget": ""
+      }
+    },
+    {
+      "name": "Freshchat",
+      "category": "live-chat",
+      "website": "https://www.freshworks.com/live-chat-software",
+      "src": [
+        "wchat\\.freshchat\\.com"
+      ]
+    },
+    {
+      "name": "Tidio",
+      "category": "live-chat",
+      "website": "https://www.tidio.com",
+      "src": [
+        "code\\.tidio\\.co"
+      ]
+    },
+    {
+      "name": "Help Scout",
+      "category": "live-chat",
+      "website": "https://www.helpscout.com",
+      "src": [
+        "beacon-v2\\.helpscout\\.net"
+      ]
+    },
+    {
+      "name": "Salesforce",
+      "category": "crm",
+      "website": "https://www.salesforce.com",
+      "src": [
+        "force\\.com",
+        "salesforceliveagent\\.com"
+      ]
+    },
+    {
+      "name": "Zoho",
+      "category": "crm",
+      "website": "https://www.zoho.com",
+      "src": [
+        "salesiq\\.zoho\\.com",
+        "zohopublic\\.com",
+        "zohocdn\\.com"
+      ]
+    },
+    {
+      "name": "Cloudflare Browser Insights",
+      "category": "rum",
+      "website": "https://www.cloudflare.com/web-analytics",
+      "src": [
+        "static\\.cloudflareinsights\\.com/beacon(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "New Relic",
+      "category": "rum",
+      "website": "https://newrelic.com",
+      "src": [
+        "js-agent\\.newrelic\\.com",
+        "bam\\.nr-data\\.net"
+      ],
+      "js": {
+        "NREUM": "",
+        "newrelic": ""
+      }
+    },
+    {
+      "name": "Datadog RUM",
+      "category": "rum",
+      "website": "https://www.datadoghq.com",
+      "src": [
+        "datadoghq-browser-agent\\.com"
+      ],
+      "js": {
+        "DD_RUM": ""
+      }
+    },
+    {
+      "name": "Vercel Speed Insights",
+      "category": "rum",
+      "website": "https://vercel.com/docs/speed-insights",
+      "src": [
+        "/_vercel/speed-insights/script\\.js"
+      ]
+    },
+    {
+      "name": "Sentry",
+      "category": "error-tracking",
+      "website": "https://sentry.io",
+      "src": [
+        "browser\\.sentry-cdn\\.com",
+        "js\\.sentry-cdn\\.com"
+      ],
+      "js": {
+        "Sentry": "",
+        "__SENTRY__": ""
+      }
+    },
+    {
+      "name": "Rollbar",
+      "category": "error-tracking",
+      "website": "https://rollbar.com",
+      "src": [
+        "cdn\\.rollbar\\.com"
+      ],
+      "js": {
+        "Rollbar": ""
+      }
+    },
+    {
+      "name": "Bugsnag",
+      "category": "error-tracking",
+      "website": "https://www.bugsnag.com",
+      "src": [
+        "d2wy8f7a9ursnm\\.cloudfront\\.net",
+        "bugsnag(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Bugsnag": ""
+      }
+    },
+    {
+      "name": "TrackJS",
+      "category": "error-tracking",
+      "website": "https://trackjs.com",
+      "src": [
+        "cdn\\.trackjs\\.com"
+      ],
+      "js": {
+        "trackJs": ""
+      }
+    },
+    {
+      "name": "Raygun",
+      "category": "error-tracking",
+      "website": "https://raygun.com",
+      "src": [
+        "cdn\\.raygun\\.io"
+      ]
+    },
+    {
+      "name": "Algolia",
+      "category": "search",
+      "website": "https://www.algolia.com",
+      "src": [
+        "algolianet\\.com",
+        "algolia\\.net",
+        "algoliasearch"
+      ],
+      "js": {
+        "algoliasearch": ""
+      }
+    },
+    {
+      "name": "Firebase",
+      "category": "backend",
+      "website": "https://firebase.google.com",
+      "src": [
+        "gstatic\\.com/firebasejs/(?<v>\\d+(?:\\.\\d+)+)",
+        "firebaseapp\\.com",
+        "firebaseio\\.com"
+      ],
+      "js": {
+        "firebase.SDK_VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Supabase",
+      "category": "backend",
+      "website": "https://supabase.com",
+      "src": [
+        "supabase\\.(?:co|com)",
+        "supabase-js"
+      ]
+    },
+    {
+      "name": "Auth0",
+      "category": "authentication",
+      "website": "https://auth0.com",
+      "src": [
+        "cdn\\.auth0\\.com"
+      ],
+      "js": {
+        "auth0": ""
+      }
+    },
+    {
+      "name": "Okta",
+      "category": "authentication",
+      "website": "https://www.okta.com",
+      "src": [
+        "okta(?:cdn)?\\.com"
+      ]
+    },
+    {
+      "name": "Clerk",
+      "category": "authentication",
+      "website": "https://clerk.com",
+      "js": {
+        "Clerk": ""
+      },
+      "src": [
+        "clerk\\.accounts\\.dev",
+        "clerk\\.com"
+      ]
+    },
+    {
+      "name": "Google Sign-In",
+      "category": "authentication",
+      "website": "https://developers.google.com/identity",
+      "src": [
+        "accounts\\.google\\.com/gsi/client"
+      ]
+    },
+    {
+      "name": "Sign in with Apple",
+      "category": "authentication",
+      "website": "https://developer.apple.com/sign-in-with-apple",
+      "src": [
+        "appleid\\.cdn-apple\\.com"
+      ]
+    },
+    {
+      "name": "Nginx",
+      "category": "web-server",
+      "website": "https://nginx.org",
+      "headers": {
+        "server": "^nginx(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Apache HTTP Server",
+      "category": "web-server",
+      "website": "https://httpd.apache.org",
+      "headers": {
+        "server": "^Apache(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "LiteSpeed",
+      "category": "web-server",
+      "website": "https://www.litespeedtech.com",
+      "headers": {
+        "server": "^LiteSpeed"
+      }
+    },
+    {
+      "name": "Microsoft IIS",
+      "category": "web-server",
+      "website": "https://www.iis.net",
+      "implies": [
+        "Windows Server"
+      ],
+      "headers": {
+        "server": "^Microsoft-IIS(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Caddy",
+      "category": "web-server",
+      "website": "https://caddyserver.com",
+      "headers": {
+        "server": "^Caddy"
+      }
+    },
+    {
+      "name": "OpenResty",
+      "category": "web-server",
+      "website": "https://openresty.org",
+      "implies": [
+        "Nginx"
+      ],
+      "headers": {
+        "server": "^openresty(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Envoy",
+      "category": "web-server",
+      "website": "https://www.envoyproxy.io",
+      "headers": {
+        "server": "^envoy"
+      }
+    },
+    {
+      "name": "Gunicorn",
+      "category": "web-server",
+      "website": "https://gunicorn.org",
+      "implies": [
+        "Python"
+      ],
+      "headers": {
+        "server": "^gunicorn(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Kestrel",
+      "category": "web-server",
+      "website": "https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel",
+      "implies": [
+        "ASP.NET"
+      ],
+      "headers": {
+        "server": "^Kestrel"
+      }
+    },
+    {
+      "name": "Apache Tomcat",
+      "category": "web-server",
+      "website": "https://tomcat.apache.org",
+      "implies": [
+        "Java"
+      ],
+      "headers": {
+        "server": "^Apache-Coyote"
+      }
+    },
+    {
+      "name": "Phusion Passenger",
+      "category": "web-server",
+      "website": "https://www.phusionpassenger.com",
+      "headers": {
+        "server": "Phusion Passenger",
+        "x-powered-by": "Phusion Passenger"
+      }
+    },
+    {
+      "name": "Ubuntu",
+      "category": "os",
+      "website": "https://ubuntu.com",
+      "headers": {
+        "server": "\\(Ubuntu\\)"
+      }
+    },
+    {
+      "name": "Debian",
+      "category": "os",
+      "website": "https://www.debian.org",
+      "headers": {
+        "server": "\\(Debian\\)"
+      }
+    },
+    {
+      "name": "CentOS",
+      "category": "os",
+      "website": "https://www.centos.org",
+      "headers": {
+        "server": "\\(CentOS\\)"
+      }
+    },
+    {
+      "name": "Red Hat",
+      "category": "os",
+      "website": "https://www.redhat.com",
+      "headers": {
+        "server": "\\(Red Hat"
+      }
+    },
+    {
+      "name": "Windows Server",
+      "category": "os",
+      "website": "https://www.microsoft.com/windows-server"
+    },
+    {
+      "name": "PHP",
+      "category": "programming-language",
+      "website": "https://www.php.net",
+      "headers": {
+        "x-powered-by": "^PHP(?:/(?<v>\\d+(?:\\.\\d+)*))?"
+      },
+      "cookies": [
+        "^PHPSESSID$"
+      ]
+    },
+    {
+      "name": "Node.js",
+      "category": "programming-language",
+      "website": "https://nodejs.org"
+    },
+    {
+      "name": "Python",
+      "category": "programming-language",
+      "website": "https://www.python.org",
+      "headers": {
+        "server": "^(?:Python|WSGIServer|Werkzeug)"
+      }
+    },
+    {
+      "name": "Ruby",
+      "category": "programming-language",
+      "website": "https://www.ruby-lang.org"
+    },
+    {
+      "name": "Java",
+      "category": "programming-language",
+      "website": "https://www.java.com",
+      "cookies": [
+        "^JSESSIONID$"
+      ]
+    },
+    {
+      "name": "Elixir",
+      "category": "programming-language",
+      "website": "https://elixir-lang.org"
+    },
+    {
+      "name": "Go",
+      "category": "programming-language",
+      "website": "https://go.dev"
+    },
+    {
+      "name": "MySQL",
+      "category": "database",
+      "website": "https://www.mysql.com"
+    },
+    {
+      "name": "Vercel",
+      "category": "hosting",
+      "website": "https://vercel.com",
+      "headers": {
+        "x-vercel-id": "",
+        "server": "^Vercel$"
+      }
+    },
+    {
+      "name": "Netlify",
+      "category": "hosting",
+      "website": "https://www.netlify.com",
+      "headers": {
+        "x-nf-request-id": "",
+        "server": "^Netlify$"
+      }
+    },
+    {
+      "name": "GitHub Pages",
+      "category": "hosting",
+      "website": "https://pages.github.com",
+      "headers": {
+        "server": "^GitHub\\.com$",
+        "x-github-request-id": ""
+      }
+    },
+    {
+      "name": "Heroku",
+      "category": "hosting",
+      "website": "https://www.heroku.com",
+      "headers": {
+        "via": "vegur"
+      }
+    },
+    {
+      "name": "Render",
+      "category": "hosting",
+      "website": "https://render.com",
+      "headers": {
+        "x-render-origin-server": ""
+      }
+    },
+    {
+      "name": "Fly.io",
+      "category": "hosting",
+      "website": "https://fly.io",
+      "headers": {
+        "fly-request-id": ""
+      }
+    },
+    {
+      "name": "Firebase Hosting",
+      "category": "hosting",
+      "website": "https://firebase.google.com/products/hosting",
+      "headers": {
+        "x-firebase-hosting": ""
+      }
+    },
+    {
+      "name": "Amazon S3",
+      "category": "hosting",
+      "website": "https://aws.amazon.com/s3",
+      "headers": {
+        "server": "^AmazonS3$"
+      }
+    },
+    {
+      "name": "Amazon Web Services",
+      "category": "hosting",
+      "website": "https://aws.amazon.com",
+      "headers": {
+        "x-amz-request-id": "",
+        "x-amzn-requestid": ""
+      }
+    },
+    {
+      "name": "Google Cloud",
+      "category": "hosting",
+      "website": "https://cloud.google.com",
+      "headers": {
+        "x-cloud-trace-context": "",
+        "via": "1\\.1 google"
+      }
+    },
+    {
+      "name": "Microsoft Azure",
+      "category": "hosting",
+      "website": "https://azure.microsoft.com",
+      "headers": {
+        "x-azure-ref": "",
+        "x-ms-request-id": "",
+        "server": "^Microsoft-Azure"
+      }
+    },
+    {
+      "name": "WP Engine",
+      "category": "hosting",
+      "website": "https://wpengine.com",
+      "headers": {
+        "x-powered-by": "WP Engine",
+        "x-wpe-loopback-upstream-addr": ""
+      }
+    },
+    {
+      "name": "Kinsta",
+      "category": "hosting",
+      "website": "https://kinsta.com",
+      "headers": {
+        "x-kinsta-cache": ""
+      }
+    },
+    {
+      "name": "Cloudflare",
+      "category": "cdn",
+      "website": "https://www.cloudflare.com",
+      "headers": {
+        "cf-ray": "",
+        "server": "^cloudflare$"
+      },
+      "cookies": [
+        "^__cf_bm$",
+        "^__cfduid$",
+        "^cf_clearance$"
+      ],
+      "src": [
+        "/cdn-cgi/"
+      ]
+    },
+    {
+      "name": "Cloudflare Turnstile",
+      "category": "security",
+      "website": "https://www.cloudflare.com/products/turnstile",
+      "src": [
+        "challenges\\.cloudflare\\.com/turnstile"
+      ]
+    },
+    {
+      "name": "Amazon CloudFront",
+      "category": "cdn",
+      "website": "https://aws.amazon.com/cloudfront",
+      "headers": {
+        "x-amz-cf-id": "",
+        "via": "CloudFront",
+        "server": "^CloudFront$"
+      }
+    },
+    {
+      "name": "Fastly",
+      "category": "cdn",
+      "website": "https://www.fastly.com",
+      "headers": {
+        "x-fastly-request-id": "",
+        "fastly-debug-digest": "",
+        "x-served-by": "^cache-"
+      }
+    },
+    {
+      "name": "Akamai",
+      "category": "cdn",
+      "website": "https://www.akamai.com",
+      "headers": {
+        "x-akamai-transformed": "",
+        "akamai-grn": "",
+        "server": "^AkamaiGHost"
+      }
+    },
+    {
+      "name": "Sucuri",
+      "category": "security",
+      "website": "https://sucuri.net",
+      "headers": {
+        "x-sucuri-id": "",
+        "server": "^Sucuri"
+      }
+    },
+    {
+      "name": "Imperva",
+      "category": "security",
+      "website": "https://www.imperva.com",
+      "headers": {
+        "x-iinfo": ""
+      },
+      "cookies": [
+        "^incap_ses_",
+        "^visid_incap_"
+      ]
+    },
+    {
+      "name": "Varnish",
+      "category": "caching",
+      "website": "https://varnish-cache.org",
+      "headers": {
+        "x-varnish": "",
+        "via": "varnish"
+      }
+    },
+    {
+      "name": "jsDelivr",
+      "category": "cdn",
+      "website": "https://www.jsdelivr.com",
+      "src": [
+        "cdn\\.jsdelivr\\.net"
+      ]
+    },
+    {
+      "name": "cdnjs",
+      "category": "cdn",
+      "website": "https://cdnjs.com",
+      "src": [
+        "cdnjs\\.cloudflare\\.com"
+      ]
+    },
+    {
+      "name": "unpkg",
+      "category": "cdn",
+      "website": "https://unpkg.com",
+      "src": [
+        "unpkg\\.com"
+      ]
+    },
+    {
+      "name": "Google Hosted Libraries",
+      "category": "cdn",
+      "website": "https://developers.google.com/speed/libraries",
+      "src": [
+        "ajax\\.googleapis\\.com/ajax/libs/"
+      ]
+    },
+    {
+      "name": "Bootstrap CDN",
+      "category": "cdn",
+      "website": "https://www.bootstrapcdn.com",
+      "src": [
+        "(?:maxcdn|stackpath)\\.bootstrapcdn\\.com"
+      ]
+    },
+    {
+      "name": "Cloudinary",
+      "category": "asset-management",
+      "website": "https://cloudinary.com",
+      "src": [
+        "res\\.cloudinary\\.com",
+        "widget\\.cloudinary\\.com"
+      ]
+    },
+    {
+      "name": "imgix",
+      "category": "asset-management",
+      "website": "https://imgix.com",
+      "src": [
+        "\\.imgix\\.net"
+      ]
+    },
+    {
+      "name": "reCAPTCHA",
+      "category": "security",
+      "website": "https://www.google.com/recaptcha",
+      "src": [
+        "google\\.com/recaptcha/",
+        "gstatic\\.com/recaptcha/"
+      ],
+      "js": {
+        "grecaptcha": ""
+      }
+    },
+    {
+      "name": "hCaptcha",
+      "category": "security",
+      "website": "https://www.hcaptcha.com",
+      "src": [
+        "hcaptcha\\.com"
+      ],
+      "js": {
+        "hcaptcha": ""
+      }
+    },
+    {
+      "name": "HSTS",
+      "category": "security",
+      "website": "https://developer.mozilla.org/docs/Web/HTTP/Headers/Strict-Transport-Security",
+      "headers": {
+        "strict-transport-security": ""
+      }
+    },
+    {
+      "name": "Content Security Policy",
+      "category": "security",
+      "website": "https://developer.mozilla.org/docs/Web/HTTP/CSP",
+      "headers": {
+        "content-security-policy": ""
+      }
+    },
+    {
+      "name": "Cookiebot",
+      "category": "cookie-compliance",
+      "website": "https://www.cookiebot.com",
+      "src": [
+        "consent\\.cookiebot\\.com"
+      ],
+      "js": {
+        "Cookiebot": ""
+      }
+    },
+    {
+      "name": "OneTrust",
+      "category": "cookie-compliance",
+      "website": "https://www.onetrust.com",
+      "src": [
+        "cdn\\.cookielaw\\.org",
+        "onetrust\\.com"
+      ],
+      "js": {
+        "OneTrust": ""
+      }
+    },
+    {
+      "name": "CookieYes",
+      "category": "cookie-compliance",
+      "website": "https://www.cookieyes.com",
+      "src": [
+        "cdn-cookieyes\\.com"
+      ]
+    },
+    {
+      "name": "Termly",
+      "category": "cookie-compliance",
+      "website": "https://termly.io",
+      "src": [
+        "app\\.termly\\.io"
+      ]
+    },
+    {
+      "name": "iubenda",
+      "category": "cookie-compliance",
+      "website": "https://www.iubenda.com",
+      "src": [
+        "cdn\\.iubenda\\.com"
+      ],
+      "js": {
+        "_iub": ""
+      }
+    },
+    {
+      "name": "Complianz",
+      "category": "cookie-compliance",
+      "website": "https://complianz.io",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "complianz"
+      ]
+    },
+    {
+      "name": "Quantcast Choice",
+      "category": "cookie-compliance",
+      "website": "https://www.quantcast.com/products/choice-consent-management-platform",
+      "src": [
+        "quantcast\\.mgr\\.consensu\\.org",
+        "cmp\\.quantcast\\.com"
+      ]
+    },
+    {
+      "name": "Didomi",
+      "category": "cookie-compliance",
+      "website": "https://www.didomi.io",
+      "src": [
+        "sdk\\.privacy-center\\.org"
+      ],
+      "js": {
+        "Didomi": ""
+      }
+    },
+    {
+      "name": "Usercentrics",
+      "category": "cookie-compliance",
+      "website": "https://usercentrics.com",
+      "src": [
+        "app\\.usercentrics\\.eu"
+      ]
+    },
+    {
+      "name": "Google Fonts",
+      "category": "font",
+      "website": "https://fonts.google.com",
+      "src": [
+        "fonts\\.googleapis\\.com",
+        "fonts\\.gstatic\\.com"
+      ]
+    },
+    {
+      "name": "Font Awesome",
+      "category": "font",
+      "website": "https://fontawesome.com",
+      "src": [
+        "font-?awesome",
+        "use\\.fontawesome\\.com"
+      ],
+      "html": [
+        "class=\"fa[sbrl]? fa-"
+      ]
+    },
+    {
+      "name": "Adobe Fonts",
+      "category": "font",
+      "website": "https://fonts.adobe.com",
+      "src": [
+        "use\\.typekit\\.(?:net|com)"
+      ]
+    },
+    {
+      "name": "Material Icons",
+      "category": "font",
+      "website": "https://fonts.google.com/icons",
+      "src": [
+        "fonts\\.googleapis\\.com/icon\\?family=Material"
+      ]
+    },
+    {
+      "name": "Google Maps",
+      "category": "maps",
+      "website": "https://developers.google.com/maps",
+      "src": [
+        "maps\\.googleapis\\.com/maps/api/js",
+        "google\\.com/maps/embed"
+      ],
+      "js": {
+        "google.maps.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      }
+    },
+    {
+      "name": "Leaflet",
+      "category": "maps",
+      "website": "https://leafletjs.com",
+      "js": {
+        "L.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        ".leaflet-container"
+      ]
+    },
+    {
+      "name": "Mapbox GL JS",
+      "category": "maps",
+      "website": "https://www.mapbox.com/mapbox-gljs",
+      "src": [
+        "api\\.mapbox\\.com"
+      ],
+      "js": {
+        "mapboxgl.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        ".mapboxgl-map"
+      ],
+      "css": [
+        "\\.mapboxgl-canvas"
+      ]
+    },
+    {
+      "name": "OpenStreetMap",
+      "category": "maps",
+      "website": "https://www.openstreetmap.org",
+      "src": [
+        "openstreetmap\\.org/export/embed"
+      ]
+    },
+    {
+      "name": "YouTube",
+      "category": "video",
+      "website": "https://www.youtube.com",
+      "src": [
+        "youtube(?:-nocookie)?\\.com/embed",
+        "youtube\\.com/iframe_api"
+      ]
+    },
+    {
+      "name": "Vimeo",
+      "category": "video",
+      "website": "https://vimeo.com",
+      "src": [
+        "player\\.vimeo\\.com"
+      ]
+    },
+    {
+      "name": "Wistia",
+      "category": "video",
+      "website": "https://wistia.com",
+      "src": [
+        "fast\\.wistia\\.(?:com|net)"
+      ]
+    },
+    {
+      "name": "Video.js",
+      "category": "video",
+      "website": "https://videojs.com",
+      "js": {
+        "videojs.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        ".video-js"
+      ]
+    },
+    {
+      "name": "JW Player",
+      "category": "video",
+      "website": "https://www.jwplayer.com",
+      "src": [
+        "jwplayer"
+      ],
+      "js": {
+        "jwplayer": ""
+      }
+    },
+    {
+      "name": "Plyr",
+      "category": "video",
+      "website": "https://plyr.io",
+      "src": [
+        "plyr(?:\\.polyfilled)?(?:\\.min)?\\.js"
+      ],
+      "dom": [
+        ".plyr"
+      ]
+    },
+    {
+      "name": "Disqus",
+      "category": "comments",
+      "website": "https://disqus.com",
+      "src": [
+        "disqus\\.com/embed\\.js"
+      ],
+      "js": {
+        "DISQUS": ""
+      }
+    },
+    {
+      "name": "Facebook SDK",
+      "category": "widget",
+      "website": "https://developers.facebook.com/docs/javascript",
+      "src": [
+        "connect\\.facebook\\.net/[a-zA-Z_]+/sdk\\.js"
+      ],
+      "js": {
+        "FB": ""
+      }
+    },
+    {
+      "name": "X Widgets",
+      "category": "widget",
+      "website": "https://developer.x.com",
+      "src": [
+        "platform\\.twitter\\.com/widgets\\.js"
+      ],
+      "js": {
+        "twttr": ""
+      }
+    },
+    {
+      "name": "AddThis",
+      "category": "widget",
+      "website": "https://www.addthis.com",
+      "src": [
+        "addthis\\.com"
+      ],
+      "js": {
+        "addthis": ""
+      }
+    },
+    {
+      "name": "ShareThis",
+      "category": "widget",
+      "website": "https://sharethis.com",
+      "src": [
+        "sharethis\\.com"
+      ]
+    },
+    {
+      "name": "Calendly",
+      "category": "widget",
+      "website": "https://calendly.com",
+      "src": [
+        "assets\\.calendly\\.com"
+      ],
+      "js": {
+        "Calendly": ""
+      }
+    },
+    {
+      "name": "Typeform",
+      "category": "widget",
+      "website": "https://www.typeform.com",
+      "src": [
+        "embed\\.typeform\\.com"
+      ]
+    },
+    {
+      "name": "Gravatar",
+      "category": "widget",
+      "website": "https://gravatar.com",
+      "src": [
+        "gravatar\\.com/avatar"
+      ]
+    },
+    {
+      "name": "PWA",
+      "category": "misc",
+      "website": "https://web.dev/progressive-web-apps",
+      "dom": [
+        "link[rel=\"manifest\"]"
+      ]
+    },
+    {
+      "name": "Open Graph",
+      "category": "misc",
+      "website": "https://ogp.me",
+      "meta": {
+        "og:title": "",
+        "og:type": "",
+        "og:image": ""
+      }
+    },
+    {
+      "name": "Twitter Cards",
+      "category": "misc",
+      "website": "https://developer.x.com/en/docs/twitter-for-websites/cards",
+      "meta": {
+        "twitter:card": ""
+      }
+    },
+    {
+      "name": "Schema.org",
+      "category": "misc",
+      "website": "https://schema.org",
+      "dom": [
+        "script[type=\"application/ld+json\"]",
+        "[itemscope]"
+      ]
+    },
+    {
+      "name": "RSS",
+      "category": "misc",
+      "website": "https://www.rssboard.org/rss-specification",
+      "dom": [
+        "link[type=\"application/rss+xml\"]"
+      ]
+    },
+    {
+      "name": "Atom",
+      "category": "misc",
+      "website": "https://datatracker.ietf.org/doc/html/rfc4287",
+      "dom": [
+        "link[type=\"application/atom+xml\"]"
+      ]
+    },
+    {
+      "name": "HTTP/2",
+      "category": "misc",
+      "website": "https://httpwg.org/specs/rfc9113.html",
+      "protocol": "h2"
+    },
+    {
+      "name": "HTTP/3",
+      "category": "misc",
+      "website": "https://httpwg.org/specs/rfc9114.html",
+      "protocol": "h3"
+    },
+    {
+      "name": "Priority Hints",
+      "category": "performance",
+      "website": "https://web.dev/articles/fetch-priority",
+      "html": [
+        "fetchpriority=[\"'](?:high|low)[\"']"
+      ]
+    },
+    {
+      "name": "Brotli",
+      "category": "performance",
+      "website": "https://github.com/google/brotli",
+      "headers": {
+        "content-encoding": "^br$"
+      }
+    },
+    {
+      "name": "Service Worker",
+      "category": "performance",
+      "website": "https://developer.mozilla.org/docs/Web/API/Service_Worker_API",
+      "js": {
+        "navigator.serviceWorker.controller": ""
+      }
+    },
+    {
+      "name": "Fastify",
+      "category": "web-framework",
+      "website": "https://fastify.dev",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Fastify$"
+      }
+    },
+    {
+      "name": "NestJS",
+      "category": "web-framework",
+      "website": "https://nestjs.com",
+      "implies": [
+        "Node.js"
+      ],
+      "html": [
+        "nestjs",
+        "@nestjs/"
+      ]
+    },
+    {
+      "name": "SolidJS",
+      "category": "js-framework",
+      "website": "https://www.solidjs.com",
+      "js": {
+        "Solid": ""
+      },
+      "html": [
+        "_solidjs"
+      ]
+    },
+    {
+      "name": "Qwik",
+      "category": "js-framework",
+      "website": "https://qwik.dev",
+      "html": [
+        "q:container",
+        "qwik/json"
+      ],
+      "js": {
+        "qwikloader": ""
+      }
+    },
+    {
+      "name": "Lit",
+      "category": "js-framework",
+      "website": "https://lit.dev",
+      "js": {
+        "litElementVersions": ""
+      },
+      "html": [
+        "lit-element",
+        "lit-html"
+      ]
+    },
+    {
+      "name": "Quasar",
+      "category": "ui-framework",
+      "website": "https://quasar.dev",
+      "implies": [
+        "Vue.js"
+      ],
+      "js": {
+        "Quasar": ""
+      },
+      "html": [
+        "quasar"
+      ]
+    },
+    {
+      "name": "Ionic",
+      "category": "ui-framework",
+      "website": "https://ionicframework.com",
+      "src": [
+        "ionic(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "ionic": ""
+      }
+    },
+    {
+      "name": "Mantine",
+      "category": "ui-framework",
+      "website": "https://mantine.dev",
+      "html": [
+        "mantine-"
+      ],
+      "js": {
+        "__mantineStylesheet": ""
+      }
+    },
+    {
+      "name": "Framer Sites",
+      "category": "page-builder",
+      "website": "https://www.framer.com",
+      "html": [
+        "framerusercontent\\.com",
+        "data-framer-"
+      ],
+      "meta": {
+        "generator": "^Framer"
+      }
+    },
+    {
+      "name": "Snowplow",
+      "category": "analytics",
+      "website": "https://snowplow.io",
+      "src": [
+        "sp\\.js",
+        "snowplow"
+      ],
+      "js": {
+        "GlobalSnowplowNamespace": ""
+      }
+    },
+    {
+      "name": "RudderStack",
+      "category": "analytics",
+      "website": "https://www.rudderstack.com",
+      "src": [
+        "cdn\\.rudderlabs\\.com",
+        "rudderstack\\.com"
+      ],
+      "js": {
+        "rudderanalytics": ""
+      }
+    },
+    {
+      "name": "mParticle",
+      "category": "analytics",
+      "website": "https://www.mparticle.com",
+      "src": [
+        "mparticle\\.com"
+      ],
+      "js": {
+        "mParticle": ""
+      }
+    },
+    {
+      "name": "Chartbeat",
+      "category": "analytics",
+      "website": "https://chartbeat.com",
+      "src": [
+        "static\\.chartbeat\\.com"
+      ],
+      "js": {
+        "_sf_async_config": ""
+      }
+    },
+    {
+      "name": "Parse.ly",
+      "category": "analytics",
+      "website": "https://www.parse.ly",
+      "src": [
+        "cdn\\.parsely\\.com"
+      ],
+      "js": {
+        "PARSELY": ""
+      }
+    },
+    {
+      "name": "Quantcast Measure",
+      "category": "analytics",
+      "website": "https://www.quantcast.com",
+      "src": [
+        "quantserve\\.com",
+        "quant\\.js"
+      ],
+      "js": {
+        "_qevents": ""
+      }
+    },
+    {
+      "name": "Clicky",
+      "category": "analytics",
+      "website": "https://clicky.com",
+      "src": [
+        "static\\.getclicky\\.com"
+      ],
+      "js": {
+        "clicky": ""
+      }
+    },
+    {
+      "name": "GoSquared",
+      "category": "analytics",
+      "website": "https://www.gosquared.com",
+      "src": [
+        "d\\.gosquared\\.com"
+      ],
+      "js": {
+        "GoSquared": ""
+      }
+    },
+    {
+      "name": "Pendo",
+      "category": "analytics",
+      "website": "https://www.pendo.io",
+      "src": [
+        "cdn\\.pendo\\.io"
+      ],
+      "js": {
+        "pendo": ""
+      }
+    },
+    {
+      "name": "Smartlook",
+      "category": "analytics",
+      "website": "https://www.smartlook.com",
+      "src": [
+        "rec\\.smartlook\\.com"
+      ],
+      "js": {
+        "smartlook": ""
+      }
+    },
+    {
+      "name": "Lucky Orange",
+      "category": "analytics",
+      "website": "https://www.luckyorange.com",
+      "src": [
+        "tools\\.luckyorange\\.com"
+      ],
+      "js": {
+        "__lo_site_id": ""
+      }
+    },
+    {
+      "name": "Contentsquare",
+      "category": "analytics",
+      "website": "https://contentsquare.com",
+      "src": [
+        "contentsquare\\.net",
+        "t\\.contentsquare\\.net"
+      ],
+      "js": {
+        "CS_CONF": ""
+      }
+    },
+    {
+      "name": "Grafana Faro",
+      "category": "rum",
+      "website": "https://grafana.com/products/cloud/faro",
+      "src": [
+        "grafana\\.net/faro"
+      ],
+      "js": {
+        "faro": ""
+      }
+    },
+    {
+      "name": "SpeedCurve LUX",
+      "category": "rum",
+      "website": "https://www.speedcurve.com",
+      "src": [
+        "cdn\\.speedcurve\\.com"
+      ],
+      "js": {
+        "LUX": ""
+      }
+    },
+    {
+      "name": "FingerprintJS",
+      "category": "security",
+      "website": "https://fingerprint.com",
+      "src": [
+        "fpjs\\.io",
+        "fingerprintjs"
+      ],
+      "js": {
+        "FingerprintJS": ""
+      }
+    },
+    {
+      "name": "reCAPTCHA Enterprise",
+      "category": "security",
+      "website": "https://cloud.google.com/recaptcha-enterprise",
+      "src": [
+        "recaptcha/enterprise"
+      ],
+      "js": {
+        "grecaptcha": ""
+      }
+    },
+    {
+      "name": "Microsoft Advertising",
+      "category": "advertising",
+      "website": "https://ads.microsoft.com",
+      "src": [
+        "bat\\.bing\\.com/bat\\.js"
+      ],
+      "js": {
+        "uetq": ""
+      }
+    },
+    {
+      "name": "Reddit Pixel",
+      "category": "advertising",
+      "website": "https://www.redditinc.com/advertising",
+      "src": [
+        "redditstatic\\.com/ads/pixel"
+      ],
+      "js": {
+        "rdt": ""
+      }
+    },
+    {
+      "name": "Criteo OneTag",
+      "category": "advertising",
+      "website": "https://www.criteo.com",
+      "src": [
+        "static\\.criteo\\.net/js/ld/ld\\.js"
+      ]
+    },
+    {
+      "name": "Gorgias",
+      "category": "live-chat",
+      "website": "https://www.gorgias.com",
+      "src": [
+        "config\\.gorgias\\.chat",
+        "gorgias-chat"
+      ]
+    },
+    {
+      "name": "Re:amaze",
+      "category": "live-chat",
+      "website": "https://www.reamaze.com",
+      "src": [
+        "cdn\\.reamaze\\.com"
+      ],
+      "js": {
+        "Reamaze": ""
+      }
+    },
+    {
+      "name": "Judge.me",
+      "category": "cms-plugin",
+      "website": "https://judge.me",
+      "implies": [
+        "Shopify"
+      ],
+      "src": [
+        "cdn\\.judge\\.me"
+      ],
+      "js": {
+        "jdgm": ""
+      }
+    },
+    {
+      "name": "Yotpo",
+      "category": "cms-plugin",
+      "website": "https://www.yotpo.com",
+      "src": [
+        "staticw2\\.yotpo\\.com",
+        "cdn\\.yotpo\\.com"
+      ],
+      "js": {
+        "yotpo": ""
+      }
+    },
+    {
+      "name": "WPForms",
+      "category": "cms-plugin",
+      "website": "https://wpforms.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "wpforms"
+      ]
+    },
+    {
+      "name": "Ninja Forms",
+      "category": "cms-plugin",
+      "website": "https://ninjaforms.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "ninja-forms"
+      ]
+    },
+    {
+      "name": "Trustpilot",
+      "category": "widget",
+      "website": "https://www.trustpilot.com",
+      "src": [
+        "widget\\.trustpilot\\.com"
+      ],
+      "js": {
+        "Trustpilot": ""
+      }
+    },
+    {
+      "name": "Survicate",
+      "category": "widget",
+      "website": "https://survicate.com",
+      "src": [
+        "survicate\\.com"
+      ],
+      "js": {
+        "_survicate": ""
+      }
+    },
+    {
+      "name": "Bunny CDN",
+      "category": "cdn",
+      "website": "https://bunny.net",
+      "headers": {
+        "server": "^BunnyCDN"
+      },
+      "src": [
+        "\\.b-cdn\\.net"
+      ]
+    },
+    {
+      "name": "KeyCDN",
+      "category": "cdn",
+      "website": "https://www.keycdn.com",
+      "headers": {
+        "server": "^keycdn-engine"
+      }
+    },
+    {
+      "name": "StackPath",
+      "category": "cdn",
+      "website": "https://www.stackpath.com",
+      "headers": {
+        "x-hw": "",
+        "server": "^StackPath"
+      }
+    },
+    {
+      "name": "DigitalOcean",
+      "category": "hosting",
+      "website": "https://www.digitalocean.com",
+      "headers": {
+        "server": "^DigitalOcean"
+      }
+    },
+    {
+      "name": "Railway",
+      "category": "hosting",
+      "website": "https://railway.app",
+      "headers": {
+        "server": "^railway"
+      }
+    },
+    {
+      "name": "Directus",
+      "category": "cms",
+      "website": "https://directus.io",
+      "implies": [
+        "Node.js"
+      ],
+      "src": [
+        "directus"
+      ],
+      "headers": {
+        "x-powered-by": "^Directus"
+      }
+    },
+    {
+      "name": "Meilisearch",
+      "category": "search",
+      "website": "https://www.meilisearch.com",
+      "src": [
+        "meilisearch"
+      ],
+      "js": {
+        "meilisearch": ""
+      }
+    },
+    {
+      "name": "Typesense",
+      "category": "search",
+      "website": "https://typesense.org",
+      "src": [
+        "typesense"
+      ],
+      "js": {
+        "Typesense": ""
+      }
+    },
+    {
+      "name": "Elasticsearch",
+      "category": "search",
+      "website": "https://www.elastic.co/elasticsearch",
+      "headers": {
+        "x-elastic-product": ""
+      }
+    },
+    {
+      "name": "Socket.io",
+      "category": "js-library",
+      "website": "https://socket.io",
+      "src": [
+        "socket\\.io"
+      ],
+      "js": {
+        "io": ""
+      }
+    },
+    {
+      "name": "Pusher",
+      "category": "js-library",
+      "website": "https://pusher.com",
+      "src": [
+        "pusher\\.com"
+      ],
+      "js": {
+        "Pusher": ""
+      }
+    },
+    {
+      "name": "Workbox",
+      "category": "performance",
+      "website": "https://developer.chrome.com/docs/workbox",
+      "src": [
+        "workbox"
+      ],
+      "js": {
+        "workbox": ""
+      }
+    },
+    {
+      "name": "Day.js",
+      "category": "js-library",
+      "website": "https://day.js.org",
+      "js": {
+        "dayjs": ""
+      },
+      "src": [
+        "dayjs(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "RxJS",
+      "category": "js-library",
+      "website": "https://rxjs.dev",
+      "js": {
+        "rxjs": ""
+      },
+      "src": [
+        "rxjs"
+      ]
+    },
+    {
+      "name": "Embla Carousel",
+      "category": "js-library",
+      "website": "https://www.embla-carousel.com",
+      "src": [
+        "embla-carousel"
+      ],
+      "html": [
+        "embla"
+      ]
+    },
+    {
+      "name": "Flickity",
+      "category": "js-library",
+      "website": "https://flickity.metafizzy.co",
+      "src": [
+        "flickity"
+      ],
+      "dom": [
+        ".flickity-enabled"
+      ]
+    },
+    {
+      "name": "Giscus",
+      "category": "comments",
+      "website": "https://giscus.app",
+      "src": [
+        "giscus\\.app"
+      ],
+      "html": [
+        "giscus-frame"
+      ]
+    },
+    {
+      "name": "Commento",
+      "category": "comments",
+      "website": "https://commento.io",
+      "src": [
+        "cdn\\.commento\\.io"
+      ]
+    },
+    {
+      "name": "AB Tasty",
+      "category": "ab-testing",
+      "website": "https://www.abtasty.com",
+      "src": [
+        "try\\.abtasty\\.com"
+      ],
+      "js": {
+        "ABTasty": ""
+      }
+    },
+    {
+      "name": "Statsig",
+      "category": "ab-testing",
+      "website": "https://www.statsig.com",
+      "src": [
+        "statsigapi\\.net",
+        "statsig\\.com"
+      ],
+      "js": {
+        "statsig": ""
+      }
+    },
+    {
+      "name": "GrowthBook",
+      "category": "ab-testing",
+      "website": "https://www.growthbook.io",
+      "src": [
+        "cdn\\.growthbook\\.io"
+      ],
+      "js": {
+        "growthbook": ""
+      }
+    },
+    {
+      "name": "Google Optimize",
+      "category": "ab-testing",
+      "website": "https://marketingplatform.google.com/about/optimize",
+      "src": [
+        "googleoptimize\\.com"
+      ],
+      "js": {
+        "google_optimize": ""
+      }
+    },
+    {
+      "name": "Braze",
+      "category": "marketing",
+      "website": "https://www.braze.com",
+      "src": [
+        "js\\.appboycdn\\.com",
+        "sdk\\.braze\\.com"
+      ],
+      "js": {
+        "appboy": ""
+      }
+    },
+    {
+      "name": "Iterable",
+      "category": "marketing",
+      "website": "https://iterable.com",
+      "src": [
+        "js\\.iterable\\.com"
+      ],
+      "js": {
+        "iterable": ""
+      }
+    },
+    {
+      "name": "Customer.io",
+      "category": "marketing",
+      "website": "https://customer.io",
+      "src": [
+        "customer\\.io",
+        "cdp\\.customer\\.io"
+      ],
+      "js": {
+        "_cio": ""
+      }
+    },
+    {
+      "name": "SendGrid",
+      "category": "marketing",
+      "website": "https://sendgrid.com",
+      "src": [
+        "sendgrid\\.net"
+      ]
+    },
+    {
+      "name": "Omnisend",
+      "category": "marketing",
+      "website": "https://www.omnisend.com",
+      "src": [
+        "omnisnippet1\\.com",
+        "omnisend\\.com"
+      ]
+    },
+    {
+      "name": "Unbounce",
+      "category": "marketing",
+      "website": "https://unbounce.com",
+      "src": [
+        "ubembed\\.com",
+        "unbouncepages\\.com"
+      ]
+    },
+    {
+      "name": "WalkMe",
+      "category": "marketing",
+      "website": "https://www.walkme.com",
+      "src": [
+        "walkme\\.com"
+      ],
+      "js": {
+        "WalkMeAPI": ""
+      }
+    },
+    {
+      "name": "Appcues",
+      "category": "marketing",
+      "website": "https://www.appcues.com",
+      "src": [
+        "fast\\.appcues\\.com"
+      ],
+      "js": {
+        "Appcues": ""
+      }
+    },
+    {
+      "name": "Dynatrace",
+      "category": "rum",
+      "website": "https://www.dynatrace.com",
+      "src": [
+        "js-cdn\\.dynatrace\\.com",
+        "ruxitagentjs"
+      ],
+      "js": {
+        "dT_": ""
+      }
+    },
+    {
+      "name": "AppDynamics",
+      "category": "rum",
+      "website": "https://www.appdynamics.com",
+      "src": [
+        "cdn\\.appdynamics\\.com"
+      ],
+      "js": {
+        "ADRUM": ""
+      }
+    },
+    {
+      "name": "Elastic APM",
+      "category": "rum",
+      "website": "https://www.elastic.co/apm",
+      "src": [
+        "elastic-apm"
+      ],
+      "js": {
+        "elasticApm": ""
+      }
+    },
+    {
+      "name": "Highlight.io",
+      "category": "error-tracking",
+      "website": "https://www.highlight.io",
+      "src": [
+        "highlight\\.io"
+      ],
+      "js": {
+        "H": ""
+      }
+    },
+    {
+      "name": "DocuSign",
+      "category": "widget",
+      "website": "https://www.docusign.com",
+      "src": [
+        "docusign\\.net",
+        "js\\.docusign\\.com"
+      ]
+    },
+    {
+      "name": "Statuspage",
+      "category": "widget",
+      "website": "https://www.atlassian.com/software/statuspage",
+      "src": [
+        "statuspage\\.io"
+      ]
+    },
+    {
+      "name": "Ketch",
+      "category": "cookie-compliance",
+      "website": "https://www.ketch.com",
+      "src": [
+        "cdn\\.ketchjs\\.com"
+      ],
+      "js": {
+        "ketch": ""
+      }
+    },
+    {
+      "name": "TrustArc",
+      "category": "cookie-compliance",
+      "website": "https://trustarc.com",
+      "src": [
+        "consent\\.trustarc\\.com"
+      ],
+      "js": {
+        "truste": ""
+      }
+    },
+    {
+      "name": "Osano",
+      "category": "cookie-compliance",
+      "website": "https://www.osano.com",
+      "src": [
+        "cmp\\.osano\\.com"
+      ],
+      "js": {
+        "Osano": ""
+      }
+    },
+    {
+      "name": "Shopify Plus",
+      "category": "ecommerce",
+      "website": "https://www.shopify.com/plus",
+      "implies": [
+        "Shopify"
+      ],
+      "cookies": [
+        "^_shopify_y$"
+      ],
+      "headers": {
+        "x-shopid": ""
+      }
+    },
+    {
+      "name": "Headless Shopify",
+      "category": "ecommerce",
+      "website": "https://www.shopify.com",
+      "implies": [
+        "Shopify"
+      ],
+      "src": [
+        "cdn\\.shopify\\.com",
+        "myshopify\\.com"
+      ],
+      "js": {
+        "Shopify": ""
+      }
+    },
+    {
+      "name": "Turbopack",
+      "category": "build-tool",
+      "website": "https://turbo.build",
+      "html": [
+        "/_next/static/chunks/turbopack"
+      ]
+    },
+    {
+      "name": "esbuild",
+      "category": "build-tool",
+      "website": "https://esbuild.github.io",
+      "html": [
+        "esbuild"
+      ]
+    },
+    {
+      "name": "Rollup",
+      "category": "build-tool",
+      "website": "https://rollupjs.org",
+      "html": [
+        "rollup"
+      ]
+    },
+    {
+      "name": "TensorFlow.js",
+      "category": "js-library",
+      "website": "https://www.tensorflow.org/js",
+      "src": [
+        "tensorflow"
+      ],
+      "js": {
+        "tf": ""
+      }
+    },
+    {
+      "name": "Stripe Elements",
+      "category": "payment",
+      "website": "https://stripe.com/payments/elements",
+      "implies": [
+        "Stripe"
+      ],
+      "src": [
+        "js\\.stripe\\.com/v3"
+      ],
+      "html": [
+        "StripeElement"
+      ]
+    },
+    {
+      "name": "PayPal Commerce Platform",
+      "category": "payment",
+      "website": "https://www.paypal.com",
+      "implies": [
+        "PayPal"
+      ],
+      "src": [
+        "paypal\\.com/sdk/js"
+      ]
+    },
+    {
+      "name": "CNZZ",
+      "category": "analytics",
+      "website": "https://www.umeng.com",
+      "src": [
+        "cnzz\\.com",
+        "umeng\\.com"
+      ]
+    },
+    {
+      "name": "51.la",
+      "category": "analytics",
+      "website": "https://www.51.la",
+      "src": [
+        "js\\.51\\.la"
+      ]
+    },
+    {
+      "name": "Hydrogen",
+      "category": "js-framework",
+      "website": "https://hydrogen.shopify.dev",
+      "description": "Shopify’s React framework for custom storefronts.",
+      "implies": [
+        "React",
+        "Shopify"
+      ],
+      "src": [
+        "@shopify/hydrogen"
+      ]
+    },
+    {
+      "name": "Stimulus",
+      "category": "js-framework",
+      "website": "https://stimulus.hotwired.dev",
+      "src": [
+        "stimulus(?:\\.min)?\\.js",
+        "@hotwired/stimulus"
+      ],
+      "js": {
+        "Stimulus": ""
+      },
+      "html": [
+        "data-controller="
+      ]
+    },
+    {
+      "name": "Turbo",
+      "category": "js-framework",
+      "website": "https://turbo.hotwired.dev",
+      "src": [
+        "@hotwired/turbo",
+        "turbo(?:\\.es2017)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Turbo": ""
+      }
+    },
+    {
+      "name": "Fresh",
+      "category": "js-framework",
+      "website": "https://fresh.deno.dev",
+      "implies": [
+        "Deno"
+      ],
+      "html": [
+        "__FRSH",
+        "data-fresh-"
+      ],
+      "src": [
+        "/_frsh/"
+      ]
+    },
+    {
+      "name": "Deno",
+      "category": "programming-language",
+      "website": "https://deno.com"
+    },
+    {
+      "name": "Hono",
+      "category": "web-framework",
+      "website": "https://hono.dev",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Hono"
+      }
+    },
+    {
+      "name": "Koa",
+      "category": "web-framework",
+      "website": "https://koajs.com",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^koa"
+      }
+    },
+    {
+      "name": "FastAPI",
+      "category": "web-framework",
+      "website": "https://fastapi.tiangolo.com",
+      "implies": [
+        "Python"
+      ],
+      "headers": {
+        "x-powered-by": "^FastAPI"
+      }
+    },
+    {
+      "name": "Phoenix",
+      "category": "web-framework",
+      "website": "https://www.phoenixframework.org",
+      "implies": [
+        "Elixir"
+      ],
+      "html": [
+        "data-phx-",
+        "phx-click",
+        "phx-hook"
+      ],
+      "js": {
+        "liveSocket": ""
+      }
+    },
+    {
+      "name": "Gin",
+      "category": "web-framework",
+      "website": "https://gin-gonic.com",
+      "implies": [
+        "Go"
+      ],
+      "headers": {
+        "server": "^gin"
+      }
+    },
+    {
+      "name": "Flutter Web",
+      "category": "js-framework",
+      "website": "https://flutter.dev",
+      "src": [
+        "flutter(?:_bootstrap|\\.js)",
+        "canvaskit"
+      ],
+      "js": {
+        "_flutter": ""
+      }
+    },
+    {
+      "name": "Capacitor",
+      "category": "js-library",
+      "website": "https://capacitorjs.com",
+      "src": [
+        "capacitor\\.js"
+      ],
+      "js": {
+        "Capacitor": ""
+      }
+    },
+    {
+      "name": "Cordova",
+      "category": "js-library",
+      "website": "https://cordova.apache.org",
+      "src": [
+        "cordova\\.js"
+      ],
+      "js": {
+        "cordova": ""
+      }
+    },
+    {
+      "name": "Redux",
+      "category": "js-library",
+      "website": "https://redux.js.org",
+      "js": {
+        "__REDUX_DEVTOOLS_EXTENSION__": ""
+      },
+      "src": [
+        "redux(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "TanStack Query",
+      "category": "js-library",
+      "website": "https://tanstack.com/query",
+      "src": [
+        "@tanstack/react-query",
+        "react-query"
+      ]
+    },
+    {
+      "name": "Framer Motion",
+      "category": "js-library",
+      "website": "https://www.framer.com/motion",
+      "src": [
+        "framer-motion"
+      ],
+      "html": [
+        "data-framer-appear"
+      ]
+    },
+    {
+      "name": "DaisyUI",
+      "category": "ui-framework",
+      "website": "https://daisyui.com",
+      "implies": [
+        "Tailwind CSS"
+      ],
+      "src": [
+        "daisyui(?:@|/)",
+        "cdn\\.jsdelivr\\.net/npm/daisyui"
+      ]
+    },
+    {
+      "name": "Lucide",
+      "category": "font",
+      "website": "https://lucide.dev",
+      "src": [
+        "lucide(?:-react)?(?:\\.min)?\\.js",
+        "unpkg\\.com/lucide"
+      ]
+    },
+    {
+      "name": "Heroicons",
+      "category": "font",
+      "website": "https://heroicons.com",
+      "src": [
+        "heroicons"
+      ]
+    },
+    {
+      "name": "Tabler Icons",
+      "category": "font",
+      "website": "https://tabler.io/icons",
+      "src": [
+        "tabler-icons",
+        "@tabler/icons"
+      ]
+    },
+    {
+      "name": "UnoCSS",
+      "category": "ui-framework",
+      "website": "https://unocss.dev",
+      "src": [
+        "unocss"
+      ],
+      "html": [
+        "__unocss"
+      ]
+    },
+    {
+      "name": "Pico CSS",
+      "category": "ui-framework",
+      "website": "https://picocss.com",
+      "src": [
+        "pico(?:\\.min)?\\.css"
+      ]
+    },
+    {
+      "name": "Luxon",
+      "category": "js-library",
+      "website": "https://moment.github.io/luxon",
+      "js": {
+        "luxon": ""
+      },
+      "src": [
+        "luxon(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "date-fns",
+      "category": "js-library",
+      "website": "https://date-fns.org",
+      "src": [
+        "date-fns"
+      ]
+    },
+    {
+      "name": "Ramda",
+      "category": "js-library",
+      "website": "https://ramdajs.com",
+      "src": [
+        "ramda(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "ECharts",
+      "category": "js-library",
+      "website": "https://echarts.apache.org",
+      "js": {
+        "echarts": ""
+      },
+      "src": [
+        "echarts(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "Highcharts",
+      "category": "js-library",
+      "website": "https://www.highcharts.com",
+      "js": {
+        "Highcharts": ""
+      },
+      "src": [
+        "highcharts"
+      ]
+    },
+    {
+      "name": "ApexCharts",
+      "category": "js-library",
+      "website": "https://apexcharts.com",
+      "js": {
+        "ApexCharts": ""
+      },
+      "src": [
+        "apexcharts"
+      ]
+    },
+    {
+      "name": "PixiJS",
+      "category": "js-library",
+      "website": "https://pixijs.com",
+      "js": {
+        "PIXI": ""
+      },
+      "src": [
+        "pixi(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "Phaser",
+      "category": "js-library",
+      "website": "https://phaser.io",
+      "js": {
+        "Phaser": ""
+      },
+      "src": [
+        "phaser(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "MapLibre GL JS",
+      "category": "maps",
+      "website": "https://maplibre.org",
+      "js": {
+        "maplibregl": ""
+      },
+      "src": [
+        "maplibre-gl"
+      ]
+    },
+    {
+      "name": "PDF.js",
+      "category": "js-library",
+      "website": "https://mozilla.github.io/pdf.js",
+      "src": [
+        "pdf(?:\\.mjs|\\.min\\.js|\\.worker)"
+      ],
+      "js": {
+        "pdfjsLib": ""
+      }
+    },
+    {
+      "name": "Monaco Editor",
+      "category": "js-library",
+      "website": "https://microsoft.github.io/monaco-editor",
+      "js": {
+        "monaco": ""
+      },
+      "src": [
+        "monaco-editor"
+      ]
+    },
+    {
+      "name": "CodeMirror",
+      "category": "js-library",
+      "website": "https://codemirror.net",
+      "js": {
+        "CodeMirror": ""
+      },
+      "src": [
+        "codemirror"
+      ]
+    },
+    {
+      "name": "Prism.js",
+      "category": "js-library",
+      "website": "https://prismjs.com",
+      "src": [
+        "prism(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Prism": ""
+      }
+    },
+    {
+      "name": "Highlight.js",
+      "category": "js-library",
+      "website": "https://highlightjs.org",
+      "js": {
+        "hljs": ""
+      },
+      "src": [
+        "highlight(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "KaTeX",
+      "category": "js-library",
+      "website": "https://katex.org",
+      "src": [
+        "katex(?:\\.min)?\\.(?:js|css)"
+      ]
+    },
+    {
+      "name": "MathJax",
+      "category": "js-library",
+      "website": "https://www.mathjax.org",
+      "js": {
+        "MathJax": ""
+      },
+      "src": [
+        "mathjax"
+      ]
+    },
+    {
+      "name": "Ably",
+      "category": "js-library",
+      "website": "https://ably.com",
+      "src": [
+        "cdn\\.ably\\.(?:com|io)"
+      ],
+      "js": {
+        "Ably": ""
+      }
+    },
+    {
+      "name": "LiveKit",
+      "category": "js-library",
+      "website": "https://livekit.io",
+      "src": [
+        "livekit"
+      ]
+    },
+    {
+      "name": "Liveblocks",
+      "category": "js-library",
+      "website": "https://liveblocks.io",
+      "src": [
+        "liveblocks"
+      ]
+    },
+    {
+      "name": "Payload CMS",
+      "category": "cms",
+      "website": "https://payloadcms.com",
+      "implies": [
+        "Node.js"
+      ],
+      "src": [
+        "payloadcms",
+        "/admin/payload"
+      ]
+    },
+    {
+      "name": "Storyblok",
+      "category": "cms",
+      "website": "https://www.storyblok.com",
+      "src": [
+        "storyblok\\.com",
+        "app\\.storyblok\\.com"
+      ]
+    },
+    {
+      "name": "Builder.io",
+      "category": "cms",
+      "website": "https://www.builder.io",
+      "src": [
+        "cdn\\.builder\\.io"
+      ],
+      "js": {
+        "Builder": ""
+      }
+    },
+    {
+      "name": "DatoCMS",
+      "category": "cms",
+      "website": "https://www.datocms.com",
+      "src": [
+        "datocms-assets\\.com",
+        "datocms"
+      ]
+    },
+    {
+      "name": "Hygraph",
+      "category": "cms",
+      "website": "https://hygraph.com",
+      "src": [
+        "graphcms\\.com",
+        "hygraph\\.com"
+      ]
+    },
+    {
+      "name": "SharePoint",
+      "category": "cms",
+      "website": "https://www.microsoft.com/microsoft-365/sharepoint",
+      "implies": [
+        "ASP.NET"
+      ],
+      "headers": {
+        "microsoftsharepointteamservices": ""
+      },
+      "html": [
+        "/_layouts/\\d+/"
+      ]
+    },
+    {
+      "name": "Medusa",
+      "category": "ecommerce",
+      "website": "https://medusajs.com",
+      "src": [
+        "medusa(?:js)?"
+      ],
+      "js": {
+        "MEDUSA_BACKEND_URL": ""
+      }
+    },
+    {
+      "name": "Saleor",
+      "category": "ecommerce",
+      "website": "https://saleor.io",
+      "src": [
+        "saleor"
+      ]
+    },
+    {
+      "name": "Vendure",
+      "category": "ecommerce",
+      "website": "https://www.vendure.io",
+      "src": [
+        "vendure"
+      ]
+    },
+    {
+      "name": "Commerce.js",
+      "category": "ecommerce",
+      "website": "https://commercejs.com",
+      "src": [
+        "chec\\.io",
+        "commerce\\.js"
+      ]
+    },
+    {
+      "name": "Umami",
+      "category": "analytics",
+      "website": "https://umami.is",
+      "src": [
+        "umami(?:\\.js|/script\\.js)"
+      ],
+      "js": {
+        "umami": ""
+      }
+    },
+    {
+      "name": "Simple Analytics",
+      "category": "analytics",
+      "website": "https://simpleanalytics.com",
+      "src": [
+        "scripts\\.simpleanalyticscdn\\.com"
+      ]
+    },
+    {
+      "name": "OpenPanel",
+      "category": "analytics",
+      "website": "https://openpanel.dev",
+      "src": [
+        "openpanel\\.dev"
+      ]
+    },
+    {
+      "name": "Pirsch",
+      "category": "analytics",
+      "website": "https://pirsch.io",
+      "src": [
+        "api\\.pirsch\\.io",
+        "pirsch\\.io"
+      ]
+    },
+    {
+      "name": "Paddle",
+      "category": "payment",
+      "website": "https://www.paddle.com",
+      "src": [
+        "cdn\\.paddle\\.com"
+      ],
+      "js": {
+        "Paddle": ""
+      }
+    },
+    {
+      "name": "Chargebee",
+      "category": "payment",
+      "website": "https://www.chargebee.com",
+      "src": [
+        "js\\.chargebee\\.com"
+      ]
+    },
+    {
+      "name": "Recurly",
+      "category": "payment",
+      "website": "https://recurly.com",
+      "src": [
+        "js\\.recurly\\.com"
+      ],
+      "js": {
+        "recurly": ""
+      }
+    },
+    {
+      "name": "GoCardless",
+      "category": "payment",
+      "website": "https://gocardless.com",
+      "src": [
+        "pay\\.gocardless\\.com"
+      ]
+    },
+    {
+      "name": "Mercado Pago",
+      "category": "payment",
+      "website": "https://www.mercadopago.com",
+      "src": [
+        "sdk\\.mercadopago\\.com"
+      ],
+      "js": {
+        "MercadoPago": ""
+      }
+    },
+    {
+      "name": "WorkOS",
+      "category": "authentication",
+      "website": "https://workos.com",
+      "src": [
+        "cdn\\.workos\\.com"
+      ]
+    },
+    {
+      "name": "Stytch",
+      "category": "authentication",
+      "website": "https://stytch.com",
+      "src": [
+        "stytch\\.com"
+      ],
+      "js": {
+        "Stytch": ""
+      }
+    },
+    {
+      "name": "Keycloak",
+      "category": "authentication",
+      "website": "https://www.keycloak.org",
+      "src": [
+        "keycloak(?:\\.js|/js/)"
+      ]
+    },
+    {
+      "name": "Amazon Cognito",
+      "category": "authentication",
+      "website": "https://aws.amazon.com/cognito",
+      "src": [
+        "amazoncognito\\.com",
+        "cognito-idp"
+      ]
+    },
+    {
+      "name": "Auth.js",
+      "category": "authentication",
+      "website": "https://authjs.dev",
+      "src": [
+        "next-auth",
+        "@auth/core"
+      ],
+      "html": [
+        "/_next/data/.+/api/auth"
+      ]
+    },
+    {
+      "name": "Coveo",
+      "category": "search",
+      "website": "https://www.coveo.com",
+      "src": [
+        "static\\.cloud\\.coveo\\.com",
+        "coveo"
+      ],
+      "js": {
+        "Coveo": ""
+      }
+    },
+    {
+      "name": "InstantSearch.js",
+      "category": "search",
+      "website": "https://www.algolia.com/doc/guides/building-search-ui",
+      "implies": [
+        "Algolia"
+      ],
+      "src": [
+        "instantsearch(?:\\.js|\\.min\\.js)"
+      ]
+    },
+    {
+      "name": "Klevu",
+      "category": "search",
+      "website": "https://www.klevu.com",
+      "src": [
+        "js\\.klevu\\.com"
+      ]
+    },
+    {
+      "name": "Doofinder",
+      "category": "search",
+      "website": "https://www.doofinder.com",
+      "src": [
+        "cdn\\.doofinder\\.com"
+      ]
+    },
+    {
+      "name": "Jotform",
+      "category": "widget",
+      "website": "https://www.jotform.com",
+      "src": [
+        "js\\.jotform\\.com",
+        "form\\.jotform\\.com"
+      ]
+    },
+    {
+      "name": "Tally",
+      "category": "widget",
+      "website": "https://tally.so",
+      "src": [
+        "tally\\.so"
+      ]
+    },
+    {
+      "name": "Gravity Forms",
+      "category": "cms-plugin",
+      "website": "https://www.gravityforms.com",
+      "implies": [
+        "WordPress"
+      ],
+      "html": [
+        "gform_wrapper",
+        "gravityforms"
+      ]
+    },
+    {
+      "name": "Cal.com",
+      "category": "widget",
+      "website": "https://cal.com",
+      "src": [
+        "app\\.cal\\.com",
+        "cal\\.com/embed"
+      ]
+    },
+    {
+      "name": "SavvyCal",
+      "category": "widget",
+      "website": "https://savvycal.com",
+      "src": [
+        "embed\\.savvycal\\.com"
+      ]
+    },
+    {
+      "name": "Chili Piper",
+      "category": "widget",
+      "website": "https://www.chilipiper.com",
+      "src": [
+        "js\\.chilipiper\\.com"
+      ]
+    },
+    {
+      "name": "Mintlify",
+      "category": "documentation",
+      "website": "https://mintlify.com",
+      "meta": {
+        "generator": "^Mintlify(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "Scalar",
+      "category": "documentation",
+      "website": "https://scalar.com",
+      "src": [
+        "cdn\\.jsdelivr\\.net/npm/@scalar",
+        "cdn\\.scalar\\.com"
+      ]
+    },
+    {
+      "name": "Sphinx",
+      "category": "documentation",
+      "website": "https://www.sphinx-doc.org",
+      "meta": {
+        "generator": "^Sphinx(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      }
+    },
+    {
+      "name": "ReadMe",
+      "category": "documentation",
+      "website": "https://readme.com",
+      "src": [
+        "cdn\\.readme\\.io"
+      ]
+    },
+    {
+      "name": "Greenhouse",
+      "category": "widget",
+      "website": "https://www.greenhouse.io",
+      "src": [
+        "boards\\.greenhouse\\.io",
+        "grnhse\\.com"
+      ]
+    },
+    {
+      "name": "Lever",
+      "category": "widget",
+      "website": "https://www.lever.co",
+      "src": [
+        "jobs\\.lever\\.co"
+      ]
+    },
+    {
+      "name": "Ashby",
+      "category": "widget",
+      "website": "https://www.ashbyhq.com",
+      "src": [
+        "jobs\\.ashbyhq\\.com"
+      ]
+    },
+    {
+      "name": "Workable",
+      "category": "widget",
+      "website": "https://www.workable.com",
+      "src": [
+        "apply\\.workable\\.com"
+      ]
+    },
+    {
+      "name": "Mux",
+      "category": "video",
+      "website": "https://www.mux.com",
+      "src": [
+        "stream\\.mux\\.com",
+        "cdn\\.mux\\.io"
+      ]
+    },
+    {
+      "name": "Brightcove",
+      "category": "video",
+      "website": "https://www.brightcove.com",
+      "src": [
+        "players\\.brightcove\\.net"
+      ]
+    },
+    {
+      "name": "Dailymotion",
+      "category": "video",
+      "website": "https://www.dailymotion.com",
+      "src": [
+        "geo\\.dailymotion\\.com"
+      ]
+    },
+    {
+      "name": "Twitch",
+      "category": "video",
+      "website": "https://www.twitch.tv",
+      "src": [
+        "player\\.twitch\\.tv",
+        "embed\\.twitch\\.tv"
+      ]
+    },
+    {
+      "name": "Spotify",
+      "category": "video",
+      "website": "https://open.spotify.com",
+      "src": [
+        "open\\.spotify\\.com/embed"
+      ]
+    },
+    {
+      "name": "Memberstack",
+      "category": "widget",
+      "website": "https://www.memberstack.com",
+      "src": [
+        "static\\.memberstack\\.com"
+      ],
+      "js": {
+        "memberstack": ""
+      }
+    },
+    {
+      "name": "Outseta",
+      "category": "widget",
+      "website": "https://www.outseta.com",
+      "src": [
+        "cdn\\.outseta\\.com"
+      ]
+    },
+    {
+      "name": "AfterShip",
+      "category": "widget",
+      "website": "https://www.aftership.com",
+      "src": [
+        "aftership\\.com"
+      ]
+    },
+    {
+      "name": "Shippo",
+      "category": "widget",
+      "website": "https://goshippo.com",
+      "src": [
+        "goshippo\\.com"
+      ]
+    },
+    {
+      "name": "Tilda",
+      "category": "page-builder",
+      "website": "https://tilda.cc",
+      "src": [
+        "tildacdn\\.(?:com|info|net|one)",
+        "tilda\\.ws"
+      ],
+      "meta": {
+        "generator": "^Tilda"
+      }
+    },
+    {
+      "name": "Kentico",
+      "category": "cms",
+      "website": "https://www.kentico.com",
+      "implies": [
+        "ASP.NET"
+      ],
+      "html": [
+        "CMSPages/GetResource",
+        "CMSPages/GetFile"
+      ],
+      "meta": {
+        "generator": "^Kentico"
+      }
+    },
+    {
+      "name": "1C-Bitrix",
+      "category": "cms",
+      "website": "https://www.1c-bitrix.ru",
+      "implies": [
+        "PHP"
+      ],
+      "cookies": [
+        "^BITRIX_SM_"
+      ],
+      "html": [
+        "/bitrix/js/",
+        "/bitrix/templates/"
+      ]
+    },
+    {
+      "name": "Google Forms",
+      "category": "widget",
+      "website": "https://www.google.com/forms/about",
+      "src": [
+        "docs\\.google\\.com/forms/"
+      ]
+    },
+    {
+      "name": "Fancybox",
+      "category": "js-library",
+      "website": "https://fancyapps.com/fancybox",
+      "src": [
+        "fancybox(?:\\.umd)?(?:\\.min)?\\.(?:js|css)",
+        "@fancyapps/ui"
+      ],
+      "js": {
+        "Fancybox": ""
+      }
+    },
+    {
+      "name": "Splide",
+      "category": "js-library",
+      "website": "https://splidejs.com",
+      "src": [
+        "@splidejs/",
+        "splide(?:\\.min)?\\.(?:js|css)"
+      ],
+      "js": {
+        "Splide": ""
+      }
+    },
+    {
+      "name": "Owl Carousel",
+      "category": "js-library",
+      "website": "https://owlcarousel2.github.io/OwlCarousel2",
+      "src": [
+        "owl\\.carousel(?:\\.min)?\\.(?:js|css)"
+      ],
+      "dom": [
+        ".owl-carousel"
+      ]
+    },
+    {
+      "name": "Kaltura",
+      "category": "video",
+      "website": "https://corp.kaltura.com",
+      "src": [
+        "cdnapisec?\\.kaltura\\.com"
+      ],
+      "js": {
+        "kWidget": ""
+      }
+    },
+    {
+      "name": "Utterances",
+      "category": "comments",
+      "website": "https://utteranc.es",
+      "src": [
+        "utteranc\\.es"
+      ]
+    },
+    {
+      "name": "Bing Ads UET",
+      "category": "advertising",
+      "website": "https://ads.microsoft.com",
+      "src": [
+        "bat\\.bing\\.com/bat\\.js"
+      ],
+      "js": {
+        "uetq": ""
+      }
+    },
+    {
+      "name": "AdRoll",
+      "category": "advertising",
+      "website": "https://www.adroll.com",
+      "src": [
+        "s\\.adroll\\.com",
+        "d\\.adroll\\.com"
+      ]
+    },
+    {
+      "name": "Comscore",
+      "category": "analytics",
+      "website": "https://www.comscore.com",
+      "src": [
+        "scorecardresearch\\.com"
+      ],
+      "js": {
+        "COMSCORE": ""
+      }
+    },
+    {
+      "name": "Headless UI",
+      "category": "ui-framework",
+      "website": "https://headlessui.com",
+      "src": [
+        "@headlessui/"
+      ]
+    }
+  ]
+}

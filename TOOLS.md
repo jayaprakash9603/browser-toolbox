@@ -25,7 +25,7 @@ See [ROADMAP.md](./ROADMAP.md) for what is planned next.
 | **11. Image tools** | **Partial** | Resize, crop, convert, info, Base64 in `image.image-toolkit`. |
 | **12. QR** | **Shipped** | Generate + decode in `generators.qr-toolkit`. |
 | **13. Web page / SEO** | **Shipped** / **Partial** | `web.page-info`, `seo.toolkit`. No broken-link crawler yet (Phase 3). |
-| **14. Website inspector (Wappalyzer-style)** | **Deferred** | Phase 5 epic. |
+| **14. Website inspector (Wappalyzer-style)** | **Shipped** | `web.tech-stack` (Tech Stack Detective): on-demand local attribution, evidence, export. |
 | **15. Element inspector / selectors** | **Shipped** | QA toolkits + shared picker/selector engine. |
 | **16–18. Responsive, rulers, measurement** | **Deferred** | Phase 5. |
 | **19. Productivity (tabs, bookmarks)** | **Partial** | Tasks, notes, timer, tab search/duplicates/URLs. No bookmark manager or tab groups yet. |

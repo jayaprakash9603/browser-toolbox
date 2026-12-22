@@ -102,7 +102,7 @@ export const EMBED_RULES: TechRule[] = [
   { name: 'Material Icons', category: 'font', website: 'https://fonts.google.com/icons', src: ['fonts\\.googleapis\\.com/icon\\?family=Material'] },
   { name: 'Google Maps', category: 'maps', website: 'https://developers.google.com/maps', src: ['maps\\.googleapis\\.com/maps/api/js', 'google\\.com/maps/embed'], js: { 'google.maps.version': VERSION } },
   { name: 'Leaflet', category: 'maps', website: 'https://leafletjs.com', js: { 'L.version': VERSION }, dom: ['.leaflet-container'] },
-  { name: 'Mapbox GL JS', category: 'maps', website: 'https://www.mapbox.com/mapbox-gljs', src: ['api\\.mapbox\\.com'], js: { 'mapboxgl.version': VERSION }, dom: ['.mapboxgl-map'] },
+  { name: 'Mapbox GL JS', category: 'maps', website: 'https://www.mapbox.com/mapbox-gljs', src: ['api\\.mapbox\\.com'], js: { 'mapboxgl.version': VERSION }, dom: ['.mapboxgl-map'], css: ['\\.mapboxgl-canvas'] },
   { name: 'OpenStreetMap', category: 'maps', website: 'https://www.openstreetmap.org', src: ['openstreetmap\\.org/export/embed'] },
   { name: 'YouTube', category: 'video', website: 'https://www.youtube.com', src: ['youtube(?:-nocookie)?\\.com/embed', 'youtube\\.com/iframe_api'] },
   { name: 'Vimeo', category: 'video', website: 'https://vimeo.com', src: ['player\\.vimeo\\.com'] },

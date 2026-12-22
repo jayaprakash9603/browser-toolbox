@@ -22,6 +22,7 @@ function hit(partial: Partial<TechHit> & Pick<TechHit, 'name' | 'category' | 'ev
 const { scan } = vi.hoisted(() => ({
   scan: {
     url: 'https://example.com/app',
+    documentKey: '1:https://example.com/app',
     scannedAt: '2026-10-29T10:00:00.000Z',
     durationMs: 88,
     headersAvailable: true,
@@ -67,7 +68,14 @@ const { scan } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/features/tech-stack/useTechScan', () => ({
-  useTechScan: () => ({ state: { status: 'ready', scan }, rescan: vi.fn() }),
+  useTechScan: () => ({
+    state: { status: 'ready', scan, documentKey: scan.documentKey },
+    rescan: vi.fn(),
+    checkHeaders: vi.fn(),
+    headersBusy: false,
+    deepScan: async () => {},
+    deepScanBusy: false,
+  }),
 }))
 
 afterEach(cleanup)

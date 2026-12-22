@@ -30,18 +30,38 @@ function scanHost(url: string): string {
   }
 }
 
+function exportEvidenceDetail(detail: string): string {
+  if (detail.startsWith('html:')) return 'html: [redacted]'
+  if (detail.startsWith('inline script:')) return 'inline script: [redacted]'
+  return detail.replace(/https?:\/\/[^\s?#]+(?:\?[^\s#]*)?/gi, (url) => {
+    try {
+      return new URL(url).origin + new URL(url).pathname
+    } catch {
+      return url.split('?')[0]?.split('#')[0] ?? url
+    }
+  })
+}
+
 export function techScanToCsv(scan: TechScan): string {
+  const pageUrl = (() => {
+    try {
+      const parsed = new URL(scan.url)
+      return `${parsed.origin}${parsed.pathname}`
+    } catch {
+      return scan.url
+    }
+  })()
   const rows = scan.hits.map((hit) => [
     hit.name,
     categoryLabel(hit.category),
-    hit.version ?? '',
+    hit.versionConflict ? '' : (hit.version ?? ''),
     hit.website ?? '',
-    hit.evidence,
+    exportEvidenceDetail(hit.evidence),
     hit.confidence.toFixed(2),
     hit.confidenceLevel,
     hit.implied ? 'true' : 'false',
-    hit.evidenceItems.map((item) => item.detail).join('; '),
-    scan.url,
+    hit.evidenceItems.map((item) => exportEvidenceDetail(item.detail)).join('; '),
+    pageUrl,
     scan.scannedAt,
   ])
   return [CSV_HEADER, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
@@ -56,18 +76,26 @@ export function techScanToJson(scan: TechScan): string {
       durationMs: scan.durationMs ?? 0,
       engineVersion: scan.engineVersion ?? DETECTION_ENGINE_VERSION,
       headersAvailable: scan.headersAvailable ?? false,
+      headerSource: scan.headerSource ?? 'none',
+      deepScanSource: scan.deepScanSource ?? 'none',
+      documentKey: scan.documentKey,
+      jsProbeStatus: scan.jsProbeStatus ?? 'unavailable',
       protocol: scan.protocol ?? null,
       technologies: scan.hits.map((hit) => ({
         name: hit.name,
         category: hit.category,
         categoryLabel: categoryLabel(hit.category),
-        version: hit.version ?? null,
+        version: hit.versionConflict ? null : (hit.version ?? null),
+        versionConflict: Boolean(hit.versionConflict),
         website: hit.website ?? null,
         description: hit.description ?? null,
         confidence: hit.confidence,
         confidenceLevel: hit.confidenceLevel,
         inferred: Boolean(hit.implied),
-        evidence: hit.evidenceItems,
+        evidence: hit.evidenceItems.map((item) => ({
+          type: item.type,
+          detail: exportEvidenceDetail(item.detail),
+        })),
         detectedAt: scan.scannedAt,
       })),
     },

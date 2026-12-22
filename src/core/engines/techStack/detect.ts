@@ -1,5 +1,5 @@
+import { buildSignalsHaystack, candidateRuleNames, CATALOG_RULES } from './catalog'
 import { categoryOrder } from './categories'
-import { TECH_RULES } from './rules'
 import type {
   ConfidenceLevel,
   EvidenceItem,
@@ -10,7 +10,7 @@ import type {
   TechRule,
 } from './types'
 
-export const DETECTION_ENGINE_VERSION = 2
+export const DETECTION_ENGINE_VERSION = 4
 
 const MAX_EVIDENCE_LENGTH = 120
 const MAX_VERSION_LENGTH = 24
@@ -27,6 +27,13 @@ const CHANNEL_WEIGHT: Record<Exclude<EvidenceType, 'implied'>, number> = {
   inline: 0.85,
   cookie: 0.7,
   'page-url': 0.7,
+  'xhr-host': 0.75,
+  css: 0.75,
+  text: 0.7,
+  'script-body': 0.88,
+  'script-response': 0.88,
+  robots: 0.85,
+  comment: 0.45,
   dom: 0.65,
   html: 0.4,
 }
@@ -40,6 +47,13 @@ interface CompiledRule {
   rule: TechRule
   src: RegExp[]
   url: RegExp[]
+  xhr: RegExp[]
+  css: RegExp[]
+  text: RegExp[]
+  scriptBodies: RegExp[]
+  scriptResponses: RegExp[]
+  robots: RegExp[]
+  comments: RegExp[]
   inline: RegExp[]
   html: RegExp[]
   cookies: RegExp[]
@@ -75,6 +89,13 @@ function compileRule(rule: TechRule): CompiledRule {
     rule,
     src: compileList(rule.src),
     url: compileList(rule.url),
+    xhr: compileList(rule.xhr),
+    css: compileList(rule.css),
+    text: compileList(rule.text),
+    scriptBodies: compileList(rule.scriptBodies),
+    scriptResponses: compileList(rule.scriptResponses),
+    robots: compileList(rule.robots),
+    comments: compileList(rule.comments),
     inline: compileList(rule.inline),
     html: compileList(rule.html),
     cookies: compileList(rule.cookies),
@@ -84,11 +105,23 @@ function compileRule(rule: TechRule): CompiledRule {
   }
 }
 
-const COMPILED = TECH_RULES.map(compileRule)
-const RULES_BY_NAME = new Map(TECH_RULES.map((rule) => [rule.name, rule]))
+const COMPILED = new Map<string, CompiledRule>()
+const RULES_BY_NAME = new Map(CATALOG_RULES.map((rule) => [rule.name, rule]))
+
+function compiledFor(rule: TechRule): CompiledRule {
+  const cached = COMPILED.get(rule.name)
+  if (cached) return cached
+  const compiled = compileRule(rule)
+  COMPILED.set(rule.name, compiled)
+  return compiled
+}
 
 function truncate(text: string): string {
   return text.length > MAX_EVIDENCE_LENGTH ? `${text.slice(0, MAX_EVIDENCE_LENGTH)}…` : text
+}
+
+function sanitizeEvidenceDetail(detail: string): string {
+  return detail.replace(/\?.*$/, '').replace(/#.*$/, '')
 }
 
 function matchPatterns(patterns: RegExp[], texts: string[], type: EvidenceType, label: string): Match | null {
@@ -97,8 +130,9 @@ function matchPatterns(patterns: RegExp[], texts: string[], type: EvidenceType, 
     for (const text of texts) {
       const found = pattern.exec(text)
       if (!found) continue
-      const shown = label === 'html' ? found[0] : text
-      const match: Match = { type, evidence: `${label}: ${truncate(shown)}`, version: found.groups?.v }
+      const shown =
+        label === 'html' || label === 'css' || label === 'text' || label === 'comment' ? found[0] : text
+      const match: Match = { type, evidence: sanitizeEvidenceDetail(`${label}: ${truncate(shown)}`), version: found.groups?.v }
       if (match.version) return match
       first ??= match
     }
@@ -122,25 +156,42 @@ function matchKeyed(
   return null
 }
 
+function addMatch(store: Map<EvidenceType, Match>, match: Match | null): void {
+  if (!match) return
+  const current = store.get(match.type)
+  if (!current || match.version) store.set(match.type, match)
+}
+
 function matchRule(compiled: CompiledRule, signals: PageSignals): Match[] {
   const { rule } = compiled
   const resourceUrls = [...signals.scripts, ...signals.resources]
-  const matches = [
-    matchPatterns(compiled.src, resourceUrls, 'url', 'url'),
-    matchPatterns(compiled.url, [signals.url], 'page-url', 'page url'),
-    matchPatterns(compiled.inline, [signals.inlineScripts], 'inline', 'inline script'),
-    matchPatterns(compiled.html, [signals.html], 'html', 'html'),
-    matchPatterns(compiled.cookies, signals.cookies, 'cookie', 'cookie'),
-    matchKeyed(compiled.meta, signals.meta, 'meta', 'meta'),
-    matchKeyed(compiled.headers, signals.headers, 'header', 'header'),
-    matchKeyed(compiled.js, signals.jsValues, 'js', 'js'),
-  ]
+  const htmlSources = [signals.html].filter(Boolean)
+  const commentSources = signals.htmlComments ? [signals.htmlComments] : []
+  const store = new Map<EvidenceType, Match>()
+  addMatch(store, matchPatterns(compiled.src, resourceUrls, 'url', 'url'))
+  addMatch(store, matchPatterns(compiled.url, [signals.url], 'page-url', 'page url'))
+  addMatch(store, matchPatterns(compiled.xhr, signals.xhrHosts, 'xhr-host', 'xhr host'))
+  addMatch(store, matchPatterns(compiled.css, [signals.cssText ?? ''], 'css', 'css'))
+  addMatch(store, matchPatterns(compiled.text, [signals.pageText ?? ''], 'text', 'text'))
+  addMatch(store, matchPatterns(compiled.scriptBodies, [signals.scriptBodyText ?? ''], 'script-body', 'script body'))
+  addMatch(
+    store,
+    matchPatterns(compiled.scriptResponses, [signals.scriptResponseText ?? ''], 'script-response', 'script response'),
+  )
+  addMatch(store, matchPatterns(compiled.robots, [signals.robotsText ?? ''], 'robots', 'robots'))
+  addMatch(store, matchPatterns(compiled.comments, commentSources, 'comment', 'comment'))
+  addMatch(store, matchPatterns(compiled.inline, [signals.inlineScripts], 'inline', 'inline script'))
+  addMatch(store, matchPatterns(compiled.html, htmlSources, 'html', 'html'))
+  addMatch(store, matchPatterns(compiled.cookies, signals.cookies, 'cookie', 'cookie'))
+  addMatch(store, matchKeyed(compiled.meta, signals.meta, 'meta', 'meta'))
+  addMatch(store, matchKeyed(compiled.headers, signals.headers, 'header', 'header'))
+  addMatch(store, matchKeyed(compiled.js, signals.jsValues, 'js', 'js'))
   const selector = rule.dom?.find((candidate) => signals.domMatches.includes(candidate))
-  if (selector) matches.push({ type: 'dom', evidence: `dom: ${selector}` })
+  if (selector) addMatch(store, { type: 'dom', evidence: `dom: ${selector}` })
   if (rule.protocol && signals.protocol === rule.protocol) {
-    matches.push({ type: 'protocol', evidence: `protocol: ${rule.protocol}` })
+    addMatch(store, { type: 'protocol', evidence: `protocol: ${rule.protocol}` })
   }
-  return matches.filter((match): match is Match => match !== null)
+  return [...store.values()]
 }
 
 function displayVersion(rule: TechRule, version: string | undefined): string | undefined {
@@ -176,7 +227,8 @@ function resolveVersion(rule: TechRule, matches: Match[]): { version?: string; c
 function buildHit(rule: TechRule, matches: Match[]): TechHit | null {
   const confidence = scoreMatches(matches)
   const types = new Set(matches.map((match) => match.type))
-  if (types.size === 1 && types.has('html') && confidence < HTML_ONLY_MIN) return null
+  const htmlLike = types.size === 1 && (types.has('html') || types.has('text') || types.has('comment'))
+  if (htmlLike && confidence < HTML_ONLY_MIN) return null
 
   const { version, conflict } = resolveVersion(rule, matches)
   const evidenceItems: EvidenceItem[] = matches.map((match) => ({ type: match.type, detail: match.evidence }))
@@ -186,6 +238,7 @@ function buildHit(rule: TechRule, matches: Match[]): TechHit | null {
     name: rule.name,
     category: rule.category,
     version: conflict ? undefined : version,
+    versionConflict: Boolean(conflict),
     evidence: matches[0].evidence,
     evidenceItems,
     confidence,
@@ -193,6 +246,17 @@ function buildHit(rule: TechRule, matches: Match[]): TechHit | null {
     website: rule.website,
     description: rule.description,
   }
+}
+
+function requirementsMet(rule: TechRule, matchedNames: Set<string>): boolean {
+  if (rule.requires?.length && !rule.requires.every((name) => matchedNames.has(name))) return false
+  if (rule.requiresCategory?.length) {
+    for (const category of rule.requiresCategory) {
+      const hasCategory = [...matchedNames].some((name) => RULES_BY_NAME.get(name)?.category === category)
+      if (!hasCategory) return false
+    }
+  }
+  return true
 }
 
 function applyExcludes(hits: Map<string, TechHit>): void {
@@ -203,7 +267,7 @@ function applyExcludes(hits: Map<string, TechHit>): void {
 }
 
 function addImplied(hits: Map<string, TechHit>): void {
-  const queue = [...hits.values()]
+  const queue = [...hits.values()].filter((hit) => !hit.implied)
   for (const source of queue) {
     for (const name of RULES_BY_NAME.get(source.name)?.implies ?? []) {
       const rule = RULES_BY_NAME.get(name)
@@ -221,19 +285,37 @@ function addImplied(hits: Map<string, TechHit>): void {
         implied: true,
       }
       hits.set(name, implied)
-      queue.push(implied)
     }
   }
 }
 
 export function detectTechnologies(signals: PageSignals): TechHit[] {
-  const hits = new Map<string, TechHit>()
-  for (const compiled of COMPILED) {
-    const matches = matchRule(compiled, signals)
-    if (matches.length === 0) continue
-    const hit = buildHit(compiled.rule, matches)
-    if (hit) hits.set(compiled.rule.name, hit)
+  const prepared: PageSignals = {
+    ...signals,
+    xhrHosts: signals.xhrHosts ?? [],
+    htmlComments: signals.htmlComments ?? '',
   }
+
+  const haystack = buildSignalsHaystack(prepared)
+  const allowed = candidateRuleNames(haystack)
+  const candidates = new Map<string, Match[]>()
+  for (const rule of CATALOG_RULES) {
+    if (!allowed.has(rule.name)) continue
+    const matches = matchRule(compiledFor(rule), prepared)
+    if (matches.length > 0) candidates.set(rule.name, matches)
+  }
+
+  const hits = new Map<string, TechHit>()
+  const matchedNames = new Set(candidates.keys())
+
+  for (const rule of CATALOG_RULES) {
+    const matches = candidates.get(rule.name)
+    if (!matches) continue
+    if (!requirementsMet(rule, matchedNames)) continue
+    const hit = buildHit(rule, matches)
+    if (hit) hits.set(rule.name, hit)
+  }
+
   applyExcludes(hits)
   addImplied(hits)
   return [...hits.values()].sort((a, b) => a.name.localeCompare(b.name))
@@ -252,15 +334,14 @@ export function groupHitsByCategory(hits: TechHit[]): TechGroup[] {
     .sort((a, b) => categoryOrder(a.category) - categoryOrder(b.category))
 }
 
-/** Every window path and CSS selector the page collector has to look up. */
 export function collectLookups(): { jsPaths: string[]; selectors: string[] } {
   const jsPaths = new Set<string>()
   const selectors = new Set<string>()
-  for (const rule of TECH_RULES) {
+  for (const rule of CATALOG_RULES) {
     for (const path of Object.keys(rule.js ?? {})) jsPaths.add(path)
     for (const selector of rule.dom ?? []) selectors.add(selector)
   }
   return { jsPaths: [...jsPaths], selectors: [...selectors] }
 }
 
-export const TECH_RULE_COUNT = TECH_RULES.length
+export const TECH_RULE_COUNT = CATALOG_RULES.length

@@ -52,7 +52,20 @@ export type EvidenceType =
   | 'dom'
   | 'protocol'
   | 'page-url'
+  | 'xhr-host'
+  | 'css'
+  | 'text'
+  | 'script-body'
+  | 'robots'
+  | 'script-response'
+  | 'comment'
   | 'implied'
+
+export type HeaderSource = 'none' | 'fetch'
+
+export type DeepScanSource = 'none' | 'deep'
+
+export type JsProbeStatus = 'available' | 'unavailable' | 'partial'
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low'
 
@@ -69,8 +82,30 @@ export interface TechRule {
   implies?: string[]
   /** Drop this hit when one of these technologies also matched. */
   excludes?: string[]
+  /** Match only when every named technology is already detected. */
+  requires?: string[]
+  /** Match only when at least one hit exists in each listed category. */
+  requiresCategory?: TechCategoryId[]
   /** Regex sources tested against script, stylesheet, iframe and image URLs. */
   src?: string[]
+  /** Regex sources tested against fetch/XHR hostnames observed on this page load. */
+  xhr?: string[]
+  /** Regex sources tested against same-origin stylesheet rule text. */
+  css?: string[]
+  /** Regex sources tested against visible page text. */
+  text?: string[]
+  /** Regex sources tested against concatenated external script bodies. */
+  scriptBodies?: string[]
+  /** Regex sources tested against fetched script response bodies. */
+  scriptResponses?: string[]
+  /** Regex sources tested against robots.txt on the same origin. */
+  robots?: string[]
+  /** Same-origin paths probed with HEAD during deep scans. */
+  probe?: string[]
+  /** Regex sources tested against HTML comments. */
+  comments?: string[]
+  commentPairs?: unknown
+  versionResolution?: unknown
   /** Regex sources tested against the page URL. */
   url?: string[]
   /** Regex sources tested against inline script text. */
@@ -105,12 +140,20 @@ export interface PageSignals {
   domMatches: string[]
   html: string
   protocol?: string
+  xhrHosts: string[]
+  htmlComments: string
+  cssText?: string
+  pageText?: string
+  scriptBodyText?: string
+  robotsText?: string
+  scriptResponseText?: string
 }
 
 export interface TechHit {
   name: string
   category: TechCategoryId
   version?: string
+  versionConflict?: boolean
   evidence: string
   evidenceItems: EvidenceItem[]
   confidence: number
@@ -137,11 +180,15 @@ export interface PageFacts {
 export interface TechScan {
   url: string
   scannedAt: string
+  documentKey: string
   hits: TechHit[]
   facts: PageFacts
   headers: Record<string, string>
   protocol?: string
   durationMs?: number
   headersAvailable?: boolean
+  headerSource?: HeaderSource
+  deepScanSource?: DeepScanSource
+  jsProbeStatus?: JsProbeStatus
   engineVersion?: number
 }

@@ -18,6 +18,8 @@ function signals(partial: Partial<PageSignals>): PageSignals {
     jsValues: {},
     domMatches: [],
     html: '',
+    xhrHosts: [],
+    htmlComments: '',
     ...partial,
   }
 }
@@ -45,8 +47,29 @@ const emptyFacts: TechScan['facts'] = {
 }
 
 describe('tech stack rules', () => {
+  it('matches stylesheet class fingerprints and reports only the matched selector', () => {
+    const hit = find({ cssText: '.mapboxgl-canvas{position:absolute;top:0}.secret-token{color:red}' }, 'Mapbox GL JS')
+    expect(hit?.evidenceItems.find((item) => item.type === 'css')?.detail).toBe('css: .mapboxgl-canvas')
+    expect(find({ cssText: '.other{color:red}' }, 'Mapbox GL JS')).toBeUndefined()
+  })
+
+  it('detects expanded rules from independent fingerprints', () => {
+    expect(names({ cookies: ['BITRIX_SM_LOGIN'] })).toEqual(expect.arrayContaining(['1C-Bitrix', 'PHP']))
+    expect(names({ html: '<img src="/CMSPages/GetResource.ashx?file=a">' })).toEqual(expect.arrayContaining(['Kentico', 'ASP.NET']))
+    expect(find({ scripts: ['https://cdn.jsdelivr.net/npm/@splidejs/splide@4/dist/js/splide.min.js'] }, 'Splide')).toBeDefined()
+    expect(find({ scripts: ['https://bat.bing.com/bat.js'] }, 'Bing Ads UET')).toBeDefined()
+    expect(find({ resources: ['https://s.adroll.com/pixel/abc'] }, 'AdRoll')).toBeDefined()
+    expect(find({ resources: ['https://sb.scorecardresearch.com/beacon.js'] }, 'Comscore')).toBeDefined()
+  })
+
+  it('rejects near-miss hostnames and paths for expanded rules', () => {
+    expect(names({ scripts: ['https://www.bing.com/search?q=bat.js'] })).not.toContain('Bing Ads UET')
+    expect(names({ scripts: ['https://docs.google.com/document/d/abc/edit'] })).not.toContain('Google Forms')
+    expect(names({ html: '<div class="owl">not a carousel</div>' })).not.toContain('Owl Carousel')
+  })
+
   it('covers a broad catalogue', () => {
-    expect(TECH_RULES.length).toBeGreaterThanOrEqual(400)
+    expect(TECH_RULES.length).toBeGreaterThanOrEqual(7000)
   })
 
   it('has unique names and known categories and implications', () => {
@@ -172,6 +195,17 @@ describe('detectTechnologies', () => {
     expect(find({ scripts: ['https://www.googletagmanager.com/gtag/js?id=UA-1234-1'] }, 'Google Analytics')?.version).toBe('Universal')
   })
 
+  it('gates plugins that require WordPress', () => {
+    expect(find({ html: 'W3 Total Cache' }, 'W3 Total Cache')).toBeUndefined()
+    expect(
+      find({ html: 'W3 Total Cache', meta: { generator: 'WordPress 6.5' } }, 'W3 Total Cache'),
+    ).toBeDefined()
+  })
+
+  it('matches xhr hostnames observed on the page', () => {
+    expect(find({ xhrHosts: ['api.segment.io'] }, 'Segment')).toBeDefined()
+  })
+
   it('detects infrastructure from response headers and cookies', () => {
     const hits = detectTechnologies(
       signals({
@@ -276,6 +310,7 @@ describe('tech scan export', () => {
   }
   const scan: TechScan = {
     url: 'https://www.example.com/page',
+    documentKey: '1:https://www.example.com/page',
     scannedAt: '2026-10-29T10:00:00.000Z',
     durationMs: 142,
     headersAvailable: true,
@@ -291,6 +326,7 @@ describe('tech scan export', () => {
       'Name,Category,Version,Website,Detected by,Confidence,Confidence level,Inferred,Evidence sources,Page URL,Scanned at',
     )
     expect(lines[1]).toContain('React,JavaScript frameworks,18.2.0,https://react.dev,js: React.version,0.99,high,false,')
+    expect(lines[1]).toContain('https://unpkg.com/react@18.2.0/react.js')
   })
 
   it('defuses spreadsheet formulas and quotes separators', () => {

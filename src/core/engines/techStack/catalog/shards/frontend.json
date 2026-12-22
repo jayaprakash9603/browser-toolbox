@@ -1,0 +1,7214 @@
+{
+  "group": "frontend",
+  "count": 560,
+  "rules": [
+    {
+      "name": "_hyperscript ",
+      "category": "js-library",
+      "website": "https://hyperscript.org",
+      "provenance": "synthesized",
+      "src": [
+        "//unpkg\\.com/hyperscript\\.org@([\\d\\.]+)"
+      ],
+      "js": {
+        "_hyperscript": ""
+      }
+    },
+    {
+      "name": "@sulu/web",
+      "category": "js-library",
+      "website": "https://github.com/sulu/web-js",
+      "provenance": "synthesized",
+      "js": {
+        "web.startComponents": ""
+      }
+    },
+    {
+      "name": "A-Frame",
+      "category": "js-library",
+      "website": "https://aframe.io",
+      "provenance": "synthesized",
+      "src": [
+        "/?([\\d.]+)?/aframe(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "AFRAME.version": "^(.+)$",
+        "aframeStats": ""
+      },
+      "implies": [
+        "Three.js"
+      ]
+    },
+    {
+      "name": "Ably",
+      "category": "js-library",
+      "website": "https://ably.com",
+      "src": [
+        "cdn\\.ably\\.(?:com|io)"
+      ],
+      "js": {
+        "Ably": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "ABP Framework",
+      "category": "web-framework",
+      "website": "https://abp.io/",
+      "provenance": "synthesized",
+      "js": {
+        "abp.timing.timeZone": "",
+        "abp.version": "(.*)"
+      },
+      "implies": [
+        "Microsoft ASP.NET"
+      ]
+    },
+    {
+      "name": "actionhero.js",
+      "category": "web-framework",
+      "website": "https://www.actionherojs.com",
+      "provenance": "synthesized",
+      "src": [
+        "actionheroClient\\.js"
+      ],
+      "headers": {
+        "X-Powered-By": "actionhero API"
+      },
+      "js": {
+        "actionheroClient": ""
+      },
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "Adobe Client Data Layer",
+      "category": "js-framework",
+      "website": "https://github.com/adobe/adobe-client-data-layer",
+      "provenance": "synthesized",
+      "js": {
+        "adobeDataLayer.version": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Adobe ColdFusion",
+      "category": "web-framework",
+      "website": "https://adobe.com/products/coldfusion-family.html",
+      "provenance": "synthesized",
+      "src": [
+        "/cfajax/"
+      ],
+      "url": [
+        "\\.cfm(?:$|\\?)"
+      ],
+      "cookies": [
+        "CFGLOBALS"
+      ],
+      "headers": {
+        "Cookie": "CFTOKEN="
+      },
+      "js": {
+        "_cfEmails": ""
+      },
+      "implies": [
+        "CFML"
+      ]
+    },
+    {
+      "name": "AdonisJS",
+      "category": "web-framework",
+      "website": "https://adonisjs.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "adonis-session",
+        "adonis-session-values"
+      ],
+      "dom": [
+        "link[href*='adonisjs.com/'][rel='canonical']"
+      ],
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "Ajax.NET Professional",
+      "category": "js-framework",
+      "website": "https://github.com/michaelschwarz/Ajax.NET-Professional",
+      "provenance": "synthesized",
+      "js": {
+        "AjaxPro": "",
+        "AjaxPro.version": "^([\\d\\.]+)$"
+      }
+    },
+    {
+      "name": "Akka HTTP",
+      "category": "web-framework",
+      "website": "https://akka.io",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "akka-http(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "AlertifyJS",
+      "category": "js-framework",
+      "website": "https://alertifyjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "/alertify/alertify\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "alertifyjs - v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) - Mohammad Younes <Mohammad@alertifyjs\\.com>"
+      ],
+      "js": {
+        "alertify.defaults.autoReset": ""
+      }
+    },
+    {
+      "name": "AlloyUI",
+      "category": "js-framework",
+      "website": "https://www.alloyui.com",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://cdn\\.alloyui\\.com/"
+      ],
+      "js": {
+        "AUI": ""
+      },
+      "implies": [
+        "Bootstrap",
+        "YUI"
+      ]
+    },
+    {
+      "name": "Alpine.js",
+      "category": "js-framework",
+      "website": "https://alpinejs.dev",
+      "src": [
+        "alpine(?:js)?(?:\\.min)?\\.js",
+        "alpinejs@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "js": {
+        "Alpine.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "[x-data]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "amCharts",
+      "category": "js-library",
+      "website": "https://amcharts.com",
+      "provenance": "synthesized",
+      "src": [
+        "amcharts.*\\.js"
+      ],
+      "scriptBodies": [
+        "this\\.classNamePrefix=\"amcharts\"[,;]this\\.addClassNames=!1[,;]this\\.version=\"(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\"[,;]\\w+\\.addChart\\(this\\)"
+      ],
+      "js": {
+        "AmCharts": ""
+      }
+    },
+    {
+      "name": "AMP",
+      "category": "js-framework",
+      "website": "https://www.amp.dev",
+      "provenance": "synthesized",
+      "xhr": [
+        "cdn\\.ampproject\\.org"
+      ],
+      "js": {
+        "AMP_CONFIG": "",
+        "AMP_CONFIG.v": "^[0-9]{2}([0-9]{13})$",
+        "AMP_EXP": "",
+        "__AMP_BASE_CE_CLASS": "",
+        "__AMP_EXTENDED_ELEMENTS": "",
+        "__AMP_TAG": "",
+        "ampInaboxIframes": "",
+        "ampInaboxPendingMessages": ""
+      },
+      "versionResolution": "consistent"
+    },
+    {
+      "name": "Angular",
+      "category": "js-framework",
+      "website": "https://angular.dev",
+      "html": [
+        "ng-version=\"(?<v>\\d+(?:\\.\\d+)+)\""
+      ],
+      "js": {
+        "getAllAngularRootElements": "",
+        "ng.coreTokens": ""
+      },
+      "dom": [
+        "[ng-version]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Angular Material",
+      "category": "ui-framework",
+      "website": "https://material.angularjs.org",
+      "provenance": "synthesized",
+      "src": [
+        "/([\\d.rc-]+)?/angular-material(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "ngMaterial": ""
+      },
+      "implies": [
+        "AngularJS"
+      ],
+      "excludes": [
+        "Material Design Lite"
+      ]
+    },
+    {
+      "name": "AngularJS",
+      "category": "js-framework",
+      "website": "https://angularjs.org",
+      "src": [
+        "angular(?:\\.min)?\\.js",
+        "angularjs/(?<v>\\d+(?:\\.\\d+)+)/"
+      ],
+      "js": {
+        "angular.version.full": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "[ng-app]",
+        "[data-ng-app]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Animate.css",
+      "category": "ui-framework",
+      "website": "https://animate.style",
+      "src": [
+        "animate(?:\\.min)?\\.css"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "anime.js",
+      "category": "js-library",
+      "website": "https://animejs.com/",
+      "provenance": "synthesized",
+      "headers": {
+        "Access-Control-Allow-Origin": "animejs\\.com"
+      },
+      "js": {
+        "AnimeJS": "",
+        "anime.version": "^([\\d\\.]+)$"
+      }
+    },
+    {
+      "name": "Ant Design",
+      "category": "ui-framework",
+      "website": "https://ant.design",
+      "implies": [
+        "React"
+      ],
+      "dom": [
+        ".ant-btn",
+        ".ant-layout",
+        ".ant-menu",
+        ".ant-card",
+        ".ant-table",
+        ".ant-row"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "AntV G2",
+      "category": "js-library",
+      "website": "https://github.com/antvis/G2",
+      "provenance": "synthesized",
+      "js": {
+        "G2.Chart": "",
+        "G2.VERSION": "([\\d\\.]+)",
+        "G2.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      },
+      "dom": [
+        "div.g2-tooltip"
+      ]
+    },
+    {
+      "name": "AntV G6",
+      "category": "js-library",
+      "website": "https://g6.antv.vision",
+      "provenance": "synthesized",
+      "js": {
+        "G6.Graph": "",
+        "G6.version": "^(?!5\\.0\\.[01]$)(5\\.\\d+\\.\\d+)$",
+        "g6.Graph": "",
+        "g6.version": "[\\d.]+"
+      }
+    },
+    {
+      "name": "AOS",
+      "category": "js-library",
+      "website": "https://michalsnik.github.io/aos",
+      "dom": [
+        "[data-aos]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Apache Wicket",
+      "category": "web-framework",
+      "website": "https://wicket.apache.org",
+      "provenance": "synthesized",
+      "js": {
+        "Wicket": ""
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "ApexCharts",
+      "category": "js-library",
+      "website": "https://apexcharts.com",
+      "js": {
+        "ApexCharts": ""
+      },
+      "src": [
+        "apexcharts"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "ApexCharts.js",
+      "category": "js-library",
+      "website": "https://apexcharts.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "/[\\x2a]!\\s+[\\x2a] ApexCharts v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] \\(c\\) 2018-\\d{4} ApexCharts\\s+[\\x2a] Released under the MIT License\\.\\s+[\\x2a]/\\s*!function\\("
+      ],
+      "js": {
+        "ApexCharts": ""
+      }
+    },
+    {
+      "name": "Apollo",
+      "category": "js-library",
+      "website": "https://www.apollographql.com",
+      "js": {
+        "__APOLLO_CLIENT__": "",
+        "__APOLLO_STATE__": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Arbor.js",
+      "category": "js-library",
+      "website": "https://arborjs.org",
+      "provenance": "synthesized",
+      "js": {
+        "arbor": ""
+      },
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Arco Design Vue",
+      "category": "ui-framework",
+      "website": "https://arco.design",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='arcodesign'], link[href*='arco-design'], body[arco-theme], section[class*='arco-layout']"
+      ],
+      "implies": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "ARM JS",
+      "category": "js-library",
+      "website": "https://github.com/michaeljymsgutierrez/arm-js-library",
+      "provenance": "synthesized",
+      "js": {
+        "ARM.aliases": ""
+      }
+    },
+    {
+      "name": "Arwes",
+      "category": "web-framework",
+      "website": "https://arwes.dev",
+      "provenance": "synthesized",
+      "dom": [
+        "style[data-meta^='ArwesSounds(t)']"
+      ]
+    },
+    {
+      "name": "ASP.NET",
+      "category": "web-framework",
+      "website": "https://dotnet.microsoft.com/apps/aspnet",
+      "implies": [
+        "Microsoft IIS"
+      ],
+      "headers": {
+        "x-powered-by": "^ASP\\.NET",
+        "x-aspnet-version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "cookies": [
+        "^ASP\\.NET_SessionId$"
+      ],
+      "html": [
+        "name=\"__VIEWSTATE\""
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "ASP.NET Boilerplate",
+      "category": "web-framework",
+      "website": "https://www.aspnetboilerplate.com",
+      "provenance": "synthesized",
+      "js": {
+        "abp.aspnetboilerplate.version": "(.*)",
+        "abp.timing.utcClockProvider": ""
+      },
+      "implies": [
+        "Microsoft ASP.NET"
+      ]
+    },
+    {
+      "name": "Astro",
+      "category": "js-framework",
+      "website": "https://astro.build",
+      "meta": {
+        "generator": "^Astro v?(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "astro-island"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "augmented-ui",
+      "category": "ui-framework",
+      "website": "https://augmented-ui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Aura",
+      "category": "ui-framework",
+      "website": "https://github.com/forcedotcom/aura",
+      "provenance": "synthesized",
+      "js": {
+        "Aura.app": "siteforce\\:communityApp"
+      }
+    },
+    {
+      "name": "Aurelia",
+      "category": "js-framework",
+      "website": "https://aurelia.io",
+      "provenance": "synthesized",
+      "src": [
+        "/aurelia[\\d\\w\\-\\.]+\\.js"
+      ],
+      "js": {
+        "_aureliaConfigureModuleLoader": "",
+        "localAurelia": ""
+      },
+      "dom": [
+        "div[aurelia-app], body[aurelia-app], a[au-target-id]"
+      ]
+    },
+    {
+      "name": "autoComplete.js",
+      "category": "js-library",
+      "website": "https://tarekraafat.github.io/autoComplete.js",
+      "provenance": "synthesized",
+      "src": [
+        "@tarekraafat/autocomplete\\.js@([\\d\\.]+)/"
+      ]
+    },
+    {
+      "name": "Automatic.css",
+      "category": "ui-framework",
+      "website": "https://automaticcss.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='/wp-content/uploads/automatic-css/']"
+      ],
+      "requires": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "Axios",
+      "category": "js-library",
+      "website": "https://axios-http.com",
+      "src": [
+        "axios(?:\\.min)?\\.js",
+        "axios@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Babylon.js",
+      "category": "js-library",
+      "website": "https://www.babylonjs.com/",
+      "provenance": "synthesized",
+      "js": {
+        "BABYLON.AddressMode": "",
+        "BABYLON.Engine.Version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      },
+      "dom": [
+        "canvas[data-engine*='Babylon.js']"
+      ]
+    },
+    {
+      "name": "Backbone.js",
+      "category": "js-framework",
+      "website": "https://backbonejs.org",
+      "src": [
+        "backbone(?:-min)?\\.js"
+      ],
+      "js": {
+        "Backbone.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Barba.js",
+      "category": "js-library",
+      "website": "https://barba.js.org",
+      "provenance": "synthesized",
+      "js": {
+        "barba.version": "^([\\d\\.]+)$"
+      }
+    },
+    {
+      "name": "Base UI",
+      "category": "ui-framework",
+      "website": "https://base-ui.com/react/overview/quick-start",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "base-ui\\.com"
+      ],
+      "dom": [
+        "div[data-base-ui-focusable]",
+        "button[data-base-ui-click-trigger]",
+        "div[data-base-ui-portal]"
+      ]
+    },
+    {
+      "name": "Base44",
+      "category": "web-framework",
+      "website": "https://base44.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='supabase.co/storage/v1/object/public/base44-prod/public/'], meta[property='og:image'][content*='supabase.co/storage/v1/render/image/public/base44-prod/public/']"
+      ]
+    },
+    {
+      "name": "basket.js",
+      "category": "js-library",
+      "website": "https://addyosmani.github.io/basket.js/",
+      "provenance": "synthesized",
+      "js": {
+        "basket.isValidItem": ""
+      }
+    },
+    {
+      "name": "Batman.js",
+      "category": "js-framework",
+      "website": "https://batmanjs.org",
+      "provenance": "synthesized",
+      "src": [
+        "(^|/)(batman\\.js)(\\?|$)"
+      ]
+    },
+    {
+      "name": "BEM",
+      "category": "js-framework",
+      "website": "https://en.bem.info",
+      "provenance": "synthesized",
+      "src": [
+        "en\\.bem\\.info"
+      ]
+    },
+    {
+      "name": "Bits UI",
+      "category": "ui-framework",
+      "website": "https://bits-ui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[id^='bits-'][data-accordion-root], [id^='bits-'][data-checkbox-root], [id^='bits-'][data-dialog-trigger], [id^='bits-'][data-dropdown-menu-trigger], [id^='bits-'][data-popover-trigger], [id^='bits-'][data-select-trigger], [id^='bits-'][data-tabs-root], [id^='bits-'][data-tooltip-trigger]"
+      ],
+      "implies": [
+        "Svelte"
+      ]
+    },
+    {
+      "name": "Blade",
+      "category": "web-framework",
+      "website": "https://github.com/bladejava/blade",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "blade-,^blade-(\\d+\\.\\d+\\.\\d+)([.-](?:RELEASE|BETA\\d*))?$"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "Blazor",
+      "category": "web-framework",
+      "website": "https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor",
+      "provenance": "synthesized",
+      "src": [
+        "blazor\\.server\\.js",
+        "blazor\\.host\\.min\\.js",
+        "blazor\\.webassembly\\.js"
+      ],
+      "js": {
+        "Blazor": ""
+      },
+      "implies": [
+        "Microsoft ASP.NET"
+      ]
+    },
+    {
+      "name": "Blitz.js",
+      "category": "web-framework",
+      "website": "https://blitzjs.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "^Blitz\\.js?([0-9.]+)?"
+      },
+      "js": {
+        "__BLITZ_MIDDLEWARE_HOOKS": "",
+        "__BLITZ_SUSPENSE_ENABLED": ""
+      },
+      "implies": [
+        "Next.js"
+      ]
+    },
+    {
+      "name": "Boba.js",
+      "category": "js-library",
+      "website": "https://github.com/space150/boba.js",
+      "provenance": "synthesized",
+      "src": [
+        "boba(?:\\.min)?\\.js"
+      ],
+      "implies": [
+        "Google Analytics"
+      ]
+    },
+    {
+      "name": "Bokeh",
+      "category": "js-library",
+      "website": "https://bokeh.org",
+      "provenance": "synthesized",
+      "src": [
+        "bokeh.*\\.js"
+      ],
+      "js": {
+        "Bokeh": "",
+        "Bokeh.version": "^(.+)$"
+      },
+      "implies": [
+        "Python"
+      ]
+    },
+    {
+      "name": "Booljs",
+      "category": "js-framework",
+      "website": "https://booljs.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-powered-by": "^Bool Typescript$"
+      }
+    },
+    {
+      "name": "Boomerang",
+      "category": "js-library",
+      "website": "https://akamai.github.io/boomerang",
+      "provenance": "synthesized",
+      "js": {
+        "BOOMR": "",
+        "BOOMR.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$",
+        "BOOMR_lstart": "",
+        "BOOMR_mq": ""
+      }
+    },
+    {
+      "name": "Bootstrap",
+      "category": "ui-framework",
+      "website": "https://getbootstrap.com",
+      "src": [
+        "bootstrap(?:\\.bundle)?(?:\\.min)?\\.(?:js|css)",
+        "bootstrap@(?<v>\\d+(?:\\.\\d+)+)",
+        "/bootstrap/(?<v>\\d+(?:\\.\\d+)+)/"
+      ],
+      "js": {
+        "bootstrap.Tooltip.VERSION": "(?<v>\\d+(?:\\.\\d+)+)",
+        "bootstrap.Alert.VERSION": "(?<v>\\d+(?:\\.\\d+)+)",
+        "bootstrap.Alert": "",
+        "jQuery.fn.tooltip.Constructor.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "html": [
+        "/\\*!\\s+\\* Bootstrap v",
+        "link[^>]+href=[^>]*bootstrap[^>]*\\.css",
+        "data-bs-theme",
+        "data-bs-toggle",
+        "--bs-(?:gutter|emphasis|tertiary-bg|secondary-color|secondary-bg|space-x)"
+      ],
+      "dom": [
+        "body[data-bs-theme]",
+        "[data-bs-toggle]",
+        ".navbar-expand",
+        ".carousel-control-prev",
+        "link[href*=\"bootstrap\"]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Bootstrap Table",
+      "category": "js-library",
+      "website": "https://bootstrap-table.com",
+      "provenance": "synthesized",
+      "src": [
+        "bootstrap-table(?:\\.min)?\\.js"
+      ],
+      "dom": [
+        "link[href*='bootstrap-table.min.css']"
+      ],
+      "implies": [
+        "Bootstrap",
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Bulma",
+      "category": "ui-framework",
+      "website": "https://bulma.io",
+      "src": [
+        "bulma(?:\\.min)?\\.css",
+        "bulma@"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "bValidator",
+      "category": "js-library",
+      "website": "https://code.google.com/archive/p/bvalidator",
+      "provenance": "synthesized",
+      "src": [
+        "/jquery\\.bvalidator\\.js"
+      ],
+      "js": {
+        "bValidator": ""
+      },
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "CakePHP",
+      "category": "web-framework",
+      "website": "https://cakephp.org",
+      "provenance": "synthesized",
+      "cookies": [
+        "cakephp"
+      ],
+      "meta": {
+        "application-name": "CakePHP"
+      },
+      "js": {
+        "__cakeDebugBlockInit": ""
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "CamanJS",
+      "category": "js-library",
+      "website": "https://github.com/meltingice/CamanJS",
+      "provenance": "synthesized",
+      "js": {
+        "Caman": "",
+        "Caman.version.release": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "CanJS",
+      "category": "js-framework",
+      "website": "https://canjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "/canjs/can\\.custom\\.min\\.js"
+      ],
+      "js": {
+        "can.Animation": ""
+      }
+    },
+    {
+      "name": "CanvasJS",
+      "category": "js-library",
+      "website": "https://canvasjs.com",
+      "provenance": "synthesized",
+      "js": {
+        "CanvasJS.Chart": "",
+        "CanvasJS.Chart.version": "^v(.+)$"
+      }
+    },
+    {
+      "name": "Capacitor",
+      "category": "js-library",
+      "website": "https://capacitorjs.com",
+      "src": [
+        "capacitor\\.js"
+      ],
+      "js": {
+        "Capacitor": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Cart.js",
+      "category": "js-library",
+      "website": "https://cartjs.org",
+      "provenance": "synthesized",
+      "src": [
+        "(?:shopify-cartjs/([\\d\\.]+)|assets)/rivets-cart\\.min\\.js"
+      ],
+      "requires": [
+        "Shopify"
+      ]
+    },
+    {
+      "name": "Catberry.js",
+      "category": "js-framework",
+      "website": "https://catberry.github.io/",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "Catberry"
+      },
+      "js": {
+        "catberry": "",
+        "catberry.version": "^(.+)$"
+      },
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "Chai",
+      "category": "js-library",
+      "website": "https://www.chaijs.com",
+      "provenance": "synthesized",
+      "js": {
+        "chai": "",
+        "chai.version": "^.+$"
+      }
+    },
+    {
+      "name": "Chakra UI",
+      "category": "ui-framework",
+      "website": "https://chakra-ui.com",
+      "implies": [
+        "React"
+      ],
+      "html": [
+        "class=\"[^\"]{0,200}\\bchakra-[a-z]+"
+      ],
+      "dom": [
+        "[class*=\"chakra-\"]",
+        "[data-theme]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Chart.js",
+      "category": "js-library",
+      "website": "https://www.chartjs.org",
+      "src": [
+        "chart(?:\\.umd)?\\.min\\.js",
+        "chart\\.js@"
+      ],
+      "js": {
+        "Chart.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Chicago Boss",
+      "category": "web-framework",
+      "website": "https://github.com/ChicagoBoss/ChicagoBoss",
+      "provenance": "synthesized",
+      "cookies": [
+        "_boss_session",
+        "book_like_a_boss_session"
+      ],
+      "implies": [
+        "Erlang"
+      ]
+    },
+    {
+      "name": "Choices",
+      "category": "js-library",
+      "website": "https://github.com/Choices-js/Choices",
+      "provenance": "synthesized",
+      "src": [
+        "choices\\.js(?:@|/)?([\\d\\.]+)?.+choices\\.min\\.js",
+        "/modules/choices/js/choices\\.js"
+      ],
+      "js": {
+        "Choices": ""
+      }
+    },
+    {
+      "name": "CivicTheme",
+      "category": "ui-framework",
+      "website": "https://www.civictheme.io/",
+      "provenance": "synthesized",
+      "dom": [
+        "img[class*='civictheme-image']",
+        "img[class*='civic-image']"
+      ]
+    },
+    {
+      "name": "Clarity",
+      "category": "ui-framework",
+      "website": "https://clarity.design",
+      "provenance": "synthesized",
+      "src": [
+        "clr-angular(?:\\.umd)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "ClarityIcons": ""
+      },
+      "dom": [
+        "link[href*='clr-ui'], clr-main-container"
+      ],
+      "implies": [
+        "Angular"
+      ]
+    },
+    {
+      "name": "ClientJS",
+      "category": "js-library",
+      "website": "https://github.com/jackspirou/clientjs",
+      "provenance": "synthesized",
+      "src": [
+        "/clientjs@(\\d.*?)/",
+        "/ClientJS/(?:(\\d.*?)/)?"
+      ],
+      "js": {
+        "ClientJS": ""
+      }
+    },
+    {
+      "name": "Clipboard.js",
+      "category": "js-library",
+      "website": "https://clipboardjs.com/",
+      "provenance": "synthesized",
+      "src": [
+        "clipboard(?:-[\\d.]+)?(?:\\.min)?\\.js"
+      ],
+      "scriptBodies": [
+        "(?:^|\\n)[ \\t]{0,16}/[\\x2a][!\\x2a]\\s+[\\x2a]\\s+clipboard\\.js v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] https?://(?:clipboardjs\\.com|zenorocha\\.github\\.io/clipboard\\.js)/?[\\s\\S]{0,240}?[\\x2a]/\\s*(?:!function\\b|\\(function\\b)"
+      ]
+    },
+    {
+      "name": "Closure Library",
+      "category": "js-library",
+      "website": "https://github.com/google/closure-library",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "CodeIgniter",
+      "category": "web-framework",
+      "website": "https://codeigniter.com",
+      "implies": [
+        "PHP"
+      ],
+      "cookies": [
+        "^ci_session$"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "CodeMirror",
+      "category": "js-library",
+      "website": "https://codemirror.net",
+      "js": {
+        "CodeMirror": ""
+      },
+      "src": [
+        "codemirror"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Codex",
+      "category": "ui-framework",
+      "website": "https://doc.wikimedia.org/codex/latest/",
+      "provenance": "synthesized",
+      "dom": [
+        ".cdx-button.cdx-button--weight-normal, .cdx-button.cdx-button--weight-primary, .cdx-button.cdx-button--weight-quiet, .cdx-button.cdx-button--fake-button",
+        ".cdx-text-input > input.cdx-text-input__input"
+      ]
+    },
+    {
+      "name": "Cordova",
+      "category": "js-library",
+      "website": "https://cordova.apache.org",
+      "src": [
+        "cordova\\.js"
+      ],
+      "js": {
+        "cordova": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "core-js",
+      "category": "js-library",
+      "website": "https://github.com/zloirock/core-js",
+      "provenance": "synthesized",
+      "js": {
+        "__core-js_shared__": "",
+        "__core-js_shared__.versions.0.version": "^(.+)$",
+        "_babelPolyfill": "",
+        "core": "",
+        "core.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "CoreUI",
+      "category": "ui-framework",
+      "website": "https://coreui.io",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "webpackJsonp@coreui/coreui"
+      ],
+      "js": {
+        "coreui": ""
+      }
+    },
+    {
+      "name": "crypto-js",
+      "category": "js-library",
+      "website": "https://github.com/brix/crypto-js",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/([\\d\\.-]+))?/crypto-js(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "CryptoJS.Rabbit": "",
+        "CryptoJS.algo": ""
+      }
+    },
+    {
+      "name": "D3",
+      "category": "js-library",
+      "website": "https://d3js.org",
+      "src": [
+        "(?:^|[/@._-])d3(?:\\.v\\d+)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "d3.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "D4 Core",
+      "category": "web-framework",
+      "website": "https://d4.si",
+      "provenance": "synthesized",
+      "cookies": [
+        "CSRF_D4"
+      ],
+      "meta": {
+        "generator": "^(?:D4 Core(?: v?([\\d.]+))?|D4 - Web Application Framework)$"
+      },
+      "headers": {
+        "X-Powered-By": "(?:^|,\\s*)D4 Core(?:\\s+([\\d.]+))?(?:\\s*,|$)"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "daisyUI",
+      "category": "ui-framework",
+      "website": "https://daisyui.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "daisyUI"
+      ],
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "Tailwind CSS"
+      ]
+    },
+    {
+      "name": "DaisyUI",
+      "category": "ui-framework",
+      "website": "https://daisyui.com",
+      "implies": [
+        "Tailwind CSS"
+      ],
+      "src": [
+        "daisyui(?:@|/)",
+        "cdn\\.jsdelivr\\.net/npm/daisyui"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Dancer",
+      "category": "web-framework",
+      "website": "https://perldancer.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Perl Dancer ([\\d.]+)",
+        "X-Powered-By": "Perl Dancer ([\\d.]+)"
+      },
+      "implies": [
+        "Perl"
+      ]
+    },
+    {
+      "name": "Darkmode.js",
+      "category": "js-library",
+      "website": "https://github.com/sandoche/Darkmode.js",
+      "provenance": "synthesized",
+      "src": [
+        "darkmode-js@([\\d\\.]+)/lib/darkmode-js\\.min\\.js"
+      ],
+      "js": {
+        "Darkmode": ""
+      }
+    },
+    {
+      "name": "Datastar",
+      "category": "js-framework",
+      "website": "https://data-star.dev",
+      "provenance": "synthesized",
+      "src": [
+        "https?://(?:[^/]+/.*)?datastar\\.js(?:\\?.*)?$"
+      ],
+      "scriptBodies": [
+        "// Datastar v(\\d+\\.\\d+\\.\\d+)[\\r\\n]+var \\w+=\"datastar-fetch\"",
+        "// Datastar v(\\d+\\.\\d+\\.\\d+-RC\\.\\d+)[\\r\\n]+var \\w+=/[^/]{0,8}JS_DS"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "DataTables",
+      "category": "js-library",
+      "website": "https://datatables.net",
+      "provenance": "synthesized",
+      "src": [
+        "dataTables.*\\.js"
+      ],
+      "js": {
+        "$.fn.dataTable.version": "^(.+)$",
+        "jQuery.fn.dataTable.version": "^(.+)$"
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "date-fns",
+      "category": "js-library",
+      "website": "https://date-fns.org",
+      "src": [
+        "date-fns"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Day.js",
+      "category": "js-library",
+      "website": "https://day.js.org",
+      "js": {
+        "dayjs": ""
+      },
+      "src": [
+        "dayjs(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "decimal.js",
+      "category": "js-library",
+      "website": "https://mikemcl.github.io/decimal.js/",
+      "provenance": "synthesized",
+      "src": [
+        "decimal[.-]([\\d.]*\\d+)(?:\\.min)?\\.js",
+        "/([\\d.]*\\d+)/decimal(?:\\.min)?\\.js",
+        "decimal(?:\\.min)?\\.js(?:\\?ver(?:sion)?=([\\d.]*\\d+))?"
+      ],
+      "js": {
+        "Decimal.ROUND_HALF_FLOOR": ""
+      }
+    },
+    {
+      "name": "DevExtreme",
+      "category": "ui-framework",
+      "website": "https://js.devexpress.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "DevExtreme \\(dx\\.(?:all|web|mobile)\\.js\\)\\s*[\\x2a] Version: (\\d+\\.\\d+\\.\\d+)\\s*[\\x2a] Build date:"
+      ],
+      "js": {
+        "DevExpress.VERSION": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$",
+        "DevExpress._DEVEXTREME_BUNDLE_INITIALIZED": ""
+      },
+      "implies": [
+        "React",
+        "Vue.js",
+        "jQuery",
+        "Angular"
+      ]
+    },
+    {
+      "name": "Devup UI",
+      "category": "ui-framework",
+      "website": "https://devup-ui.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "Devup-ui"
+      ]
+    },
+    {
+      "name": "DHTMLX",
+      "category": "js-library",
+      "website": "https://dhtmlx.com",
+      "provenance": "synthesized",
+      "src": [
+        "/dhtmlxcommon\\.js"
+      ],
+      "js": {
+        "dhtmlDragAndDropObject": "",
+        "dhtmlXTreeItemObject": ""
+      }
+    },
+    {
+      "name": "Dioxus",
+      "category": "ui-framework",
+      "website": "https://dioxuslabs.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "window\\.(?:initial_dioxus_hydration_data|dx_hydrate)"
+      ],
+      "js": {
+        "dx_hydrate": "",
+        "initial_dioxus_hydration_data": ""
+      },
+      "implies": [
+        "Rust"
+      ]
+    },
+    {
+      "name": "Django",
+      "category": "web-framework",
+      "website": "https://www.djangoproject.com",
+      "implies": [
+        "Python"
+      ],
+      "html": [
+        "name=[\"']csrfmiddlewaretoken[\"']"
+      ],
+      "cookies": [
+        "^csrftoken$"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "DMVCFramework",
+      "category": "web-framework",
+      "website": "https://github.com/danieleteti/delphimvcframework",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "^DMVCFramework\\s*([\\w.-]+)?"
+      }
+    },
+    {
+      "name": "Dockview",
+      "category": "ui-framework",
+      "website": "https://dockview.dev/",
+      "provenance": "synthesized",
+      "dom": [
+        ".dv-grid-view.dv-dockview"
+      ]
+    },
+    {
+      "name": "Docusaurus",
+      "category": "ssg",
+      "website": "https://docusaurus.io",
+      "implies": [
+        "React"
+      ],
+      "meta": {
+        "generator": "^Docusaurus(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Dojo",
+      "category": "js-library",
+      "website": "https://dojotoolkit.org",
+      "provenance": "synthesized",
+      "src": [
+        "([\\d.]+)/dojo/dojo(?:\\.xd)?\\.js"
+      ],
+      "js": {
+        "dojo": "",
+        "dojo.version.major": "^(.+)$"
+      }
+    },
+    {
+      "name": "Dorik AI",
+      "category": "ui-framework",
+      "website": "https://dorik.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='cdn.dorik.com'], section[class*='dorik-section'] "
+      ]
+    },
+    {
+      "name": "Dropzone",
+      "category": "js-library",
+      "website": "https://www.dropzone.dev",
+      "provenance": "synthesized",
+      "js": {
+        "Dropzone": "",
+        "Dropzone.version": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "EaselJS",
+      "category": "js-library",
+      "website": "https://createjs.com/easeljs",
+      "provenance": "synthesized",
+      "src": [
+        "/easeljs\\.min\\.js"
+      ]
+    },
+    {
+      "name": "EasyUI",
+      "category": "ui-framework",
+      "website": "https://jeasyui.com",
+      "provenance": "synthesized",
+      "src": [
+        "/jquery\\.easyui\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "(?:jQuery EasyUI|EasyUI for jQuery) (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a]\\s+[\\x2a] Copyright \\(c\\) 2009-\\d{4} www\\.jeasyui\\.com\\."
+      ]
+    },
+    {
+      "name": "ECharts",
+      "category": "js-library",
+      "website": "https://echarts.apache.org",
+      "js": {
+        "echarts": ""
+      },
+      "src": [
+        "echarts(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "ef.js",
+      "category": "js-framework",
+      "website": "https://ef.js.org",
+      "provenance": "synthesized",
+      "src": [
+        "/ef(?:-core)?(?:\\.min|\\.dev)?\\.js"
+      ],
+      "js": {
+        "ef.version": "^(.+)$",
+        "efCore": ""
+      }
+    },
+    {
+      "name": "Element UI",
+      "category": "ui-framework",
+      "website": "https://element.eleme.io/",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "requires": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Eleventy",
+      "category": "ssg",
+      "website": "https://www.11ty.dev",
+      "meta": {
+        "generator": "^Eleventy(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Ember.js",
+      "category": "js-framework",
+      "website": "https://emberjs.com",
+      "js": {
+        "Ember.VERSION": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        ".ember-view"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Embla Carousel",
+      "category": "js-library",
+      "website": "https://www.embla-carousel.com",
+      "src": [
+        "embla-carousel"
+      ],
+      "html": [
+        "embla"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Emotion",
+      "category": "js-library",
+      "website": "https://emotion.sh",
+      "dom": [
+        "style[data-emotion]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Enllax",
+      "category": "js-library",
+      "website": "https://github.com/mmkjony/enllax.js",
+      "provenance": "synthesized",
+      "src": [
+        "/jquery\\.enllax\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "enllax\\.js(?: - v|\\s+[\\x2a] )(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) \\| copyright \\d{4}, MMK Jony \\| https://github\\.com/mmkjony/enllax\\.js\\b"
+      ]
+    },
+    {
+      "name": "Enyo",
+      "category": "js-framework",
+      "website": "https://github.com/enyojs/enyo",
+      "provenance": "synthesized",
+      "src": [
+        "enyo\\.js"
+      ],
+      "js": {
+        "enyo": ""
+      }
+    },
+    {
+      "name": "Epoch",
+      "category": "js-library",
+      "website": "https://github.com/epochjs/epoch",
+      "provenance": "synthesized",
+      "src": [
+        "epoch(?:\\.min)?\\.js"
+      ],
+      "dom": [
+        "link[href*='epoch.css'], link[href*='epoch.min.css']"
+      ],
+      "implies": [
+        "D3"
+      ]
+    },
+    {
+      "name": "esbuild",
+      "category": "build-tool",
+      "website": "https://esbuild.github.io",
+      "html": [
+        "esbuild"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Essential JS 2",
+      "category": "js-framework",
+      "website": "https://www.syncfusion.com/javascript-ui-controls",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "filename:\\s+ej2(?:-base)?\\.min\\.js\\s+[\\x2a]\\s+version\\s+:\\s+(\\d+\\.\\d+\\.\\d+)\\s+[\\x2a]\\s+Copyright Syncfusion Inc\\."
+      ],
+      "dom": [
+        "[class*='e-control'][class~='e-lib']"
+      ]
+    },
+    {
+      "name": "Ethers",
+      "category": "js-library",
+      "website": "https://ethers.org/",
+      "provenance": "synthesized",
+      "js": {
+        "_ethers": ""
+      }
+    },
+    {
+      "name": "Exhibit",
+      "category": "js-library",
+      "website": "https://simile-widgets.org/exhibit/",
+      "provenance": "synthesized",
+      "src": [
+        "exhibit.*\\.js"
+      ],
+      "js": {
+        "Exhibit": "",
+        "Exhibit.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Express",
+      "category": "web-framework",
+      "website": "https://expressjs.com",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Express"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "ExtJS",
+      "category": "js-framework",
+      "website": "https://www.sencha.com",
+      "provenance": "synthesized",
+      "src": [
+        "ext-base\\.js"
+      ],
+      "js": {
+        "Ext": "",
+        "Ext.version": "^(.+)$",
+        "Ext.versions.extjs.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Fancybox",
+      "category": "js-library",
+      "website": "https://fancyapps.com/fancybox",
+      "src": [
+        "fancybox(?:\\.umd)?(?:\\.min)?\\.(?:js|css)",
+        "@fancyapps/ui"
+      ],
+      "js": {
+        "Fancybox": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "FancyBox",
+      "category": "js-library",
+      "website": "https://fancyapps.com/fancybox",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.fancybox(?:\\.pack|\\.min)?\\.js(?:\\?v=([\\d.]+))?$"
+      ],
+      "js": {
+        "$.fancybox.version": "^(.+)$",
+        "Fancybox.version": "^(.+)$",
+        "jQuery.fancybox.version": "^(.+)$"
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "FarCry",
+      "category": "web-framework",
+      "website": "https://www.farcrycore.org",
+      "provenance": "synthesized",
+      "cookies": [
+        "FARCRYDEVICETYPE"
+      ],
+      "js": {
+        "farcryForgotPassword": "",
+        "farcryLogin": ""
+      }
+    },
+    {
+      "name": "FastAPI",
+      "category": "web-framework",
+      "website": "https://fastapi.tiangolo.com",
+      "implies": [
+        "Python"
+      ],
+      "headers": {
+        "x-powered-by": "^FastAPI"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Fastify",
+      "category": "web-framework",
+      "website": "https://fastify.dev",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Fastify$"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Fat-Free Framework",
+      "category": "web-framework",
+      "website": "https://fatfreeframework.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "^Fat-Free Framework$"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "FilePond",
+      "category": "js-library",
+      "website": "https://pqina.nl/filepond/",
+      "provenance": "synthesized",
+      "src": [
+        "filepond.js"
+      ],
+      "scriptBodies": [
+        "FilePond (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] Licensed under MIT, https://opensource\\.org/licenses/MIT/\\s+[\\x2a] Please visit https://pqina\\.nl/filepond/"
+      ],
+      "js": {
+        "FilePond": "",
+        "FilePond.create": "",
+        "FilePond.setOptions": ""
+      }
+    },
+    {
+      "name": "Flask",
+      "category": "web-framework",
+      "website": "https://github.com/pallets/flask/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Werkzeug/?(?:[\\d\\.]+)?"
+      },
+      "implies": [
+        "Python"
+      ]
+    },
+    {
+      "name": "Flat UI",
+      "category": "ui-framework",
+      "website": "https://designmodo.github.io/Flat-UI/",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='flat-ui.css'], link[href*='flat-ui.min.css']"
+      ],
+      "implies": [
+        "Bootstrap"
+      ]
+    },
+    {
+      "name": "Flickity",
+      "category": "js-library",
+      "website": "https://flickity.metafizzy.co",
+      "src": [
+        "flickity"
+      ],
+      "dom": [
+        ".flickity-enabled"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Flot",
+      "category": "js-library",
+      "website": "https://www.flotcharts.org",
+      "provenance": "synthesized",
+      "src": [
+        "/flot/jquery\\.flot\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "Javascript plotting library for jQuery, version (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\.\\s+Copyright \\(c\\) 2007-\\d{4} IOLA and Ole Laursen\\."
+      ],
+      "js": {
+        "jQuery.plot.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      },
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Flourish",
+      "category": "js-library",
+      "website": "https://flourish.studio",
+      "provenance": "synthesized",
+      "js": {
+        "Flourish.environment": "",
+        "FlourishConfig": "",
+        "FlourishLoaded": "",
+        "_Flourish_template_id": ""
+      }
+    },
+    {
+      "name": "Flowbite",
+      "category": "ui-framework",
+      "website": "https://github.com/themesberg/flowbite",
+      "provenance": "synthesized",
+      "src": [
+        "/flowbite(?:@([\\d\\.]+)/|\\.bundle\\.js)"
+      ],
+      "implies": [
+        "Tailwind CSS"
+      ]
+    },
+    {
+      "name": "Fluid Framework",
+      "category": "js-framework",
+      "website": "https://fluidframework.com",
+      "provenance": "synthesized",
+      "js": {
+        "webpackChunk_fluidx_loop_app": ""
+      }
+    },
+    {
+      "name": "Flutter",
+      "category": "ui-framework",
+      "website": "https://flutter.dev",
+      "provenance": "synthesized",
+      "meta": {
+        "id": "^flutterweb-theme$"
+      },
+      "js": {
+        "_flutter.loader": "",
+        "_flutter_web_set_location_strategy": "",
+        "flutterCanvasKit": ""
+      },
+      "implies": [
+        "Dart"
+      ]
+    },
+    {
+      "name": "Flutter Web",
+      "category": "js-framework",
+      "website": "https://flutter.dev",
+      "src": [
+        "flutter(?:_bootstrap|\\.js)",
+        "canvaskit"
+      ],
+      "js": {
+        "_flutter": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Flyvi",
+      "category": "ui-framework",
+      "website": "https://flyvi.io",
+      "provenance": "synthesized",
+      "src": [
+        "widget\\.flyvi\\.io/"
+      ]
+    },
+    {
+      "name": "FooTable",
+      "category": "js-library",
+      "website": "https://fooplugins.github.io/FooTable/index.html",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "FooTable - Awesome Responsive Tables\\s+[\\x2a] Version\\s*:\\s*(\\d+\\.\\d+(?:\\.\\d+)?)\\s+[\\x2a] https?://(?:fooplugins\\.com/plugins/footable-jquery|themergency\\.com/footable)"
+      ],
+      "js": {
+        "$FOOTABLE.init": "",
+        "footable.plugins": ""
+      },
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Formalize CSS",
+      "category": "ui-framework",
+      "website": "https://formalize.me",
+      "provenance": "synthesized",
+      "src": [
+        "/js/jquery\\.formalize\\.js"
+      ],
+      "js": {
+        "FORMALIZE.init": ""
+      }
+    },
+    {
+      "name": "Formstone",
+      "category": "js-library",
+      "website": "https://github.com/Formstone/Formstone",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.formstone\\.min\\.js"
+      ],
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Foundation",
+      "category": "ui-framework",
+      "website": "https://get.foundation",
+      "src": [
+        "foundation(?:\\.min)?\\.(?:js|css)"
+      ],
+      "js": {
+        "Foundation.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "FoxAppy",
+      "category": "js-framework",
+      "website": "https://foxappy.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "com\\.foxappy\\."
+      ]
+    },
+    {
+      "name": "Framer Motion",
+      "category": "js-library",
+      "website": "https://www.framer.com/motion",
+      "src": [
+        "framer-motion"
+      ],
+      "html": [
+        "data-framer-appear"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Framework7",
+      "category": "js-framework",
+      "website": "https://framework7.io",
+      "provenance": "synthesized",
+      "js": {
+        "Framework7.Component": ""
+      }
+    },
+    {
+      "name": "Frappe",
+      "category": "web-framework",
+      "website": "https://frappe.io/framework",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "^frappe$"
+      },
+      "js": {
+        "frappe.avatar": ""
+      },
+      "implies": [
+        "Python",
+        "MariaDB"
+      ]
+    },
+    {
+      "name": "Fresco",
+      "category": "js-library",
+      "website": "https://github.com/staaky/fresco",
+      "provenance": "synthesized",
+      "js": {
+        "Fresco.version": "^([\\d\\.]+)$"
+      }
+    },
+    {
+      "name": "Fresh",
+      "category": "js-framework",
+      "website": "https://fresh.deno.dev",
+      "implies": [
+        "Deno"
+      ],
+      "html": [
+        "__FRSH",
+        "data-fresh-"
+      ],
+      "src": [
+        "/_frsh/"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Frontity",
+      "category": "js-framework",
+      "website": "https://frontity.org",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "^Frontity"
+      },
+      "implies": [
+        "React",
+        "Webpack",
+        "WordPress"
+      ]
+    },
+    {
+      "name": "fullPage.js",
+      "category": "js-library",
+      "website": "https://github.com/alvarotrigo/fullpage.js",
+      "provenance": "synthesized",
+      "src": [
+        "/fullPage\\.js(?:/([\\d\\.]+)/)?"
+      ],
+      "js": {
+        "fullpage_api.version": "([\\d\\.]+)"
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "FusionCharts",
+      "category": "js-library",
+      "website": "https://www.fusioncharts.com/charts",
+      "provenance": "synthesized",
+      "js": {
+        "FusionCharts": "",
+        "FusionChartsDataFormats": "",
+        "FusionMaps": ""
+      }
+    },
+    {
+      "name": "Gatsby",
+      "category": "js-framework",
+      "website": "https://www.gatsbyjs.com",
+      "implies": [
+        "React"
+      ],
+      "meta": {
+        "generator": "^Gatsby (?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "#___gatsby"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Gijgo",
+      "category": "js-library",
+      "website": "https://gijgo.com",
+      "provenance": "synthesized",
+      "src": [
+        "/gijgo@([\\d\\.]+)/js/gijgo\\.min\\.js"
+      ]
+    },
+    {
+      "name": "Gin",
+      "category": "web-framework",
+      "website": "https://gin-gonic.com",
+      "implies": [
+        "Go"
+      ],
+      "headers": {
+        "server": "^gin"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Glide.js",
+      "category": "js-library",
+      "website": "https://glidejs.com",
+      "provenance": "synthesized",
+      "src": [
+        "/@glidejs/glide(?:@([\\d\\.]+))?"
+      ],
+      "js": {
+        "Glide": ""
+      },
+      "dom": [
+        "div[data-glide-el]"
+      ]
+    },
+    {
+      "name": "Glider.js",
+      "category": "js-library",
+      "website": "https://nickpiscitelli.github.io/Glider.js",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/|@)?([\\d\\.]{2,})?/glider\\.min\\.js"
+      ]
+    },
+    {
+      "name": "GLPI",
+      "category": "web-framework",
+      "website": "https://glpi-project.org",
+      "provenance": "synthesized",
+      "src": [
+        "//.*glpi.+common\\.min\\.js\\?v=(\\d+\\.\\d+\\.\\d+)"
+      ],
+      "meta": {
+        "glpi:csrf_token": ""
+      },
+      "js": {
+        "glpiUnsavedFormChanges": ""
+      },
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "Goat Slider",
+      "category": "js-library",
+      "website": "https://goatslider.com",
+      "provenance": "synthesized",
+      "js": {
+        "GoatSliderCarousel": "",
+        "GoatSliderSlider": ""
+      }
+    },
+    {
+      "name": "GoJS",
+      "category": "js-library",
+      "website": "https://gojs.net/",
+      "provenance": "synthesized",
+      "js": {
+        "go.GraphObject": "",
+        "go.version": "(.*)"
+      }
+    },
+    {
+      "name": "Goober",
+      "category": "js-library",
+      "website": "https://goober.js.org",
+      "provenance": "synthesized",
+      "js": {
+        "goober": "",
+        "gooberGlobal": "",
+        "gooberPrefixer": ""
+      },
+      "dom": [
+        "style#_goober"
+      ]
+    },
+    {
+      "name": "Google Charts",
+      "category": "js-library",
+      "website": "https://developers.google.com/chart/",
+      "provenance": "synthesized",
+      "js": {
+        "__googleVisualizationAbstractRendererElementsCount__": "",
+        "__gvizguard__": "",
+        "google.visualization.Version": "^([4-9]\\d(?:\\.\\d{1,2})?)$"
+      }
+    },
+    {
+      "name": "Google Web Toolkit",
+      "category": "web-framework",
+      "website": "https://www.gwtproject.org/",
+      "provenance": "synthesized",
+      "meta": {
+        "gwt:property": ""
+      },
+      "js": {
+        "__gwt_": "",
+        "__gwt_activeModules": "",
+        "__gwt_getMetaProperty": "",
+        "__gwt_isKnownPropertyValue": "",
+        "__gwt_stylesLoaded": "",
+        "__gwtlistener": ""
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "GOV.UK Frontend",
+      "category": "ui-framework",
+      "website": "https://design-system.service.gov.uk/",
+      "provenance": "synthesized",
+      "src": [
+        "govuk-frontend(?:[^>]*?([0-9a-fA-F]{7,40}|[\\d]+(?:.[\\d]+(?:.[\\d]+)?)?)|)[^>]*?(?:\\.min)?\\.js"
+      ],
+      "html": [
+        "<link[^>]* href=[^>]*?govuk-frontend(?:[^>]*?([0-9a-fA-F]{7,40}|[\\d]+(?:.[\\d]+(?:.[\\d]+)?)?)|)[^>]*?(?:\\.min)?\\.css",
+        "<body[^>]+govuk-template__body",
+        "<a[^>]+govuk-link"
+      ],
+      "js": {
+        "GOVUKFrontend": ""
+      }
+    },
+    {
+      "name": "GOV.UK Template",
+      "category": "ui-framework",
+      "website": "https://github.com/alphagov/govuk_template/",
+      "provenance": "synthesized",
+      "src": [
+        "govuk-template\\.js"
+      ],
+      "html": [
+        "<link[^>]+govuk-template[^>\"]+css",
+        "<link[^>]+govuk-template-print[^>\"]+css",
+        "<link[^>]+govuk-template-ie6[^>\"]+css",
+        "<link[^>]+govuk-template-ie7[^>\"]+css",
+        "<link[^>]+govuk-template-ie8[^>\"]+css"
+      ],
+      "js": {
+        "GOVUK": ""
+      }
+    },
+    {
+      "name": "GOV.UK Toolkit",
+      "category": "ui-framework",
+      "website": "https://github.com/alphagov/govuk_frontend_toolkit",
+      "provenance": "synthesized",
+      "js": {
+        "GOVUK.details": "",
+        "GOVUK.modules": "",
+        "GOVUK.primaryLinks": ""
+      }
+    },
+    {
+      "name": "Granim.js",
+      "category": "js-library",
+      "website": "https://sarcadass.github.io/granim.js",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "Granim v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) - https://sarcadass\\.github\\.io/granim\\.js\\b"
+      ],
+      "js": {
+        "Granim": ""
+      }
+    },
+    {
+      "name": "GSAP",
+      "category": "js-library",
+      "website": "https://gsap.com",
+      "src": [
+        "gsap(?:\\.min)?\\.js",
+        "TweenMax"
+      ],
+      "js": {
+        "gsap.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Hammer.js",
+      "category": "js-library",
+      "website": "https://hammerjs.github.io",
+      "provenance": "synthesized",
+      "src": [
+        "hammer(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Ha.VERSION": "^.+$,^(2)\\.0\\.(?:6|7|8|10)$",
+        "Hammer": "",
+        "Hammer.VERSION": "^.+$,^(2)\\.0\\.(?:6|7|8|10)$"
+      },
+      "versionResolution": "consistent"
+    },
+    {
+      "name": "Handlebars",
+      "category": "js-framework",
+      "website": "https://handlebarsjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "handlebars(?:\\.runtime)?(?:-v([\\d.]+?))?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Handlebars": "",
+        "Handlebars.VERSION": "^(.+)$"
+      },
+      "dom": [
+        "script[type='text/x-handlebars-template']"
+      ]
+    },
+    {
+      "name": "Handsontable",
+      "category": "js-library",
+      "website": "https://handsontable.com",
+      "provenance": "synthesized",
+      "js": {
+        "Handsontable": "",
+        "Handsontable.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      }
+    },
+    {
+      "name": "HeadJS",
+      "category": "js-library",
+      "website": "https://headjs.github.io",
+      "provenance": "synthesized",
+      "src": [
+        "head\\.(?:core|load)(?:\\.min)?\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]! head\\.load - v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) [\\x2a]/"
+      ],
+      "js": {
+        "head.browser.name": ""
+      }
+    },
+    {
+      "name": "Headless UI",
+      "category": "ui-framework",
+      "website": "https://headlessui.com",
+      "src": [
+        "@headlessui/"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Helix Ultimate",
+      "category": "web-framework",
+      "website": "https://www.joomshaper.com/joomla-templates/helixultimate",
+      "provenance": "synthesized",
+      "dom": [
+        "header#sp-header, body.helix-ultimate"
+      ],
+      "requires": [
+        "Joomla"
+      ]
+    },
+    {
+      "name": "HeroUI",
+      "category": "ui-framework",
+      "website": "https://www.heroui.com",
+      "provenance": "synthesized",
+      "css": [
+        "--nextui-(?:colors-accents1|colors-text|space-0|fonts-sans|fonts-mono)"
+      ],
+      "meta": {
+        "author": "^HeroUI$",
+        "creator": "^heroui-inc$",
+        "keywords": "(?:^|,)HeroUI(?:,|$)"
+      },
+      "dom": [
+        "link[href*='nextui.org'][rel='canonical']",
+        "link[href*='heroui.com'][rel='canonical']"
+      ],
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "Hexo",
+      "category": "ssg",
+      "website": "https://hexo.io",
+      "meta": {
+        "generator": "^Hexo(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Highcharts",
+      "category": "js-library",
+      "website": "https://www.highcharts.com",
+      "js": {
+        "Highcharts": ""
+      },
+      "src": [
+        "highcharts"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Highlight.js",
+      "category": "js-library",
+      "website": "https://highlightjs.org",
+      "js": {
+        "hljs": ""
+      },
+      "src": [
+        "highlight(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Highstock",
+      "category": "js-library",
+      "website": "https://highcharts.com/products/highstock",
+      "provenance": "synthesized",
+      "src": [
+        "highstock[.-]?[\\d.]*\\d.*\\.js",
+        "^https?://(?:code\\.highcharts\\.com/stock/|cdn\\.jsdelivr\\.net/npm/highcharts@)(\\d+\\.\\d+\\.\\d+)/highstock\\.js(?:[?#]|$)"
+      ],
+      "scriptBodies": [
+        "Highstock JS v(\\d+\\.\\d+\\.\\d+) \\(\\d{4}-\\d\\d-\\d\\d\\)",
+        "Highchart Stock v(\\d+\\.\\d+\\.\\d+) \\(\\d{4}-\\d\\d-\\d\\d\\)\\s+[\\x2a] @module highcharts/highstock\\b",
+        "product:\"Highstock\",\\s*version:\"(\\d+\\.\\d+\\.\\d+)\""
+      ]
+    },
+    {
+      "name": "Hogan.js",
+      "category": "js-framework",
+      "website": "https://twitter.github.io/hogan.js/",
+      "provenance": "synthesized",
+      "src": [
+        "hogan-[.-]([\\d.]*\\d)[^/]*\\.js",
+        "([\\d.]+)/hogan(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Hogan": ""
+      }
+    },
+    {
+      "name": "Hono",
+      "category": "web-framework",
+      "website": "https://hono.dev",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^Hono"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Howler.js",
+      "category": "js-library",
+      "website": "https://howlerjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "howler@([\\d.]+)/dist/howler\\.min\\.js",
+        "howler/([\\d.]+)/howler(?:\\.core)?\\.min\\.js"
+      ],
+      "js": {
+        "Howler": "",
+        "HowlerGlobal": ""
+      }
+    },
+    {
+      "name": "htmx",
+      "category": "js-framework",
+      "website": "https://htmx.org",
+      "src": [
+        "htmx(?:\\.min)?\\.js",
+        "htmx\\.org@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "js": {
+        "htmx.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "[hx-get]",
+        "[hx-post]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Htmx",
+      "category": "js-library",
+      "website": "https://htmx.org",
+      "provenance": "synthesized",
+      "src": [
+        "/htmx\\.org@([\\d\\.]+)"
+      ],
+      "js": {
+        "htmx": ""
+      },
+      "dom": [
+        "script[data-src*='/dist/htmx.min.js']"
+      ]
+    },
+    {
+      "name": "Hugo",
+      "category": "ssg",
+      "website": "https://gohugo.io",
+      "meta": {
+        "generator": "^Hugo(?: (?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Hydrogen",
+      "category": "js-framework",
+      "website": "https://hydrogen.shopify.dev",
+      "description": "Shopify’s React framework for custom storefronts.",
+      "implies": [
+        "React",
+        "Shopify"
+      ],
+      "src": [
+        "@shopify/hydrogen"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "IBM Carbon Design System",
+      "category": "ui-framework",
+      "website": "https://carbondesignsystem.com",
+      "provenance": "synthesized",
+      "src": [
+        "www\\.s81c\\.com/common/"
+      ]
+    },
+    {
+      "name": "iCheck",
+      "category": "js-library",
+      "website": "https://github.com/drgullin/icheck",
+      "provenance": "synthesized",
+      "src": [
+        "/(?:js|iCheck)/icheck\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]!\\s*(?:[\\x2a] )?iCheck v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})(?: by Damir Sultanov)?, http://git\\.io/arlzeA(?:, MIT Licensed [\\x2a]/\\s*\\(function|\\s+[\\x2a] ={10,60}\\s+[\\x2a] Powerful jQuery and Zepto plugin)"
+      ]
+    },
+    {
+      "name": "Iconify",
+      "category": "js-library",
+      "website": "https://iconify.design/",
+      "provenance": "synthesized",
+      "src": [
+        "code\\.iconify\\.design/(?:iconify-icon/|\\d+/)([\\d.]+)/iconify(?:-icon)?\\.min\\.js",
+        "cdn\\.jsdelivr\\.net/npm/iconify-icon@([\\d.]+)/dist/iconify-icon\\.min\\.js"
+      ],
+      "dom": [
+        "iconify-icon",
+        "[class~='iconify'][data-icon]"
+      ]
+    },
+    {
+      "name": "Immutable.js",
+      "category": "js-library",
+      "website": "https://immutable-js.com/",
+      "provenance": "synthesized",
+      "src": [
+        "^immutable\\.(?:min\\.)?js$"
+      ],
+      "js": {
+        "Immutable": "",
+        "Immutable.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Includable",
+      "category": "web-framework",
+      "website": "https://includable.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Includable-Version": ""
+      }
+    },
+    {
+      "name": "Inertia.js",
+      "category": "js-framework",
+      "website": "https://laravel.com/inertia",
+      "provenance": "synthesized",
+      "headers": {
+        "Vary": "X-Inertia",
+        "X-Inertia": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "InfernoJS",
+      "category": "js-framework",
+      "website": "https://infernojs.org",
+      "provenance": "synthesized",
+      "js": {
+        "Inferno": "",
+        "Inferno.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Instant.Page",
+      "category": "js-library",
+      "website": "https://instant.page/",
+      "provenance": "synthesized",
+      "src": [
+        "instant\\.page"
+      ],
+      "scriptBodies": [
+        "instant\\.page v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) - \\(C\\) \\d{4}-\\d{4} Alexandre Dieulot - https://instant\\.page/license"
+      ]
+    },
+    {
+      "name": "InstantClick",
+      "category": "js-library",
+      "website": "https://github.com/dieulot/instantclick",
+      "provenance": "synthesized",
+      "src": [
+        "instantclick\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "InstantClick (\\d{1,3}\\.\\d{1,3}(?:\\.\\d{1,3})?) \\| \\(C\\) \\d{4} Alexandre Dieulot \\| https?://instantclick\\.io/license"
+      ],
+      "js": {
+        "InstantClick": ""
+      }
+    },
+    {
+      "name": "InstantGeo",
+      "category": "js-library",
+      "website": "https://instantgeo.info",
+      "provenance": "synthesized",
+      "src": [
+        "js\\.instantgeo\\.info",
+        "script\\.instantgeo\\.info"
+      ],
+      "js": {
+        "geojs": ""
+      }
+    },
+    {
+      "name": "Intlayer",
+      "category": "js-library",
+      "website": "https://intlayer.org",
+      "provenance": "synthesized",
+      "src": [
+        "IntlayerProvider-[\\w-]+\\.js"
+      ],
+      "js": {
+        "intlayer.enabled": ""
+      }
+    },
+    {
+      "name": "Ionic",
+      "category": "ui-framework",
+      "website": "https://ionicframework.com",
+      "src": [
+        "ionic(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "ionic": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Isotope",
+      "category": "js-library",
+      "website": "https://isotope.metafizzy.co",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "(?:^|\\n)[ \\t]{0,16}/[\\x2a][!\\x2a]\\s+[\\x2a]\\s+Isotope PACKAGED v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\s\\S]{0,150}?isotope\\.metafizzy\\.co[\\s\\S]{0,240}?[\\x2a]/\\s*(?:!function\\(|/[\\x2a][\\x2a]\\s+[\\x2a] Bridget makes jQuery widgets)"
+      ],
+      "js": {
+        "Isotope": "",
+        "init_isotope": ""
+      }
+    },
+    {
+      "name": "Jaspr",
+      "category": "web-framework",
+      "website": "https://jaspr.site",
+      "provenance": "synthesized",
+      "src": [
+        "/main\\.client\\.dart\\.js"
+      ],
+      "dom": [
+        "a.jaspr-badge-link[href='https://jaspr.site']"
+      ],
+      "implies": [
+        "Dart"
+      ]
+    },
+    {
+      "name": "Java Servlet",
+      "category": "web-framework",
+      "website": "https://www.oracle.com/technetwork/java/index-jsp-135475.html",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "Servlet(?:\\/([\\d.]+))?"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "JavaScript Infovis Toolkit",
+      "category": "js-library",
+      "website": "https://philogb.github.io/jit/",
+      "provenance": "synthesized",
+      "src": [
+        "jit(?:-yc)?\\.js"
+      ],
+      "js": {
+        "$jit": "",
+        "$jit.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "JavaServer Faces",
+      "category": "web-framework",
+      "website": "https://javaserverfaces.java.net",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "JSF(?:/([\\d.]+))?"
+      },
+      "dom": [
+        "input[type='hidden'][name='javax.faces.ViewState']"
+      ],
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "JavaServer Pages",
+      "category": "web-framework",
+      "website": "https://www.oracle.com/technetwork/java/javaee/jsp/index.html",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "JSP(?:/([\\d.]+))?"
+      },
+      "dom": [
+        "form[action*='/common/dispatcher.jsp']"
+      ],
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "jComponent",
+      "category": "js-framework",
+      "website": "https://componentator.com",
+      "provenance": "synthesized",
+      "js": {
+        "MAIN.version": ".*",
+        "jComponent.version": "^(\\d+\\.\\d{3})$"
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Jekyll",
+      "category": "ssg",
+      "website": "https://jekyllrb.com",
+      "meta": {
+        "generator": "^Jekyll(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "jqPlot",
+      "category": "js-library",
+      "website": "https://github.com/jqPlot/jqPlot",
+      "provenance": "synthesized",
+      "src": [
+        "jqplot.*\\.js"
+      ],
+      "scriptBodies": [
+        "jqPlot (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})(?:r\\d+)? \\| \\(c\\) 2009-\\d{4} Chris Leonello \\| jplot\\.com"
+      ],
+      "js": {
+        "jQuery.jqplot.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQTouch",
+      "category": "js-framework",
+      "website": "https://jqtouch.com",
+      "provenance": "synthesized",
+      "src": [
+        "jqtouch.*\\.js"
+      ],
+      "js": {
+        "jQT": ""
+      }
+    },
+    {
+      "name": "jQuery",
+      "category": "js-library",
+      "website": "https://jquery.com",
+      "src": [
+        "jquery[.-](?<v>\\d+(?:\\.\\d+)+)(?:\\.min)?\\.js",
+        "jquery(?:\\.min)?\\.js",
+        "code\\.jquery\\.com"
+      ],
+      "js": {
+        "jQuery.fn.jquery": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "jQuery BlockUI",
+      "category": "js-library",
+      "website": "https://jquery.malsup.com/block",
+      "provenance": "synthesized",
+      "src": [
+        "/jquery\\.blockUI\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]!\\s+[\\x2a] jQuery blockUI plugin\\s+[\\x2a] Version (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})-\\d{4}\\.\\d\\d\\.\\d\\d\\s+[\\x2a] Requires jQuery v[\\d.]+ or later\\s+[\\x2a]\\s+[\\x2a] Examples at: https?://malsup\\.com/jquery/block/"
+      ],
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQuery DevBridge Autocomplete",
+      "category": "js-library",
+      "website": "https://github.com/tkirda/jQuery-Autocomplete",
+      "provenance": "synthesized",
+      "src": [
+        "/devbridgeAutocomplete(?:-min)?\\.js",
+        "/jquery\\.devbridge-autocomplete/([0-9.]+)/jquery\\.autocomplete(?:.min)?\\.js"
+      ],
+      "js": {
+        "$.devbridgeAutocomplete": "",
+        "jQuery.devbridgeAutocomplete": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQuery Migrate",
+      "category": "js-library",
+      "website": "https://github.com/jquery/jquery-migrate",
+      "provenance": "synthesized",
+      "src": [
+        "jquery[.-]migrate(?:-([\\d.]+))?(?:\\.min)?\\.js(?:\\?ver=([\\d.]+))?"
+      ],
+      "js": {
+        "jQuery.migrateVersion": "([\\d.]+)",
+        "jQuery.migrateWarnings": "",
+        "jqueryMigrate": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQuery Mobile",
+      "category": "js-framework",
+      "website": "https://jquerymobile.com",
+      "provenance": "synthesized",
+      "src": [
+        "jquery[.-]mobile(?:-([\\d.]))?(?:\\.min)?\\.js(?:\\?ver=([\\d.]+))?"
+      ],
+      "js": {
+        "jQuery.mobile.version": "^(.+)$"
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQuery Modal",
+      "category": "js-library",
+      "website": "https://jquerymodal.com",
+      "provenance": "synthesized",
+      "src": [
+        "jquery-modal/([\\d\\.]+)/jquery\\.modal\\.min\\.js"
+      ],
+      "dom": [
+        "link[href*='jquery.modal.min.css']"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQuery Sparklines",
+      "category": "js-library",
+      "website": "https://omnipotent.net/jquery.sparkline/",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.sparkline.*\\.js"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "jQuery UI",
+      "category": "js-library",
+      "website": "https://jqueryui.com",
+      "implies": [
+        "jQuery"
+      ],
+      "src": [
+        "jquery-ui(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "jQuery.ui.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "jQuery-pjax",
+      "category": "js-framework",
+      "website": "https://github.com/defunkt/jquery-pjax",
+      "provenance": "synthesized",
+      "src": [
+        "jquery[.-]pjax(?:-[\\d.])?(?:\\.min)?\\.js"
+      ],
+      "meta": {
+        "pjax-push": "",
+        "pjax-replace": "",
+        "pjax-timeout": ""
+      },
+      "js": {
+        "jQuery.pjax": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "JS Charts",
+      "category": "js-library",
+      "website": "https://www.jscharts.com",
+      "provenance": "synthesized",
+      "src": [
+        "jscharts.{0,32}\\.js"
+      ],
+      "js": {
+        "JSChart": ""
+      }
+    },
+    {
+      "name": "JsObservable",
+      "category": "js-library",
+      "website": "https://www.jsviews.com/#jsobservable",
+      "provenance": "synthesized",
+      "src": [
+        "jsviews\\.com"
+      ]
+    },
+    {
+      "name": "jsPDF",
+      "category": "js-library",
+      "website": "https://parall.ax/products/jspdf",
+      "provenance": "synthesized",
+      "src": [
+        "/jspdf\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "jsPDF - PDF Document creation from JavaScript\\s+[\\x2a] Version (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) Built on \\d{4}-\\d{2}-\\d{2}T"
+      ],
+      "js": {
+        "jsPDF.API": ""
+      }
+    },
+    {
+      "name": "JsRender",
+      "category": "js-library",
+      "website": "https://www.jsviews.com/#jsrender",
+      "provenance": "synthesized",
+      "src": [
+        "([\\d\\.]+)?/jsrender(?:\\.min)?\\.js"
+      ],
+      "implies": [
+        "JsViews"
+      ]
+    },
+    {
+      "name": "JSS",
+      "category": "js-framework",
+      "website": "https://cssinjs.org/",
+      "provenance": "synthesized",
+      "dom": [
+        "style[data-jss]"
+      ]
+    },
+    {
+      "name": "JsViews",
+      "category": "js-library",
+      "website": "https://www.jsviews.com/#jsviews",
+      "provenance": "synthesized",
+      "src": [
+        "([\\d\\.]+)?/jsviews(?:\\.min)?\\.js"
+      ],
+      "implies": [
+        "JsObservable",
+        "JsRender"
+      ]
+    },
+    {
+      "name": "JSZip",
+      "category": "js-library",
+      "website": "https://stuk.github.io/jszip/",
+      "provenance": "synthesized",
+      "src": [
+        "/jszip\\.min\\.js"
+      ],
+      "js": {
+        "JSZip.version": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Karma",
+      "category": "js-library",
+      "website": "https://karma-runner.github.io",
+      "provenance": "synthesized",
+      "src": [
+        "karma\\.mdpcdn\\.com"
+      ],
+      "js": {
+        "karma.vars.version": "(.+)"
+      },
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "KaTeX",
+      "category": "js-library",
+      "website": "https://katex.org",
+      "src": [
+        "katex(?:\\.min)?\\.(?:js|css)"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Keen-Slider",
+      "category": "js-library",
+      "website": "https://keen-slider.io",
+      "provenance": "synthesized",
+      "js": {
+        "KeenSlider": ""
+      },
+      "dom": [
+        "div.keen-slider, div.keen-slider__slide"
+      ]
+    },
+    {
+      "name": "Kemal",
+      "category": "web-framework",
+      "website": "https://kemalcr.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "Kemal"
+      }
+    },
+    {
+      "name": "Kendo UI",
+      "category": "ui-framework",
+      "website": "https://www.telerik.com/kendo-ui",
+      "provenance": "synthesized",
+      "src": [
+        "/kendo/.*-([\\d]{4})%20([\\d\\.]{6})"
+      ],
+      "js": {
+        "kendo": "",
+        "kendo.version": "^(.+)$"
+      },
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "KerningJS",
+      "category": "js-library",
+      "website": "https://webupon.com/blog/what-is-kerning",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.FLAutoKerning\\.js"
+      ],
+      "js": {
+        "FLAutoKerning": ""
+      }
+    },
+    {
+      "name": "KineticJS",
+      "category": "js-library",
+      "website": "https://github.com/ericdrowell/KineticJS/",
+      "provenance": "synthesized",
+      "src": [
+        "kinetic(?:-v?([\\d.]+))?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Kinetic": "",
+        "Kinetic.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Knockout.js",
+      "category": "js-framework",
+      "website": "https://knockoutjs.com",
+      "provenance": "synthesized",
+      "js": {
+        "ko.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Koa",
+      "category": "web-framework",
+      "website": "https://koajs.com",
+      "implies": [
+        "Node.js"
+      ],
+      "headers": {
+        "x-powered-by": "^koa"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Kobalte",
+      "category": "ui-framework",
+      "website": "https://kobalte.dev",
+      "provenance": "synthesized",
+      "cookies": [
+        "kb-color-mode"
+      ],
+      "dom": [
+        "div[data-kb-top-layer], html[data-kb-theme]"
+      ],
+      "implies": [
+        "SolidJS"
+      ]
+    },
+    {
+      "name": "Kohana",
+      "category": "web-framework",
+      "website": "https://github.com/kohana/kohana",
+      "provenance": "synthesized",
+      "cookies": [
+        "kohanasession"
+      ],
+      "headers": {
+        "X-Powered-By": "Kohana Framework ([\\d.]+)"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "Koishi.js",
+      "category": "js-framework",
+      "website": "https://github.com/koishijs",
+      "provenance": "synthesized",
+      "js": {
+        "KOISHI_CONFIG": ""
+      },
+      "implies": [
+        "TypeScript"
+      ]
+    },
+    {
+      "name": "Konva.js",
+      "category": "js-library",
+      "website": "https://konvajs.org",
+      "provenance": "synthesized",
+      "js": {
+        "Konva": "",
+        "Konva.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Ktor",
+      "category": "web-framework",
+      "website": "https://ktor.io",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Ktor/(?:debug|(\\d+\\.\\d+\\.\\d+))$",
+        "x-engine": "^Ktor$"
+      },
+      "implies": [
+        "Kotlin"
+      ]
+    },
+    {
+      "name": "Kumo",
+      "category": "ui-framework",
+      "website": "https://kumo-ui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[data-kumo-component]"
+      ]
+    },
+    {
+      "name": "Laravel",
+      "category": "web-framework",
+      "website": "https://laravel.com",
+      "implies": [
+        "PHP"
+      ],
+      "cookies": [
+        "^laravel_session$"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Laravel Echo",
+      "category": "js-library",
+      "website": "https://laravel.com/docs/broadcasting#client-side-installation",
+      "provenance": "synthesized",
+      "js": {
+        "Echo.connector": "",
+        "echo.connector": ""
+      },
+      "implies": [
+        "Laravel"
+      ]
+    },
+    {
+      "name": "Layui",
+      "category": "ui-framework",
+      "website": "https://github.com/layui/layui",
+      "provenance": "synthesized",
+      "js": {
+        "layui.v": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "LazySizes",
+      "category": "js-library",
+      "website": "https://github.com/aFarkas/lazysizes",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://cdnjs\\.cloudflare\\.com/ajax/libs/lazysizes/([0-9]+\\.[0-9]+\\.[0-9]+)/lazysizes(?:\\.min)?\\.js(?:[?#]|$)"
+      ],
+      "js": {
+        "lazySizes": "",
+        "lazySizesConfig": ""
+      },
+      "versionResolution": "consistent"
+    },
+    {
+      "name": "LazySizes unveilhooks plugin",
+      "category": "js-library",
+      "website": "https://github.com/aFarkas/lazysizes/tree/gh-pages/plugins/unveilhooks",
+      "provenance": "synthesized",
+      "src": [
+        "ls\\.unveilhooks(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "Lenis",
+      "category": "js-library",
+      "website": "https://lenis.dev",
+      "provenance": "synthesized",
+      "js": {
+        "Lenis": "",
+        "lenisVersion": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Leptos",
+      "category": "web-framework",
+      "website": "https://leptos.dev",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "export function microtask\\(f\\)"
+      ],
+      "js": {
+        "__LEPTOS_PENDING_RESOURCES": "",
+        "__LEPTOS_RESOLVED_RESOURCES": "",
+        "__LEPTOS_RESOURCE_RESOLVERS": ""
+      },
+      "dom": [
+        "link[id^='leptos']"
+      ],
+      "implies": [
+        "Rust"
+      ]
+    },
+    {
+      "name": "libphonenumber",
+      "category": "js-library",
+      "website": "https://github.com/google/libphonenumber",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/([\\d\\.]+))?/libphonenumber(?:-js\\.min)?\\.js"
+      ],
+      "js": {
+        "libphonenumber.AsYouType": "",
+        "libphonenumber.DIGITS": ""
+      }
+    },
+    {
+      "name": "Lift",
+      "category": "web-framework",
+      "website": "https://liftweb.net",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Lift-Version": "(.+)"
+      },
+      "implies": [
+        "Scala"
+      ]
+    },
+    {
+      "name": "Lightbox",
+      "category": "js-library",
+      "website": "https://lokeshdhakar.com/projects/lightbox2/",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "(?:^|\\n)[ \\t]{0,16}/[\\x2a][!\\x2a]\\s+[\\x2a] Lightbox v(\\d+\\.\\d+\\.\\d+)\\s+[\\x2a] by Lokesh Dhakar[\\s\\S]{0,80}?lokeshdhakar\\.com/projects/lightbox2/[\\s\\S]{0,260}?[\\x2a]/\\s*(?:!function\\(|\\(function\\s*\\()"
+      ],
+      "js": {
+        "Lightbox.activeImage": "",
+        "lightbox.$lightbox": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "List.js",
+      "category": "js-library",
+      "website": "https://listjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "list\\.js/",
+        "@[\\d.]+/(?:/dist)?list\\.(?:min\\.)?js"
+      ],
+      "js": {
+        "List": ""
+      }
+    },
+    {
+      "name": "Lit",
+      "category": "js-framework",
+      "website": "https://lit.dev",
+      "js": {
+        "litElementVersions": ""
+      },
+      "html": [
+        "lit-element",
+        "lit-html"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "lit-element",
+      "category": "js-library",
+      "website": "https://lit.dev/docs/v1/",
+      "provenance": "synthesized",
+      "js": {
+        "litElementVersions.0": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "lit-html",
+      "category": "js-library",
+      "website": "https://lit.dev/docs/libraries/standalone-templates/",
+      "provenance": "synthesized",
+      "js": {
+        "litHtmlVersions.0": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "lite-youtube-embed",
+      "category": "js-library",
+      "website": "https://github.com/paulirish/lite-youtube-embed",
+      "provenance": "synthesized",
+      "dom": [
+        "lite-youtube"
+      ],
+      "implies": [
+        "YouTube"
+      ]
+    },
+    {
+      "name": "Liveblocks",
+      "category": "js-library",
+      "website": "https://liveblocks.io",
+      "src": [
+        "liveblocks"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "LiveKit",
+      "category": "js-library",
+      "website": "https://livekit.io",
+      "src": [
+        "livekit"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Livewire",
+      "category": "web-framework",
+      "website": "https://laravel-livewire.com",
+      "provenance": "synthesized",
+      "src": [
+        "livewire(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "livewire": "",
+        "livewireScriptConfig": ""
+      },
+      "implies": [
+        "Laravel"
+      ]
+    },
+    {
+      "name": "Loadable-Components",
+      "category": "js-library",
+      "website": "https://github.com/gregberge/loadable-components",
+      "provenance": "synthesized",
+      "js": {
+        "__LOADABLE_LOADED_CHUNKS__": ""
+      },
+      "dom": [
+        "script#__LOADABLE_REQUIRED_CHUNKS__"
+      ]
+    },
+    {
+      "name": "LocalFocus",
+      "category": "js-library",
+      "website": "https://www.localfocus.nl/en/",
+      "provenance": "synthesized",
+      "js": {
+        "LFlegacyManipulate": ""
+      },
+      "dom": [
+        "iframe[src*='//localfocus2.appspot.com/']"
+      ],
+      "implies": [
+        "Angular",
+        "D3"
+      ]
+    },
+    {
+      "name": "Locomotive Scroll",
+      "category": "js-library",
+      "website": "https://github.com/locomotivemtl/locomotive-scroll",
+      "provenance": "synthesized",
+      "js": {
+        "LocomotiveScroll": "",
+        "locomotiveScrollVersion": "([\\d\\.]+)"
+      },
+      "dom": [
+        "div[data-scroll-section]"
+      ],
+      "implies": [
+        "Lenis"
+      ]
+    },
+    {
+      "name": "Lodash",
+      "category": "js-library",
+      "website": "https://lodash.com",
+      "src": [
+        "lodash(?:\\.min)?\\.js",
+        "lodash@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Lottie",
+      "category": "js-library",
+      "website": "https://airbnb.io/lottie",
+      "src": [
+        "lottie(?:-player|\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Lozad.js",
+      "category": "js-library",
+      "website": "https://apoorv.pro/lozad.js/",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "/lozad\\.min\\.js",
+        "/[\\x2a]! lozad\\.js - v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) - \\d{4}-\\d\\d-\\d\\d\\s*[\\x2a] https://github\\.com/ApoorvSaxena/lozad\\.js\\s*[\\x2a] Copyright \\(c\\) \\d{4} Apoorv Saxena; Licensed MIT [\\x2a]/\\s*!\\(?function"
+      ],
+      "js": {
+        "lozad": ""
+      }
+    },
+    {
+      "name": "Luana",
+      "category": "web-framework",
+      "website": "https://luanaframework.github.io",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "^Luana\\sFramework\\s([\\d\\.]+)$"
+      },
+      "js": {
+        "luanaframework": ""
+      },
+      "implies": [
+        "PWA"
+      ]
+    },
+    {
+      "name": "Luxon",
+      "category": "js-library",
+      "website": "https://moment.github.io/luxon",
+      "js": {
+        "luxon": ""
+      },
+      "src": [
+        "luxon(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Macaron",
+      "category": "web-framework",
+      "website": "https://go-macaron.com",
+      "provenance": "synthesized",
+      "src": [
+        "go-macaron\\.com"
+      ]
+    },
+    {
+      "name": "Magic UI",
+      "category": "ui-framework",
+      "website": "https://magicui.design/",
+      "provenance": "synthesized",
+      "dom": [
+        "iframe[src*='.magicui.design'],a[href*='magicui.design'] > video[src*='cdn.magicui.design']"
+      ]
+    },
+    {
+      "name": "Mantine",
+      "category": "ui-framework",
+      "website": "https://mantine.dev",
+      "html": [
+        "mantine-"
+      ],
+      "js": {
+        "__mantineStylesheet": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Marionette.js",
+      "category": "js-framework",
+      "website": "https://marionettejs.com",
+      "provenance": "synthesized",
+      "src": [
+        "backbone\\.marionette.*\\.js"
+      ],
+      "js": {
+        "Marionette": "",
+        "Marionette.VERSION": "^(.+)$"
+      },
+      "implies": [
+        "Underscore.js",
+        "Backbone.js"
+      ]
+    },
+    {
+      "name": "Marked",
+      "category": "js-library",
+      "website": "https://marked.js.org",
+      "provenance": "synthesized",
+      "src": [
+        "/marked(?:\\.min)?\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]{2}\\s+[\\x2a] marked v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,4}) - a markdown parser\\s+[\\x2a] Copyright \\(c\\) 2011-\\d{4}, Christopher Jeffrey\\. \\(MIT Licensed\\)\\s+[\\x2a] https://github\\.com/markedjs/marked\\s+[\\x2a]/\\s*(?:!function\\(|/[\\x2a]{2}\\s+[\\x2a] DO NOT EDIT THIS FILE)"
+      ],
+      "js": {
+        "marked": ""
+      }
+    },
+    {
+      "name": "Marko",
+      "category": "web-framework",
+      "website": "https://markojs.com",
+      "provenance": "synthesized",
+      "js": {
+        "markoComponent": "",
+        "markoSections": "",
+        "markoVars": ""
+      },
+      "dom": [
+        "#data-marko-key, html[data-framework='marko']"
+      ],
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "Masonry",
+      "category": "js-library",
+      "website": "https://masonry.desandro.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "(?:^|\\n)[ \\t]{0,16}(?:/[\\x2a]! This file is auto-generated [\\x2a]/\\s*)?/[\\x2a][!\\x2a]\\s+[\\x2a]\\s+Masonry PACKAGED v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] Cascading grid layout library\\s+[\\x2a] https?://masonry\\.desandro\\.com[\\s\\S]{0,240}?[\\x2a]/\\s*(?:!function\\(|/[\\x2a][\\x2a]\\s+[\\x2a] Bridget makes jQuery widgets)"
+      ],
+      "js": {
+        "Masonry.Item": ""
+      }
+    },
+    {
+      "name": "MasterkinG32 Framework",
+      "category": "web-framework",
+      "website": "https://masterking32.com",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "^MasterkinG(?:)"
+      },
+      "headers": {
+        "X-Powered-Framework": "MasterkinG(?:)"
+      }
+    },
+    {
+      "name": "Material Design Lite",
+      "category": "ui-framework",
+      "website": "https://getmdl.io",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/([\\d.]+))?/material(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "MaterialButton": "",
+        "MaterialIconToggle": "",
+        "MaterialLayout": ""
+      }
+    },
+    {
+      "name": "Material UI",
+      "category": "ui-framework",
+      "website": "https://mui.com",
+      "implies": [
+        "React"
+      ],
+      "html": [
+        "class=\"[^\"]{0,200}\\bMui[A-Z][A-Za-z]+-root",
+        "MuiButton-root",
+        "MuiPaper-root"
+      ],
+      "dom": [
+        "style[data-meta=\"MuiPaper\"]",
+        "style[data-meta=\"MuiButton\"]",
+        ".MuiButton-root",
+        ".MuiPaper-root",
+        "div.MuiBox-root",
+        "div.MuiContainer-root",
+        "input.MuiInputBase-input"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Materialize CSS",
+      "category": "ui-framework",
+      "website": "https://materializecss.com",
+      "src": [
+        "materialize(?:\\.min)?\\.(?:js|css)"
+      ],
+      "dom": [
+        "link[href*=\"materialize\"]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "math.js",
+      "category": "js-library",
+      "website": "https://mathjs.org",
+      "provenance": "synthesized",
+      "src": [
+        "math(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "mathjs": ""
+      }
+    },
+    {
+      "name": "MathJax",
+      "category": "js-library",
+      "website": "https://www.mathjax.org",
+      "js": {
+        "MathJax": ""
+      },
+      "src": [
+        "mathjax"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Matter.js",
+      "category": "js-library",
+      "website": "https://brm.io/matter-js",
+      "provenance": "synthesized",
+      "src": [
+        "js/matter\\.js"
+      ],
+      "js": {
+        "Matter.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Mavo",
+      "category": "js-library",
+      "website": "https://mavo.io",
+      "provenance": "synthesized",
+      "js": {
+        "Mavo": "",
+        "Mavo.version": "v([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Maz UI",
+      "category": "ui-framework",
+      "website": "https://maz-ui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "MDBootstrap",
+      "category": "ui-framework",
+      "website": "https://mdbootstrap.com",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/mdbootstrap/([\\d\\.]+)/)?js/mdb\\.min\\.js"
+      ],
+      "js": {
+        "mdb.ScrollSpy": ""
+      },
+      "implies": [
+        "Bootstrap"
+      ]
+    },
+    {
+      "name": "MDUI",
+      "category": "ui-framework",
+      "website": "https://www.mdui.org",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://cdnjs\\.cloudflare\\.com/ajax/libs/mdui/(\\d+\\.\\d+\\.\\d+)/mdui(?:\\.(?:esm|global))?(?:\\.min)?\\.js(?:[?#]|$)"
+      ],
+      "scriptBodies": [
+        "www\\.mdui\\.org"
+      ],
+      "js": {
+        "_mduiEventId": "",
+        "mdui.Drawer": ""
+      }
+    },
+    {
+      "name": "Mermaid",
+      "category": "js-library",
+      "website": "https://mermaid.js.org/",
+      "provenance": "synthesized",
+      "src": [
+        "/mermaid(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "mermaid": ""
+      },
+      "dom": [
+        "div[class*='mermaid']"
+      ]
+    },
+    {
+      "name": "Meteor",
+      "category": "js-framework",
+      "website": "https://www.meteor.com",
+      "provenance": "synthesized",
+      "js": {
+        "Meteor": "",
+        "Meteor.release": "^METEOR@([\\d.]+)"
+      },
+      "dom": [
+        "link.__meteor-css__"
+      ],
+      "implies": [
+        "MongoDB",
+        "Node.js"
+      ]
+    },
+    {
+      "name": "metisMenu",
+      "category": "js-library",
+      "website": "https://github.com/onokumus/metismenu",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/|\\.)metisMenu(?:js)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "MetisMenu": "",
+        "metisMenu": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "MetroUI",
+      "category": "ui-framework",
+      "website": "https://github.com/olton/Metro-UI-CSS",
+      "provenance": "synthesized",
+      "js": {
+        "Metro.version": "^([\\d\\.]+)$"
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Microsoft ASP.NET",
+      "category": "web-framework",
+      "website": "https://www.asp.net",
+      "provenance": "synthesized",
+      "url": [
+        "\\.aspx?(?:$|\\?)"
+      ],
+      "cookies": [
+        "ASP.NET_SessionId",
+        "ASPSESSION"
+      ],
+      "headers": {
+        "X-AspNet-Version": "(.+)",
+        "X-Powered-By": "^ASP\\.NET",
+        "set-cookie": "\\.AspNetCore"
+      },
+      "dom": [
+        "input[name*='__VIEWSTATE']"
+      ]
+    },
+    {
+      "name": "Milligram",
+      "category": "ui-framework",
+      "website": "https://milligram.io",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='milligram.css'], link[href*='milligram.min.css']"
+      ]
+    },
+    {
+      "name": "Milonic",
+      "category": "js-library",
+      "website": "https://milonic.com",
+      "provenance": "synthesized",
+      "js": {
+        "milonic.C": ""
+      }
+    },
+    {
+      "name": "Mithril.js",
+      "category": "js-framework",
+      "website": "https://mithril.js.org",
+      "provenance": "synthesized",
+      "src": [
+        "/mithril(?:\\.min)?\\.js"
+      ],
+      "scriptBodies": [
+        "\\.buildQueryString\\s*=\\s*\\w+[;\\s]+\\w+\\.version\\s*=\\s*\"(\\d+\\.\\d+\\.\\d+)\"[;\\s]+\\w+\\.vnode\\s*=\\s*\\w+"
+      ]
+    },
+    {
+      "name": "MobX",
+      "category": "js-library",
+      "website": "https://mobx.js.org/README.html",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/([\\d\\.]+))?/mobx(?:\\.[a-z]+){0,2}\\.js(?:$|\\?)"
+      ],
+      "js": {
+        "__mobxGlobal": "",
+        "__mobxGlobals": "",
+        "__mobxInstanceCount": ""
+      }
+    },
+    {
+      "name": "MochiKit",
+      "category": "js-library",
+      "website": "https://mochi.github.io/mochikit/",
+      "provenance": "synthesized",
+      "src": [
+        "MochiKit(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "MochiKit": "",
+        "MochiKit.MochiKit.VERSION": "^(.+)$"
+      }
+    },
+    {
+      "name": "Modernizr",
+      "category": "js-library",
+      "website": "https://modernizr.com",
+      "js": {
+        "Modernizr._version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "src": [
+        "modernizr"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Mojolicious",
+      "category": "web-framework",
+      "website": "https://www.mojolicious.org/",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^mojolicious",
+        "x-powered-by": "mojolicious"
+      },
+      "implies": [
+        "Perl"
+      ]
+    },
+    {
+      "name": "Moment Timezone",
+      "category": "js-library",
+      "website": "https://momentjs.com/timezone/",
+      "provenance": "synthesized",
+      "src": [
+        "moment-timezone(?:-data)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "moment.tz.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      },
+      "implies": [
+        "Moment.js"
+      ]
+    },
+    {
+      "name": "Moment.js",
+      "category": "js-library",
+      "website": "https://momentjs.com",
+      "src": [
+        "moment(?:-with-locales)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "moment.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Monaco Editor",
+      "category": "js-library",
+      "website": "https://microsoft.github.io/monaco-editor",
+      "js": {
+        "monaco": ""
+      },
+      "src": [
+        "monaco-editor"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Mono",
+      "category": "web-framework",
+      "website": "https://mono-project.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "Mono"
+      }
+    },
+    {
+      "name": "Moofx",
+      "category": "js-library",
+      "website": "https://github.com/kamicane/moofx",
+      "provenance": "synthesized",
+      "js": {
+        "moofx.parse": ""
+      }
+    },
+    {
+      "name": "Moon",
+      "category": "js-framework",
+      "website": "https://moonjs.org/",
+      "provenance": "synthesized",
+      "src": [
+        "/moon(?:\\.min)?\\.js$"
+      ]
+    },
+    {
+      "name": "MooTools",
+      "category": "js-framework",
+      "website": "https://mootools.net",
+      "provenance": "synthesized",
+      "src": [
+        "mootools.*\\.js"
+      ],
+      "js": {
+        "MooTools": "",
+        "MooTools.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Morphext",
+      "category": "js-library",
+      "website": "https://morphext.fyianlai.com",
+      "provenance": "synthesized",
+      "src": [
+        "/js/morphext/morphext\\.min\\.js"
+      ]
+    },
+    {
+      "name": "mOxie",
+      "category": "js-library",
+      "website": "https://github.com/moxiecode/moxie",
+      "provenance": "synthesized",
+      "js": {
+        "mOxie": "",
+        "moxie": ""
+      }
+    },
+    {
+      "name": "MudBlazor",
+      "category": "ui-framework",
+      "website": "https://mudblazor.com/",
+      "provenance": "synthesized",
+      "src": [
+        "_content/MudBlazor/MudBlazor\\.min\\.js"
+      ],
+      "js": {
+        "mudWindow": ""
+      },
+      "dom": [
+        "link[href*='/MudBlazor.min.css']"
+      ],
+      "implies": [
+        "Blazor"
+      ]
+    },
+    {
+      "name": "Mustache",
+      "category": "js-framework",
+      "website": "https://mustache.github.io",
+      "provenance": "synthesized",
+      "src": [
+        "mustache(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Mustache.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Muuri",
+      "category": "js-library",
+      "website": "https://muuri.dev",
+      "provenance": "synthesized",
+      "js": {
+        "Muuri": ""
+      }
+    },
+    {
+      "name": "Naive UI",
+      "category": "ui-framework",
+      "website": "https://www.naiveui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "Vue.js",
+        "TypeScript"
+      ]
+    },
+    {
+      "name": "Neos Flow",
+      "category": "web-framework",
+      "website": "https://flow.neos.io",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Flow-Powered": "Flow/?(.+)?$"
+      },
+      "implies": [
+        "PHP"
+      ],
+      "excludes": [
+        "TYPO3 CMS"
+      ]
+    },
+    {
+      "name": "NestJS",
+      "category": "web-framework",
+      "website": "https://nestjs.com",
+      "implies": [
+        "Node.js"
+      ],
+      "html": [
+        "nestjs",
+        "@nestjs/"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Nette Framework",
+      "category": "web-framework",
+      "website": "https://nette.org",
+      "provenance": "synthesized",
+      "cookies": [
+        "nette-browser"
+      ],
+      "headers": {
+        "X-Powered-By": "^Nette Framework"
+      },
+      "js": {
+        "Nette": "",
+        "Nette.version": "^.+$"
+      },
+      "dom": [
+        "input[data-nette-rules], div[id^='snippet-'], input[id^='frm-']"
+      ],
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "New UI",
+      "category": "ui-framework",
+      "website": "https://new-ui.com/docs/about/overview",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "data-new-ui-theme"
+      ]
+    },
+    {
+      "name": "Next.js",
+      "category": "js-framework",
+      "website": "https://nextjs.org",
+      "implies": [
+        "React",
+        "Node.js"
+      ],
+      "src": [
+        "/_next/static/"
+      ],
+      "url": [
+        "/_next/"
+      ],
+      "js": {
+        "__NEXT_DATA__": "",
+        "next.version": "(?<v>\\d+(?:\\.\\d+)+)"
+      },
+      "dom": [
+        "#__next"
+      ],
+      "headers": {
+        "x-powered-by": "^Next\\.js"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Nextra",
+      "category": "ssg",
+      "website": "https://nextra.site",
+      "implies": [
+        "Next.js",
+        "React"
+      ],
+      "meta": {
+        "generator": "^Nextra(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Nordcraft",
+      "category": "web-framework",
+      "website": "https://nordcraft.com",
+      "provenance": "synthesized",
+      "meta": {
+        "application-name": "^Nordcraft$"
+      },
+      "headers": {
+        "X-Powered-By": "^Nordcraft$"
+      }
+    },
+    {
+      "name": "Normalize.css",
+      "category": "ui-framework",
+      "website": "https://csstools.github.io/normalize.css",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='/assets/css/normalize.css']"
+      ]
+    },
+    {
+      "name": "Notie",
+      "category": "js-library",
+      "website": "https://github.com/jaredreich/notie",
+      "provenance": "synthesized",
+      "js": {
+        "notie": ""
+      }
+    },
+    {
+      "name": "NProgress",
+      "category": "js-library",
+      "website": "https://ricostacruz.com/nprogress/",
+      "provenance": "synthesized",
+      "src": [
+        "/nprogress\\.min\\.js"
+      ],
+      "js": {
+        "NProgress.version": "([\\d.]+)"
+      }
+    },
+    {
+      "name": "NSW Design System",
+      "category": "ui-framework",
+      "website": "https://www.digital.nsw.gov.au/digital-design-system",
+      "provenance": "synthesized",
+      "js": {
+        "NSW.VERSION": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$",
+        "NSW.initSite": ""
+      },
+      "dom": [
+        ".nsw-container, .nsw-header, .nsw-icon, link[href*='nsw-design-system']"
+      ]
+    },
+    {
+      "name": "Nuxt UI",
+      "category": "ui-framework",
+      "website": "https://ui.nuxt.com",
+      "provenance": "synthesized",
+      "dom": [
+        "style[id*='nuxt-ui-']"
+      ],
+      "requires": [
+        "Nuxt.js"
+      ]
+    },
+    {
+      "name": "Nuxt.js",
+      "category": "js-framework",
+      "website": "https://nuxt.com",
+      "implies": [
+        "Vue.js",
+        "Node.js"
+      ],
+      "src": [
+        "/_nuxt/"
+      ],
+      "url": [
+        "/_nuxt/"
+      ],
+      "js": {
+        "__NUXT__": "",
+        "$nuxt": ""
+      },
+      "dom": [
+        "#__nuxt"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "NVD3",
+      "category": "js-library",
+      "website": "https://github.com/novus/nvd3",
+      "provenance": "synthesized",
+      "src": [
+        "nv\\.d3(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "nv.addGraph": "",
+        "nv.version": "^(.+)$"
+      },
+      "dom": [
+        "link[href*='nv.d3.css'], link[href*='nv.d3.min.css']"
+      ],
+      "implies": [
+        "D3"
+      ]
+    },
+    {
+      "name": "Oat UI",
+      "category": "ui-framework",
+      "website": "https://oat.ink",
+      "provenance": "synthesized",
+      "src": [
+        "^https://unpkg\\.com/@knadh/oat@(\\d+\\.\\d+\\.\\d+)/oat\\.min\\.js$|(?:^|/)oat(?:\\.min)?\\.js(?:\\?|$)"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Oat++",
+      "category": "web-framework",
+      "website": "https://oatpp.io",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^oatpp/?([\\d.]+)?"
+      }
+    },
+    {
+      "name": "Odometer.js",
+      "category": "js-library",
+      "website": "https://github.hubspot.com/odometer/docs/welcome",
+      "provenance": "synthesized",
+      "src": [
+        "/js/odometer\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]! odometer (\\d{1,3}\\.\\d{1,3}\\.\\d{1,4}) [\\x2a]/\\s*\\(function\\(\\)\\{var [a-zA-Z,]{1,120}=\\[\\]\\.slice;[a-z]='<span class=\"odometer-value\""
+      ],
+      "js": {
+        "Odometer.init": ""
+      }
+    },
+    {
+      "name": "Offline.js",
+      "category": "js-library",
+      "website": "https://github.hubspot.com/offline/docs/welcome",
+      "provenance": "synthesized",
+      "src": [
+        "/(?:bundles/[^/]+|assets/javascripts|js)/offline\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]! offline-js (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) [\\x2a]/"
+      ],
+      "js": {
+        "Offline.confirmDown": "",
+        "Offline.state": ""
+      }
+    },
+    {
+      "name": "Onsen UI",
+      "category": "js-framework",
+      "website": "https://onsen.io",
+      "provenance": "synthesized",
+      "src": [
+        "(/.*onsen.*min\\.js|.*angular-onsenui\\.min\\.js)"
+      ]
+    },
+    {
+      "name": "Open-Props",
+      "category": "ui-framework",
+      "website": "https://open-props.style",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='unpkg.com/open-props'][rel='stylesheet']"
+      ]
+    },
+    {
+      "name": "OpenCV",
+      "category": "js-library",
+      "website": "https://opencv.org",
+      "provenance": "synthesized",
+      "src": [
+        "^https://docs\\.opencv\\.org/(\\d+\\.\\d+\\.\\d+)/opencv\\.js(?:[?#]|$)"
+      ],
+      "js": {
+        "opencvIsReady": ""
+      },
+      "implies": [
+        "WebAssembly"
+      ]
+    },
+    {
+      "name": "OpenSwoole",
+      "category": "web-framework",
+      "website": "https://openswoole.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "OpenSwoole(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "OpenUI5",
+      "category": "js-framework",
+      "website": "https://openui5.org",
+      "provenance": "synthesized",
+      "src": [
+        "sap-ui-core\\.js"
+      ],
+      "cookies": [
+        "sap-usercontext"
+      ],
+      "meta": {
+        "sap-ui-fesr": ""
+      },
+      "js": {
+        "sap.ui.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Owl Carousel",
+      "category": "js-library",
+      "website": "https://owlcarousel2.github.io/OwlCarousel2",
+      "src": [
+        "owl\\.carousel(?:\\.min)?\\.(?:js|css)"
+      ],
+      "dom": [
+        ".owl-carousel"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "OWL Carousel",
+      "category": "js-library",
+      "website": "https://owlcarousel2.github.io/OwlCarousel2/",
+      "provenance": "synthesized",
+      "src": [
+        "owl\\.carousel.*\\.js"
+      ],
+      "scriptBodies": [
+        "(?:^|\\n)[ \\t]{0,16}/[\\x2a][!\\x2a]\\s+[\\x2a]\\s+Owl Carousel v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] Copyright [\\s\\S]{0,120}?github\\.com/OwlCarousel2/OwlCarousel2/[\\s\\S]{0,240}?[\\x2a]/\\s*(?:!function\\(|/[\\x2a][\\x2a]\\s+[\\x2a] Owl carousel\\s+[\\x2a] @version\\s+[\\d.]+[\\s\\S]{0,350}?[\\x2a]/\\s*;?\\(function)"
+      ],
+      "dom": [
+        "link[href*='owl.carousel.css'], link[href*='owl.carousel.min.css']"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "p5.js",
+      "category": "js-library",
+      "website": "https://p5js.org",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "/[\\x2a]!\\s*p5\\.js v(\\d+\\.\\d+\\.\\d+) [A-Za-z]+ \\d{1,2}, \\d{4} \\x2a/"
+      ],
+      "js": {
+        "p5.Camera": "",
+        "p5.ColorConversion": "",
+        "p5.prototype.VERSION": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      }
+    },
+    {
+      "name": "Packery",
+      "category": "js-library",
+      "website": "https://packery.metafizzy.co",
+      "provenance": "synthesized",
+      "src": [
+        "/js/packery-mode\\.pkgd\\.min\\.js"
+      ],
+      "scriptBodies": [
+        "Packery PACKAGED v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] Gapless, draggable grid layouts"
+      ]
+    },
+    {
+      "name": "Page.js",
+      "category": "js-library",
+      "website": "https://github.com/visionmedia/page.js",
+      "provenance": "synthesized",
+      "js": {
+        "page.Route": ""
+      }
+    },
+    {
+      "name": "Panda CSS",
+      "category": "ui-framework",
+      "website": "https://panda-css.com/",
+      "provenance": "synthesized",
+      "css": [
+        "--made-with-panda"
+      ]
+    },
+    {
+      "name": "Papa Parse",
+      "category": "js-library",
+      "website": "https://www.papaparse.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "Papa Parse\\s+v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+https://github\\.com/mholt/PapaParse\\b"
+      ],
+      "js": {
+        "Papa.Parser": "",
+        "Papa.parse": ""
+      }
+    },
+    {
+      "name": "Paper.js",
+      "category": "js-library",
+      "website": "https://paperjs.org",
+      "provenance": "synthesized",
+      "src": [
+        "paper(?:-full)?\\.js(?:/|$|\\?|\\#)|/paper\\.js"
+      ],
+      "scriptBodies": [
+        "Paper\\.js v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) - The Swiss Army Knife of Vector Graphics Scripting\\.\\s+[\\x2a] https?://paperjs\\.org/"
+      ],
+      "js": {
+        "paper": "",
+        "paper.PaperScope": ""
+      }
+    },
+    {
+      "name": "Paraglide JS",
+      "category": "js-library",
+      "website": "https://paraglidejs.com",
+      "provenance": "synthesized",
+      "js": {
+        "__paraglide": ""
+      }
+    },
+    {
+      "name": "Parcel",
+      "category": "build-tool",
+      "website": "https://parceljs.org",
+      "js": {
+        "parcelRequire": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Parse Platform",
+      "category": "web-framework",
+      "website": "https://parseplatform.org",
+      "provenance": "synthesized",
+      "src": [
+        "www\\.parsecdn\\.com"
+      ]
+    },
+    {
+      "name": "particles.js",
+      "category": "js-library",
+      "website": "https://github.com/VincentGarreau/particles.js",
+      "provenance": "synthesized",
+      "src": [
+        "/particles(?:\\.min)?\\.js"
+      ],
+      "scriptBodies": [
+        "(?:^|\\n)/[\\x2a] -{20,60}\\s+/[\\x2a] Author : Vincent Garreau[\\s\\S]{0,240}?github\\.com/VincentGarreau/particles\\.js\\s+/[\\x2a] How to use\\? : Check the GitHub README\\s+/[\\x2a] v(\\d+\\.\\d+\\.\\d+)\\s+/[\\x2a] -{20,60} [\\x2a]/\\s*(?:var pJS\\s*=|function (?:hexToRgb|launchParticlesJS)\\()"
+      ],
+      "js": {
+        "particlesJS": ""
+      },
+      "dom": [
+        "div#particles-js"
+      ]
+    },
+    {
+      "name": "Paths.js",
+      "category": "js-library",
+      "website": "https://github.com/andreaferretti/paths-js",
+      "provenance": "synthesized",
+      "src": [
+        "paths(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "PDF.js",
+      "category": "js-library",
+      "website": "https://mozilla.github.io/pdf.js",
+      "src": [
+        "pdf(?:\\.mjs|\\.min\\.js|\\.worker)"
+      ],
+      "js": {
+        "pdfjsLib": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "PeerJS",
+      "category": "js-library",
+      "website": "https://peerjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "^https://(?:unpkg\\.com|cdn\\.jsdelivr\\.net/npm)/peerjs@([0-9]+\\.[0-9]+\\.[0-9]+)/dist/peerjs\\.min\\.js(?:[?#]|$)"
+      ],
+      "js": {
+        "Peer.DEFAULT_KEY": ""
+      }
+    },
+    {
+      "name": "Peity",
+      "category": "js-library",
+      "website": "https://benpickles.github.io/peity/",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.peity\\.min\\.js"
+      ],
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Phaser",
+      "category": "js-library",
+      "website": "https://phaser.io",
+      "js": {
+        "Phaser": ""
+      },
+      "src": [
+        "phaser(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Phoenix",
+      "category": "web-framework",
+      "website": "https://www.phoenixframework.org",
+      "implies": [
+        "Elixir"
+      ],
+      "html": [
+        "data-phx-",
+        "phx-click",
+        "phx-hook"
+      ],
+      "js": {
+        "liveSocket": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Phoenix Framework",
+      "category": "web-framework",
+      "website": "https://www.phoenixframework.org",
+      "provenance": "synthesized",
+      "js": {
+        "Phoenix.Channel": ""
+      },
+      "implies": [
+        "Elixir"
+      ]
+    },
+    {
+      "name": "Phoenix LiveView",
+      "category": "web-framework",
+      "website": "https://phoenix-live-view.hexdocs.pm/Phoenix.LiveView.html",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "version\\(\\)\\{return\"(1\\.\\d{1,3}\\.\\d{1,3})\"\\}isProfileEnabled\\(\\)\\{return this\\.sessionStorage\\.getItem\\(\\w+\\)===\"true\"\\}attachDebugBuffer\\(\\w+\\)\\{let \\w+=this\\.RenderingBuffer"
+      ],
+      "js": {
+        "liveSocket.socket": ""
+      },
+      "dom": [
+        "div[data-phx-session]"
+      ],
+      "implies": [
+        "Phoenix Framework"
+      ]
+    },
+    {
+      "name": "Pico CSS",
+      "category": "ui-framework",
+      "website": "https://picocss.com",
+      "src": [
+        "pico(?:\\.min)?\\.css"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Pinia",
+      "category": "js-library",
+      "website": "https://pinia.vuejs.org",
+      "provenance": "synthesized",
+      "src": [
+        "/pinia/.+\\.js"
+      ],
+      "scriptBodies": [
+        "pinia v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] \\(c\\) \\d{4} Eduardo San Martin Morote\\s+[\\x2a] @license MIT"
+      ],
+      "js": {
+        "Pinia.createPinia": "",
+        "__NUXT__.pinia": "",
+        "mount_pinia": "",
+        "pinia.state": ""
+      },
+      "dom": [
+        "[object Object]"
+      ],
+      "requires": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "pinoox",
+      "category": "web-framework",
+      "website": "https://pinoox.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "pinoox_session"
+      ],
+      "js": {
+        "pinoox": ""
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "PixiJS",
+      "category": "js-library",
+      "website": "https://pixijs.com",
+      "js": {
+        "PIXI": ""
+      },
+      "src": [
+        "pixi(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "PIXIjs",
+      "category": "js-library",
+      "website": "https://www.pixijs.com",
+      "provenance": "synthesized",
+      "src": [
+        "pixi(?:\\.min|-legacy)?\\.js$"
+      ],
+      "url": [
+        ".+\\.pixijs\\.com"
+      ],
+      "js": {
+        "PIXI": "",
+        "PIXI.VERSION": "^(.+)$",
+        "PIXI_WEBWORKER_URL": "",
+        "webpackChunkpixi_docusaurus": ""
+      },
+      "dom": [
+        "div[class*='pixi-hitbox']"
+      ]
+    },
+    {
+      "name": "Play",
+      "category": "web-framework",
+      "website": "https://www.playframework.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "PLAY_SESSION"
+      ],
+      "implies": [
+        "Scala"
+      ]
+    },
+    {
+      "name": "Plotly",
+      "category": "js-library",
+      "website": "https://plotly.com/javascript/",
+      "provenance": "synthesized",
+      "src": [
+        "https?://cdn\\.plot\\.ly/plotly"
+      ],
+      "scriptBodies": [
+        "plotly\\.js v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] Copyright 2012-\\d{4}, Plotly, Inc\\."
+      ],
+      "js": {
+        "Plotly.version": "[\\d.],^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      },
+      "implies": [
+        "D3"
+      ]
+    },
+    {
+      "name": "Plupload",
+      "category": "js-library",
+      "website": "https://plupload.com",
+      "provenance": "synthesized",
+      "js": {
+        "plupload.DONE": "",
+        "plupload.VERSION": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Polyfill",
+      "category": "js-library",
+      "website": "https://polyfill.io",
+      "provenance": "synthesized",
+      "src": [
+        "polyfill\\.io/v([\\d\\.]+)"
+      ]
+    },
+    {
+      "name": "Polyfill.io",
+      "category": "js-library",
+      "website": "https://polyfill.io",
+      "src": [
+        "polyfill\\.io",
+        "cdnjs\\.cloudflare\\.com/polyfill"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Polymer",
+      "category": "js-framework",
+      "website": "https://github.com/Polymer/polymer",
+      "provenance": "synthesized",
+      "src": [
+        "polymer\\.js"
+      ],
+      "js": {
+        "Polymer.version": "^(.+)$"
+      },
+      "dom": [
+        "link[rel='import'][href*='/polymer.html']"
+      ]
+    },
+    {
+      "name": "Popmotion",
+      "category": "js-library",
+      "website": "https://popmotion.io",
+      "provenance": "synthesized",
+      "src": [
+        "popmotion\\.global\\.min\\.js(?:\\?ver=\\d+\\.\\d+)?"
+      ],
+      "js": {
+        "popmotion": ""
+      }
+    },
+    {
+      "name": "Preact",
+      "category": "js-framework",
+      "website": "https://preactjs.com",
+      "src": [
+        "preact(?:\\.min|\\.module)?\\.js",
+        "preact@(?<v>\\d+(?:\\.\\d+)+)"
+      ],
+      "js": {
+        "preact": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Prefix-Free",
+      "category": "js-library",
+      "website": "https://projects.verou.me/prefixfree/",
+      "provenance": "synthesized",
+      "src": [
+        "prefixfree\\.js"
+      ],
+      "scriptBodies": [
+        "StyleFix \\d{1,3}\\.\\d{1,3}\\.\\d{1,3} & PrefixFree (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] @author Lea Verou"
+      ],
+      "js": {
+        "PrefixFree": ""
+      }
+    },
+    {
+      "name": "Preline UI",
+      "category": "ui-framework",
+      "website": "https://preline.co",
+      "provenance": "synthesized",
+      "src": [
+        "/preline\\.js"
+      ],
+      "scriptBodies": [
+        "@version: (\\d+\\.\\d+\\.\\d+)\\s*[\\x2a] @author: (?:HTMLStream|Preline Labs Ltd\\.)\\s*[\\x2a] @license: Licensed under MIT(?: and Preline UI Fair Use License)? \\(https://preline\\.co/docs/license\\.html\\)"
+      ],
+      "implies": [
+        "Tailwind CSS"
+      ]
+    },
+    {
+      "name": "prettyPhoto",
+      "category": "js-library",
+      "website": "https://github.com/scaron/prettyphoto",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.prettyPhoto\\.js"
+      ],
+      "js": {
+        "jQuery.prettyPhoto.version": "^(\\d{1,2}\\.\\d{1,3}\\.\\d{1,3})$",
+        "pp_alreadyInitialized": "",
+        "pp_descriptions": "",
+        "pp_images": "",
+        "pp_titles": ""
+      },
+      "dom": [
+        "link[href*='prettyPhoto.css'], link[href*='prettyPhoto.min.css'], a[rel='prettyPhoto']"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "PrimeReact",
+      "category": "ui-framework",
+      "website": "https://primereact.dev",
+      "provenance": "synthesized",
+      "dom": [
+        ".p-button[data-pc-name='button'][data-pc-section='root'], .p-datatable[data-pc-name='datatable'][data-pc-section='root'], .p-inputnumber[data-pc-name='inputnumber'][data-pc-section='root']"
+      ],
+      "requires": [
+        "React"
+      ]
+    },
+    {
+      "name": "PrimeVue",
+      "category": "ui-framework",
+      "website": "https://primevue.dev",
+      "provenance": "synthesized",
+      "css": [
+        "\\.p-(?:toast|calendar|dialog-mask|menuitem-text|sidebar)(?:-content)?\\{"
+      ],
+      "dom": [
+        "style[data-primevue-style-id]"
+      ],
+      "requires": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Prism.js",
+      "category": "js-library",
+      "website": "https://prismjs.com",
+      "src": [
+        "prism(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Prism": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Prototype",
+      "category": "js-framework",
+      "website": "https://github.com/prototypejs/prototype",
+      "provenance": "synthesized",
+      "src": [
+        "(?:prototype|protoaculous)(?:-([\\d.]*[\\d]))?.*\\.js"
+      ],
+      "js": {
+        "Prototype.Version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Protovis",
+      "category": "js-library",
+      "website": "https://mbostock.github.io/protovis",
+      "provenance": "synthesized",
+      "src": [
+        "protovis.*\\.js"
+      ],
+      "js": {
+        "protovis": ""
+      }
+    },
+    {
+      "name": "PubSubJS",
+      "category": "js-library",
+      "website": "https://github.com/mroderick/PubSubJS",
+      "provenance": "synthesized",
+      "js": {
+        "PubSub": "",
+        "PubSub.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Pure CSS",
+      "category": "ui-framework",
+      "website": "https://pure-css.github.io/",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='pure.css'], link[href*='pure-min.css'], div[class*='pure-u-']"
+      ]
+    },
+    {
+      "name": "Pusher",
+      "category": "js-library",
+      "website": "https://pusher.com",
+      "src": [
+        "pusher\\.com"
+      ],
+      "js": {
+        "Pusher": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Puter.js",
+      "category": "js-library",
+      "website": "https://docs.puter.com",
+      "provenance": "synthesized",
+      "js": {
+        "puter.APIOrigin": "",
+        "puter_gui_enabled": ""
+      }
+    },
+    {
+      "name": "PyWebIO",
+      "category": "web-framework",
+      "website": "https://pywebio.readthedocs.io/en/latest/",
+      "provenance": "synthesized",
+      "src": [
+        "/js/pywebio\\.min\\.js",
+        "^https://cdn\\.jsdelivr\\.net/gh/wang0618/PyWebIO-assets@v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})/js/pywebio\\.min\\.js(?:\\?v=\\1)?$"
+      ]
+    },
+    {
+      "name": "qiankun",
+      "category": "js-library",
+      "website": "https://www.qiankunjs.com/",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "__POWERED_BY_QIANKUN__"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Quasar",
+      "category": "ui-framework",
+      "website": "https://quasar.dev",
+      "implies": [
+        "Vue.js"
+      ],
+      "js": {
+        "Quasar": ""
+      },
+      "html": [
+        "quasar"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Quicklink",
+      "category": "js-library",
+      "website": "https://getquick.link/",
+      "provenance": "synthesized",
+      "src": [
+        "quicklink@([\\d.]+)/dist/quicklink.*\\.js"
+      ],
+      "js": {
+        "drupalSettings.quicklink": "",
+        "quicklink": ""
+      }
+    },
+    {
+      "name": "Qwik",
+      "category": "js-framework",
+      "website": "https://qwik.dev",
+      "html": [
+        "q:container",
+        "qwik/json"
+      ],
+      "js": {
+        "qwikloader": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Ractive.js",
+      "category": "js-library",
+      "website": "https://www.ractivejs.org",
+      "provenance": "synthesized",
+      "src": [
+        "ractive/ractive\\.min\\.js"
+      ],
+      "js": {
+        "Ractive.VERSION": "^(\\d+\\.\\d+\\.\\d+)$"
+      }
+    },
+    {
+      "name": "Radix UI",
+      "category": "ui-framework",
+      "website": "https://www.radix-ui.com",
+      "implies": [
+        "React"
+      ],
+      "html": [
+        "data-radix-",
+        "data-state=\"open\""
+      ],
+      "dom": [
+        "[data-radix-collection-item]",
+        "[data-radix-popper-content-wrapper]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Ramda",
+      "category": "js-library",
+      "website": "https://ramdajs.com",
+      "src": [
+        "ramda(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Raphael",
+      "category": "js-library",
+      "website": "https://dmitrybaranovskiy.github.io/raphael/",
+      "provenance": "synthesized",
+      "src": [
+        "raphael(?:-([\\d.]+))?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Raphael.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "React",
+      "category": "js-framework",
+      "website": "https://react.dev",
+      "description": "A library for building user interfaces from components.",
+      "excludes": [
+        "Preact"
+      ],
+      "src": [
+        "(?:^|[/@._-])react(?:-dom)?(?:\\.production|\\.development)?(?:\\.min)?\\.js",
+        "react(?:-with-addons)?[.-]\\d",
+        "react(?:-dom)?@(?<v>\\d+(?:\\.\\d+)+)",
+        "/react(?:-dom)?/(?<v>\\d+(?:\\.\\d+)+)/",
+        "/react@",
+        "(?:^|[/\"'@])react(?:\\.min)?\\.js"
+      ],
+      "inline": [
+        "__REACT_DEVTOOLS_GLOBAL_HOOK__",
+        "__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED",
+        "react-dom/client",
+        "react-dom/production",
+        "from\\s+[\"']react[\"']"
+      ],
+      "html": [
+        "<[^>]+data-react",
+        "id=[\"'][^\"']*react-root",
+        "id=[\"'][^\"']*appReactRoot"
+      ],
+      "meta": {
+        "description": "^Web site created using create-react-app$"
+      },
+      "js": {
+        "React.version": "(?<v>\\d+(?:\\.\\d+)+)",
+        "ReactDOM.version": "(?<v>\\d+(?:\\.\\d+)+)",
+        "__REACT_DEVTOOLS_GLOBAL_HOOK__": "",
+        "__isReactFizzContext": "",
+        "ReactOnRails": ""
+      },
+      "dom": [
+        "[data-reactroot]",
+        "[data-reactid]",
+        "div[id*=\"react-root\"]",
+        "div[id*=\"appReactRoot\"]",
+        "span[id*=\"react-\"]",
+        "body > div._reactRootContainer"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "React Aria",
+      "category": "js-library",
+      "website": "https://react-aria.adobe.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "React Flow",
+      "category": "js-library",
+      "website": "https://reactflow.dev",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "requires": [
+        "React"
+      ]
+    },
+    {
+      "name": "React Native for Web",
+      "category": "js-library",
+      "website": "https://github.com/react/react-native-web",
+      "provenance": "synthesized",
+      "dom": [
+        "style#react-native-stylesheet"
+      ],
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "React Redux",
+      "category": "js-framework",
+      "website": "https://redux.js.org/react-redux/",
+      "provenance": "synthesized",
+      "src": [
+        "/react-redux(@|/)([\\d.]+)(?:/[a-z]+)?/react-redux(?:.min)?\\.js"
+      ],
+      "implies": [
+        "React",
+        "Redux"
+      ]
+    },
+    {
+      "name": "React Router",
+      "category": "js-framework",
+      "website": "https://reactrouter.com",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/react-router(@|/)([\\d.]+)(?:/[a-z]+)?)?/react-router(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "__reactRouterVersion": "^([\\d\\.]+)$"
+      },
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "Recharts",
+      "category": "js-library",
+      "website": "https://recharts.org/",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "Redux",
+      "category": "js-library",
+      "website": "https://redux.js.org",
+      "js": {
+        "__REDUX_DEVTOOLS_EXTENSION__": ""
+      },
+      "src": [
+        "redux(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "RedwoodJS",
+      "category": "js-framework",
+      "website": "https://docs.redwoodjs.com/",
+      "provenance": "synthesized",
+      "dom": [
+        "div#redwood-app"
+      ],
+      "implies": [
+        "React",
+        "GraphQL",
+        "TypeScript"
+      ]
+    },
+    {
+      "name": "Reflex",
+      "category": "web-framework",
+      "website": "https://reflex.dev",
+      "provenance": "synthesized",
+      "meta": {
+        "application-name": "^Reflex$"
+      },
+      "js": {
+        "__reflex.react": ""
+      },
+      "requires": [
+        "React"
+      ]
+    },
+    {
+      "name": "Reka UI",
+      "category": "ui-framework",
+      "website": "https://reka-ui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[data-reka-collection-item], button[aria-haspopup='menu'][id^='reka-dropdown-menu-trigger-']"
+      ],
+      "requires": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Remix",
+      "category": "js-framework",
+      "website": "https://remix.run",
+      "implies": [
+        "React"
+      ],
+      "js": {
+        "__remixContext": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "RequireJS",
+      "category": "js-framework",
+      "website": "https://requirejs.org",
+      "provenance": "synthesized",
+      "src": [
+        "require.*\\.js"
+      ],
+      "js": {
+        "requirejs.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Retina.js",
+      "category": "js-library",
+      "website": "https://imulus.github.io/retinajs",
+      "provenance": "synthesized",
+      "src": [
+        "/js/retina(\\.min)?\\.js\\?ver=([\\d\\.]+)"
+      ],
+      "js": {
+        "RetinaImage": "",
+        "retinajs": ""
+      }
+    },
+    {
+      "name": "Reveal.js",
+      "category": "js-framework",
+      "website": "https://revealjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "(?:^|/)reveal(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Reveal.VERSION": "^(.+)$"
+      },
+      "implies": [
+        "Highlight.js"
+      ]
+    },
+    {
+      "name": "Revel",
+      "category": "web-framework",
+      "website": "https://revel.github.io",
+      "provenance": "synthesized",
+      "cookies": [
+        "REVEL_FLASH",
+        "REVEL_SESSION"
+      ],
+      "implies": [
+        "Go"
+      ]
+    },
+    {
+      "name": "Rickshaw",
+      "category": "js-library",
+      "website": "https://code.shutterstock.com/rickshaw/",
+      "provenance": "synthesized",
+      "src": [
+        "rickshaw(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Rickshaw": ""
+      },
+      "implies": [
+        "D3"
+      ]
+    },
+    {
+      "name": "RightJS",
+      "category": "js-framework",
+      "website": "https://github.com/rightjs",
+      "provenance": "synthesized",
+      "js": {
+        "RightJS": ""
+      }
+    },
+    {
+      "name": "Riot.js",
+      "category": "js-framework",
+      "website": "https://riot.js.org",
+      "provenance": "synthesized",
+      "src": [
+        "riot(?:\\+compiler)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "riot": "",
+        "riot.version": "v([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Ripple",
+      "category": "js-framework",
+      "website": "https://github.com/dpc-sdp/ripple",
+      "provenance": "synthesized",
+      "headers": {
+        "x-sdp-app-type": "ripple"
+      },
+      "implies": [
+        "Nuxt.js",
+        "Vue.js",
+        "Drupal"
+      ]
+    },
+    {
+      "name": "Rive",
+      "category": "js-library",
+      "website": "https://rive.app",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://unpkg\\.com/@rive-app/canvas@(\\d+\\.\\d+\\.\\d+)(?:/rive\\.js)?(?:[?#]|$)"
+      ],
+      "js": {
+        "rive.Rive": ""
+      },
+      "dom": [
+        "link[href*='rive.app/'][rel='canonical']"
+      ]
+    },
+    {
+      "name": "Rollup",
+      "category": "build-tool",
+      "website": "https://rollupjs.org",
+      "html": [
+        "rollup"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Ruby on Rails",
+      "category": "web-framework",
+      "website": "https://rubyonrails.org",
+      "implies": [
+        "Ruby"
+      ],
+      "meta": {
+        "csrf-param": "^authenticity_token$"
+      },
+      "headers": {
+        "x-powered-by": "Phusion Passenger"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "RxJS",
+      "category": "js-library",
+      "website": "https://rxjs.dev",
+      "js": {
+        "rxjs": ""
+      },
+      "src": [
+        "rxjs"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Sails.js",
+      "category": "web-framework",
+      "website": "https://sailsjs.com/",
+      "provenance": "synthesized",
+      "cookies": [
+        "sails.sid"
+      ],
+      "headers": {
+        "X-Powered-By": "^Sails(?:$|[^a-z0-9])"
+      },
+      "implies": [
+        "Express"
+      ]
+    },
+    {
+      "name": "Sapper",
+      "category": "web-framework",
+      "website": "https://sapper.svelte.dev",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "__SAPPER__"
+      ],
+      "js": {
+        "__SAPPER__": ""
+      },
+      "implies": [
+        "Svelte",
+        "Node.js"
+      ]
+    },
+    {
+      "name": "Satūs",
+      "category": "js-framework",
+      "website": "https://github.com/darkroomengineering/satus",
+      "provenance": "synthesized",
+      "js": {
+        "satusVersion": "^(.+)$"
+      }
+    },
+    {
+      "name": "script.aculo.us",
+      "category": "js-library",
+      "website": "https://github.com/madrobby/scriptaculous",
+      "provenance": "synthesized",
+      "src": [
+        "/(?:scriptaculous|protoaculous)(?:\\.js|/)"
+      ],
+      "js": {
+        "Scriptaculous.Version": "^(.+)$"
+      }
+    },
+    {
+      "name": "ScrollMagic",
+      "category": "js-library",
+      "website": "https://scrollmagic.io",
+      "provenance": "synthesized",
+      "js": {
+        "ScrollMagic": "",
+        "ScrollMagic.version": "^([\\d\\.]+)$"
+      },
+      "implies": [
+        "jQuery",
+        "GSAP"
+      ]
+    },
+    {
+      "name": "scrollreveal",
+      "category": "js-library",
+      "website": "https://scrollrevealjs.org",
+      "provenance": "synthesized",
+      "src": [
+        "scrollreveal(?:\\.min)(?:\\.js)"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]! @license ScrollReveal v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+Copyright \\d{4} Fisssion LLC\\.\\s+Licensed under the GNU General Public License"
+      ],
+      "js": {
+        "ScrollReveal": ""
+      }
+    },
+    {
+      "name": "Select2",
+      "category": "js-library",
+      "website": "https://select2.org",
+      "dom": [
+        ".select2-container"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Selectize",
+      "category": "js-library",
+      "website": "https://selectize.dev",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "selectize\\.js \\(v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\)\\s+[\\x2a] Copyright \\(c\\) \\d{4}–\\d{4} Brian Reavis & contributors",
+        "selectize\\.js - v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) \\| https://github\\.com/selectize/selectize\\.js \\| Apache License"
+      ],
+      "js": {
+        "Selectize": "",
+        "selectize": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Semantic UI",
+      "category": "ui-framework",
+      "website": "https://semantic-ui.com",
+      "src": [
+        "semantic(?:\\.min)?\\.(?:js|css)"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Sencha Touch",
+      "category": "js-framework",
+      "website": "https://www.sencha.com/products/touch",
+      "provenance": "synthesized",
+      "src": [
+        "sencha-touch.*\\.js"
+      ],
+      "js": {
+        "Ext.versions.touch.version": "^(2\\.\\d+\\.\\d+(?:\\.\\d+)?)$"
+      }
+    },
+    {
+      "name": "shadcn-svelte",
+      "category": "ui-framework",
+      "website": "https://www.shadcn-svelte.com",
+      "provenance": "synthesized",
+      "dom": [
+        "body[data-sveltekit-preload-data] [data-slot='button'][class*='focus-visible:ring-ring/50'], body[data-sveltekit-preload-data] [data-slot='dropdown-menu-trigger'][id^='bits-']"
+      ]
+    },
+    {
+      "name": "shadcn/ui",
+      "category": "ui-framework",
+      "website": "https://ui.shadcn.com",
+      "provenance": "synthesized",
+      "css": [
+        "--destructive-foreground"
+      ],
+      "implies": [
+        "Radix UI",
+        "Tailwind CSS"
+      ]
+    },
+    {
+      "name": "Shapecss",
+      "category": "ui-framework",
+      "website": "https://shapecss.com",
+      "provenance": "synthesized",
+      "src": [
+        "shapecss[-.]([\\d.]*\\d)[^/]*\\.js",
+        "/([\\d.]+)/shapecss(?:\\.min)?\\.js",
+        "shapecss.*\\.js"
+      ],
+      "js": {
+        "Shapecss": ""
+      },
+      "dom": [
+        "link[href*='shapecss.css'],link[href*='shapecss.min.css']"
+      ]
+    },
+    {
+      "name": "shine.js",
+      "category": "js-library",
+      "website": "https://bigspaceship.github.io/shine.js/",
+      "provenance": "synthesized",
+      "src": [
+        "shine(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Shine": ""
+      }
+    },
+    {
+      "name": "Shiny",
+      "category": "web-framework",
+      "website": "https://shiny.posit.co",
+      "provenance": "synthesized",
+      "headers": {
+        "x-powered-by": "^Shiny Server$"
+      },
+      "js": {
+        "Shiny.addCustomMessageHandler": ""
+      }
+    },
+    {
+      "name": "Shoelace",
+      "category": "ui-framework",
+      "website": "https://shoelace.style",
+      "provenance": "synthesized",
+      "src": [
+        "/npm/@shoelace-style/shoelace@([\\d.]+)"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Sigma.js",
+      "category": "js-library",
+      "website": "https://www.sigmajs.org",
+      "provenance": "synthesized",
+      "src": [
+        "/(static/js/|)sigma\\.min\\.js(?:\\?ver=([\\d\\.]+))?"
+      ],
+      "js": {
+        "sigma.canvas": ""
+      }
+    },
+    {
+      "name": "siimple",
+      "category": "ui-framework",
+      "website": "https://github.com/jmjuanes/siimple",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Silk",
+      "category": "ui-framework",
+      "website": "https://silkhq.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[data-silk]"
+      ],
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "Simple.css",
+      "category": "ui-framework",
+      "website": "https://simplecss.org",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='cdn.simplecss.org/']"
+      ]
+    },
+    {
+      "name": "SimplexNoise.js",
+      "category": "js-library",
+      "website": "https://github.com/jwagner/simplex-noise.js",
+      "provenance": "synthesized",
+      "src": [
+        "/simplex-noise/([\\d\\.]+)/simplex-noise.min.js"
+      ],
+      "js": {
+        "SimplexNoise": ""
+      }
+    },
+    {
+      "name": "Skiko",
+      "category": "js-library",
+      "website": "https://github.com/JetBrains/skiko",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "org_jetbrains_skiko_node_RenderNodeContextKt_RenderNodeContext_1nMake\\s*:\\s*\\(\\)\\s*=>"
+      ],
+      "js": {
+        "org_jetbrains_skiko_node_RenderNodeContextKt_RenderNodeContext_1nMake": "^true$"
+      }
+    },
+    {
+      "name": "Skitter",
+      "category": "js-library",
+      "website": "https://skitter-slider.net",
+      "provenance": "synthesized",
+      "src": [
+        "/jquery\\.skitter\\.min\\.js"
+      ],
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Skrollr",
+      "category": "js-library",
+      "website": "https://prinzhorn.github.io/skrollr/",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "(?:^|\\n)[ \\t]{0,16}/[\\x2a]! skrollr (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) \\(\\d{4}-\\d\\d-\\d\\d\\) \\| Alexander Prinzhorn - https?://github\\.com/Prinzhorn/skrollr[\\s\\S]{0,240}?[\\x2a]/\\s*(?:!function\\b|\\(function\\b)"
+      ],
+      "js": {
+        "skrollr.VERSION": "^.+$"
+      }
+    },
+    {
+      "name": "Slick",
+      "category": "js-library",
+      "website": "https://kenwheeler.github.io/slick",
+      "dom": [
+        ".slick-slider"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Slim Framework",
+      "category": "web-framework",
+      "website": "https://www.slimframework.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "slim_session"
+      ],
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "Slim Select",
+      "category": "js-library",
+      "website": "https://slimselectjs.com",
+      "provenance": "synthesized",
+      "dom": [
+        "div.ss-values, div.ss-deselect.ss-hide"
+      ]
+    },
+    {
+      "name": "Slimbox",
+      "category": "js-library",
+      "website": "https://www.digitalia.be/software/slimbox",
+      "provenance": "synthesized",
+      "src": [
+        "slimbox\\.js"
+      ],
+      "scriptBodies": [
+        "Slimbox v(1\\.\\d{1,3}) - The ultimate lightweight Lightbox clone\\s+(?:by|\\(c\\) \\d{4}-\\d{4}) Christophe Beyls"
+      ],
+      "dom": [
+        "link[href*='slimbox.css'],link[href*='slimbox-rtl.css']"
+      ],
+      "implies": [
+        "MooTools"
+      ]
+    },
+    {
+      "name": "Slimbox 2",
+      "category": "js-library",
+      "website": "https://www.digitalia.be/software/slimbox2",
+      "provenance": "synthesized",
+      "src": [
+        "slimbox2\\.js"
+      ],
+      "scriptBodies": [
+        "Slimbox v(2\\.\\d{2}) - The ultimate lightweight Lightbox clone for jQuery\\s+\\(c\\) \\d{4}-\\d{4} Christophe Beyls"
+      ],
+      "dom": [
+        "link[href*='slimbox2.css'], link[href*='slimbox2-rtl.css']"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Snap",
+      "category": "web-framework",
+      "website": "https://snapframework.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Snap/([.\\d]+)"
+      },
+      "implies": [
+        "Haskell"
+      ]
+    },
+    {
+      "name": "Snap.svg",
+      "category": "js-library",
+      "website": "https://github.com/adobe-webplatform/Snap.svg",
+      "provenance": "synthesized",
+      "src": [
+        "snap\\.svg(?:-min)?\\.js"
+      ],
+      "js": {
+        "Snap.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Socket.io",
+      "category": "js-library",
+      "website": "https://socket.io",
+      "src": [
+        "socket\\.io"
+      ],
+      "js": {
+        "io": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "SockJS",
+      "category": "js-library",
+      "website": "https://github.com/sockjs/sockjs-client",
+      "provenance": "synthesized",
+      "js": {
+        "SockJS.CLOSED": "",
+        "SockJS.version": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "SolidJS",
+      "category": "js-framework",
+      "website": "https://www.solidjs.com",
+      "js": {
+        "Solid": ""
+      },
+      "html": [
+        "_solidjs"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "SolidStart",
+      "category": "web-framework",
+      "website": "https://start.solidjs.com",
+      "provenance": "synthesized",
+      "js": {
+        "_$HY.init": ""
+      },
+      "implies": [
+        "SolidJS"
+      ]
+    },
+    {
+      "name": "SoundManager",
+      "category": "js-library",
+      "website": "https://www.schillmania.com/projects/soundmanager2",
+      "provenance": "synthesized",
+      "js": {
+        "BaconPlayer": "",
+        "SoundManager": "",
+        "soundManager.version": "V(.+)",
+        "soundManager.versionNumber": "^V(2\\.[0-9]+[a-z]?\\.[0-9]{8})$"
+      },
+      "versionResolution": "consistent"
+    },
+    {
+      "name": "Spatie Media Library Pro",
+      "category": "ui-framework",
+      "website": "https://medialibrary.pro",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "media\\-library\\-pro\\-core"
+      ],
+      "implies": [
+        "Laravel"
+      ]
+    },
+    {
+      "name": "Spin.js",
+      "category": "js-library",
+      "website": "https://spin.js.org",
+      "provenance": "synthesized",
+      "src": [
+        "cdnjs\\.cloudflare\\.com/ajax/libs/spin\\.js/([\\d\\.]+)/spin\\.min\\.js"
+      ],
+      "js": {
+        "Spinner": ""
+      }
+    },
+    {
+      "name": "Spine.js",
+      "category": "js-library",
+      "website": "https://spine.github.io",
+      "provenance": "synthesized",
+      "js": {
+        "Spine": "",
+        "Spine.version": "^(.+)$",
+        "pixi_spine.Spine": ""
+      }
+    },
+    {
+      "name": "Splide",
+      "category": "js-library",
+      "website": "https://splidejs.com",
+      "src": [
+        "@splidejs/",
+        "splide(?:\\.min)?\\.(?:js|css)"
+      ],
+      "js": {
+        "Splide": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Spline",
+      "category": "js-library",
+      "website": "https://spline.design",
+      "provenance": "synthesized",
+      "dom": [
+        "div[data-spline-url*='prod.spline.design/']"
+      ]
+    },
+    {
+      "name": "Sprig plugin",
+      "category": "ui-framework",
+      "website": "https://putyourlightson.com/plugins/sprig",
+      "provenance": "synthesized",
+      "dom": [
+        "form[sprig], button[sprig], input[sprig], div.sprig-component"
+      ],
+      "requires": [
+        "Craft CMS"
+      ]
+    },
+    {
+      "name": "Spring",
+      "category": "web-framework",
+      "website": "https://spring.io",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Application-Context": ""
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "SpriteSpin",
+      "category": "js-library",
+      "website": "https://github.com/giniedp/spritespin",
+      "provenance": "synthesized",
+      "js": {
+        "SpriteSpin": ""
+      }
+    },
+    {
+      "name": "Starlight",
+      "category": "ssg",
+      "website": "https://starlight.astro.build",
+      "implies": [
+        "Astro"
+      ],
+      "meta": {
+        "generator": "^Starlight(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "starti.app",
+      "category": "js-framework",
+      "website": "https://starti.app",
+      "provenance": "synthesized",
+      "js": {
+        "startiapp.App": "",
+        "startiappAlternateIcons": "",
+        "startiappApp": "",
+        "startiappUser": ""
+      }
+    },
+    {
+      "name": "Stencil",
+      "category": "web-framework",
+      "website": "https://stenciljs.com",
+      "provenance": "synthesized",
+      "js": {
+        "stencil.inspect": ""
+      },
+      "dom": [
+        "html[data-stencil-build][class*='hydrated'], stencil-router, stencil-route-link"
+      ]
+    },
+    {
+      "name": "Stimulus",
+      "category": "js-framework",
+      "website": "https://stimulus.hotwired.dev",
+      "src": [
+        "stimulus(?:\\.min)?\\.js",
+        "@hotwired/stimulus"
+      ],
+      "js": {
+        "Stimulus": ""
+      },
+      "html": [
+        "data-controller="
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "StimulusReflex",
+      "category": "web-framework",
+      "website": "https://docs.stimulusreflex.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.stimulate"
+      ],
+      "dom": [
+        "[data-reflex]"
+      ],
+      "implies": [
+        "Ruby on Rails",
+        "Stimulus"
+      ]
+    },
+    {
+      "name": "Stitches",
+      "category": "js-framework",
+      "website": "https://stitches.dev",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "^c-[A-Za-z]{5}$"
+      },
+      "dom": [
+        "style#stitches"
+      ]
+    },
+    {
+      "name": "Storefront UI",
+      "category": "ui-framework",
+      "website": "https://alokai.com/product/storefront-ui",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Strapdown.js",
+      "category": "js-framework",
+      "website": "https://strapdownjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "strapdown\\.js",
+        "^[^?#]*/v/(0\\.[12])/strapdown\\.js(?:[?#]|$)"
+      ],
+      "implies": [
+        "Bootstrap",
+        "Google Code Prettify"
+      ]
+    },
+    {
+      "name": "Streamlit",
+      "category": "web-framework",
+      "website": "https://streamlit.io",
+      "provenance": "synthesized",
+      "cookies": [
+        "_streamlit_csrf",
+        "_streamlit_xsrf",
+        "streamlit_session"
+      ],
+      "js": {
+        "streamlitDebug": "",
+        "webpackChunk_streamlit_app": ""
+      }
+    },
+    {
+      "name": "Styled Components",
+      "category": "js-library",
+      "website": "https://styled-components.com",
+      "dom": [
+        "style[data-styled]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "styled-components",
+      "category": "js-framework",
+      "website": "https://styled-components.com",
+      "provenance": "synthesized",
+      "js": {
+        "styled": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Sugar",
+      "category": "js-library",
+      "website": "https://sugarjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "/sugar/([\\d\\.]+)/release/sugar\\.min\\.js"
+      ],
+      "js": {
+        "SUGAR.AutoComplete": ""
+      }
+    },
+    {
+      "name": "Supersized",
+      "category": "js-library",
+      "website": "https://github.com/buildinternet/supersized",
+      "provenance": "synthesized",
+      "src": [
+        "supersized(?:\\.([\\d.]*[\\d]))?.*\\.js"
+      ]
+    },
+    {
+      "name": "Svelte",
+      "category": "js-framework",
+      "website": "https://svelte.dev",
+      "html": [
+        "class=\"[^\"]{0,200}\\bsvelte-[a-z0-9]{4,8}\\b"
+      ],
+      "js": {
+        "__svelte": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "SvelteKit",
+      "category": "js-framework",
+      "website": "https://kit.svelte.dev",
+      "implies": [
+        "Svelte"
+      ],
+      "html": [
+        "data-sveltekit-",
+        "__sveltekit"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "SweetAlert",
+      "category": "js-library",
+      "website": "https://sweetalert.js.org",
+      "provenance": "synthesized",
+      "src": [
+        "sweet(?:-)?alert(?:\\.min)?\\.js"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "SweetAlert2",
+      "category": "js-library",
+      "website": "https://sweetalert2.github.io/",
+      "provenance": "synthesized",
+      "src": [
+        "sweetalert2(?:\\.all)?(?:\\.min)?\\.js",
+        "/npm/sweetalert2@([\\d.]+)",
+        "sweetalert2@([\\d.]+)/dist/sweetalert2(?:\\.all)(?:\\.min)\\.js",
+        "limonte-sweetalert2/([\\d.]+)/sweetalert2(?:\\.all)(?:\\.min)\\.js"
+      ],
+      "js": {
+        "Sweetalert2": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Swiffy Slider",
+      "category": "js-library",
+      "website": "https://swiffyslider.com",
+      "provenance": "synthesized",
+      "src": [
+        "/npm/swiffy-slider@([\\d\\.]+)/"
+      ],
+      "dom": [
+        "link[href*='/swiffy-slider.min.css']"
+      ]
+    },
+    {
+      "name": "Swiper",
+      "category": "js-library",
+      "website": "https://swiperjs.com",
+      "src": [
+        "swiper(?:-bundle)?(?:\\.min)?\\.js"
+      ],
+      "dom": [
+        ".swiper-wrapper"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Swup",
+      "category": "js-library",
+      "website": "https://swup.js.org",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\"swup\"!==.{1,130}get currentPageUrl\\(\\)\\{return this\\.location\\.url\\}constructor\\(.{1,15}\\)\\{this\\.version=\"(4\\.\\d{1,3}\\.\\d{1,3})\",this\\.options=void 0,this\\.defaults=\\w+,this\\.plugins=\\[\\],this\\.visit=void 0"
+      ],
+      "js": {
+        "Swup": ""
+      },
+      "dom": [
+        "html[class*='swup-enabled']"
+      ]
+    },
+    {
+      "name": "Symfony",
+      "category": "web-framework",
+      "website": "https://symfony.com",
+      "implies": [
+        "PHP"
+      ],
+      "headers": {
+        "x-debug-token": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Syncfusion",
+      "category": "js-library",
+      "website": "https://www.syncfusion.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.syncfusion\\.com/"
+      ],
+      "js": {
+        "Syncfusion": ""
+      },
+      "dom": [
+        "link[href*='cdn.syncfusion.com/']"
+      ]
+    },
+    {
+      "name": "Système de Design de l'État",
+      "category": "ui-framework",
+      "website": "https://www.systeme-de-design.gouv.fr/",
+      "provenance": "synthesized",
+      "js": {
+        "dsfr.Modes": "",
+        "dsfr.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      }
+    },
+    {
+      "name": "Tabulator",
+      "category": "js-library",
+      "website": "https://tabulator.info/",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "Tabulator v(\\d+\\.\\d+\\.\\d+) \\(c\\) Oliver Folkerd \\d{4} \\x2a/"
+      ],
+      "js": {
+        "Tabulator": ""
+      }
+    },
+    {
+      "name": "Tachyons",
+      "category": "ui-framework",
+      "website": "https://tachyons.io",
+      "provenance": "synthesized",
+      "js": {
+        "webpackChunkgatsby_starter_blog_tachyons": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "ui-framework",
+      "website": "https://tailwindcss.com",
+      "src": [
+        "cdn\\.tailwindcss\\.com",
+        "tailwind(?:css)?(?:\\.min)?\\.css",
+        "@tailwindcss/browser",
+        "tailwindcss(?:tailwind-config-cdn)?\\.(?:com|js)"
+      ],
+      "meta": {
+        "application-name": "^Tailwind CSS$"
+      },
+      "js": {
+        "tailwind": "",
+        "hexToTailwindColorVar": ""
+      },
+      "html": [
+        "/\\*! tailwindcss v",
+        "class=\"[^\"]{0,300}\\b(?:sm|md|lg|xl):(?:flex|grid|hidden|block|w-|px-|py-|text-|p-|m-)",
+        "--tw-(?:ring|shadow|translate|rotate|scale|border-opacity|bg-opacity|space-x|text-opacity|blur|brightness)"
+      ],
+      "dom": [
+        "link[href*=\"tailwind\"]",
+        "link[href*=\"tailwindcss\"]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "TanStack",
+      "category": "js-library",
+      "website": "https://tanstack.com",
+      "provenance": "synthesized",
+      "src": [
+        "/static/.*npm\\.tanstack.*\\.js"
+      ],
+      "scriptBodies": [
+        "(?:https?:)?\\/\\/(?:www\\.)?tanstack\\.com(?:\\/[^\"'>]*)?",
+        "\\$_TSR\\.router="
+      ],
+      "js": {
+        "__TSR_ROUTER__": "",
+        "__TSS_START_OPTIONS__": ""
+      },
+      "dom": [
+        "link[href*='@tanstack']",
+        "link[rel='modulepreload'][href*='tanstack-query-']",
+        "link[rel='modulepreload'][href*='tanstack-router-']",
+        "svg.ts-chart[aria-roledescription='chart'] [data-ts-key]"
+      ]
+    },
+    {
+      "name": "TanStack Query",
+      "category": "js-library",
+      "website": "https://tanstack.com/query",
+      "src": [
+        "@tanstack/react-query",
+        "react-query"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "TDesign",
+      "category": "ui-framework",
+      "website": "https://tdesign.tencent.com",
+      "provenance": "synthesized",
+      "src": [
+        "tdesign\\.gtimg\\.com/"
+      ],
+      "dom": [
+        ".t-button__text, .t-layout"
+      ]
+    },
+    {
+      "name": "TeeChart",
+      "category": "js-library",
+      "website": "https://www.steema.com/product/js",
+      "provenance": "synthesized",
+      "js": {
+        "Tee.Animation": ""
+      }
+    },
+    {
+      "name": "Telerik UI for ASP.NET AJAX",
+      "category": "ui-framework",
+      "website": "https://www.telerik.com/products/aspnet-ajax",
+      "provenance": "synthesized",
+      "src": [
+        "Telerik\\.Web\\.UI\\.WebResource\\.axd"
+      ],
+      "implies": [
+        "Microsoft ASP.NET"
+      ]
+    },
+    {
+      "name": "Tempus",
+      "category": "js-library",
+      "website": "https://github.com/darkroomengineering/tempus",
+      "provenance": "synthesized",
+      "js": {
+        "tempusVersion": ""
+      }
+    },
+    {
+      "name": "TensorFlow.js",
+      "category": "js-library",
+      "website": "https://www.tensorflow.org/js",
+      "src": [
+        "tensorflow"
+      ],
+      "js": {
+        "tf": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "That Open Engine",
+      "category": "js-library",
+      "website": "https://docs.thatopen.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "@thatopen/(?:components(?:-front)?|fragments|ui(?:-obc)?|web-ifc)",
+        "FragmentsManager"
+      ],
+      "implies": [
+        "Three.js"
+      ]
+    },
+    {
+      "name": "Theatre.js",
+      "category": "js-library",
+      "website": "https://www.theatrejs.com",
+      "provenance": "synthesized",
+      "js": {
+        "__TheatreJS_CoreBundle": "",
+        "__TheatreJS_CoreBundle.version": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "ThinkPHP",
+      "category": "web-framework",
+      "website": "https://www.thinkphp.cn",
+      "provenance": "synthesized",
+      "cookies": [
+        "thinkphp_show_page_trace"
+      ],
+      "headers": {
+        "X-Powered-By": "ThinkPHP"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "Three.js",
+      "category": "js-library",
+      "website": "https://threejs.org",
+      "src": [
+        "(?:^|[/@._-])three(?:\\.min|\\.module)?\\.js"
+      ],
+      "js": {
+        "THREE.REVISION": "(?<v>\\d+)"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Timeago",
+      "category": "js-library",
+      "website": "https://timeago.yarp.com",
+      "provenance": "synthesized",
+      "src": [
+        "jquery\\.timeago\\.js"
+      ],
+      "scriptBodies": [
+        "@name timeago\\s+[\\x2a] @version (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] @requires jQuery [^\\r\\n]{1,48}\\s+[\\x2a] @author Ryan McGeary"
+      ]
+    },
+    {
+      "name": "Timeplot",
+      "category": "js-library",
+      "website": "https://www.simile-widgets.org/timeplot/",
+      "provenance": "synthesized",
+      "src": [
+        "timeplot.*\\.js"
+      ],
+      "js": {
+        "Timeplot": ""
+      }
+    },
+    {
+      "name": "Tiny Slider",
+      "category": "js-library",
+      "website": "https://github.com/ganlanyuan/tiny-slider",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/([\\d\\.]+)/min/)?tiny-slider(?:\\.min)?\\.js"
+      ]
+    },
+    {
+      "name": "Tippy.js",
+      "category": "js-library",
+      "website": "https://atomiks.github.io/tippyjs",
+      "provenance": "synthesized",
+      "src": [
+        "/tippy\\.js(?:@|/)?([\\d\\.]+)?"
+      ],
+      "js": {
+        "tippy.defaultProps": ""
+      },
+      "dom": [
+        "style[data-tippy-stylesheet]"
+      ]
+    },
+    {
+      "name": "Tipso",
+      "category": "js-library",
+      "website": "https://tipso.object505.com",
+      "provenance": "synthesized",
+      "src": [
+        "/js/tipso\\.min\\.js"
+      ],
+      "js": {
+        "tipsoData.background": ""
+      }
+    },
+    {
+      "name": "toastr",
+      "category": "js-framework",
+      "website": "https://github.com/CodeSeven/toastr",
+      "provenance": "synthesized",
+      "js": {
+        "toastr.version": "(.*)"
+      }
+    },
+    {
+      "name": "TogetherJS",
+      "category": "js-library",
+      "website": "https://togetherjs.com",
+      "provenance": "synthesized",
+      "js": {
+        "TogetherJS": "",
+        "TogetherJSConfig_cloneClicks": "",
+        "TogetherJSConfig_toolName": ""
+      }
+    },
+    {
+      "name": "total.js",
+      "category": "web-framework",
+      "website": "https://totaljs.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "^total\\.js"
+      },
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "TradingView",
+      "category": "js-library",
+      "website": "https://www.tradingview.com",
+      "provenance": "synthesized",
+      "dom": [
+        "iframe[src*='.tradingview.com/']"
+      ]
+    },
+    {
+      "name": "Transifex",
+      "category": "js-framework",
+      "website": "https://www.transifex.com",
+      "provenance": "synthesized",
+      "js": {
+        "Transifex.live.lib_version": "(.+)"
+      }
+    },
+    {
+      "name": "Tremor",
+      "category": "js-library",
+      "website": "https://tremor.so",
+      "provenance": "synthesized",
+      "dom": [
+        "div[tremor-id*='tremor-raw'], div[class*='text-tremor-']"
+      ]
+    },
+    {
+      "name": "Turbo",
+      "category": "js-framework",
+      "website": "https://turbo.hotwired.dev",
+      "src": [
+        "@hotwired/turbo",
+        "turbo(?:\\.es2017)?(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Turbo": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Turbopack",
+      "category": "build-tool",
+      "website": "https://turbo.build",
+      "html": [
+        "/_next/static/chunks/turbopack"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "TurfJS",
+      "category": "js-library",
+      "website": "https://turfjs.org/",
+      "provenance": "synthesized",
+      "src": [
+        "(turf@[\\d.]+)?/?turf\\.min\\.js"
+      ],
+      "js": {
+        "turf.feature": "",
+        "turf.point": "",
+        "turf.random": ""
+      }
+    },
+    {
+      "name": "Twitter Flight",
+      "category": "js-framework",
+      "website": "https://flightjs.github.io/",
+      "provenance": "synthesized",
+      "js": {
+        "flight": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Twitter typeahead.js",
+      "category": "js-library",
+      "website": "https://twitter.github.io/typeahead.js",
+      "provenance": "synthesized",
+      "src": [
+        "(?:typeahead|bloodhound)\\.(?:jquery|bundle)?(?:\\.min)?\\.js"
+      ],
+      "scriptBodies": [
+        "/[\\x2a]!\\s+[\\x2a] typeahead\\.js (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+[\\x2a] https://github\\.com/twitter/typeahead\\.js\\s+[\\x2a] Copyright 2013-2015 Twitter, Inc\\. and other contributors; Licensed MIT\\s+[\\x2a]/\\s*[!(]function"
+      ],
+      "js": {
+        "typeahead": ""
+      },
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Typer.js",
+      "category": "js-library",
+      "website": "https://github.com/straversi/Typer.js",
+      "provenance": "synthesized",
+      "src": [
+        "unpkg\\.com/typer-dot-js@([\\d\\.]+)/typer\\.js"
+      ]
+    },
+    {
+      "name": "UIKit",
+      "category": "ui-framework",
+      "website": "https://getuikit.com",
+      "provenance": "synthesized",
+      "src": [
+        "uikit.*\\.js"
+      ],
+      "js": {
+        "UIkit.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,4})$"
+      }
+    },
+    {
+      "name": "UmiJs",
+      "category": "js-framework",
+      "website": "https://umijs.org",
+      "provenance": "synthesized",
+      "src": [
+        "/umi(\\.[\\w\\d]{8})?\\.js"
+      ],
+      "js": {
+        "g_umi.version": "([\\d\\.]+)"
+      },
+      "implies": [
+        "Node.js"
+      ]
+    },
+    {
+      "name": "Underscore.js",
+      "category": "js-library",
+      "website": "https://underscorejs.org",
+      "src": [
+        "underscore(?:-min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "UnoCSS",
+      "category": "ui-framework",
+      "website": "https://unocss.dev",
+      "src": [
+        "unocss"
+      ],
+      "html": [
+        "__unocss"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Unpoly",
+      "category": "js-framework",
+      "website": "https://unpoly.com",
+      "provenance": "synthesized",
+      "src": [
+        "/unpoly@([\\d\\.]+)/unpoly\\.min\\.js"
+      ],
+      "cookies": [
+        "_unpoly_demo_layers_session"
+      ],
+      "js": {
+        "up.CompilerPass": "",
+        "up.framework": "",
+        "up.version": "([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "uPlot",
+      "category": "js-library",
+      "website": "https://leeoniya.github.io/uPlot",
+      "provenance": "synthesized",
+      "js": {
+        "uPlot": ""
+      }
+    },
+    {
+      "name": "Uppy",
+      "category": "js-library",
+      "website": "https://uppy.io",
+      "provenance": "synthesized",
+      "js": {
+        "Uppy.Audio": "",
+        "UppyUploader": ""
+      }
+    },
+    {
+      "name": "USWDS",
+      "category": "ui-framework",
+      "website": "https://designsystem.digital.gov",
+      "provenance": "synthesized",
+      "src": [
+        "\\buswds\\b"
+      ],
+      "js": {
+        "uswdsPresent": ""
+      }
+    },
+    {
+      "name": "Vaadin",
+      "category": "web-framework",
+      "website": "https://vaadin.com",
+      "provenance": "synthesized",
+      "src": [
+        "vaadinBootstrap\\.js(?:\\?v=([\\d.]+))?"
+      ],
+      "js": {
+        "Vaadin": "",
+        "vaadin": ""
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "Vant",
+      "category": "ui-framework",
+      "website": "https://github.com/youzan/vant",
+      "provenance": "synthesized",
+      "js": {
+        "vant.version": "([\\d\\.]+)"
+      },
+      "dom": [
+        "link[href*='/npm/vant'], link[href*='/vant-'], html[class*='van-doc-theme-dark']"
+      ],
+      "implies": [
+        "TypeScript"
+      ],
+      "requires": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Vex",
+      "category": "js-library",
+      "website": "https://github.hubspot.com/vex",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "vex\\.combined\\.js: vex (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}), vex-dialog \\d+\\.\\d+\\.\\d+ [\\x2a]/"
+      ],
+      "js": {
+        "vex.close": ""
+      }
+    },
+    {
+      "name": "Vike",
+      "category": "js-framework",
+      "website": "https://vike.dev",
+      "provenance": "synthesized",
+      "js": {
+        "__vike": ""
+      },
+      "dom": [
+        "script#vike_pageContext"
+      ],
+      "implies": [
+        "Vite",
+        "TypeScript"
+      ]
+    },
+    {
+      "name": "Vinext",
+      "category": "web-framework",
+      "website": "https://github.com/cloudflare/vinext",
+      "provenance": "synthesized",
+      "js": {
+        "__VINEXT_RSC_CHUNKS__": "",
+        "__VINEXT_RSC_DONE__": ""
+      }
+    },
+    {
+      "name": "Visx",
+      "category": "js-library",
+      "website": "https://github.com/airbnb/visx",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "requires": [
+        "React"
+      ]
+    },
+    {
+      "name": "Vite",
+      "category": "build-tool",
+      "website": "https://vite.dev",
+      "html": [
+        "/@vite/client",
+        "type=\"module\" crossorigin src=\"/assets/"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "VitePress",
+      "category": "ssg",
+      "website": "https://vitepress.dev",
+      "implies": [
+        "Vue.js"
+      ],
+      "meta": {
+        "generator": "^VitePress(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "VKUI",
+      "category": "ui-framework",
+      "website": "https://vkui.io/overview/get-started/",
+      "provenance": "synthesized",
+      "dom": [
+        "html.vkui"
+      ]
+    },
+    {
+      "name": "Vue.js",
+      "category": "js-framework",
+      "website": "https://vuejs.org",
+      "src": [
+        "(?:^|[/@._-])vue(?:\\.runtime)?(?:\\.global)?(?:\\.prod)?(?:\\.min)?\\.js",
+        "vue@(?<v>\\d+(?:\\.\\d+)+)",
+        "/vue/(?<v>\\d+(?:\\.\\d+)+)/"
+      ],
+      "js": {
+        "Vue.version": "(?<v>\\d+(?:\\.\\d+)+)",
+        "__VUE__": ""
+      },
+      "dom": [
+        "[data-v-app]",
+        "[data-server-rendered]"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "VuePress",
+      "category": "ssg",
+      "website": "https://vuepress.vuejs.org",
+      "implies": [
+        "Vue.js"
+      ],
+      "meta": {
+        "generator": "^VuePress(?: v?(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "VueStrap",
+      "category": "js-framework",
+      "website": "https://yuche.github.io/vue-strap",
+      "provenance": "synthesized",
+      "src": [
+        "/vue-strap/([\\d\\.]+)/vue-strap\\.min\\.js"
+      ],
+      "js": {
+        "VueStrap.$": ""
+      },
+      "implies": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Vuetify",
+      "category": "ui-framework",
+      "website": "https://vuetifyjs.com",
+      "provenance": "synthesized",
+      "css": [
+        "\\.v-application \\.d-block"
+      ],
+      "dom": [
+        "style#vuetify-theme-stylesheet"
+      ],
+      "implies": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "Vuex",
+      "category": "js-library",
+      "website": "https://vuex.vuejs.org/",
+      "provenance": "synthesized",
+      "js": {
+        "Vuex.version": "(.*)"
+      },
+      "implies": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "vxe-table",
+      "category": "js-library",
+      "website": "https://vxetable.cn",
+      "provenance": "synthesized",
+      "dom": [
+        "div[class*='vxe-table']"
+      ],
+      "requires": [
+        "Vue.js"
+      ]
+    },
+    {
+      "name": "W3.CSS",
+      "category": "ui-framework",
+      "website": "https://www.w3schools.com/w3css/",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Waku",
+      "category": "web-framework",
+      "website": "https://waku.gg",
+      "provenance": "synthesized",
+      "js": {
+        "__WAKU_HYDRATE__": "^true$"
+      },
+      "implies": [
+        "React"
+      ]
+    },
+    {
+      "name": "web-vitals",
+      "category": "js-library",
+      "website": "https://github.com/GoogleChrome/web-vitals",
+      "provenance": "synthesized",
+      "src": [
+        "web-vitals@([\\d.]+)/dist/web-vitals.*\\.js"
+      ],
+      "scriptBodies": [
+        "(8999999999999[\\s\\S]+1e12[\\s\\S]+(largest-contentful-paint|first-input|layout-shift)|(largest-contentful-paint|first-input|layout-shift)[\\s\\S]+8999999999999[\\s\\S]+1e12)"
+      ],
+      "js": {
+        "webVitals": ""
+      }
+    },
+    {
+      "name": "Web2py",
+      "category": "web-framework",
+      "website": "https://web2py.com",
+      "provenance": "synthesized",
+      "src": [
+        "web2py\\.js"
+      ],
+      "meta": {
+        "generator": "^Web2py"
+      },
+      "headers": {
+        "X-Powered-By": "web2py"
+      },
+      "implies": [
+        "Python",
+        "jQuery"
+      ]
+    },
+    {
+      "name": "WebAwesome",
+      "category": "ui-framework",
+      "website": "https://webawesome.com/",
+      "provenance": "synthesized",
+      "src": [
+        "/webawesome\\.loader\\.js",
+        "^https?://ka-[fp]\\.webawesome\\.com/(?:kit/[a-z0-9]+/)?webawesome@(\\d+\\.\\d+\\.\\d+)/webawesome\\.loader\\.js(?:[?#]|$)"
+      ],
+      "dom": [
+        "wa-button, wa-combobox, wa-icon, wa-input, link[href*='/dist-cdn/styles/webawesome.css']"
+      ]
+    },
+    {
+      "name": "Webix",
+      "category": "js-framework",
+      "website": "https://webix.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\bwebix\\.js"
+      ],
+      "js": {
+        "webix": "",
+        "webix.version": "^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$"
+      }
+    },
+    {
+      "name": "WeBlocks",
+      "category": "js-framework",
+      "website": "https://www.weblocks.com",
+      "provenance": "synthesized",
+      "src": [
+        "//weblocks\\.io/"
+      ],
+      "requires": [
+        "Webflow"
+      ]
+    },
+    {
+      "name": "Webpack",
+      "category": "build-tool",
+      "website": "https://webpack.js.org",
+      "js": {
+        "webpackChunk*": "",
+        "webpackJsonp*": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Wijmo",
+      "category": "js-library",
+      "website": "https://developer.mescius.com/wijmo",
+      "provenance": "synthesized",
+      "src": [
+        "/Scripts/Acts/Wijmo/wijmo\\.min\\.js\\?v=([\\d]+\\.\\d+)"
+      ],
+      "js": {
+        "wijmo": ""
+      }
+    },
+    {
+      "name": "Wink",
+      "category": "js-framework",
+      "website": "https://winktoolkit.org",
+      "provenance": "synthesized",
+      "src": [
+        "(?:_base/js/base|wink).*\\.js"
+      ],
+      "js": {
+        "wink.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "WookMark",
+      "category": "js-library",
+      "website": "https://wookmark.com",
+      "provenance": "synthesized",
+      "src": [
+        "wookmark\\.min\\.js(?:\\?ver=([\\d\\.]+))?"
+      ],
+      "js": {
+        "Wookmark": ""
+      },
+      "requires": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "Wt",
+      "category": "web-framework",
+      "website": "https://www.webtoolkit.eu/wt",
+      "provenance": "synthesized",
+      "js": {
+        "Wt.WT.$": "",
+        "WtOnLoad": "",
+        "WtSignalEmit": ""
+      }
+    },
+    {
+      "name": "Wurfl",
+      "category": "js-library",
+      "website": "https://web.wurfl.io/",
+      "provenance": "synthesized",
+      "src": [
+        "\\.wurfl\\.io"
+      ],
+      "js": {
+        "WURFL": ""
+      }
+    },
+    {
+      "name": "Xajax",
+      "category": "js-library",
+      "website": "https://github.com/Xajax/Xajax",
+      "provenance": "synthesized",
+      "src": [
+        "xajax_core.*\\.js"
+      ]
+    },
+    {
+      "name": "xCharts",
+      "category": "js-library",
+      "website": "https://tenxer.github.io/xcharts/",
+      "provenance": "synthesized",
+      "src": [
+        "xcharts\\.js"
+      ],
+      "js": {
+        "xChart": ""
+      },
+      "dom": [
+        "link[href*='xcharts.css'], link[href*='xcharts.min.css']"
+      ],
+      "implies": [
+        "D3"
+      ]
+    },
+    {
+      "name": "XRegExp",
+      "category": "js-library",
+      "website": "https://xregexp.com",
+      "provenance": "synthesized",
+      "src": [
+        "xregexp[.-]([\\d.]*\\d)[^/]*\\.js",
+        "/([\\d.]+)/xregexp(?:\\.min)?\\.js",
+        "xregexp.*\\.js"
+      ],
+      "js": {
+        "XRegExp.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "XtrixUI",
+      "category": "ui-framework",
+      "website": "https://xtrixui.vercel.app",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "XtrixUI"
+      ]
+    },
+    {
+      "name": "Yamada UI",
+      "category": "ui-framework",
+      "website": "https://yamada-ui.com",
+      "provenance": "synthesized",
+      "dom": [
+        "a[aria-label*='Yamada UI']"
+      ]
+    },
+    {
+      "name": "Yii",
+      "category": "web-framework",
+      "website": "https://www.yiiframework.com",
+      "provenance": "synthesized",
+      "src": [
+        "/assets/[a-zA-Z0-9]{8}\\/yii\\.js$",
+        "yii(?:\\.|)?(?:validation|activeform)\\.js"
+      ],
+      "cookies": [
+        "YII_CSRF_TOKEN"
+      ],
+      "js": {
+        "yii.init": ""
+      },
+      "dom": [
+        "input[name='YII_CSRF_TOKEN'][type='hidden'], a[href*='//www.yiiframework.com/'][rel='external']"
+      ],
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "YUI",
+      "category": "js-library",
+      "website": "https://clarle.github.io/yui3",
+      "provenance": "synthesized",
+      "src": [
+        "(?:/yui/|yui\\.yahooapis\\.com)"
+      ],
+      "js": {
+        "YAHOO.VERSION": "^(.+)$",
+        "YUI.version": "^(.+)$"
+      }
+    },
+    {
+      "name": "Zepto",
+      "category": "js-library",
+      "website": "https://zeptojs.com",
+      "provenance": "synthesized",
+      "src": [
+        "zepto.*\\.js"
+      ],
+      "scriptBodies": [
+        "Zepto v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}) - [a-z ]{1,140} - zeptojs\\.com/license [\\x2a]/"
+      ],
+      "js": {
+        "Zepto": ""
+      }
+    },
+    {
+      "name": "Ziggy",
+      "category": "js-library",
+      "website": "https://github.com/tighten/ziggy",
+      "provenance": "synthesized",
+      "js": {
+        "Ziggy": ""
+      },
+      "implies": [
+        "Laravel",
+        "Inertia.js"
+      ]
+    },
+    {
+      "name": "ZingChart",
+      "category": "js-library",
+      "website": "https://www.zingchart.com",
+      "provenance": "synthesized",
+      "js": {
+        "zingchart": ""
+      }
+    },
+    {
+      "name": "ZK",
+      "category": "web-framework",
+      "website": "https://zkoss.org",
+      "provenance": "synthesized",
+      "src": [
+        "zkau/"
+      ],
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "Zone.js",
+      "category": "js-framework",
+      "website": "https://github.com/angular/angular/tree/master/packages/zone.js",
+      "provenance": "synthesized",
+      "js": {
+        "Zone.root": ""
+      }
+    },
+    {
+      "name": "ZURB Foundation",
+      "category": "ui-framework",
+      "website": "https://get.foundation/",
+      "provenance": "synthesized",
+      "js": {
+        "Foundation.version": "([\\d.]+)"
+      },
+      "dom": [
+        "link[href*='foundation'][href*='css']"
+      ]
+    }
+  ]
+}

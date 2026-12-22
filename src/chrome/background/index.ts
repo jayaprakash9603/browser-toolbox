@@ -85,6 +85,7 @@ import { startScreenshot } from './screenshot/start'
 import type { ScreenshotMode } from '@/core/screenshot/types'
 import { registerFormMemory } from './formMemory'
 import { handleLinkPreviewMenuClick, isLinkPreviewMenuItem, registerLinkPreview } from './linkPreview'
+import { registerTechStackBackground } from './techStack'
 import { registerReactDevtools, syncReactDevtoolsState } from './reactDevtools'
 import { registerScriptStudio } from './script-studio'
 import { registerSidePanelNavigation } from './panelNavigation'
@@ -257,6 +258,7 @@ safeRegister('chatPulseMenuSync', registerChatPulseMenuSync)
 safeRegister('imageConvert', registerImageConvert)
 safeRegister('pip', registerPip)
 safeRegister('linkPreview', registerLinkPreview)
+safeRegister('techStack', registerTechStackBackground)
 safeRegister('shortcuts', registerShortcuts)
 safeRegister('toolbarIcon', registerToolbarIcon)
 safeRegister('netMonitor', registerNetMonitor)

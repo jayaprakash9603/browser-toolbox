@@ -23,6 +23,8 @@ describe('consolidation core', () => {
       jsValues: {},
       domMatches: [],
       html: '',
+      xhrHosts: [],
+      htmlComments: '',
     })
     expect(hits.some((h) => h.name === 'React')).toBe(true)
   })

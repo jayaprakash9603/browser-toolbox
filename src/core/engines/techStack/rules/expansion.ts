@@ -1,0 +1,93 @@
+import type { TechRule } from '../types'
+
+export const EXPANSION_RULES: TechRule[] = [
+  {
+    name: 'Tilda',
+    category: 'page-builder',
+    website: 'https://tilda.cc',
+    src: ['tildacdn\\.(?:com|info|net|one)', 'tilda\\.ws'],
+    meta: { generator: '^Tilda' },
+  },
+  {
+    name: 'Kentico',
+    category: 'cms',
+    website: 'https://www.kentico.com',
+    implies: ['ASP.NET'],
+    html: ['CMSPages/GetResource', 'CMSPages/GetFile'],
+    meta: { generator: '^Kentico' },
+  },
+  {
+    name: '1C-Bitrix',
+    category: 'cms',
+    website: 'https://www.1c-bitrix.ru',
+    implies: ['PHP'],
+    cookies: ['^BITRIX_SM_'],
+    html: ['/bitrix/js/', '/bitrix/templates/'],
+  },
+  {
+    name: 'Google Forms',
+    category: 'widget',
+    website: 'https://www.google.com/forms/about',
+    src: ['docs\\.google\\.com/forms/'],
+  },
+  {
+    name: 'Fancybox',
+    category: 'js-library',
+    website: 'https://fancyapps.com/fancybox',
+    src: ['fancybox(?:\\.umd)?(?:\\.min)?\\.(?:js|css)', '@fancyapps/ui'],
+    js: { Fancybox: '' },
+  },
+  {
+    name: 'Splide',
+    category: 'js-library',
+    website: 'https://splidejs.com',
+    src: ['@splidejs/', 'splide(?:\\.min)?\\.(?:js|css)'],
+    js: { Splide: '' },
+  },
+  {
+    name: 'Owl Carousel',
+    category: 'js-library',
+    website: 'https://owlcarousel2.github.io/OwlCarousel2',
+    src: ['owl\\.carousel(?:\\.min)?\\.(?:js|css)'],
+    dom: ['.owl-carousel'],
+  },
+  {
+    name: 'Kaltura',
+    category: 'video',
+    website: 'https://corp.kaltura.com',
+    src: ['cdnapisec?\\.kaltura\\.com'],
+    js: { kWidget: '' },
+  },
+  {
+    name: 'Utterances',
+    category: 'comments',
+    website: 'https://utteranc.es',
+    src: ['utteranc\\.es'],
+  },
+  {
+    name: 'Bing Ads UET',
+    category: 'advertising',
+    website: 'https://ads.microsoft.com',
+    src: ['bat\\.bing\\.com/bat\\.js'],
+    js: { uetq: '' },
+  },
+  {
+    name: 'AdRoll',
+    category: 'advertising',
+    website: 'https://www.adroll.com',
+    src: ['s\\.adroll\\.com', 'd\\.adroll\\.com'],
+  },
+  {
+    name: 'Comscore',
+    category: 'analytics',
+    website: 'https://www.comscore.com',
+    src: ['scorecardresearch\\.com'],
+    js: { COMSCORE: '' },
+  },
+  {
+    name: 'Headless UI',
+    category: 'ui-framework',
+    website: 'https://headlessui.com',
+    src: ['@headlessui/'],
+  },
+]

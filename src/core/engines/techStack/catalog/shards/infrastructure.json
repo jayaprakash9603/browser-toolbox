@@ -1,0 +1,2922 @@
+{
+  "group": "infrastructure",
+  "count": 264,
+  "rules": [
+    {
+      "name": "5centsCDN",
+      "category": "cdn",
+      "website": "https://www.5centscdn.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.5centscdn\\.com/"
+      ],
+      "headers": {
+        "x-cdn": "^5centsCDN$"
+      },
+      "dom": [
+        "link[href*='.5centscdn.com/']"
+      ]
+    },
+    {
+      "name": "Abr Vira CDN",
+      "category": "cdn",
+      "website": "https://viraidc.ir/iran-cdn",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^vira-cdn$"
+      }
+    },
+    {
+      "name": "Acquia Cloud Platform",
+      "category": "hosting",
+      "website": "https://www.acquia.com/products/drupal-cloud/cloud-platform",
+      "provenance": "synthesized",
+      "headers": {
+        "X-AH-Environment": "^(next)?.*$"
+      },
+      "implies": [
+        "Amazon Web Services"
+      ]
+    },
+    {
+      "name": "Acquia Cloud Platform CDN",
+      "category": "cdn",
+      "website": "https://docs.acquia.com/cloud-platform/platformcdn/",
+      "provenance": "synthesized",
+      "headers": {
+        "via": "Acquia Platform CDN (.+)"
+      },
+      "implies": [
+        "Acquia Cloud Platform"
+      ]
+    },
+    {
+      "name": "Agora",
+      "category": "hosting",
+      "website": "https://www.agora.io",
+      "provenance": "synthesized",
+      "headers": {
+        "Content-Security-Policy": "\\.agora\\.io"
+      }
+    },
+    {
+      "name": "Airee",
+      "category": "cdn",
+      "website": "https://xn--80aqc2a.xn--p1ai",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Airee"
+      }
+    },
+    {
+      "name": "Akamai",
+      "category": "cdn",
+      "website": "https://www.akamai.com",
+      "headers": {
+        "x-akamai-transformed": "",
+        "akamai-grn": "",
+        "server": "^AkamaiGHost"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Akamai Connected Cloud",
+      "category": "hosting",
+      "website": "https://www.akamai.com/solutions/cloud-computing",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^volt-adc$",
+        "x-volterra-location": ""
+      },
+      "implies": [
+        "Akamai"
+      ]
+    },
+    {
+      "name": "Akoova",
+      "category": "hosting",
+      "website": "https://akoova.com",
+      "provenance": "synthesized",
+      "headers": {
+        "K-Hosting-By": "^Akoova$"
+      }
+    },
+    {
+      "name": "Alibaba Cloud CDN",
+      "category": "cdn",
+      "website": "https://www.alibabacloud.com/product/content-delivery-network",
+      "provenance": "synthesized",
+      "src": [
+        "\\.alicdn\\.com/"
+      ],
+      "dom": [
+        "img[src*='.alicdn.com/']"
+      ]
+    },
+    {
+      "name": "Alibaba Cloud Object Storage Service",
+      "category": "hosting",
+      "website": "https://www.alibabacloud.com/product/object-storage-service",
+      "provenance": "synthesized",
+      "headers": {
+        "x-oss-object-type": "",
+        "x-oss-request-id": "",
+        "x-oss-storage-class": ""
+      }
+    },
+    {
+      "name": "AlternC",
+      "category": "hosting",
+      "website": "https://alternc.com",
+      "provenance": "synthesized",
+      "src": [
+        "js/alternc\\.js"
+      ],
+      "requires": [
+        "Debian"
+      ]
+    },
+    {
+      "name": "Amazon ALB",
+      "category": "web-server",
+      "website": "https://aws.amazon.com/elasticloadbalancing/application-load-balancer/",
+      "provenance": "synthesized",
+      "cookies": [
+        "AWSALB",
+        "AWSALBCORS"
+      ],
+      "implies": [
+        "Amazon Web Services"
+      ]
+    },
+    {
+      "name": "Amazon CloudFront",
+      "category": "cdn",
+      "website": "https://aws.amazon.com/cloudfront",
+      "headers": {
+        "x-amz-cf-id": "",
+        "via": "CloudFront",
+        "server": "^CloudFront$"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Amazon EC2",
+      "category": "hosting",
+      "website": "https://aws.amazon.com/ec2/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "\\(Amazon\\)"
+      },
+      "implies": [
+        "Amazon Web Services"
+      ]
+    },
+    {
+      "name": "Amazon ECS",
+      "category": "hosting",
+      "website": "https://aws.amazon.com/ecs/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^ECS"
+      },
+      "implies": [
+        "Amazon Web Services",
+        "Docker"
+      ]
+    },
+    {
+      "name": "Amazon ELB",
+      "category": "web-server",
+      "website": "https://aws.amazon.com/elasticloadbalancing/",
+      "provenance": "synthesized",
+      "cookies": [
+        "AWSELB"
+      ],
+      "headers": {
+        "Server": "awselb"
+      },
+      "implies": [
+        "Amazon Web Services"
+      ]
+    },
+    {
+      "name": "Amazon S3",
+      "category": "hosting",
+      "website": "https://aws.amazon.com/s3",
+      "headers": {
+        "server": "^AmazonS3$"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Amazon Web Services",
+      "category": "hosting",
+      "website": "https://aws.amazon.com",
+      "headers": {
+        "x-amz-request-id": "",
+        "x-amzn-requestid": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Angie",
+      "category": "web-server",
+      "website": "https://en.angie.software/",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Angie(?:/([\\d\\.]+))?$"
+      },
+      "implies": [
+        "Perl",
+        "C"
+      ]
+    },
+    {
+      "name": "AOLserver",
+      "category": "web-server",
+      "website": "https://github.com/aolserver/aolserver",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "AOLserver/?([\\d.]+)?"
+      }
+    },
+    {
+      "name": "Apache APISIX",
+      "category": "web-server",
+      "website": "https://apisix.apache.org",
+      "provenance": "synthesized",
+      "headers": {
+        "X-APISIX-Upstream-Status": "",
+        "server": "^APISIX(?:/([\\d\\.]+))?$"
+      }
+    },
+    {
+      "name": "Apache HTTP Server",
+      "category": "web-server",
+      "website": "https://httpd.apache.org",
+      "headers": {
+        "server": "^Apache(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Apache Tomcat",
+      "category": "web-server",
+      "website": "https://tomcat.apache.org",
+      "implies": [
+        "Java"
+      ],
+      "headers": {
+        "server": "^Apache-Coyote"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Apache Traffic Server",
+      "category": "web-server",
+      "website": "https://trafficserver.apache.org/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "ATS/?([\\d.]+)?"
+      }
+    },
+    {
+      "name": "Appian",
+      "category": "hosting",
+      "website": "https://www.appian.com",
+      "provenance": "synthesized",
+      "src": [
+        "tempo/ui/sail-client/embeddedBootstrap\\.nocache\\.js"
+      ],
+      "js": {
+        "APPIAN": "",
+        "Appian": "",
+        "_APPIAN_PROXIES_INITIALIZED": "",
+        "webpackJsonpAppian": ""
+      }
+    },
+    {
+      "name": "Application Request Routing",
+      "category": "web-server",
+      "website": "https://www.iis.net/downloads/microsoft/application-request-routing",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "^ARR/([\\d\\.]+)$"
+      },
+      "implies": [
+        "IIS"
+      ]
+    },
+    {
+      "name": "Arc",
+      "category": "cdn",
+      "website": "https://arc.io",
+      "provenance": "synthesized",
+      "src": [
+        "arc\\.io/widget\\.js"
+      ],
+      "xhr": [
+        "\\.arc\\.io"
+      ],
+      "js": {
+        "arc.p2pClient": "",
+        "arcWidgetJsonp": ""
+      },
+      "dom": [
+        "#arc-widget"
+      ]
+    },
+    {
+      "name": "Arsys Domain Parking",
+      "category": "hosting",
+      "website": "https://www.arsys.es",
+      "provenance": "synthesized",
+      "dom": [
+        "link[rel='stylesheet'][href*='arsys.es/css/parking2.css']"
+      ]
+    },
+    {
+      "name": "Artifactory Web Server",
+      "category": "web-server",
+      "website": "https://jfrog.com/open-source/#os-arti",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Artifactory(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Artifactory"
+      ]
+    },
+    {
+      "name": "ArvanCloud",
+      "category": "cdn",
+      "website": "https://www.arvancloud.ir",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "ArvanCloud"
+      },
+      "js": {
+        "ArvanCloud": ""
+      },
+      "dom": [
+        "img[src*='.arvanstorage.com/'], img[src*='.arvanstorage.ir/']"
+      ]
+    },
+    {
+      "name": "AxisNow",
+      "category": "cdn",
+      "website": "https://www.axisnow.io",
+      "provenance": "synthesized",
+      "headers": {
+        "x-axisnow": ""
+      }
+    },
+    {
+      "name": "Azion",
+      "category": "cdn",
+      "website": "https://www.azion.com/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Azion"
+      },
+      "dom": [
+        "link[href*='.azion.com/'][rel='canonical']"
+      ]
+    },
+    {
+      "name": "Azure",
+      "category": "hosting",
+      "website": "https://azure.microsoft.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "ARRAffinity",
+        "TiPMix"
+      ],
+      "headers": {
+        "azure-regionname": "",
+        "azure-sitename": "",
+        "azure-slotname": "",
+        "azure-version": "",
+        "server": "^Windows-Azure",
+        "x-ms-client-request-id": "",
+        "x-ms-correlation-request-id": "",
+        "x-ms-gateway-requestid": ""
+      }
+    },
+    {
+      "name": "Azure CDN",
+      "category": "cdn",
+      "website": "https://azure.microsoft.com/en-us/services/cdn/",
+      "provenance": "synthesized",
+      "headers": {
+        "X-EC-Debug": "",
+        "server": "^(?:ECAcc|ECS|ECD)"
+      },
+      "implies": [
+        "Azure"
+      ]
+    },
+    {
+      "name": "Azure Front Door",
+      "category": "web-server",
+      "website": "https://learn.microsoft.com/en-us/azure/frontdoor/",
+      "provenance": "synthesized",
+      "cookies": [
+        "ASLBSA",
+        "ASLBSACORS"
+      ],
+      "headers": {
+        "X-Azure-Ref": ""
+      },
+      "implies": [
+        "Azure"
+      ]
+    },
+    {
+      "name": "Bask Health",
+      "category": "hosting",
+      "website": "https://bask.health",
+      "provenance": "synthesized",
+      "src": [
+        "analytics\\.bask\\.health"
+      ]
+    },
+    {
+      "name": "Bernet Cloud",
+      "category": "hosting",
+      "website": "https://bernet.cloud",
+      "provenance": "synthesized",
+      "headers": {
+        "Bc-Powered-By": "bernet\\.cloud"
+      }
+    },
+    {
+      "name": "BILLmanager",
+      "category": "hosting",
+      "website": "https://www.ispsystem.ru/billmanager-host",
+      "provenance": "synthesized",
+      "js": {
+        "binary": "/manager/billmgr",
+        "pageInfo.binary": "/billmgr"
+      }
+    },
+    {
+      "name": "Bootstrap CDN",
+      "category": "cdn",
+      "website": "https://www.bootstrapcdn.com",
+      "src": [
+        "(?:maxcdn|stackpath)\\.bootstrapcdn\\.com"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Brimble",
+      "category": "hosting",
+      "website": "https://brimble.io",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Brimble$",
+        "x-brimble-id": ""
+      }
+    },
+    {
+      "name": "Bunny",
+      "category": "cdn",
+      "website": "https://bunny.net",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^BunnyCDN"
+      },
+      "dom": [
+        "[src*='.b-cdn.net'],[data-src*='.b-cdn.net']"
+      ]
+    },
+    {
+      "name": "Bunny CDN",
+      "category": "cdn",
+      "website": "https://bunny.net",
+      "headers": {
+        "server": "^BunnyCDN"
+      },
+      "src": [
+        "\\.b-cdn\\.net"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "CacheFly",
+      "category": "cdn",
+      "website": "https://www.cachefly.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^CFS",
+        "X-CF1": "",
+        "X-CF2": ""
+      }
+    },
+    {
+      "name": "Caddy",
+      "category": "web-server",
+      "website": "https://caddyserver.com",
+      "headers": {
+        "server": "^Caddy"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "CDN77",
+      "category": "cdn",
+      "website": "https://www.cdn77.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^CDN77-Turbo$"
+      }
+    },
+    {
+      "name": "cdnjs",
+      "category": "cdn",
+      "website": "https://cdnjs.com",
+      "src": [
+        "cdnjs\\.cloudflare\\.com"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Centminmod",
+      "category": "web-server",
+      "website": "https://centminmod.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "centminmod"
+      },
+      "implies": [
+        "CentOS",
+        "Nginx",
+        "PHP"
+      ]
+    },
+    {
+      "name": "Chabokan",
+      "category": "hosting",
+      "website": "https://chabokan.net",
+      "provenance": "synthesized",
+      "headers": {
+        "ch-powered-by": "Chabokan\\s\\(chabokan\\.net\\)"
+      }
+    },
+    {
+      "name": "Cherokee",
+      "category": "web-server",
+      "website": "https://www.cherokee-project.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Cherokee(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "CherryPy",
+      "category": "web-server",
+      "website": "https://cherrypy.org/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "CherryPy(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Clientacquisition",
+      "category": "hosting",
+      "website": "https://www.clientacquisition.io",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "app\\.clientacquisition\\.io"
+      ]
+    },
+    {
+      "name": "Cloud Guard",
+      "category": "cdn",
+      "website": "https://cloudguard.ir",
+      "provenance": "synthesized",
+      "headers": {
+        "cg-server-tag": ""
+      }
+    },
+    {
+      "name": "Cloudflare",
+      "category": "cdn",
+      "website": "https://www.cloudflare.com",
+      "headers": {
+        "cf-ray": "",
+        "server": "^cloudflare$"
+      },
+      "cookies": [
+        "^__cf_bm$",
+        "^__cfduid$",
+        "^cf_clearance$"
+      ],
+      "src": [
+        "/cdn-cgi/"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Cloudflare R2",
+      "category": "hosting",
+      "website": "https://www.cloudflare.com/products/r2/",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ],
+      "implies": [
+        "Cloudflare"
+      ]
+    },
+    {
+      "name": "Cloudflare Workers",
+      "category": "hosting",
+      "website": "https://www.cloudflare.com/products/workers/",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.workers\\.dev"
+      ],
+      "meta": {
+        "runtime": "^Cloudflare Workers$"
+      },
+      "implies": [
+        "Cloudflare"
+      ]
+    },
+    {
+      "name": "Cloudimage",
+      "category": "cdn",
+      "website": "https://www.cloudimage.io",
+      "provenance": "synthesized",
+      "js": {
+        "ciResponsive.config.domain": "cloudimg\\.io"
+      },
+      "dom": [
+        "img[src*='.cloudimg.io/'], link[href*='.cloudimg.io/'], amp-img[src*='.cloudimg.io/']"
+      ]
+    },
+    {
+      "name": "Cloudways",
+      "category": "hosting",
+      "website": "https://www.cloudways.com",
+      "provenance": "synthesized",
+      "headers": {
+        "cache-provider": "CLOUDWAYS-CACHE-DE"
+      }
+    },
+    {
+      "name": "Codeberg Pages",
+      "category": "hosting",
+      "website": "https://codeberg.page",
+      "provenance": "synthesized",
+      "url": [
+        "^https?://(?:[a-z0-9-]+\\.)+codeberg\\.page\\.?(?::[0-9]+)?(?:[/?#]|$)"
+      ]
+    },
+    {
+      "name": "CouchDB",
+      "category": "web-server",
+      "website": "https://couchdb.apache.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "CouchDB/([\\d.]+)"
+      }
+    },
+    {
+      "name": "Cowboy",
+      "category": "web-server",
+      "website": "https://github.com/ninenines/cowboy",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Cowboy$"
+      },
+      "implies": [
+        "Erlang"
+      ]
+    },
+    {
+      "name": "cPanel",
+      "category": "hosting",
+      "website": "https://www.cpanel.net",
+      "provenance": "synthesized",
+      "cookies": [
+        "cprelogin",
+        "cpsession"
+      ],
+      "headers": {
+        "Server": "cpsrvd/([\\d.]+)"
+      }
+    },
+    {
+      "name": "CreateJS",
+      "category": "cdn",
+      "website": "https://code.createjs.com",
+      "provenance": "synthesized",
+      "src": [
+        "code\\.createjs\\.com/",
+        "^https?://code\\.createjs\\.com/(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})/createjs(?:\\.min)?\\.js(?:[?#]|$)"
+      ]
+    },
+    {
+      "name": "Creoline",
+      "category": "hosting",
+      "website": "https://www.creoline.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='.cstatic.io/']"
+      ]
+    },
+    {
+      "name": "Daphne",
+      "category": "web-server",
+      "website": "https://github.com/django/daphne",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Daphne"
+      },
+      "implies": [
+        "TwistedWeb",
+        "Python",
+        "Zope"
+      ]
+    },
+    {
+      "name": "Deno Deploy",
+      "category": "hosting",
+      "website": "https://deno.com/deploy",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^deno/*"
+      },
+      "implies": [
+        "Deno"
+      ]
+    },
+    {
+      "name": "DERAK.CLOUD",
+      "category": "cdn",
+      "website": "https://derak.cloud",
+      "provenance": "synthesized",
+      "cookies": [
+        "__derak_auth",
+        "__derak_user"
+      ],
+      "headers": {
+        "Derak-Umbrage": "",
+        "Server": "^DERAK\\.CLOUD$"
+      },
+      "js": {
+        "derakCloud.init": ""
+      }
+    },
+    {
+      "name": "DigiCDN",
+      "category": "cdn",
+      "website": "https://digicloud.ir",
+      "provenance": "synthesized",
+      "xhr": [
+        "digicloud"
+      ]
+    },
+    {
+      "name": "DigitalOcean",
+      "category": "hosting",
+      "website": "https://www.digitalocean.com",
+      "headers": {
+        "server": "^DigitalOcean"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "DigitalOcean Spaces",
+      "category": "cdn",
+      "website": "https://www.digitalocean.com/products/spaces",
+      "provenance": "synthesized",
+      "dom": [
+        "img[data-src*='.digitaloceanspaces.com'], img[src*='.digitaloceanspaces.com']"
+      ]
+    },
+    {
+      "name": "DirectAdmin",
+      "category": "hosting",
+      "website": "https://www.directadmin.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "DirectAdmin Daemon v([\\d.]+)"
+      },
+      "implies": [
+        "PHP",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "Docker",
+      "category": "hosting",
+      "website": "https://www.docker.com/",
+      "provenance": "synthesized",
+      "src": [
+        "docker\\.com"
+      ]
+    },
+    {
+      "name": "Dweet",
+      "category": "hosting",
+      "website": "https://github.com/buglabs/dweetio-client",
+      "provenance": "synthesized",
+      "js": {
+        "dweetCallback": "",
+        "dweet_script_loader": "",
+        "dweetio.dweet": "",
+        "dweetioThing": ""
+      }
+    },
+    {
+      "name": "EdgeCast",
+      "category": "cdn",
+      "website": "https://www.edgecast.com",
+      "provenance": "synthesized",
+      "url": [
+        "https?://(?:[^/]+\\.)?edgecastcdn\\.net/"
+      ],
+      "headers": {
+        "Server": "^ECD\\s\\(\\S+\\)"
+      }
+    },
+    {
+      "name": "EdgeOne",
+      "category": "cdn",
+      "website": "https://edgeone.ai",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^TencentEdgeOne$"
+      }
+    },
+    {
+      "name": "Edgio",
+      "category": "cdn",
+      "website": "https://www.akamai.com/solutions/content-delivery-network",
+      "provenance": "synthesized",
+      "src": [
+        "/__layer0__/cache-manifest\\.js"
+      ],
+      "cookies": [
+        "layer0_bucket",
+        "layer0_destination",
+        "layer0_eid"
+      ],
+      "headers": {
+        "x-0-status": "",
+        "x-0-t": "",
+        "x-0-version": "^\\d+ ([\\d.]+)"
+      },
+      "js": {
+        "Layer0.Metrics": ""
+      }
+    },
+    {
+      "name": "ELOG HTTP",
+      "category": "web-server",
+      "website": "https://gitea.psi.ch/ritt/elog",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "ELOG HTTP,^ELOG HTTP (\\d{1,2}\\.\\d{1,2}\\.\\d{1,3})(?:-(?:[a-f0-9]{7,40})?)?$"
+      }
+    },
+    {
+      "name": "EmbedThis Appweb",
+      "category": "web-server",
+      "website": "https://embedthis.com/appweb",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Mbedthis-Appweb(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Envoy",
+      "category": "web-server",
+      "website": "https://www.envoyproxy.io",
+      "headers": {
+        "server": "^envoy"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "EZproxy",
+      "category": "web-server",
+      "website": "https://www.oclc.org/en/ezproxy.html",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^EZproxy$"
+      },
+      "excludes": [
+        "Apache HTTP Server",
+        "Nginx"
+      ]
+    },
+    {
+      "name": "F5 BigIP",
+      "category": "web-server",
+      "website": "https://www.f5.com/products/big-ip-services",
+      "provenance": "synthesized",
+      "cookies": [
+        "F5_HT_shrinked",
+        "F5_ST",
+        "F5_fullWT",
+        "LastMRH_Session",
+        "MRHSHint",
+        "MRHSequence",
+        "MRHSession",
+        "TIN"
+      ],
+      "headers": {
+        "server": "^big-?ip$"
+      }
+    },
+    {
+      "name": "F5 Distributed Cloud Services",
+      "category": "hosting",
+      "website": "https://www.f5.com/products/distributed-cloud-services",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Volterra-Location": ""
+      }
+    },
+    {
+      "name": "Fastly",
+      "category": "cdn",
+      "website": "https://www.fastly.com",
+      "headers": {
+        "x-fastly-request-id": "",
+        "fastly-debug-digest": "",
+        "x-served-by": "^cache-"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "FastPixel",
+      "category": "caching",
+      "website": "https://fastpixel.io",
+      "provenance": "synthesized",
+      "src": [
+        "api\\.fastpixel\\.io/"
+      ],
+      "requires": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "FeatherPanel",
+      "category": "hosting",
+      "website": "https://featherpanel.com",
+      "provenance": "synthesized",
+      "meta": {
+        "author": "^FeatherPanel$"
+      },
+      "js": {
+        "FeatherPanel.api": ""
+      }
+    },
+    {
+      "name": "Ferron",
+      "category": "web-server",
+      "website": "https://ferron.sh",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Ferron$",
+        "X-Ferron-Cache": ""
+      }
+    },
+    {
+      "name": "Filestack",
+      "category": "cdn",
+      "website": "https://www.filestack.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.filestackapi\\.com"
+      ],
+      "scriptBodies": [
+        "\\.filestackapi\\.com"
+      ],
+      "scriptResponses": [
+        "body",
+        "prefixChars",
+        "url",
+        "window"
+      ],
+      "versionResolution": "consistent"
+    },
+    {
+      "name": "Fing",
+      "category": "hosting",
+      "website": "https://fing.ir",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Fing"
+      }
+    },
+    {
+      "name": "Firebase Hosting",
+      "category": "hosting",
+      "website": "https://firebase.google.com/products/hosting",
+      "headers": {
+        "x-firebase-hosting": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Fireblade",
+      "category": "cdn",
+      "website": "https://fireblade.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "fbs"
+      }
+    },
+    {
+      "name": "Fly.io",
+      "category": "hosting",
+      "website": "https://fly.io",
+      "headers": {
+        "fly-request-id": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Flywheel",
+      "category": "hosting",
+      "website": "https://getflywheel.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-fw-hash": "",
+        "x-fw-serve": "",
+        "x-fw-server": "^Flywheel(?:/([\\d.]+))?",
+        "x-fw-static": "",
+        "x-fw-type": ""
+      },
+      "implies": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "FrankenPHP",
+      "category": "web-server",
+      "website": "https://frankenphp.dev",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "FrankenPHP"
+      },
+      "implies": [
+        "Caddy",
+        "PHP"
+      ]
+    },
+    {
+      "name": "Gatsby Cloud Image CDN",
+      "category": "cdn",
+      "website": "https://www.gatsbyjs.com/products/cloud/image-cdn",
+      "provenance": "synthesized",
+      "dom": [
+        "img[srcset*='/_gatsby/image/'], source[srcset*='/_gatsby/image/']"
+      ]
+    },
+    {
+      "name": "Gcore",
+      "category": "cdn",
+      "website": "https://gcore.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-id": "^[\\w-]+-gc\\d+$",
+        "x-id-fe": "^[\\w-]+-gc\\d+$"
+      }
+    },
+    {
+      "name": "Gerdoo",
+      "category": "hosting",
+      "website": "https://gerdoo.cloud",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Hosted-By": "^Gerdoo$"
+      }
+    },
+    {
+      "name": "Gigalixir",
+      "category": "hosting",
+      "website": "https://gigalixir.com/",
+      "provenance": "synthesized",
+      "url": [
+        "\\.gigalixirapp\\.com"
+      ]
+    },
+    {
+      "name": "GitHub Pages",
+      "category": "hosting",
+      "website": "https://pages.github.com",
+      "headers": {
+        "server": "^GitHub\\.com$",
+        "x-github-request-id": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "GlassFish",
+      "category": "web-server",
+      "website": "https://glassfish.java.net",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "GlassFish(?: Server)?(?: Open Source Edition)?(?: ?/?([\\d.]+))?"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "Glitch",
+      "category": "hosting",
+      "website": "https://blog.glitch.com/post/changes-are-coming-to-glitch/",
+      "provenance": "synthesized",
+      "url": [
+        "https://[^.]+\\.glitch\\.me"
+      ]
+    },
+    {
+      "name": "GoAhead",
+      "category": "web-server",
+      "website": "https://www.embedthis.com/goahead/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "GoAhead"
+      }
+    },
+    {
+      "name": "GoCache",
+      "category": "cdn",
+      "website": "https://www.gocache.com.br/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^gocache$",
+        "X-GoCache-CacheStatus": ""
+      }
+    },
+    {
+      "name": "GoDaddy Domain Parking",
+      "category": "hosting",
+      "website": "https://www.godaddy.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "wsimg\\.com/parking-lander"
+      ]
+    },
+    {
+      "name": "Google Cloud",
+      "category": "hosting",
+      "website": "https://cloud.google.com",
+      "headers": {
+        "x-cloud-trace-context": "",
+        "via": "1\\.1 google"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Google Cloud CDN",
+      "category": "cdn",
+      "website": "https://cloud.google.com/cdn",
+      "provenance": "synthesized",
+      "headers": {
+        "Via": "^1\\.1 google$"
+      },
+      "implies": [
+        "Google Cloud"
+      ]
+    },
+    {
+      "name": "Google Cloud Load Balancing",
+      "category": "web-server",
+      "website": "https://cloud.google.com/load-balancing",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Google Frontend$"
+      },
+      "implies": [
+        "Google Cloud"
+      ]
+    },
+    {
+      "name": "Google Hosted Libraries",
+      "category": "cdn",
+      "website": "https://developers.google.com/speed/libraries",
+      "src": [
+        "ajax\\.googleapis\\.com/ajax/libs/"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Google PageSpeed",
+      "category": "caching",
+      "website": "https://developers.google.com/speed/pagespeed/mod",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Mod-Pagespeed": "([\\d.]+)",
+        "X-Page-Speed": "(.+)"
+      }
+    },
+    {
+      "name": "Google Web Server",
+      "category": "web-server",
+      "website": "https://en.wikipedia.org/wiki/Google_Web_Server",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "gws"
+      }
+    },
+    {
+      "name": "GotiPath",
+      "category": "cdn",
+      "website": "https://gotipath.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Cache": "\\.swiftserve\\.com"
+      },
+      "dom": [
+        "img[src*='.gotipath.com/'], link[href*='.gpcdn.net/']"
+      ]
+    },
+    {
+      "name": "GuardFlame",
+      "category": "cdn",
+      "website": "https://hydun.com",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^GuardFlame$"
+      }
+    },
+    {
+      "name": "gunicorn",
+      "category": "web-server",
+      "website": "https://gunicorn.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "gunicorn(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Python"
+      ]
+    },
+    {
+      "name": "Gunicorn",
+      "category": "web-server",
+      "website": "https://gunicorn.org",
+      "implies": [
+        "Python"
+      ],
+      "headers": {
+        "server": "^gunicorn(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "H2O",
+      "category": "web-server",
+      "website": "https://github.com/h2o/h2o",
+      "provenance": "synthesized",
+      "cookies": [
+        "h2o_casper"
+      ],
+      "headers": {
+        "Server": "^h2o(?:/)?([\\d\\.]+)?"
+      },
+      "implies": [
+        "C",
+        "HTTP/2"
+      ]
+    },
+    {
+      "name": "Harbor",
+      "category": "hosting",
+      "website": "https://goharbor.io",
+      "provenance": "synthesized",
+      "dom": [
+        "harbor-app"
+      ],
+      "implies": [
+        "Go"
+      ]
+    },
+    {
+      "name": "HCL Domino",
+      "category": "web-server",
+      "website": "https://www.hcltechsw.com/domino",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Lotus-Domino$"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "Helipod",
+      "category": "hosting",
+      "website": "https://helipod.io",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Helipod$",
+        "x-powered-by": "^Helipod$"
+      }
+    },
+    {
+      "name": "Heroku",
+      "category": "hosting",
+      "website": "https://www.heroku.com",
+      "headers": {
+        "via": "vegur"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "HHVM",
+      "category": "web-server",
+      "website": "https://hhvm.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "HHVM/?([\\d.]+)?"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "Hiawatha",
+      "category": "web-server",
+      "website": "https://gitlab.com/hsleisink/hiawatha",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Hiawatha v([\\d.]+)"
+      }
+    },
+    {
+      "name": "Hostinger CDN",
+      "category": "cdn",
+      "website": "https://www.hostinger.com",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "hcdn"
+      }
+    },
+    {
+      "name": "HP Compact Server",
+      "category": "web-server",
+      "website": "https://hp.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "HP_Compact_Server(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Hydra-Shield",
+      "category": "web-server",
+      "website": "https://hydra-shield.fr",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Hydra-Shield\\sV([\\d\\.]+)$"
+      }
+    },
+    {
+      "name": "Hypercorn",
+      "category": "web-server",
+      "website": "https://pgjones.gitlab.io/hypercorn/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "hypercorn"
+      },
+      "implies": [
+        "Python"
+      ]
+    },
+    {
+      "name": "i-MSCP",
+      "category": "hosting",
+      "website": "https://github.com/i-MSCP/imscp",
+      "provenance": "synthesized",
+      "meta": {
+        "application-name": "^i-MSCP$"
+      }
+    },
+    {
+      "name": "IBM DataPower",
+      "category": "web-server",
+      "website": "https://www.ibm.com/products/datapower-gateway",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Backside-Transport": "",
+        "X-Global-Transaction-ID": ""
+      }
+    },
+    {
+      "name": "IBM HTTP Server",
+      "category": "web-server",
+      "website": "https://ibm.com/software/webservers/httpservers",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "IBM_HTTP_Server(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "IIS",
+      "category": "web-server",
+      "website": "https://www.iis.net",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^(?:Microsoft-)?IIS(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Windows Server"
+      ]
+    },
+    {
+      "name": "ImageEngine",
+      "category": "cdn",
+      "website": "https://imageengine.io",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='.imgeng.in/'], img[src*='.imgeng.in/'], img[data-src*='.imgeng.in/'], source[srcset*='.imgeng.in/']"
+      ]
+    },
+    {
+      "name": "Imgix",
+      "category": "cdn",
+      "website": "https://imgix.com/",
+      "provenance": "synthesized",
+      "dom": [
+        "img[src*='.imgix.net/'], img[data-src*='.imgix.net/'], img[srcset*='.imgix.net/'], source[src*='.imgix.net/'], source[data-src*='.imgix.net/']"
+      ]
+    },
+    {
+      "name": "Indy",
+      "category": "web-server",
+      "website": "https://indyproject.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Indy(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "ispmanager",
+      "category": "hosting",
+      "website": "https://www.ispmanager.com",
+      "provenance": "synthesized",
+      "js": {
+        "pageInfo.url": "^https?://[^/]+/ispmgr(?:[?#]|$)"
+      },
+      "dom": [
+        "isp-root isp-login-form"
+      ]
+    },
+    {
+      "name": "JBoss Application Server",
+      "category": "web-server",
+      "website": "https://jbossas.jboss.org/",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "JBoss(?:-([\\d.]+))?"
+      }
+    },
+    {
+      "name": "JBoss Web",
+      "category": "web-server",
+      "website": "https://jbossweb.jboss.org/",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "JBossWeb(?:-([\\d.]+))?"
+      },
+      "implies": [
+        "JBoss Application Server"
+      ],
+      "excludes": [
+        "Apache Tomcat"
+      ]
+    },
+    {
+      "name": "Jetty",
+      "category": "web-server",
+      "website": "https://jetty.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Jetty(?:\\(([\\d\\.]*\\d+))?"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "jQuery CDN",
+      "category": "cdn",
+      "website": "https://releases.jquery.com/",
+      "provenance": "synthesized",
+      "src": [
+        "code\\.jquery\\.com/"
+      ],
+      "implies": [
+        "jQuery"
+      ]
+    },
+    {
+      "name": "JS.org",
+      "category": "hosting",
+      "website": "https://js.org",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='.js.org/'][rel='canonical']"
+      ]
+    },
+    {
+      "name": "jsDelivr",
+      "category": "cdn",
+      "website": "https://www.jsdelivr.com",
+      "src": [
+        "cdn\\.jsdelivr\\.net"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Kangle",
+      "category": "web-server",
+      "website": "https://github.com/BangTeng/kangle",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^kangle(?:/([\\d\\.]+))?",
+        "x-cache": "^MISS from (?:[\\w& ]+ )?kangle\\b"
+      }
+    },
+    {
+      "name": "KelonCloud",
+      "category": "cdn",
+      "website": "https://www.keloncloud.com",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^(?:(?:KelonCloud|KC)-Private-CDN|KelonCloud)$"
+      }
+    },
+    {
+      "name": "Kestrel",
+      "category": "web-server",
+      "website": "https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel",
+      "implies": [
+        "ASP.NET"
+      ],
+      "headers": {
+        "server": "^Kestrel"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "KeyCDN",
+      "category": "cdn",
+      "website": "https://www.keycdn.com",
+      "headers": {
+        "server": "^keycdn-engine"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Kinsta",
+      "category": "hosting",
+      "website": "https://kinsta.com",
+      "headers": {
+        "x-kinsta-cache": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Kong",
+      "category": "web-server",
+      "website": "https://konghq.com",
+      "provenance": "synthesized",
+      "headers": {
+        "via": "^kong/([\\d\\.]+)(?:.+)?$"
+      }
+    },
+    {
+      "name": "KuronekoServer CDN",
+      "category": "cdn",
+      "website": "https://cdn.krnk.org",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Operated-By": "^KuronekoServer - CDN Server$",
+        "X-Powered-By": "^KuronekoServer CDN$"
+      },
+      "dom": [
+        "img[src*='cdn.krnk.org/'], link[href*='cdn.krnk.org/'], script[src*='cdn.krnk.org/']"
+      ]
+    },
+    {
+      "name": "Lagoon",
+      "category": "hosting",
+      "website": "https://lagoon.sh/",
+      "provenance": "synthesized",
+      "headers": {
+        "X-LAGOON": "",
+        "x-lagoon": ""
+      }
+    },
+    {
+      "name": "Leaseweb",
+      "category": "hosting",
+      "website": "https://www.leaseweb.com",
+      "provenance": "synthesized",
+      "src": [
+        "leaseweb\\.com"
+      ]
+    },
+    {
+      "name": "libwww-perl-daemon",
+      "category": "web-server",
+      "website": "https://metacpan.org/pod/HTTP::Daemon",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "libwww-perl-daemon(?:/([\\d\\.]+))?"
+      },
+      "implies": [
+        "Perl"
+      ]
+    },
+    {
+      "name": "lighttpd",
+      "category": "web-server",
+      "website": "https://www.lighttpd.net",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "(?:L|l)ight(?:y)?(?:tpd)?(?:/([\\d\\.]+))?"
+      }
+    },
+    {
+      "name": "Liquid Web",
+      "category": "hosting",
+      "website": "https://www.liquidweb.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-lw-cache": ""
+      }
+    },
+    {
+      "name": "LiteSpeed",
+      "category": "web-server",
+      "website": "https://www.litespeedtech.com",
+      "headers": {
+        "server": "^LiteSpeed"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "LlamaLink Cloud Server",
+      "category": "web-server",
+      "website": "https://llamalink.net",
+      "provenance": "synthesized",
+      "headers": {
+        "Serverversion": "^LlamaLink"
+      },
+      "implies": [
+        "Nginx"
+      ]
+    },
+    {
+      "name": "MaxCDN",
+      "category": "cdn",
+      "website": "https://www.maxcdn.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^NetDNA",
+        "X-CDN-Forward": "^maxcdn$"
+      }
+    },
+    {
+      "name": "Microsoft Ajax Content Delivery Network",
+      "category": "cdn",
+      "website": "https://learn.microsoft.com/en-us/aspnet/ajax/cdn/overview",
+      "provenance": "synthesized",
+      "src": [
+        "ajax\\.aspnetcdn\\.com/ajax/"
+      ]
+    },
+    {
+      "name": "Microsoft Azure",
+      "category": "hosting",
+      "website": "https://azure.microsoft.com",
+      "headers": {
+        "x-azure-ref": "",
+        "x-ms-request-id": "",
+        "server": "^Microsoft-Azure"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Microsoft HTTPAPI",
+      "category": "web-server",
+      "website": "https://learn.microsoft.com/en-us/windows/win32/http/http-api-start-page",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Microsoft-HTTPAPI"
+      }
+    },
+    {
+      "name": "Microsoft IIS",
+      "category": "web-server",
+      "website": "https://www.iis.net",
+      "implies": [
+        "Windows Server"
+      ],
+      "headers": {
+        "server": "^Microsoft-IIS(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "mini_httpd",
+      "category": "web-server",
+      "website": "https://acme.com/software/mini_httpd",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mini_httpd(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "MiniServ",
+      "category": "web-server",
+      "website": "https://github.com/webmin/webmin/blob/master/miniserv.pl",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "MiniServ/([\\d\\.]+)"
+      },
+      "implies": [
+        "Webmin"
+      ]
+    },
+    {
+      "name": "Mirus",
+      "category": "hosting",
+      "website": "https://mirusresearch.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.mirus\\.io"
+      ]
+    },
+    {
+      "name": "MizbanCloud",
+      "category": "cdn",
+      "website": "https://mizbancloud.com",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^MizbanCloud$"
+      }
+    },
+    {
+      "name": "MochiWeb",
+      "category": "web-server",
+      "website": "https://github.com/mochi/mochiweb",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "MochiWeb"
+      }
+    },
+    {
+      "name": "mod_auth_pam",
+      "category": "web-server",
+      "website": "https://pam.sourceforge.net/mod_auth_pam",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_auth_pam(?:/([\\d\\.]+))?"
+      },
+      "implies": [
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_dav",
+      "category": "web-server",
+      "website": "https://webdav.org/mod_dav",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "\\b(?:mod_)?DAV\\b(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_fastcgi",
+      "category": "web-server",
+      "website": "https://www.fastcgi.com/mod_fastcgi/docs/mod_fastcgi.html",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_fastcgi(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_jk",
+      "category": "web-server",
+      "website": "https://tomcat.apache.org/tomcat-3.3-doc/mod_jk-howto.html",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_jk(?:/([\\d\\.]+))?"
+      },
+      "implies": [
+        "Apache Tomcat",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_perl",
+      "category": "web-server",
+      "website": "https://perl.apache.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_perl(?:/([\\d\\.]+))?"
+      },
+      "implies": [
+        "Perl",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_python",
+      "category": "web-server",
+      "website": "https://www.modpython.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_python(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Python",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_rack",
+      "category": "web-server",
+      "website": "https://phusionpassenger.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_rack(?:/([\\d.]+))?",
+        "X-Powered-By": "mod_rack(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Ruby on Rails",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_rails",
+      "category": "web-server",
+      "website": "https://phusionpassenger.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_rails(?:/([\\d.]+))?",
+        "X-Powered-By": "mod_rails(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Ruby on Rails",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_ssl",
+      "category": "web-server",
+      "website": "https://modssl.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_ssl(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "mod_wsgi",
+      "category": "web-server",
+      "website": "https://code.google.com/p/modwsgi",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "mod_wsgi(?:/([\\d.]+))?",
+        "X-Powered-By": "mod_wsgi(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "Python",
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "Mongrel",
+      "category": "web-server",
+      "website": "https://mongrel2.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Mongrel (\\d+\\.\\d+\\.\\d+)$|Mongrel"
+      },
+      "implies": [
+        "Ruby"
+      ]
+    },
+    {
+      "name": "Monkey HTTP Server",
+      "category": "web-server",
+      "website": "https://monkey-project.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Monkey/?([\\d.]+)?"
+      }
+    },
+    {
+      "name": "Netlify",
+      "category": "hosting",
+      "website": "https://www.netlify.com",
+      "headers": {
+        "x-nf-request-id": "",
+        "server": "^Netlify$"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Nexcess",
+      "category": "hosting",
+      "website": "https://www.nexcess.net",
+      "provenance": "synthesized",
+      "headers": {
+        "x-hostname": "nxcli\\.net$"
+      }
+    },
+    {
+      "name": "nghttpx - HTTP/2 proxy",
+      "category": "web-server",
+      "website": "https://nghttp2.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^nghttpx nghttp2/(\\d+\\.\\d+\\.\\d+(?:-DEV)?)$"
+      }
+    },
+    {
+      "name": "Nginx",
+      "category": "web-server",
+      "website": "https://nginx.org",
+      "headers": {
+        "server": "^nginx(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "NitroPack",
+      "category": "caching",
+      "website": "https://nitropack.io/",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "NitroPack"
+      }
+    },
+    {
+      "name": "Nsin",
+      "category": "cdn",
+      "website": "https://nsin.ir/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^NSIN$",
+        "X-Nsin-Cache": "",
+        "X-Nsin-Edge": ""
+      }
+    },
+    {
+      "name": "Olimpia",
+      "category": "hosting",
+      "website": "https://olimpia.dev",
+      "provenance": "synthesized",
+      "headers": {
+        "x-olimpia": "^1$"
+      }
+    },
+    {
+      "name": "Open Game Panel",
+      "category": "hosting",
+      "website": "https://opengamepanel.org",
+      "provenance": "synthesized",
+      "cookies": [
+        "opengamepanel_web"
+      ],
+      "dom": [
+        "span.controlpanellogin, .OGPVersionArea"
+      ],
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "OpenBSD httpd",
+      "category": "web-server",
+      "website": "https://man.openbsd.org/httpd.8",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^OpenBSD httpd"
+      },
+      "excludes": [
+        "Apache HTTP Server"
+      ]
+    },
+    {
+      "name": "OpenGSE",
+      "category": "web-server",
+      "website": "https://code.google.com/p/opengse",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "GSE"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "OpenResty",
+      "category": "web-server",
+      "website": "https://openresty.org",
+      "implies": [
+        "Nginx"
+      ],
+      "headers": {
+        "server": "^openresty(?:/(?<v>\\d+(?:\\.\\d+)+))?"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "OpenSSL",
+      "category": "web-server",
+      "website": "https://openssl-library.org/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "OpenSSL(?:/([\\d.]+[a-z]?))?"
+      }
+    },
+    {
+      "name": "Oracle Application Server",
+      "category": "web-server",
+      "website": "https://www.oracle.com/technetwork/middleware/ias/overview/index.html",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Oracle[- ]Application[- ]Server(?: Containers for J2EE)?(?:[- ](\\d[\\da-z./]+))?"
+      }
+    },
+    {
+      "name": "Oracle HTTP Server",
+      "category": "web-server",
+      "website": "https://oracle.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Oracle-HTTP-Server(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Oracle Web Cache",
+      "category": "caching",
+      "website": "https://oracle.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Oracle(?:AS)?[- ]Web[- ]Cache(?:[- /]([\\da-z./]+))?"
+      }
+    },
+    {
+      "name": "Oracle WebLogic Server",
+      "category": "web-server",
+      "website": "https://www.oracle.com/java/weblogic/",
+      "provenance": "synthesized",
+      "src": [
+        "oracle\\.com"
+      ]
+    },
+    {
+      "name": "Orange CDB",
+      "category": "cdn",
+      "website": "https://wholesale.orange.com/international/en/our-solutions/cdn-content-delivery-boost.html",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Orange-Rule": "",
+        "X-Orange-Rule-Name": ""
+      }
+    },
+    {
+      "name": "OVHcloud",
+      "category": "hosting",
+      "website": "https://www.ovhcloud.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-iplb-request-id": ""
+      }
+    },
+    {
+      "name": "Pagely",
+      "category": "hosting",
+      "website": "https://pagely.com/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Pagely"
+      },
+      "implies": [
+        "WordPress",
+        "Amazon Web Services"
+      ]
+    },
+    {
+      "name": "Pantheon",
+      "category": "hosting",
+      "website": "https://pantheon.io/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Pantheon",
+        "x-pantheon-styx-hostname": "",
+        "x-styx-req-id": ""
+      },
+      "implies": [
+        "PHP",
+        "Nginx",
+        "MariaDB",
+        "Fastly"
+      ]
+    },
+    {
+      "name": "Parmin Cloud",
+      "category": "hosting",
+      "website": "https://parmin.cloud",
+      "provenance": "synthesized",
+      "headers": {
+        "x-powered-by": "^ParminCloud$"
+      }
+    },
+    {
+      "name": "Phusion Passenger",
+      "category": "web-server",
+      "website": "https://www.phusionpassenger.com",
+      "headers": {
+        "server": "Phusion Passenger",
+        "x-powered-by": "Phusion Passenger"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Platform.sh",
+      "category": "hosting",
+      "website": "https://platform.sh",
+      "provenance": "synthesized",
+      "headers": {
+        "x-platform-cluster": "",
+        "x-platform-processor": "",
+        "x-platform-router": "",
+        "x-platform-server": ""
+      }
+    },
+    {
+      "name": "Plesk",
+      "category": "hosting",
+      "website": "https://www.plesk.com",
+      "provenance": "synthesized",
+      "src": [
+        "common\\.js\\?plesk"
+      ],
+      "meta": {
+        "plesk-build": ""
+      },
+      "headers": {
+        "X-Powered-By": "^Plesk(?:L|W)in",
+        "X-Powered-By-Plesk": "^Plesk"
+      },
+      "js": {
+        "Plesk.Form": ""
+      }
+    },
+    {
+      "name": "Powa",
+      "category": "cdn",
+      "website": "https://powa.com",
+      "provenance": "synthesized",
+      "js": {
+        "powaHealthCheck": "",
+        "powaInitAssets": "",
+        "powaOnLoadJs": "",
+        "powaSyncLoadScripts": ""
+      }
+    },
+    {
+      "name": "Proxmox VE",
+      "category": "hosting",
+      "website": "https://proxmox.com/en/proxmox-ve",
+      "provenance": "synthesized",
+      "src": [
+        "/pve2/js/pvemanagerlib\\.js\\?ver=([\\d.]+)",
+        "/proxmoxlib\\.js"
+      ],
+      "headers": {
+        "Server": "pve-api-daemon/[\\d\\.]+"
+      },
+      "js": {
+        "Proxmox.Setup.auth_cookie_name": "^PVEAuthCookie$"
+      },
+      "dom": [
+        "img[src*='pwt/images/proxmox_logo.svg'][alt='Proxmox']"
+      ]
+    },
+    {
+      "name": "Pterodactyl Panel",
+      "category": "hosting",
+      "website": "https://pterodactyl.io",
+      "provenance": "synthesized",
+      "cookies": [
+        "pterodactyl_session"
+      ],
+      "js": {
+        "webpackChunkpterodactyl_panel": ""
+      },
+      "implies": [
+        "Go",
+        "PHP",
+        "React",
+        "Laravel"
+      ]
+    },
+    {
+      "name": "PubNub",
+      "category": "hosting",
+      "website": "https://www.pubnub.com",
+      "provenance": "synthesized",
+      "js": {
+        "PubNub": "",
+        "PubNubCenter": "",
+        "PubNubOccupancy": "",
+        "PubNubPayload": ""
+      }
+    },
+    {
+      "name": "Pxxl App",
+      "category": "hosting",
+      "website": "https://pxxl.app",
+      "provenance": "synthesized",
+      "url": [
+        "\\.pxxl\\.app",
+        "\\.pxxl\\.tech",
+        "\\.pxxl\\.online",
+        "\\.pxxl\\.click",
+        "\\.pxxl\\.pro",
+        "\\.pxxl\\.site"
+      ]
+    },
+    {
+      "name": "PythonAnywhere",
+      "category": "hosting",
+      "website": "https://www.pythonanywhere.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^PythonAnywhere$"
+      },
+      "implies": [
+        "Python"
+      ]
+    },
+    {
+      "name": "RabbitLoader",
+      "category": "caching",
+      "website": "https://rabbitloader.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='cfw.rabbitloader.xyz']"
+      ]
+    },
+    {
+      "name": "RackCache",
+      "category": "caching",
+      "website": "https://github.com/rtomayko/rack-cache",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Rack-Cache": ""
+      },
+      "implies": [
+        "Ruby"
+      ]
+    },
+    {
+      "name": "Railway",
+      "category": "hosting",
+      "website": "https://railway.app",
+      "headers": {
+        "server": "^railway"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "RawGit",
+      "category": "cdn",
+      "website": "https://github.com/rgrove/rawgit",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.rawgit\\.com"
+      ]
+    },
+    {
+      "name": "Redis Object Cache",
+      "category": "caching",
+      "website": "https://wordpress.org/plugins/redis-cache/",
+      "provenance": "synthesized",
+      "src": [
+        "wordpress\\.org"
+      ]
+    },
+    {
+      "name": "Render",
+      "category": "hosting",
+      "website": "https://render.com",
+      "headers": {
+        "x-render-origin-server": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Resin",
+      "category": "web-server",
+      "website": "https://caucho.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Resin(?:/(\\S*))?"
+      },
+      "implies": [
+        "Java"
+      ]
+    },
+    {
+      "name": "RoadRunner",
+      "category": "web-server",
+      "website": "https://roadrunner.dev",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "RoadRunner"
+      },
+      "implies": [
+        "PHP"
+      ]
+    },
+    {
+      "name": "Scalingo",
+      "category": "hosting",
+      "website": "https://scalingo.com",
+      "provenance": "synthesized",
+      "url": [
+        "^https?://[a-z0-9-]+\\.osc-(?:secnum-)?fr1\\.scalingo\\.io(?::[0-9]+)?/"
+      ]
+    },
+    {
+      "name": "Section.io",
+      "category": "cdn",
+      "website": "https://www.section.io",
+      "provenance": "synthesized",
+      "headers": {
+        "section-io-id": "",
+        "section-io-origin-status": "",
+        "section-io-origin-time-seconds": ""
+      }
+    },
+    {
+      "name": "SepehrCloud",
+      "category": "cdn",
+      "website": "https://sepehrcc.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^SepehrCloud$"
+      }
+    },
+    {
+      "name": "Seravo",
+      "category": "hosting",
+      "website": "https://seravo.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-powered-by": "^Seravo"
+      },
+      "implies": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "Shelf",
+      "category": "web-server",
+      "website": "https://pub.dev/packages/shelf",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "dart:io with Shelf",
+        "x-powered-by": "Dart with package:shelf"
+      },
+      "implies": [
+        "Dart"
+      ]
+    },
+    {
+      "name": "SimpleHTTP",
+      "category": "web-server",
+      "website": "https://docs.python.org/3/library/http.server.html#http.server.SimpleHTTPRequestHandler",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "SimpleHTTP(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Sitecore Experience Edge",
+      "category": "caching",
+      "website": "https://doc.sitecore.com/xp/en/developers/hd/23/sitecore-headless-development/sitecore-experience-edge-for-xm.html",
+      "provenance": "synthesized",
+      "dom": [
+        "img[src*='edge.sitecorecloud.io']"
+      ],
+      "implies": [
+        "GraphQL",
+        "Sitecore Experience Platform"
+      ]
+    },
+    {
+      "name": "SiteGround",
+      "category": "hosting",
+      "website": "https://www.siteground.com",
+      "provenance": "synthesized",
+      "headers": {
+        "host-header": "192fc2e7e50945beb8231a492d6a8024|b7440e60b07ee7b8044761568fab26e8|624d5be7be38418a3e2a818cc8b7029b|6b7412fb82ca5edfd0917e3957f05d89"
+      }
+    },
+    {
+      "name": "Sotoon",
+      "category": "cdn",
+      "website": "https://sotoon.ir",
+      "provenance": "synthesized",
+      "headers": {
+        "server": "^Sotoon(?: CDN)?$"
+      }
+    },
+    {
+      "name": "StackPath",
+      "category": "cdn",
+      "website": "https://www.stackpath.com",
+      "headers": {
+        "x-hw": "",
+        "server": "^StackPath"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Starlet",
+      "category": "web-server",
+      "website": "https://metacpan.org/pod/Starlet",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Plack::Handler::Starlet"
+      },
+      "implies": [
+        "Perl"
+      ]
+    },
+    {
+      "name": "Statically",
+      "category": "cdn",
+      "website": "https://statically.io",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.statically\\.io/"
+      ],
+      "headers": {
+        "Server": "^statically$"
+      },
+      "dom": [
+        "link[href*='cdn.statically.io/'], a[href*='cdn.statically.io/']"
+      ]
+    },
+    {
+      "name": "TCAdmin",
+      "category": "hosting",
+      "website": "https://www.tcadmin.com",
+      "provenance": "synthesized",
+      "js": {
+        "TCAdmin": ""
+      }
+    },
+    {
+      "name": "Tencent Cloud",
+      "category": "cdn",
+      "website": "https://intl.cloud.tencent.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.tencent-cloud\\.(?:cn|com)/"
+      ],
+      "meta": {
+        "copyright": "^.+Tencent\\sCloud\\.$"
+      }
+    },
+    {
+      "name": "Tencent Waterproof Wall",
+      "category": "hosting",
+      "website": "https://007.qq.com/",
+      "provenance": "synthesized",
+      "src": [
+        "/TCaptcha\\.js",
+        "captcha\\.qq\\.com/.*"
+      ]
+    },
+    {
+      "name": "Tengine",
+      "category": "web-server",
+      "website": "https://tengine.taobao.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Tengine"
+      }
+    },
+    {
+      "name": "thttpd",
+      "category": "web-server",
+      "website": "https://acme.com/software/thttpd",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "\\bthttpd(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Tiiny Host",
+      "category": "hosting",
+      "website": "https://tiiny.host",
+      "provenance": "synthesized",
+      "src": [
+        "(?://|\\.)tiiny\\.(?:host|site)/"
+      ]
+    },
+    {
+      "name": "TornadoServer",
+      "category": "web-server",
+      "website": "https://tornadoweb.org",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "TornadoServer(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "TwicPics",
+      "category": "cdn",
+      "website": "https://www.twicpics.com",
+      "provenance": "synthesized",
+      "src": [
+        ".+\\.twic\\.pics"
+      ],
+      "headers": {
+        "server": "^TwicPics/\\d+\\.\\d+\\.\\d+$"
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "TwistedWeb",
+      "category": "web-server",
+      "website": "https://docs.twisted.org/en/stable/web/index.html",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "TwistedWeb(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "unpkg",
+      "category": "cdn",
+      "website": "https://unpkg.com",
+      "src": [
+        "unpkg\\.com"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Unpkg",
+      "category": "cdn",
+      "website": "https://unpkg.com",
+      "provenance": "synthesized",
+      "src": [
+        "unpkg\\.com/"
+      ],
+      "dom": [
+        "link[href*='unpkg.com']"
+      ]
+    },
+    {
+      "name": "UpCloud Object Storage",
+      "category": "cdn",
+      "website": "https://upcloud.com/products/object-storage/",
+      "provenance": "synthesized",
+      "src": [
+        "upcloud\\.com"
+      ]
+    },
+    {
+      "name": "Uploadcare",
+      "category": "cdn",
+      "website": "https://uploadcare.com",
+      "provenance": "synthesized",
+      "js": {
+        "uploadcare.version": "^([\\d\\.]+)$"
+      },
+      "dom": [
+        "img[src*='.ucarecdn.com/'], link[href*='ucarecdn.com'], img[data-src*='.ucarecdn.com/']"
+      ]
+    },
+    {
+      "name": "Urllo",
+      "category": "web-server",
+      "website": "https://www.urllo.com",
+      "provenance": "synthesized",
+      "dom": [
+        "iframe[src*='www.urllo-cdn.com']"
+      ]
+    },
+    {
+      "name": "Uvicorn",
+      "category": "web-server",
+      "website": "https://uvicorn.dev/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "uvicorn"
+      },
+      "implies": [
+        "Python"
+      ]
+    },
+    {
+      "name": "V2Board",
+      "category": "web-server",
+      "website": "https://github.com/v2board/v2board",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='/theme/v2board/assets/']"
+      ]
+    },
+    {
+      "name": "Varnish",
+      "category": "caching",
+      "website": "https://varnish-cache.org",
+      "headers": {
+        "x-varnish": "",
+        "via": "varnish"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Vercel",
+      "category": "hosting",
+      "website": "https://vercel.com",
+      "headers": {
+        "x-vercel-id": "",
+        "server": "^Vercel$"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "VergeCloud",
+      "category": "cdn",
+      "website": "https://www.vergecloud.com/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^vergecloud$"
+      }
+    },
+    {
+      "name": "Verisign",
+      "category": "hosting",
+      "website": "https://www.verisign.com",
+      "provenance": "synthesized",
+      "src": [
+        "seal\\.verisign\\.com/"
+      ]
+    },
+    {
+      "name": "VirtFusion",
+      "category": "hosting",
+      "website": "https://virtfusion.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "virtfusion_session"
+      ]
+    },
+    {
+      "name": "Voximplant",
+      "category": "hosting",
+      "website": "https://voximplant.com/products/click-to-call",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "zingaya\\.com"
+      ],
+      "js": {
+        "Zingaya.analytics_id": "",
+        "ZingayaClass": ""
+      }
+    },
+    {
+      "name": "Vultr",
+      "category": "hosting",
+      "website": "https://www.vultr.com",
+      "provenance": "synthesized",
+      "src": [
+        "vultr\\.com"
+      ]
+    },
+    {
+      "name": "Warp",
+      "category": "web-server",
+      "website": "https://www.stackage.org/package/warp",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Warp/(\\d+(?:\\.\\d+)+)?$"
+      },
+      "implies": [
+        "Haskell"
+      ]
+    },
+    {
+      "name": "WEBrick",
+      "category": "web-server",
+      "website": "https://docs.ruby-lang.org/en/2.4.0/WEBrick.html",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^WEBrick/([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Winstone Servlet Container",
+      "category": "web-server",
+      "website": "https://winstone.sourceforge.net",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Winstone Servlet (?:Container|Engine) v?([\\d.]+)?",
+        "X-Powered-By": "Winstone(?:\\/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "WordPress Super Cache",
+      "category": "caching",
+      "website": "https://wordpress.org/plugins/wp-super-cache/",
+      "provenance": "synthesized",
+      "headers": {
+        "WP-Super-Cache": ""
+      },
+      "requires": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "WordPress VIP",
+      "category": "hosting",
+      "website": "https://wpvip.com",
+      "provenance": "synthesized",
+      "headers": {
+        "x-powered-by": "^WordPress VIP|wpvip\\.com"
+      },
+      "implies": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "WordPress.com",
+      "category": "hosting",
+      "website": "https://wordpress.com",
+      "provenance": "synthesized",
+      "headers": {
+        "host-header": "WordPress\\.com"
+      },
+      "js": {
+        "WordPressPopularPosts": ""
+      },
+      "implies": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "WP Engine",
+      "category": "hosting",
+      "website": "https://wpengine.com",
+      "headers": {
+        "x-powered-by": "WP Engine",
+        "x-wpe-loopback-upstream-addr": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "WP Stratos",
+      "category": "hosting",
+      "website": "https://wpstratos.com",
+      "provenance": "synthesized",
+      "headers": {
+        "platform": "^WP Stratos$",
+        "x-powered-by": "^WP Stratos Managed Cloud$"
+      },
+      "implies": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "wpCache",
+      "category": "caching",
+      "website": "https://wpcache.co",
+      "provenance": "synthesized",
+      "url": [
+        "^https?://[^/]+\\.wpcache\\.co"
+      ],
+      "meta": {
+        "generator": "wpCache",
+        "keywords": "wpCache"
+      },
+      "headers": {
+        "X-Powered-By": "wpCache(?:/([\\d.]+))?"
+      },
+      "implies": [
+        "PHP"
+      ],
+      "requires": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "Xitami",
+      "category": "web-server",
+      "website": "https://github.com/imatix/Xitami-25",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Xitami(?:/([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Yandex.Cloud",
+      "category": "hosting",
+      "website": "https://cloud.yandex.com/en/",
+      "provenance": "synthesized",
+      "src": [
+        "cloud\\.yandex\\.com"
+      ]
+    },
+    {
+      "name": "Yandex.Cloud CDN",
+      "category": "cdn",
+      "website": "https://cloud.yandex.com/en/services/cdn",
+      "provenance": "synthesized",
+      "dom": [
+        "[href*='storage.yandexcloud.net'], [src*='storage.yandexcloud.net']"
+      ],
+      "implies": [
+        "Yandex.Cloud"
+      ]
+    },
+    {
+      "name": "Yaws",
+      "category": "web-server",
+      "website": "https://github.com/erlyaws/yaws",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "Yaws(?: ([\\d.]+))?"
+      }
+    },
+    {
+      "name": "Zeabur",
+      "category": "hosting",
+      "website": "https://zeabur.com",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Zeabur-Request-Id": ""
+      }
+    },
+    {
+      "name": "Zend",
+      "category": "web-server",
+      "website": "https://zend.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "ZENDSERVERSESSID"
+      ],
+      "headers": {
+        "X-Powered-By": "Zend(?:Server)?(?:[\\s/]?([0-9.]+))?"
+      }
+    },
+    {
+      "name": "Zephyr Cloud",
+      "category": "hosting",
+      "website": "https://zephyr-cloud.io/",
+      "provenance": "synthesized",
+      "headers": {
+        "x-server": "^zephyr-cloud$"
+      }
+    },
+    {
+      "name": "Zope",
+      "category": "web-server",
+      "website": "https://www.zope.dev/",
+      "provenance": "synthesized",
+      "headers": {
+        "Server": "^Zope/,^Zope/\\((\\d+\\.\\d+\\.\\d+), python"
+      },
+      "implies": [
+        "Python"
+      ]
+    }
+  ]
+}

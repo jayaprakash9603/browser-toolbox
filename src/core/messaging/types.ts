@@ -570,6 +570,8 @@ export type ExtensionMessage =
   | { type: 'SECURITY_RESUME_PROTECTION' }
   | { type: 'SECURITY_GET_PAUSE' }
   | { type: 'SECURITY_SYNC_RULES' }
+  | { type: 'TECH_STACK_COOKIE_NAMES'; url: string }
+  | { type: 'TECH_STACK_FETCH_SCRIPT_BODIES'; urls: string[] }
 
 export type ExtensionMessageType = ExtensionMessage['type']
 
@@ -826,6 +828,8 @@ const MESSAGE_TYPES = new Set<ExtensionMessageType>([
   'SECURITY_RESUME_PROTECTION',
   'SECURITY_GET_PAUSE',
   'SECURITY_SYNC_RULES',
+  'TECH_STACK_COOKIE_NAMES',
+  'TECH_STACK_FETCH_SCRIPT_BODIES',
 ])
 
 export function isExtensionMessage(value: unknown): value is ExtensionMessage {

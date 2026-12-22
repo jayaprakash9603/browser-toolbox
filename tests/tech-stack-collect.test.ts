@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { collectDomSignals, collectJsValues } from '@/features/tech-stack/inPage'
+import { collectDomSignals, collectJsValues, fetchAllowlistedResponseHeaders, fetchRobotsText } from '@/features/tech-stack/inPage'
+
+function isolate<T extends (...args: never[]) => unknown>(fn: T): T {
+  return new Function(`return (${fn.toString()})`)() as T
+}
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -79,5 +83,32 @@ describe('collectDomSignals', () => {
       feeds: ['https://example.com/feed.xml'],
     })
     expect(scan.facts.counts.forms).toBe(1)
+    expect(scan.signals.headers).toEqual({})
+    expect(scan.headersAvailable).toBe(false)
   })
+
+  it('collects html comment markers without issuing network requests', async () => {
+  document.head.innerHTML = '<title>Comments</title>'
+  document.body.innerHTML = '<!-- Powered by ExampleCMS -->'
+  const scan = await collectDomSignals([])
+  expect(scan.signals.htmlComments).toContain('Powered by ExampleCMS')
+})
+
+  it('runs injected collectors without module-scope references', async () => {
+    document.head.innerHTML = '<title>Isolated</title><style>.mapboxgl-canvas{position:absolute}</style>'
+    document.body.innerHTML = '<div></div>'
+    const scan = await isolate(collectDomSignals)([])
+    expect(scan.signals.cssText).toContain('.mapboxgl-canvas')
+    expect(isolate(collectJsValues)(['document'])).toBeDefined()
+    expect(typeof (await isolate(fetchRobotsText)())).toBe('string')
+    expect(typeof (await isolate(fetchAllowlistedResponseHeaders)()).headers).toBe('object')
+  })
+
+  it('collects same-origin stylesheet rules as bounded css text', async () => {
+  document.head.innerHTML = '<title>Styles</title><style>.mapboxgl-canvas{position:absolute}</style>'
+  document.body.innerHTML = '<div></div>'
+  const scan = await collectDomSignals([])
+  expect(scan.signals.cssText).toContain('.mapboxgl-canvas')
+  expect(scan.signals.cssText?.length ?? 0).toBeLessThanOrEqual(40_000)
+})
 })

@@ -6,15 +6,73 @@ export interface DomScan {
   headersAvailable: boolean
 }
 
-/**
- * Runs in the page's isolated world through chrome.scripting.executeScript, which serializes only
- * this function, so everything it needs has to be declared inside it.
- */
+export async function fetchRobotsText(): Promise<string> {
+  const ROBOTS_TIMEOUT_MS = 4000
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ROBOTS_TIMEOUT_MS)
+  try {
+    const origin = new URL(location.href).origin
+    const response = await fetch(`${origin}/robots.txt`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    })
+    clearTimeout(timer)
+    if (!response.ok) return ''
+    return (await response.text()).slice(0, 20_000)
+  } catch {
+    clearTimeout(timer)
+    return ''
+  }
+}
+
+export async function fetchAllowlistedResponseHeaders(): Promise<{ headers: Record<string, string>; available: boolean }> {
+  const HEADER_TIMEOUT_MS = 4000
+  const ALLOWLIST = [
+    'server',
+    'x-powered-by',
+    'strict-transport-security',
+    'content-security-policy',
+    'x-frame-options',
+    'x-content-type-options',
+    'referrer-policy',
+    'permissions-policy',
+    'cf-ray',
+    'via',
+    'x-cache',
+    'x-cdn',
+    'link',
+  ]
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), HEADER_TIMEOUT_MS)
+  try {
+    const response = await fetch(location.href, {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
+    })
+    const headers: Record<string, string> = {}
+    for (const key of ALLOWLIST) {
+      const value = response.headers.get(key)
+      if (value) headers[key] = value
+    }
+    clearTimeout(timer)
+    return { headers, available: true }
+  } catch {
+    clearTimeout(timer)
+    return { headers: {}, available: false }
+  }
+}
+
 export async function collectDomSignals(selectors: string[]): Promise<DomScan> {
   const MAX_RESOURCES = 600
   const MAX_INLINE_CHARS = 60_000
   const MAX_HTML_CHARS = 200_000
-  const HEADER_TIMEOUT_MS = 4000
+  const MAX_COMMENTS_CHARS = 8_000
   const NETWORKS: [string, RegExp][] = [
     ['Facebook', /(?:^|\.)facebook\.com$/],
     ['X', /(?:^|\.)(?:twitter|x)\.com$/],
@@ -33,28 +91,6 @@ export async function collectDomSignals(selectors: string[]): Promise<DomScan> {
   const unique = <T,>(values: T[], limit: number): T[] => [...new Set(values)].slice(0, limit)
   const attr = (selector: string, name: string): string =>
     document.querySelector(selector)?.getAttribute(name)?.trim() ?? ''
-
-  const readHeaders = async (): Promise<{ headers: Record<string, string>; available: boolean }> => {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), HEADER_TIMEOUT_MS)
-    const headers: Record<string, string> = {}
-    try {
-      const response = await fetch(location.href, {
-        cache: 'force-cache',
-        credentials: 'same-origin',
-        signal: controller.signal,
-      })
-      response.headers.forEach((value, key) => {
-        headers[key.toLowerCase()] = value
-      })
-      controller.abort()
-      clearTimeout(timer)
-      return { headers, available: true }
-    } catch {
-      clearTimeout(timer)
-      return { headers: {}, available: false }
-    }
-  }
 
   const urls = (selector: string, property: 'href' | 'src'): string[] =>
     [...document.querySelectorAll<HTMLElement>(selector)]
@@ -87,6 +123,29 @@ export async function collectDomSignals(selectors: string[]): Promise<DomScan> {
   })
   const bodyRoot = document.querySelector('body > div')
   if (bodyRoot && '_reactRootContainer' in bodyRoot) domMatches.push('body > div._reactRootContainer')
+
+  const xhrHosts: string[] = []
+  for (const entry of performance.getEntriesByType('resource')) {
+    if (xhrHosts.length >= 120) break
+    const timing = entry as PerformanceResourceTiming
+    if (timing.initiatorType !== 'fetch' && timing.initiatorType !== 'xmlhttprequest') continue
+    try {
+      const host = new URL(timing.name).hostname
+      if (host) xhrHosts.push(host)
+    } catch {
+      continue
+    }
+  }
+
+  const commentParts: string[] = []
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_COMMENT)
+  let node = walker.nextNode()
+  while (node && commentParts.join('\n').length < MAX_COMMENTS_CHARS) {
+    const text = node.textContent?.trim()
+    if (text) commentParts.push(text.slice(0, 400))
+    node = walker.nextNode()
+  }
+  const htmlComments = commentParts.join('\n').slice(0, MAX_COMMENTS_CHARS)
 
   const social: { network: string; url: string }[] = []
   const seenSocial = new Set<string>()
@@ -122,25 +181,49 @@ export async function collectDomSignals(selectors: string[]): Promise<DomScan> {
     ).filter(Boolean)
 
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  const pageText = (document.body?.innerText ?? '').slice(0, 20_000)
+
+  const collectStyleSheetText = (limit: number): string => {
+    const parts: string[] = []
+    let size = 0
+    for (const sheet of [...document.styleSheets]) {
+      if (size >= limit) break
+      let rules: CSSRuleList
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of [...rules]) {
+        parts.push(rule.cssText)
+        size += rule.cssText.length
+        if (size >= limit) break
+      }
+    }
+    return parts.join('\n').slice(0, limit)
+  }
 
   const styleText = [...document.querySelectorAll('style')]
     .map((node) => node.textContent ?? '')
     .join('\n')
     .slice(0, 40_000)
   const htmlBlob = styleText ? `${styleText}\n${document.documentElement.outerHTML}` : document.documentElement.outerHTML
-  const headerScan = await readHeaders()
 
   return {
-    headersAvailable: headerScan.available,
+    headersAvailable: false,
     signals: {
       scripts,
       resources,
       inlineScripts,
       meta,
-      headers: headerScan.headers,
+      headers: {},
       cookies: document.cookie.split(';').map((cookie) => cookie.split('=')[0].trim()).filter(Boolean),
       domMatches,
       html: htmlBlob.slice(0, MAX_HTML_CHARS),
+      htmlComments,
+      xhrHosts: unique(xhrHosts, 120),
+      cssText: collectStyleSheetText(40_000),
+      pageText,
       protocol: navigation?.nextHopProtocol,
     },
     facts: {
@@ -171,7 +254,6 @@ export async function collectDomSignals(selectors: string[]): Promise<DomScan> {
   }
 }
 
-/** Runs in the page's own world, the only place framework globals such as `React` are visible. */
 export function collectJsValues(paths: string[]): Record<string, string> {
   const found: Record<string, string> = {}
   let globalKeys: string[] | null = null
@@ -187,12 +269,20 @@ export function collectJsValues(paths: string[]): Record<string, string> {
       let value: unknown = window
       for (const part of path.split('.')) {
         if (value === null || value === undefined) break
+        if (typeof value !== 'object') {
+          value = undefined
+          break
+        }
+        if (!Object.prototype.hasOwnProperty.call(value, part)) {
+          value = undefined
+          break
+        }
         value = (value as Record<string, unknown>)[part]
       }
       if (value === null || value === undefined) continue
       found[path] = typeof value === 'string' || typeof value === 'number' ? String(value) : ''
     } catch {
-      /* a getter on the page threw; treat the path as absent */
+      continue
     }
   }
 

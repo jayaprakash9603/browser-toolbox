@@ -48,7 +48,9 @@ function TechRow({ hit }: { hit: TechHit }) {
               <span className={cn('tracking-wide uppercase', confidenceClass(hit.confidenceLevel))}>
                 {t(`techStack.confidence.${hit.confidenceLevel}`)}
               </span>
-              {hit.version ? (
+              {hit.versionConflict ? (
+                <span>{t('techStack.versionConflict')}</span>
+              ) : hit.version ? (
                 <span className="font-mono tabular-nums">{hit.version}</span>
               ) : (
                 <span>{t('techStack.versionUnknown')}</span>

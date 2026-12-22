@@ -92,6 +92,12 @@ function OverviewSection({ scan }: { scan: TechScan }) {
       <p className="text-[11px] text-muted-foreground">
         {t('techStack.coverage', { count: TECH_RULE_COUNT, categories: TECH_CATEGORIES.length })}
       </p>
+      {scan.jsProbeStatus === 'partial' && (
+        <p className="text-[11px] text-muted-foreground">{t('techStack.coverage.partialJs')}</p>
+      )}
+      {scan.jsProbeStatus === 'unavailable' && (
+        <p className="text-[11px] text-muted-foreground">{t('techStack.coverage.jsUnavailable')}</p>
+      )}
     </InfoCard>
   )
 }
@@ -117,8 +123,16 @@ function SecurityHeadersSection({ scan }: { scan: TechScan }) {
   const { t } = useTranslation()
   return (
     <InfoCard title={t('techStack.more.securityHeaders')} color="var(--success)">
-      {scan.headersAvailable !== false ? (
-        securityHeaderRows(scan.headers).map(({ label, present }) => (
+      {scan.headerSource === 'none' ? (
+        <p className="text-muted-foreground">{t('techStack.more.headersNotChecked')}</p>
+      ) : scan.headersAvailable === false ? (
+        <p className="text-muted-foreground">{t('techStack.more.headersUnavailable')}</p>
+      ) : (
+        <>
+          {scan.headerSource === 'fetch' && (
+            <p className="text-[11px] text-muted-foreground">{t('techStack.more.headersFromFetch')}</p>
+          )}
+          {securityHeaderRows(scan.headers).map(({ label, present }) => (
           <StatusRow
             key={label}
             label={label}
@@ -126,9 +140,8 @@ function SecurityHeadersSection({ scan }: { scan: TechScan }) {
             okLabel={t('techStack.more.headerPresent')}
             badLabel={t('techStack.more.headerMissing')}
           />
-        ))
-      ) : (
-        <p className="text-muted-foreground">{t('techStack.more.headersUnavailable')}</p>
+          ))}
+        </>
       )}
     </InfoCard>
   )

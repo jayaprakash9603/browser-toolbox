@@ -1,0 +1,2588 @@
+{
+  "group": "advertising",
+  "count": 223,
+  "rules": [
+    {
+      "name": "33Across",
+      "category": "advertising",
+      "website": "https://www.33across.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.33across\\.com/",
+        "\\.tynt\\.com/"
+      ],
+      "xhr": [
+        "\\.33across\\.com"
+      ],
+      "js": {
+        "Tynt": ""
+      },
+      "dom": [
+        "iframe[src*='.33across.com'], link[href*='.33across.com'], link[href*='.tynt.com']"
+      ]
+    },
+    {
+      "name": "Aarki",
+      "category": "advertising",
+      "website": "https://www.aarki.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.aarki\\.net"
+      ]
+    },
+    {
+      "name": "AcuityAds",
+      "category": "advertising",
+      "website": "https://www.acuityads.com",
+      "provenance": "synthesized",
+      "headers": {
+        "Content-Security-Policy": "\\.acuityplatform\\.com"
+      },
+      "js": {
+        "acuityAdsEventQueue": "",
+        "acuityAdsPixelKey": ""
+      }
+    },
+    {
+      "name": "AD EBiS",
+      "category": "advertising",
+      "website": "https://www.ebis.ne.jp",
+      "provenance": "synthesized",
+      "src": [
+        "\\.ebis\\.ne\\.jp/"
+      ],
+      "js": {
+        "ebis.c.pageurl": ""
+      },
+      "dom": [
+        "a[href*='.ebis.ne.jp/'][target='_blank']"
+      ]
+    },
+    {
+      "name": "Ad Lightning",
+      "category": "advertising",
+      "website": "https://www.adlightning.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adlightning\\.com"
+      ]
+    },
+    {
+      "name": "Adalyser",
+      "category": "advertising",
+      "website": "https://adalyser.com/",
+      "provenance": "synthesized",
+      "src": [
+        "c5\\.adalyser\\.com"
+      ],
+      "js": {
+        "adalyserModules": ""
+      }
+    },
+    {
+      "name": "Adara",
+      "category": "advertising",
+      "website": "https://adara.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adara\\.com/"
+      ],
+      "js": {
+        "adara": ""
+      }
+    },
+    {
+      "name": "AdBridg",
+      "category": "advertising",
+      "website": "https://www.adbridg.com",
+      "provenance": "synthesized",
+      "js": {
+        "AdBridg.cmd": ""
+      }
+    },
+    {
+      "name": "Adcash",
+      "category": "advertising",
+      "website": "https://adcash.com",
+      "provenance": "synthesized",
+      "src": [
+        "^[^\\/]*//(?:[^\\/]+\\.)?adcash\\.com/(?:script|ad)/"
+      ],
+      "url": [
+        "^https?://(?:[^\\/]+\\.)?adcash\\.com/script/pop_"
+      ],
+      "js": {
+        "SuLoaded": "",
+        "SuUrl": "",
+        "ac_bgclick_URL": "",
+        "ct_nOpp": "",
+        "ct_nSuUrl": "",
+        "ct_siteunder": "",
+        "ct_tag": ""
+      }
+    },
+    {
+      "name": "Adex",
+      "category": "advertising",
+      "website": "https://theadex.com",
+      "provenance": "synthesized",
+      "src": [
+        "dmp\\.theadex\\.com/"
+      ],
+      "js": {
+        "_adexc": "",
+        "adex.v": "([\\d\\.]+)"
+      },
+      "dom": [
+        "link[href*='.theadex.com']"
+      ]
+    },
+    {
+      "name": "Adform",
+      "category": "advertising",
+      "website": "https://site.adform.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adform\\.net/"
+      ],
+      "dom": [
+        "link[href*='.adformdsp.net'], link[href*='.adform.net']"
+      ]
+    },
+    {
+      "name": "ADFOX",
+      "category": "advertising",
+      "website": "https://adfox.yandex.ru",
+      "provenance": "synthesized",
+      "js": {
+        "AdFox_getCodeScript": "",
+        "Site.adFoxParams": "",
+        "adFoxParams": "",
+        "adfoxAsyncParams": "",
+        "adfoxBiddersMap": ""
+      }
+    },
+    {
+      "name": "AdGlare",
+      "category": "advertising",
+      "website": "https://www.adglare.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adglare\\.net/"
+      ]
+    },
+    {
+      "name": "Adition",
+      "category": "advertising",
+      "website": "https://www.adition.com",
+      "provenance": "synthesized",
+      "js": {
+        "adition": "",
+        "initialize_adition": ""
+      },
+      "dom": [
+        "link[href*='.adition.com']"
+      ]
+    },
+    {
+      "name": "Adloox",
+      "category": "advertising",
+      "website": "https://www.adloox.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adlooxtracking\\.com/"
+      ]
+    },
+    {
+      "name": "Admixer",
+      "category": "advertising",
+      "website": "https://admixer.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.admixer\\.net/"
+      ],
+      "js": {
+        "admixerAds": "",
+        "admixerML": ""
+      }
+    },
+    {
+      "name": "Admo.tv",
+      "category": "advertising",
+      "website": "https://www.admo.tv",
+      "provenance": "synthesized",
+      "js": {
+        "ADMO_TT": "",
+        "ADMO_config": ""
+      },
+      "dom": [
+        "link[href*='.admo.tv'], a[href*='.admo.tv'][target='_blank'], iframe[src*='.admo.tv/']"
+      ]
+    },
+    {
+      "name": "Admost",
+      "category": "advertising",
+      "website": "https://admost.com/",
+      "provenance": "synthesized",
+      "src": [
+        "run\\.admost\\.com/"
+      ]
+    },
+    {
+      "name": "AdOcean",
+      "category": "advertising",
+      "website": "https://adocean-global.com",
+      "provenance": "synthesized",
+      "src": [
+        "adocean\\.pl/files/js/ado\\.js",
+        "adocean\\.pl"
+      ],
+      "js": {
+        "ado.master": "",
+        "ado.placement": "",
+        "ado.slave": ""
+      },
+      "implies": [
+        "Gemius"
+      ]
+    },
+    {
+      "name": "Adomik",
+      "category": "advertising",
+      "website": "https://www.adomik.com",
+      "provenance": "synthesized",
+      "js": {
+        "Adomik": ""
+      }
+    },
+    {
+      "name": "AdRecover",
+      "category": "advertising",
+      "website": "https://www.adrecover.com",
+      "provenance": "synthesized",
+      "js": {
+        "adRecover.ap": ""
+      }
+    },
+    {
+      "name": "AdRiver",
+      "category": "advertising",
+      "website": "https://adriver.ru",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adriver\\.ru/"
+      ],
+      "js": {
+        "AdriverCounter": "",
+        "AdriverPrebid": "",
+        "adfoxBiddersMap.adriver": "",
+        "adriver": ""
+      },
+      "dom": [
+        "link[href*='.adriver.ru'], img[src*='.adriver.ru'], iframe[src*='.adriver.ru']"
+      ]
+    },
+    {
+      "name": "AdRoll",
+      "category": "advertising",
+      "website": "https://www.adroll.com",
+      "src": [
+        "s\\.adroll\\.com",
+        "d\\.adroll\\.com"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "AdScale",
+      "category": "advertising",
+      "website": "https://www.adscale.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adscale\\.com/"
+      ],
+      "js": {
+        "_adscale": "",
+        "adscaleAddToCart": "",
+        "adscaleViewProduct": ""
+      }
+    },
+    {
+      "name": "Advally",
+      "category": "advertising",
+      "website": "https://www.advally.com",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.adligature\\.com/.+/advally-([\\d.]+)\\.js"
+      ],
+      "js": {
+        "advally": ""
+      }
+    },
+    {
+      "name": "Advert Stream",
+      "category": "advertising",
+      "website": "https://www.advertstream.com",
+      "provenance": "synthesized",
+      "src": [
+        "(?:ad\\.advertstream\\.com|adxcore\\.com)"
+      ],
+      "js": {
+        "advst_is_above_the_fold": ""
+      }
+    },
+    {
+      "name": "Adverticum",
+      "category": "advertising",
+      "website": "https://adverticum.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adverticum\\.net/"
+      ],
+      "dom": [
+        "a[href*='ad.adverticum.net'], div.goAdverticum"
+      ]
+    },
+    {
+      "name": "Amazon Advertising",
+      "category": "advertising",
+      "website": "https://advertising.amazon.com",
+      "src": [
+        "amazon-adsystem\\.com"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Amobee",
+      "category": "advertising",
+      "website": "https://www.amobee.com",
+      "provenance": "synthesized",
+      "dom": [
+        "img[src*='.turn.com/r/beacon']"
+      ]
+    },
+    {
+      "name": "Anetwork",
+      "category": "advertising",
+      "website": "https://www.anetwork.ir",
+      "provenance": "synthesized",
+      "src": [
+        "static-cdn\\.anetwork\\.ir/"
+      ]
+    },
+    {
+      "name": "Aniview Ad Server",
+      "category": "advertising",
+      "website": "https://aniview.com/video-ad-servers/",
+      "provenance": "synthesized",
+      "src": [
+        "^(?!.*player).*aniview\\.com/"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Anura",
+      "category": "advertising",
+      "website": "https://www.anura.io",
+      "provenance": "synthesized",
+      "src": [
+        "script\\.anura\\.io/"
+      ],
+      "js": {
+        "Anura": "",
+        "_anuraResFun": ""
+      }
+    },
+    {
+      "name": "AnyClip",
+      "category": "advertising",
+      "website": "https://www.anyclip.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.anyclip\\.com"
+      ],
+      "js": {
+        "anyclip": ""
+      },
+      "dom": [
+        "img[src*='.anyclip.com'], video[poster*='.anyclip.com']"
+      ]
+    },
+    {
+      "name": "Appier",
+      "category": "advertising",
+      "website": "https://www.appier.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.appier\\.net"
+      ],
+      "js": {
+        "APPIER_LOG": ""
+      },
+      "dom": [
+        "link[href*='.appier.net'][rel='dns-prefetch']"
+      ]
+    },
+    {
+      "name": "AppNexus",
+      "category": "advertising",
+      "website": "https://appnexus.com",
+      "provenance": "synthesized",
+      "src": [
+        "adnxs\\.(?:net|com)"
+      ],
+      "xhr": [
+        "prebid\\.adnxs\\.com"
+      ],
+      "js": {
+        "appnexus": "",
+        "appnexusVideo": ""
+      },
+      "dom": [
+        "iframe[src*='.adnxs.com'], img[src*='.adnxs.com'], link[href*='.adnxs.com']"
+      ]
+    },
+    {
+      "name": "ArcSpan",
+      "category": "advertising",
+      "website": "https://www.arcspan.com",
+      "provenance": "synthesized",
+      "cookies": [
+        "arcid",
+        "aspan_s"
+      ],
+      "js": {
+        "aspan": "",
+        "aspan_extern": ""
+      }
+    },
+    {
+      "name": "Assertive Yield",
+      "category": "advertising",
+      "website": "https://www.assertiveyield.com",
+      "provenance": "synthesized",
+      "js": {
+        "assertive.predict": ""
+      }
+    },
+    {
+      "name": "Audiohook",
+      "category": "advertising",
+      "website": "https://www.audiohook.com",
+      "provenance": "synthesized",
+      "dom": [
+        "img[src*='listen.audiohook.com/']"
+      ]
+    },
+    {
+      "name": "Basis Technologies",
+      "category": "advertising",
+      "website": "https://basis.com/",
+      "provenance": "synthesized",
+      "src": [
+        "cdn01\\.basis\\.net"
+      ]
+    },
+    {
+      "name": "Beeswax",
+      "category": "advertising",
+      "website": "https://www.beeswax.com/",
+      "provenance": "synthesized",
+      "src": [
+        "segment\\.prod\\.bidr\\.io"
+      ]
+    },
+    {
+      "name": "Bidmatic",
+      "category": "advertising",
+      "website": "https://bidmatic.io",
+      "provenance": "synthesized",
+      "src": [
+        "\\.bidmatic\\.io/"
+      ],
+      "js": {
+        "nobidVersion": "([\\d.]+)"
+      }
+    },
+    {
+      "name": "Bing Ads UET",
+      "category": "advertising",
+      "website": "https://ads.microsoft.com",
+      "src": [
+        "bat\\.bing\\.com/bat\\.js"
+      ],
+      "js": {
+        "uetq": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "BittAds",
+      "category": "advertising",
+      "website": "https://bittads.com",
+      "provenance": "synthesized",
+      "src": [
+        "bittads\\.com/js/bitt\\.js$"
+      ],
+      "js": {
+        "bitt": ""
+      }
+    },
+    {
+      "name": "BlokID",
+      "category": "advertising",
+      "website": "https://www.blokid.com",
+      "provenance": "synthesized",
+      "src": [
+        "pixel\\.blokid\\.com/"
+      ]
+    },
+    {
+      "name": "Blue",
+      "category": "advertising",
+      "website": "https://web.getblue.io/en/",
+      "provenance": "synthesized",
+      "src": [
+        "\\.getblue\\.io"
+      ],
+      "js": {
+        "blueProductId": "",
+        "bluecpy_id": ""
+      },
+      "dom": [
+        "iframe[src*='.getblue.io']"
+      ]
+    },
+    {
+      "name": "Broadstreet",
+      "category": "advertising",
+      "website": "https://broadstreetads.com",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.broadstreetads\\.com"
+      ],
+      "js": {
+        "broadstreet": ""
+      }
+    },
+    {
+      "name": "BuySellAds",
+      "category": "advertising",
+      "website": "https://buysellads.com",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://s\\d\\.buysellads\\.com/",
+        "servedby-buysellads\\.com/monetization(?:\\.[\\w\\d]+)?\\.js"
+      ],
+      "js": {
+        "_bsa": "",
+        "_bsaPRO": "",
+        "_bsap": "",
+        "_bsap_serving_callback": ""
+      }
+    },
+    {
+      "name": "Captify",
+      "category": "advertising",
+      "website": "https://www.captifytechnologies.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "data\\.captifymedia\\.com"
+      ]
+    },
+    {
+      "name": "Carbon Ads",
+      "category": "advertising",
+      "website": "https://carbonads.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.carbonads\\.com/"
+      ],
+      "js": {
+        "_carbonads": "",
+        "_carbonads_go": ""
+      },
+      "dom": [
+        "div#carbonads-container"
+      ]
+    },
+    {
+      "name": "Chitika",
+      "category": "advertising",
+      "website": "https://chitika.com",
+      "provenance": "synthesized",
+      "src": [
+        "scripts\\.chitika\\.net/"
+      ],
+      "js": {
+        "ch_client": "",
+        "ch_color_site_link": ""
+      }
+    },
+    {
+      "name": "Clickaine",
+      "category": "advertising",
+      "website": "https://clickaine.com",
+      "provenance": "synthesized",
+      "src": [
+        "api\\.clickaine\\.com/"
+      ]
+    },
+    {
+      "name": "Clickbrainiacs",
+      "category": "advertising",
+      "website": "https://www.clickbrainiacs.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "www\\.clickbrainiacs\\.com"
+      ]
+    },
+    {
+      "name": "ClickFreeze",
+      "category": "advertising",
+      "website": "https://www.clickfreeze.io",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "api\\.clickfreeze\\.io"
+      ]
+    },
+    {
+      "name": "ClickGUARD",
+      "category": "advertising",
+      "website": "https://www.clickguard.com",
+      "provenance": "synthesized",
+      "src": [
+        "io\\.clickguard\\.com"
+      ]
+    },
+    {
+      "name": "Clicktripz",
+      "category": "advertising",
+      "website": "https://www.tiki.com/",
+      "provenance": "synthesized",
+      "src": [
+        "static\\.clicktripz\\.com/"
+      ]
+    },
+    {
+      "name": "Cluep",
+      "category": "advertising",
+      "website": "https://cluep.com/",
+      "provenance": "synthesized",
+      "src": [
+        "cas\\.cluep\\.com"
+      ]
+    },
+    {
+      "name": "Collective Audience",
+      "category": "advertising",
+      "website": "https://beop.collectiveaudience.co",
+      "provenance": "synthesized",
+      "src": [
+        "widget\\.beop\\.io"
+      ],
+      "js": {
+        "BeOpSDK": "",
+        "beOpinionAsyncInit": ""
+      }
+    },
+    {
+      "name": "Concert",
+      "category": "advertising",
+      "website": "https://concert.io",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.concert\\.io/"
+      ],
+      "js": {
+        "CONCERT_ADS_CONFIG": "",
+        "ConcertAds": ""
+      },
+      "requires": [
+        "Vox Media"
+      ]
+    },
+    {
+      "name": "Container Media Group",
+      "category": "advertising",
+      "website": "https://containermedia.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.containermedia\\.net/"
+      ]
+    },
+    {
+      "name": "Criteo",
+      "category": "advertising",
+      "website": "https://www.criteo.com",
+      "src": [
+        "static\\.criteo\\.net",
+        "dynamic\\.criteo\\.com"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Criteo OneTag",
+      "category": "advertising",
+      "website": "https://www.criteo.com",
+      "src": [
+        "static\\.criteo\\.net/js/ld/ld\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Cross Pixel",
+      "category": "advertising",
+      "website": "https://www.rbarrel.com/cross-pixel/",
+      "provenance": "synthesized",
+      "src": [
+        "tag\\.crsspxl\\.com"
+      ],
+      "js": {
+        "cp_C4w1ldN2d9PmVrkN": ""
+      }
+    },
+    {
+      "name": "Dable",
+      "category": "advertising",
+      "website": "https://dable.io",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "static\\.dable\\.io"
+      ],
+      "js": {
+        "dable.q": ""
+      }
+    },
+    {
+      "name": "DanAds",
+      "category": "advertising",
+      "website": "https://danads.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "danads-event"
+      ]
+    },
+    {
+      "name": "Dealer Spike",
+      "category": "advertising",
+      "website": "https://www.dealerspike.com",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.dealerspike\\.com"
+      ],
+      "xhr": [
+        "\\.dealerspike\\.com"
+      ],
+      "dom": [
+        "meta[name='author'][content*='Dealer Spike']"
+      ]
+    },
+    {
+      "name": "Dianomi",
+      "category": "advertising",
+      "website": "https://www.dianomi.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.dianomi\\.com/"
+      ],
+      "dom": [
+        "iframe[src*='.dianomi.com/']"
+      ]
+    },
+    {
+      "name": "District M",
+      "category": "advertising",
+      "website": "https://districtm.net",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.districtm\\.io"
+      ],
+      "dom": [
+        "iframe[src*='.districtm.io']"
+      ]
+    },
+    {
+      "name": "Dolead",
+      "category": "advertising",
+      "website": "https://www.dolead.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.dolead\\.com"
+      ],
+      "js": {
+        "dolead_affiliate_id": "",
+        "dolead_custom": ""
+      }
+    },
+    {
+      "name": "DoubleClick",
+      "category": "advertising",
+      "website": "https://marketingplatform.google.com",
+      "src": [
+        "(?:stats|ad)\\.g\\.doubleclick\\.net"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "DoubleClick Ad Exchange (AdX)",
+      "category": "advertising",
+      "website": "https://www.doubleclickbygoogle.com/solutions/digital-marketing/ad-exchange/",
+      "provenance": "synthesized",
+      "src": [
+        "googlesyndication\\.com/pagead/show_ads\\.js",
+        "tpc\\.googlesyndication\\.com/safeframe",
+        "googlesyndication\\.com.*abg\\.js"
+      ]
+    },
+    {
+      "name": "DoubleClick Campaign Manager (DCM)",
+      "category": "advertising",
+      "website": "https://marketingplatform.google.com/about/campaign-manager-360/",
+      "provenance": "synthesized",
+      "src": [
+        "2mdn\\.net"
+      ]
+    },
+    {
+      "name": "DoubleClick Floodlight",
+      "category": "advertising",
+      "website": "https://support.google.com/campaignmanager/answer/3027419",
+      "provenance": "synthesized",
+      "src": [
+        "\\.doubleclick\\.net"
+      ]
+    },
+    {
+      "name": "DoubleClick for Publishers (DFP)",
+      "category": "advertising",
+      "website": "https://developers.google.com/publisher-tag/guides/get-started",
+      "provenance": "synthesized",
+      "src": [
+        "googletagservices\\.com/tag/js/gpt(?:_mobile)?\\.js"
+      ]
+    },
+    {
+      "name": "DoubleVerify",
+      "category": "advertising",
+      "website": "https://doubleverify.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='.doubleverify.com']"
+      ]
+    },
+    {
+      "name": "DTScout",
+      "category": "advertising",
+      "website": "https://www.dtscout.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.dtscout\\.com/"
+      ]
+    },
+    {
+      "name": "DynAd",
+      "category": "advertising",
+      "website": "https://dynad.net",
+      "provenance": "synthesized",
+      "src": [
+        "t\\.dynad\\.net/"
+      ],
+      "dom": [
+        "link[href*='t.dynad.net/']"
+      ]
+    },
+    {
+      "name": "Epom",
+      "category": "advertising",
+      "website": "https://epom.com",
+      "provenance": "synthesized",
+      "url": [
+        "^https?://(?:[^/]+\\.)?ad(?:op)?shost1\\.com/"
+      ],
+      "js": {
+        "epomCustomParams": ""
+      }
+    },
+    {
+      "name": "eRate",
+      "category": "advertising",
+      "website": "https://www.eratead.com",
+      "provenance": "synthesized",
+      "dom": [
+        "iframe[src*='rep.erate.co']"
+      ]
+    },
+    {
+      "name": "EthicalAds",
+      "category": "advertising",
+      "website": "https://www.ethicalads.io/",
+      "provenance": "synthesized",
+      "src": [
+        "media\\.ethicalads\\.io"
+      ],
+      "scriptBodies": [
+        "format:\"jsonp\",client_version:\"(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\",placement_index:this\\.index,url:.{0,170}this\\.rotations.{0,170}server\\.ethicalads\\.io/api/v1/"
+      ]
+    },
+    {
+      "name": "Excel Impact",
+      "category": "advertising",
+      "website": "https://excelimpact.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='api.excelimpact.com'][rel='preconnect']"
+      ]
+    },
+    {
+      "name": "Exit Bee",
+      "category": "advertising",
+      "website": "https://www.exitbee.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "cdn\\.exitbee\\.com"
+      ]
+    },
+    {
+      "name": "ExoClick",
+      "category": "advertising",
+      "website": "https://www.exoclick.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.exoclick\\.com/"
+      ],
+      "meta": {
+        "exoclick-site-verification": ""
+      }
+    },
+    {
+      "name": "Facebook Ads",
+      "category": "advertising",
+      "website": "https://www.facebook.com/business/ads",
+      "provenance": "synthesized",
+      "src": [
+        "facebook\\.com"
+      ]
+    },
+    {
+      "name": "FastTony",
+      "category": "advertising",
+      "website": "https://fasttony.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.fasttony\\.(?:es|com)/"
+      ]
+    },
+    {
+      "name": "Felmat",
+      "category": "advertising",
+      "website": "https://www.felmat.net/",
+      "provenance": "synthesized",
+      "src": [
+        "js\\.felmat\\.net/"
+      ],
+      "js": {
+        "felmat_report_conversion": ""
+      }
+    },
+    {
+      "name": "FirstImpression.io",
+      "category": "advertising",
+      "website": "https://www.firstimpression.io",
+      "provenance": "synthesized",
+      "src": [
+        "\\.firstimpression\\.io"
+      ],
+      "xhr": [
+        "\\.firstimpression\\.io"
+      ],
+      "js": {
+        "FI.options": "",
+        "fiPrebidAnalyticsHandler": ""
+      }
+    },
+    {
+      "name": "Fixel",
+      "category": "advertising",
+      "website": "https://fixel.ai",
+      "provenance": "synthesized",
+      "src": [
+        "script\\.fixel\\.ai/"
+      ]
+    },
+    {
+      "name": "FreakOut",
+      "category": "advertising",
+      "website": "https://www.fout.co.jp/freakout/product/",
+      "provenance": "synthesized",
+      "src": [
+        "\\.fout\\.jp/"
+      ],
+      "js": {
+        "FOut": "",
+        "_fout_jsurl": "",
+        "_fout_queue": ""
+      },
+      "dom": [
+        "img[src*='.fout.jp/'], link[href*='.fout.jp']"
+      ]
+    },
+    {
+      "name": "Fusion Ads",
+      "category": "advertising",
+      "website": "https://fusionads.net",
+      "provenance": "synthesized",
+      "src": [
+        "^[^\\/]*//[ac]dn\\.fusionads\\.net/(?:api/([\\d.]+)/)?"
+      ],
+      "js": {
+        "_fusion": ""
+      }
+    },
+    {
+      "name": "Geniee",
+      "category": "advertising",
+      "website": "https://geniee.co.jp",
+      "provenance": "synthesized",
+      "src": [
+        "\\.gsspcln\\.jp/"
+      ],
+      "dom": [
+        "img[src*='.gssprt.jp/'], link[href*='.gssprt.jp']"
+      ]
+    },
+    {
+      "name": "Getintent",
+      "category": "advertising",
+      "website": "https://getintent.com",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.adhigh\\.net"
+      ]
+    },
+    {
+      "name": "Google Ads",
+      "category": "advertising",
+      "website": "https://business.google.com/us/google-ads/",
+      "provenance": "synthesized",
+      "src": [
+        "business\\.google\\.com"
+      ]
+    },
+    {
+      "name": "Google AdSense",
+      "category": "advertising",
+      "website": "https://www.google.com/adsense",
+      "src": [
+        "pagead2\\.googlesyndication\\.com"
+      ],
+      "js": {
+        "adsbygoogle": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Google Publisher Tag",
+      "category": "advertising",
+      "website": "https://developers.google.com/publisher-tag",
+      "src": [
+        "securepubads\\.g\\.doubleclick\\.net/tag/js/gpt\\.js"
+      ],
+      "js": {
+        "googletag": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "GumGum",
+      "category": "advertising",
+      "website": "https://gumgum.com",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.gumgum\\.com"
+      ],
+      "dom": [
+        "iframe[src*='gumgum.com'], img[src*='gumgum.com']"
+      ]
+    },
+    {
+      "name": "Gunosy",
+      "category": "advertising",
+      "website": "https://gunosy.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "ad\\.gunosy\\.com"
+      ]
+    },
+    {
+      "name": "Hashtag Labs",
+      "category": "advertising",
+      "website": "https://hashtag-labs.com",
+      "provenance": "synthesized",
+      "js": {
+        "htlbid.cmd": ""
+      },
+      "dom": [
+        "link[href*='//htlbid.com']"
+      ]
+    },
+    {
+      "name": "Header Bidding Ai",
+      "category": "advertising",
+      "website": "https://headerbidding.ai",
+      "provenance": "synthesized",
+      "src": [
+        "\\.headerbidding\\.ai/"
+      ]
+    },
+    {
+      "name": "HypeLab",
+      "category": "advertising",
+      "website": "https://www.hypelab.com",
+      "provenance": "synthesized",
+      "src": [
+        "api\\.hypelab\\.com"
+      ],
+      "js": {
+        "HypeLab.Environment": ""
+      }
+    },
+    {
+      "name": "i-mobile",
+      "category": "advertising",
+      "website": "https://www2.i-mobile.co.jp",
+      "provenance": "synthesized",
+      "src": [
+        "\\.i-mobile\\.co\\.jp/"
+      ],
+      "dom": [
+        "img[src*='.i-mobile.co.jp/']"
+      ]
+    },
+    {
+      "name": "ID5",
+      "category": "advertising",
+      "website": "https://id5.io/",
+      "provenance": "synthesized",
+      "src": [
+        "^https://(?:cdn\\.)?id5-sync\\.com/"
+      ],
+      "xhr": [
+        ".*id5-sync\\.com"
+      ],
+      "cookies": [
+        "id5"
+      ],
+      "js": {
+        "ID5._version": "^(.+)$",
+        "__id5_instances": ""
+      }
+    },
+    {
+      "name": "Index Exchange",
+      "category": "advertising",
+      "website": "https://www.indexexchange.com",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.casalemedia\\.com"
+      ]
+    },
+    {
+      "name": "Infolinks",
+      "category": "advertising",
+      "website": "https://www.infolinks.com",
+      "provenance": "synthesized",
+      "js": {
+        "infolinks_pid": "",
+        "infolinks_wsid": ""
+      }
+    },
+    {
+      "name": "Innervate",
+      "category": "advertising",
+      "website": "https://www.innervate.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='.revjet.com']"
+      ]
+    },
+    {
+      "name": "Innovid Advertising Measurement",
+      "category": "advertising",
+      "website": "https://www.innovid.com/solutions/advertising-measurement",
+      "provenance": "synthesized",
+      "js": {
+        "TV2Track": "",
+        "_tvq": ""
+      },
+      "dom": [
+        "link[href*='.tvsquared.com']"
+      ]
+    },
+    {
+      "name": "Integral Ad Science",
+      "category": "advertising",
+      "website": "https://integralads.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adsafeprotected\\.com/"
+      ],
+      "dom": [
+        "link[href*='.adsafeprotected.com']"
+      ]
+    },
+    {
+      "name": "Internet Brands",
+      "category": "advertising",
+      "website": "https://www.internetbrands.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "JuicyAds",
+      "category": "advertising",
+      "website": "https://www.juicyads.com",
+      "provenance": "synthesized",
+      "meta": {
+        "juicyads-site-verification": ""
+      },
+      "js": {
+        "adsbyjuicy": ""
+      }
+    },
+    {
+      "name": "Kevel",
+      "category": "advertising",
+      "website": "https://www.kevel.com",
+      "provenance": "synthesized",
+      "src": [
+        "adzerk\\.net/"
+      ],
+      "js": {
+        "ados": "",
+        "adosResults": ""
+      },
+      "dom": [
+        "iframe[src*='adzerk.net'], link[href*='adzerk.net']"
+      ]
+    },
+    {
+      "name": "Klickly",
+      "category": "advertising",
+      "website": "https://www.klickly.com",
+      "provenance": "synthesized",
+      "src": [
+        "analytics\\.klickly\\.com/pixel\\.js\\?v=([\\d\\.]+)"
+      ]
+    },
+    {
+      "name": "Kueez",
+      "category": "advertising",
+      "website": "https://weare.kueez.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.kueez\\.net/"
+      ]
+    },
+    {
+      "name": "Leadbit",
+      "category": "advertising",
+      "website": "https://leadbit.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.leadbit\\.com/"
+      ],
+      "dom": [
+        "form[action*='wapi.leadbit.com/']"
+      ]
+    },
+    {
+      "name": "Linkedin Ads",
+      "category": "advertising",
+      "website": "https://business.linkedin.com/marketing-solutions/ads",
+      "provenance": "synthesized",
+      "headers": {
+        "Content-Security-Policy": "px\\.ads\\.linkedin\\.com"
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "LinkedIn Insight Tag",
+      "category": "advertising",
+      "website": "https://business.linkedin.com",
+      "src": [
+        "snap\\.licdn\\.com/li\\.lms-analytics"
+      ],
+      "js": {
+        "_linkedin_partner_id": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Linx Impulse",
+      "category": "advertising",
+      "website": "https://www.linx.com.br/linx-impulse",
+      "provenance": "synthesized",
+      "js": {
+        "linx.banner": "",
+        "linxImpulse.config": "",
+        "linxImpulseInitialized": ""
+      },
+      "dom": [
+        "link[href*='.linximpulse.net']"
+      ]
+    },
+    {
+      "name": "LiveRamp DPM",
+      "category": "advertising",
+      "website": "https://liveramp.com/data-plus-math",
+      "provenance": "synthesized",
+      "src": [
+        "c\\.tvpixel\\.com/js/current/dpm_pixel_min\\.js"
+      ],
+      "js": {
+        "dpmComscoreVars": ""
+      }
+    },
+    {
+      "name": "LKQD",
+      "category": "advertising",
+      "website": "https://wiki.lkqd.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.lkqd\\.net"
+      ],
+      "xhr": [
+        "\\.lkqd\\.net"
+      ],
+      "js": {
+        "lkqdCall": "",
+        "lkqdErrorCount": "",
+        "lkqdSettings": "",
+        "lkqd_http_response": ""
+      },
+      "dom": [
+        "iframe[src*='.lkqd.net']"
+      ]
+    },
+    {
+      "name": "MadAdsMedia",
+      "category": "advertising",
+      "website": "https://madadsmedia.com",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://(?:ads-by|pixel)\\.madadsmedia\\.com/"
+      ],
+      "js": {
+        "setMIframe": "",
+        "setMRefURL": ""
+      }
+    },
+    {
+      "name": "Magnite",
+      "category": "advertising",
+      "website": "https://www.magnite.com",
+      "provenance": "synthesized",
+      "src": [
+        "js\\.spotx\\.tv"
+      ],
+      "xhr": [
+        "\\.spotx(?:change|cdn)\\.com"
+      ],
+      "js": {
+        "SpotX.VERSION": "([\\d.]+)"
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "MainAd",
+      "category": "advertising",
+      "website": "https://www.mainad.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.mainadv\\.com/"
+      ],
+      "dom": [
+        "iframe[src*='.mainadv.com/']"
+      ]
+    },
+    {
+      "name": "Manatee",
+      "category": "advertising",
+      "website": "https://www.manatee.io",
+      "provenance": "synthesized",
+      "src": [
+        "\\.manatee\\.io/"
+      ],
+      "js": {
+        "adsbymanatee": ""
+      }
+    },
+    {
+      "name": "Mantis",
+      "category": "advertising",
+      "website": "https://www.mantisadnetwork.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.mantisadnetwork\\.com/"
+      ],
+      "js": {
+        "mantis": "",
+        "mantistimer": ""
+      }
+    },
+    {
+      "name": "Media.net",
+      "category": "advertising",
+      "website": "https://www.media.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.media\\.net/"
+      ],
+      "dom": [
+        "link[href*='.media.net']"
+      ]
+    },
+    {
+      "name": "Mediavine",
+      "category": "advertising",
+      "website": "https://www.mediavine.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.mediavine\\.com/"
+      ],
+      "cookies": [
+        "mediavine_session"
+      ],
+      "js": {
+        "$mediavine.web": ""
+      }
+    },
+    {
+      "name": "Meta Pixel",
+      "category": "advertising",
+      "website": "https://www.facebook.com/business/tools/meta-pixel",
+      "src": [
+        "connect\\.facebook\\.net/[a-zA-Z_]+/fbevents\\.js"
+      ],
+      "js": {
+        "fbq": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "MGID",
+      "category": "advertising",
+      "website": "https://www.mgid.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.mgid\\.com/"
+      ],
+      "js": {
+        "MgSensor.mgqWorker": ""
+      }
+    },
+    {
+      "name": "Microsoft Advertising",
+      "category": "advertising",
+      "website": "https://ads.microsoft.com",
+      "src": [
+        "bat\\.bing\\.com/bat\\.js"
+      ],
+      "js": {
+        "uetq": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Mile.tech",
+      "category": "advertising",
+      "website": "https://www.mile.tech",
+      "provenance": "synthesized",
+      "src": [
+        "//go\\.automatad\\.com/"
+      ]
+    },
+    {
+      "name": "MNTN",
+      "category": "advertising",
+      "website": "https://mountain.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.steelhousemedia\\.com/(?:spx\\?dxver=([\\d.]+))?"
+      ]
+    },
+    {
+      "name": "Nativo",
+      "category": "advertising",
+      "website": "https://ads.life360.com/",
+      "provenance": "synthesized",
+      "src": [
+        "\\.ntv\\.io/",
+        "\\.postrelease\\.com/"
+      ],
+      "js": {
+        "ntvConfig": ""
+      },
+      "dom": [
+        "link[href*='.postrelease.com/'], img[src*='.postrelease.com/']"
+      ]
+    },
+    {
+      "name": "Nextdoor Ads",
+      "category": "advertising",
+      "website": "https://developer.nextdoor.com/reference/universal-pixel",
+      "provenance": "synthesized",
+      "src": [
+        "ads\\.nextdoor\\.com/"
+      ]
+    },
+    {
+      "name": "Notix",
+      "category": "advertising",
+      "website": "https://notix.co",
+      "provenance": "synthesized",
+      "src": [
+        "notix\\.io/ent"
+      ]
+    },
+    {
+      "name": "OneTag",
+      "category": "advertising",
+      "website": "https://onetag.com",
+      "provenance": "synthesized",
+      "src": [
+        "signal-beacon\\.s-onetag\\.com/"
+      ],
+      "dom": [
+        "link[href*='.s-onetag.com']"
+      ]
+    },
+    {
+      "name": "ONiAD",
+      "category": "advertising",
+      "website": "https://oniad.com",
+      "provenance": "synthesized",
+      "src": [
+        "track\\.oniad\\.com"
+      ]
+    },
+    {
+      "name": "Open AdStream",
+      "category": "advertising",
+      "website": "https://www.xaxis.com",
+      "provenance": "synthesized",
+      "js": {
+        "OAS_AD": ""
+      }
+    },
+    {
+      "name": "OpenAI Ads Measurement Pixel",
+      "category": "advertising",
+      "website": "https://developers.openai.com/ads/measurement-pixel",
+      "provenance": "synthesized",
+      "src": [
+        "^https://bzrcdn\\.openai\\.com/sdk/oaiq\\.min\\.js(?:[?#]|$)"
+      ],
+      "scriptBodies": [
+        "var [\\w$]+=\"oaiq-web\",[\\w$]+=\"(\\d{1,3}\\.\\d{1,3}\\.\\d{1,4})\",[\\w$]+=\"oaiq_test_session_id\",[\\w$]+=\"oaiq_test_pixel_id\""
+      ],
+      "js": {
+        "oaiq": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "OpenWeb",
+      "category": "advertising",
+      "website": "https://www.openweb.com",
+      "provenance": "synthesized",
+      "meta": {
+        "spotim-ads": ""
+      },
+      "js": {
+        "SPOTIM.initConversation": ""
+      }
+    },
+    {
+      "name": "OpenX",
+      "category": "advertising",
+      "website": "https://openx.com",
+      "provenance": "synthesized",
+      "src": [
+        "https?://[^/]*\\.openx\\.net",
+        "https?://[^/]*\\.servedbyopenx\\.com"
+      ],
+      "js": {
+        "openx.name": "openx"
+      },
+      "dom": [
+        "iframe[src*='.openx.net'], img[src*='.openx.net'], link[href*='.openx.net']"
+      ]
+    },
+    {
+      "name": "Outbrain",
+      "category": "advertising",
+      "website": "https://www.outbrain.com",
+      "src": [
+        "outbrain\\.com/outbrain\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "PebblePost",
+      "category": "advertising",
+      "website": "https://www.pebblepost.com",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.pbbl\\.co/"
+      ]
+    },
+    {
+      "name": "Picreel",
+      "category": "advertising",
+      "website": "https://www.picreel.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.picreel\\.com"
+      ],
+      "js": {
+        "picreel": ""
+      },
+      "dom": [
+        "iframe[src*='app.picreel.com']"
+      ]
+    },
+    {
+      "name": "Pinterest Ads",
+      "category": "advertising",
+      "website": "https://ads.pinterest.com/",
+      "provenance": "synthesized",
+      "xhr": [
+        "ct\\.pinterest\\.com"
+      ]
+    },
+    {
+      "name": "Pinterest Tag",
+      "category": "advertising",
+      "website": "https://business.pinterest.com",
+      "src": [
+        "s\\.pinimg\\.com/ct/core\\.js"
+      ],
+      "js": {
+        "pintrk": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Placed",
+      "category": "advertising",
+      "website": "https://www.placed.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "api\\.placed\\.com"
+      ]
+    },
+    {
+      "name": "Podsights",
+      "category": "advertising",
+      "website": "https://podsights.com/",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.pdst\\.fm"
+      ]
+    },
+    {
+      "name": "Prebid",
+      "category": "advertising",
+      "website": "https://prebid.org",
+      "provenance": "synthesized",
+      "src": [
+        "/prebid\\.js",
+        "adnxs\\.com/[^\"]*(?:prebid|/pb\\.js)"
+      ],
+      "js": {
+        "PREBID_TIMEOUT": "",
+        "pbjs": "",
+        "pbjs.version": "v([\\d\\.]+)"
+      }
+    },
+    {
+      "name": "Premion",
+      "category": "advertising",
+      "website": "https://premion.com",
+      "provenance": "synthesized",
+      "src": [
+        "px\\.premion\\.com/"
+      ]
+    },
+    {
+      "name": "Primis",
+      "category": "advertising",
+      "website": "https://www.primis.tech",
+      "provenance": "synthesized",
+      "src": [
+        "\\.sekindo\\.com"
+      ],
+      "xhr": [
+        "\\.sekindo\\.com"
+      ],
+      "js": {
+        "SekindoNativeSkinApi": "",
+        "sekindoDisplayedPlacement": "",
+        "sekindoFlowingPlayerOn": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Project Wonderful",
+      "category": "advertising",
+      "website": "https://www.projectwonderful.com/",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://(?:www\\.)?projectwonderful\\.com/(?:pwa\\.js|gen\\.php)"
+      ],
+      "js": {
+        "pw_adloader": ""
+      },
+      "dom": [
+        "div[id*='pw_adbox_']"
+      ]
+    },
+    {
+      "name": "PubGuru",
+      "category": "advertising",
+      "website": "https://pubguru.com",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.pubguru\\.com/"
+      ],
+      "js": {
+        "pg.version": "^([\\d\\.]+)$"
+      }
+    },
+    {
+      "name": "Publy",
+      "category": "advertising",
+      "website": "http://ppc.publy.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.publy\\.net/"
+      ]
+    },
+    {
+      "name": "PubMatic",
+      "category": "advertising",
+      "website": "https://www.pubmatic.com/",
+      "provenance": "synthesized",
+      "src": [
+        "https?://[^/]*\\.pubmatic\\.com"
+      ],
+      "xhr": [
+        "\\.pubmatic\\.com"
+      ],
+      "dom": [
+        "iframe[src*='.pubmatic.com'], link[href*='.pubmatic.com']"
+      ]
+    },
+    {
+      "name": "Pubstack",
+      "category": "advertising",
+      "website": "https://www.pubstack.io",
+      "provenance": "synthesized",
+      "src": [
+        "\\.pubstack\\.io/"
+      ]
+    },
+    {
+      "name": "PurpleAds",
+      "category": "advertising",
+      "website": "https://purpleads.io",
+      "provenance": "synthesized",
+      "src": [
+        "\\.purpleads\\.io/"
+      ],
+      "meta": {
+        "purpleads-verification": ""
+      }
+    },
+    {
+      "name": "Pushub",
+      "category": "advertising",
+      "website": "https://pushub.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.pushub\\.net/"
+      ]
+    },
+    {
+      "name": "Q1Media",
+      "category": "advertising",
+      "website": "https://www.q1media.com",
+      "provenance": "synthesized",
+      "src": [
+        "//q1mediahydraplatform\\.com/"
+      ]
+    },
+    {
+      "name": "Qbrick",
+      "category": "advertising",
+      "website": "https://www.qbrick.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.qbrick\\.com/"
+      ],
+      "js": {
+        "Qbrick": ""
+      }
+    },
+    {
+      "name": "Quon",
+      "category": "advertising",
+      "website": "https://www.quon.ru",
+      "provenance": "synthesized",
+      "src": [
+        "counter\\.quon\\.ru/"
+      ]
+    },
+    {
+      "name": "Rakuten Advertising",
+      "category": "advertising",
+      "website": "https://rakutenadvertising.com/",
+      "provenance": "synthesized",
+      "src": [
+        "tag\\.rmp\\.rakuten\\.com"
+      ]
+    },
+    {
+      "name": "Raptive",
+      "category": "advertising",
+      "website": "https://raptive.com",
+      "provenance": "synthesized",
+      "src": [
+        "ads\\.adthrive\\.com"
+      ],
+      "js": {
+        "adthrive": "",
+        "adthriveVideosInjected": ""
+      }
+    },
+    {
+      "name": "Reddit Ads",
+      "category": "advertising",
+      "website": "https://www.business.reddit.com/",
+      "provenance": "synthesized",
+      "src": [
+        "www\\.redditstatic\\.com"
+      ]
+    },
+    {
+      "name": "Reddit Pixel",
+      "category": "advertising",
+      "website": "https://www.redditinc.com/advertising",
+      "src": [
+        "redditstatic\\.com/ads/pixel"
+      ],
+      "js": {
+        "rdt": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Relap",
+      "category": "advertising",
+      "website": "https://relap.io",
+      "provenance": "synthesized",
+      "src": [
+        "//relap\\.io/v([\\d]+)/relap\\.js"
+      ]
+    },
+    {
+      "name": "RevBid",
+      "category": "advertising",
+      "website": "https://revbid.net",
+      "provenance": "synthesized",
+      "src": [
+        "\\.revbid\\.net/"
+      ]
+    },
+    {
+      "name": "Revenue Roll",
+      "category": "advertising",
+      "website": "https://www.revenueroll.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.revenueroll\\.com"
+      ]
+    },
+    {
+      "name": "Rontar",
+      "category": "advertising",
+      "website": "https://www.rontar.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.rontar\\.com/"
+      ],
+      "js": {
+        "RontarAddToCartFunction": ""
+      }
+    },
+    {
+      "name": "RTB House",
+      "category": "advertising",
+      "website": "https://www.rtbhouse.com",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.creativecdn\\.com"
+      ]
+    },
+    {
+      "name": "Rubicon Project",
+      "category": "advertising",
+      "website": "https://rubiconproject.com/",
+      "provenance": "synthesized",
+      "src": [
+        "https?://[^/]*\\.rubiconproject\\.com"
+      ],
+      "xhr": [
+        "\\.rubiconproject\\.com"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "SabaVision",
+      "category": "advertising",
+      "website": "https://www.sabavision.com",
+      "provenance": "synthesized",
+      "meta": {
+        "sabavision_zone": ""
+      },
+      "js": {
+        "SabavisionElement": "",
+        "__SABAVISION_GET_ADD_TIMEOUT": "",
+        "sabaVisionWebsiteID": "",
+        "sabaVisionWebsitePage": ""
+      }
+    },
+    {
+      "name": "Sharethrough",
+      "category": "advertising",
+      "website": "https://www.sharethrough.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.sharethrough\\.com/"
+      ],
+      "dom": [
+        "link[href*='.sharethrough.com']"
+      ]
+    },
+    {
+      "name": "SharpSpring Ads",
+      "category": "advertising",
+      "website": "https://sharpspring.com/ads",
+      "provenance": "synthesized",
+      "src": [
+        "\\.perfectaudience\\.com"
+      ],
+      "js": {
+        "_pa": ""
+      }
+    },
+    {
+      "name": "SHE Media",
+      "category": "advertising",
+      "website": "https://www.shemedia.com",
+      "provenance": "synthesized",
+      "js": {
+        "SheMedia": "",
+        "blogherads.adq": ""
+      }
+    },
+    {
+      "name": "Simpli.fi",
+      "category": "advertising",
+      "website": "https://simpli.fi/",
+      "provenance": "synthesized",
+      "src": [
+        "\\.simpli\\.fi"
+      ]
+    },
+    {
+      "name": "Sixads",
+      "category": "advertising",
+      "website": "https://sixads.net",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "app\\.sixads\\.net"
+      ]
+    },
+    {
+      "name": "Sizmek",
+      "category": "advertising",
+      "website": "https://advertising.amazon.com/en-gb/blog/amazon-ad-server",
+      "provenance": "synthesized",
+      "src": [
+        "serving-sys\\.com/"
+      ]
+    },
+    {
+      "name": "Smart Ad Server",
+      "category": "advertising",
+      "website": "https://smartadserver.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.sascdn\\.com/"
+      ],
+      "js": {
+        "SmartAdServer": ""
+      },
+      "dom": [
+        "img[src*='smartadserver.com/'], link[href*='.smartadserver.com']"
+      ]
+    },
+    {
+      "name": "Smarter Click",
+      "category": "advertising",
+      "website": "https://smarterclick.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.?smct\\.(?:io|co)/"
+      ],
+      "js": {
+        "$smcInstall": "",
+        "$smcT5": "",
+        "$smctData": ""
+      }
+    },
+    {
+      "name": "Snap Pixel",
+      "category": "advertising",
+      "website": "https://forbusiness.snapchat.com",
+      "src": [
+        "sc-static\\.net/scevent"
+      ],
+      "js": {
+        "snaptr": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "snigel AdEngine",
+      "category": "advertising",
+      "website": "https://www.snigel.com/adengine/",
+      "provenance": "synthesized",
+      "src": [
+        "(?:staging-)?cdn\\.snigelweb\\.com/adengine/",
+        "adengine\\.snigelweb\\.com"
+      ]
+    },
+    {
+      "name": "Sonobi",
+      "category": "advertising",
+      "website": "https://sonobi.com",
+      "provenance": "synthesized",
+      "xhr": [
+        "apex\\.go\\.sonobi\\.com"
+      ]
+    },
+    {
+      "name": "Sortable",
+      "category": "advertising",
+      "website": "https://sortable.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.deployads\\.com/"
+      ],
+      "js": {
+        "deployads": ""
+      }
+    },
+    {
+      "name": "Sovrn",
+      "category": "advertising",
+      "website": "https://www.sovrn.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.(?:linksmart|lijit)\\.com/"
+      ],
+      "xhr": [
+        "\\.lijit\\.com"
+      ],
+      "js": {
+        "sovrn": "",
+        "sovrn_render": ""
+      }
+    },
+    {
+      "name": "Squadata",
+      "category": "advertising",
+      "website": "https://www.squadata.net",
+      "provenance": "synthesized",
+      "src": [
+        "//asset\\.easydmp\\.net/"
+      ]
+    },
+    {
+      "name": "StackAdapt",
+      "category": "advertising",
+      "website": "https://www.stackadapt.com",
+      "provenance": "synthesized",
+      "src": [
+        "srv\\.stackadapt\\.com/"
+      ]
+    },
+    {
+      "name": "STN Video",
+      "category": "advertising",
+      "website": "https://www.stnvideo.com",
+      "provenance": "synthesized",
+      "src": [
+        "embed\\.sendtonews\\.com/"
+      ],
+      "scriptBodies": [
+        "embed\\.sendtonews\\.com/"
+      ]
+    },
+    {
+      "name": "Sublime",
+      "category": "advertising",
+      "website": "https://www.sublime.xyz",
+      "provenance": "synthesized",
+      "src": [
+        "\\.ayads\\.co/"
+      ],
+      "js": {
+        "loadSublimeSkinz": ""
+      }
+    },
+    {
+      "name": "Swoop",
+      "category": "advertising",
+      "website": "https://www.swoop.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.swoop\\.com/"
+      ],
+      "dom": [
+        "link[href*='ardrone.swoop.com'], script#swoop_sdk"
+      ]
+    },
+    {
+      "name": "Taboola",
+      "category": "advertising",
+      "website": "https://www.taboola.com",
+      "src": [
+        "cdn\\.taboola\\.com"
+      ],
+      "js": {
+        "_taboola": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Tagtoo",
+      "category": "advertising",
+      "website": "https://tagtoo.com",
+      "provenance": "synthesized",
+      "js": {
+        "tagtoo_advertiser_id": "",
+        "tagtoo_ga": "",
+        "tagtoo_s": ""
+      }
+    },
+    {
+      "name": "Tapad",
+      "category": "advertising",
+      "website": "https://www.tapad.com",
+      "provenance": "synthesized",
+      "dom": [
+        "link[href*='pixel.tapad.com'], img[src*='pixel.tapad.com']"
+      ]
+    },
+    {
+      "name": "Tapsell",
+      "category": "advertising",
+      "website": "https://tapsell.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.mediaad\\.org"
+      ]
+    },
+    {
+      "name": "Tatari",
+      "category": "advertising",
+      "website": "https://www.tatari.tv",
+      "provenance": "synthesized",
+      "js": {
+        "tatari": ""
+      }
+    },
+    {
+      "name": "Teads",
+      "category": "advertising",
+      "website": "https://www.teads.com",
+      "provenance": "synthesized",
+      "src": [
+        "teads\\.tv"
+      ],
+      "xhr": [
+        "\\.teads\\.tv"
+      ]
+    },
+    {
+      "name": "The Arena Group",
+      "category": "advertising",
+      "website": "https://thearenagroup.net",
+      "provenance": "synthesized",
+      "meta": {
+        "generator": "^Tempest\\s-\\smaven\\.io$"
+      }
+    },
+    {
+      "name": "The Monetyzer",
+      "category": "advertising",
+      "website": "https://www.themoneytizer.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.themoneytizer\\.com/"
+      ]
+    },
+    {
+      "name": "theTradeDesk",
+      "category": "advertising",
+      "website": "https://www.thetradedesk.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.adsrvr\\.org/"
+      ],
+      "xhr": [
+        "adsvr\\.org"
+      ],
+      "js": {
+        "TTDUniversalPixelApi": "",
+        "ttd_dom_ready": ""
+      },
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "TikTok Pixel",
+      "category": "advertising",
+      "website": "https://ads.tiktok.com",
+      "src": [
+        "analytics\\.tiktok\\.com"
+      ],
+      "js": {
+        "ttq": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Titan",
+      "category": "advertising",
+      "website": "https://titan360.com",
+      "provenance": "synthesized",
+      "js": {
+        "titan": "",
+        "titanEnabled": ""
+      }
+    },
+    {
+      "name": "TrafficGuard",
+      "category": "advertising",
+      "website": "https://trafficguard.ai",
+      "provenance": "synthesized",
+      "js": {
+        "dataTrafficGuard": ""
+      }
+    },
+    {
+      "name": "TrafficStars",
+      "category": "advertising",
+      "website": "https://trafficstars.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.tsyndicate\\.com/"
+      ],
+      "dom": [
+        "img[src*='tsyndicate.com/'], a[href*='trafficstars.com']"
+      ]
+    },
+    {
+      "name": "TripleLift",
+      "category": "advertising",
+      "website": "https://triplelift.com",
+      "provenance": "synthesized",
+      "xhr": [
+        "\\.3lift\\.com"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Twiago",
+      "category": "advertising",
+      "website": "https://www.twiago.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.twiago\\.com"
+      ]
+    },
+    {
+      "name": "Twitter Ads",
+      "category": "advertising",
+      "website": "https://ads.twitter.com",
+      "provenance": "synthesized",
+      "src": [
+        "static\\.ads-twitter\\.com/uwt\\.js"
+      ],
+      "js": {
+        "twttr": ""
+      }
+    },
+    {
+      "name": "Unruly",
+      "category": "advertising",
+      "website": "https://unruly.co",
+      "provenance": "synthesized",
+      "js": {
+        "unruly.native": ""
+      },
+      "dom": [
+        "link[href*='.unrulymedia.com']"
+      ]
+    },
+    {
+      "name": "Uzerly",
+      "category": "advertising",
+      "website": "https://uzerly.fr",
+      "provenance": "synthesized",
+      "src": [
+        "\\.userly\\.net/"
+      ],
+      "headers": {
+        "content-security-policy": "\\.u(?:s|z)erly\\.net"
+      }
+    },
+    {
+      "name": "Valuad",
+      "category": "advertising",
+      "website": "https://valuad.io",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "cdn\\.valuad\\.cloud"
+      ]
+    },
+    {
+      "name": "VDX.tv",
+      "category": "advertising",
+      "website": "https://vdx.tv",
+      "provenance": "synthesized",
+      "src": [
+        "\\.tribalfusion\\.com/",
+        "\\.exponential\\.com"
+      ],
+      "dom": [
+        "link[href*='.tribalfusion.com'], link[href*='.exponential.com']"
+      ]
+    },
+    {
+      "name": "Veoxa",
+      "category": "advertising",
+      "website": "https://veoxa.com",
+      "provenance": "synthesized",
+      "src": [
+        "tracking\\.veoxa\\.com"
+      ],
+      "js": {
+        "VuVeoxaContent": ""
+      }
+    },
+    {
+      "name": "Verizon Media",
+      "category": "advertising",
+      "website": "https://www.verizonmedia.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.advertising\\.com",
+        "\\.vidible\\.tv/"
+      ],
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "VerticalScope",
+      "category": "advertising",
+      "website": "https://www.verticalscope.com",
+      "provenance": "synthesized",
+      "dom": [
+        "[object Object]"
+      ]
+    },
+    {
+      "name": "Vidazoo",
+      "category": "advertising",
+      "website": "https://www.vidazoo.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.vidazoo\\.com"
+      ],
+      "js": {
+        "__vidazooPlayer__": "",
+        "vidazoo": "",
+        "vidazoo.version": "(.+)"
+      }
+    },
+    {
+      "name": "Wazimo",
+      "category": "advertising",
+      "website": "https://wazimo.com",
+      "provenance": "synthesized",
+      "js": {
+        "wz.mmConfig.buildVersion": ""
+      }
+    },
+    {
+      "name": "Webica",
+      "category": "advertising",
+      "website": "https://webica.pro",
+      "provenance": "synthesized",
+      "js": {
+        "WebicaWidget": ""
+      }
+    },
+    {
+      "name": "Wehaa",
+      "category": "advertising",
+      "website": "https://www.wehaa.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.aws\\.wehaa\\.net/"
+      ]
+    },
+    {
+      "name": "WiderPlanet",
+      "category": "advertising",
+      "website": "https://widerplanet.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.widerplanet\\.com/"
+      ]
+    },
+    {
+      "name": "WordAds",
+      "category": "advertising",
+      "website": "https://wordads.co",
+      "provenance": "synthesized",
+      "src": [
+        "\\.pubmine\\.com/"
+      ],
+      "dom": [
+        "link[href*='.pubmine.com']"
+      ]
+    },
+    {
+      "name": "X Pixel",
+      "category": "advertising",
+      "website": "https://ads.x.com",
+      "src": [
+        "static\\.ads-twitter\\.com/uwt\\.js"
+      ],
+      "js": {
+        "twq": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Yahoo Advertising",
+      "category": "advertising",
+      "website": "https://www.adtech.yahooinc.com",
+      "provenance": "synthesized",
+      "src": [
+        "(?:adinterax|adserver\\.yahoo)\\.com"
+      ],
+      "js": {
+        "adxinserthtml": "",
+        "yahooCvLoad": "",
+        "yahoo_retargeting_pv_id": "",
+        "yahoo_ydn_conv_label": "",
+        "yahoo_ydn_conv_transaction_id": ""
+      },
+      "dom": [
+        "link[href*='bc.yahoo.com']"
+      ]
+    },
+    {
+      "name": "Yandex.Direct",
+      "category": "advertising",
+      "website": "https://ads.yandex.com",
+      "provenance": "synthesized",
+      "src": [
+        "//an\\.yandex\\.ru/"
+      ],
+      "js": {
+        "yandex_ad_format": "",
+        "yandex_partner_id": ""
+      },
+      "dom": [
+        "yatag[class*='ya-partner__ads']"
+      ]
+    },
+    {
+      "name": "Yektanet",
+      "category": "advertising",
+      "website": "https://www.yektanet.com",
+      "provenance": "synthesized",
+      "meta": {
+        "yektanet_session_last_activity": ""
+      },
+      "js": {
+        "yektanet": ""
+      }
+    },
+    {
+      "name": "Yieldlab",
+      "category": "advertising",
+      "website": "https://yieldlab.de",
+      "provenance": "synthesized",
+      "src": [
+        "^https?://(?:[^/]+\\.)?yieldlab\\.net/"
+      ]
+    },
+    {
+      "name": "Zeus Technology",
+      "category": "advertising",
+      "website": "https://www.zeustechnology.com",
+      "provenance": "synthesized",
+      "js": {
+        "zeus.version": "v([\\d\\.]+)",
+        "zeusAdUnitPath": ""
+      }
+    },
+    {
+      "name": "Zucks",
+      "category": "advertising",
+      "website": "https://zucks.co.jp",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "\\.zucks\\.net"
+      ]
+    }
+  ]
+}

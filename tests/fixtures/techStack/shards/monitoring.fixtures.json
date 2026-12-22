@@ -1,0 +1,2260 @@
+{
+  "group": "monitoring",
+  "count": 50,
+  "fixtures": [
+    {
+      "name": "AiSpeed",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/aispeed/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/aispeed/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "aispeed_init": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "AppDynamics",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/appdynamics/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/appdynamics/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "ADRUM": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "BerqWP",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "BerqWPcacheResource": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Blitz",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {
+          "x-powered-by": "detected"
+        },
+        "cookies": [],
+        "jsValues": {
+          "Blitz": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Brotli",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {
+          "content-encoding": "detected"
+        },
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Bugsnag",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/d2wy8f7a9ursnm/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/d2wy8f7a9ursnm/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "Bugsnag": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Cloudflare Browser Insights",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/static/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/static/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Cloudflare Rocket Loader",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "__cfQR.done": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Cloudflare Zaraz",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/cdn-cgi/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/cdn-cgi/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "zaraz": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Cronitor",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "cronitor.q": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Datadog RUM",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/datadoghq-browser-agent/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/datadoghq-browser-agent/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "DD_RUM": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Dynatrace",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/js-cdn/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/js-cdn/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "dT_": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Elastic APM",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/elastic-apm/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/elastic-apm/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "elasticApm": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Fasterize",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "fstrz": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Google Cloud Trace",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {
+          "x-cloud-trace-context": "detected"
+        },
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Grafana Faro",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/grafana/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/grafana/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "faro": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Gumlet",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/gumlet/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/gumlet/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "gumlet": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Highlight.io",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/highlight/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/highlight/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "H": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Hyperspeed",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/shopify/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/shopify/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "hyperscripts": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Instant.page",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/instant/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/instant/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Intersection Observer",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/jsdelivr/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/jsdelivr/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Jumbo",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/tryjumbo/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/tryjumbo/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Lazysizes",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/lazysizes/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/lazysizes/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "lazySizes": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "New Relic",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/js-agent/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/js-agent/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "NREUM": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "OneAPM",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "BWEUM": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "OneAPM-v",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "OneAPM-v",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Partytown",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/partytown/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/partytown/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Piio",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/piiojs/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/piiojs/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [
+          "link[href*='.piiojs.com']"
+        ],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Priority Hints",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "<!-- fetchpriority -->",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Quadran",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/tracker/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/tracker/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Queue-it",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/queue-it/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/queue-it/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "QueueIt.Javascript.Version": "1.0.0"
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "QUIC.cloud",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/quic/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/quic/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Quicksprout",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "_QS.CDN": "1.0.0"
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "quicksprout",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "quicksprout",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Quicq",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [
+          "img[src*='.qcqcdn.com/'], img[data-src*='.qcqcdn.com/'], img[src*='cdn.quicq.io/'], img[data-src*='cdn.quicq.io/']"
+        ],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Raygun",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/raygun/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/raygun/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Render Better",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "renderbetter": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Request Metrics",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/requestmetrics/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/requestmetrics/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "requestmetrics",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "requestmetrics",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Rollbar",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/rollbar/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/rollbar/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "Rollbar": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Sections.design Shopify App Optimization",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [
+          "div#shopify-section-app-optimization"
+        ],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Sentry",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/browser/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/browser/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "Sentry": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Service Worker",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "navigator.serviceWorker.controller": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Speed Kit",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "speedKit": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "SpeedCurve LUX",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/speedcurve/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/speedcurve/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "LUX": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "SpeedOf.Me",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/speedof/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/speedof/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "speed",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "speed",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "SpeedSize",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/speedsize/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/speedsize/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "data-speedsize-",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "data-speedsize-",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "StatusCake",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "statuscake",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "statuscake",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "TrackJS",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/trackjs/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/trackjs/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "trackJs": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Turbolinks",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/turolinks/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/turolinks/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "Turbolinks": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "Turbolinks",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "Turbolinks",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Vercel Speed Insights",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/vercel/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/vercel/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Website Speedy",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "websitespeedy",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "websitespeedy",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    },
+    {
+      "name": "Workbox",
+      "positive": {
+        "url": "https://example.com/page",
+        "scripts": [
+          "https://static.example.net/workbox/app.js"
+        ],
+        "resources": [
+          "https://static.example.net/workbox/app.js"
+        ],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {
+          "workbox": ""
+        },
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      },
+      "negative": {
+        "url": "https://notdetected.example/none",
+        "scripts": [],
+        "resources": [],
+        "inlineScripts": "",
+        "meta": {},
+        "headers": {},
+        "cookies": [],
+        "jsValues": {},
+        "domMatches": [],
+        "html": "",
+        "xhrHosts": [],
+        "htmlComments": "",
+        "cssText": "",
+        "pageText": "",
+        "scriptBodyText": "",
+        "robotsText": "",
+        "scriptResponseText": ""
+      }
+    }
+  ]
+}

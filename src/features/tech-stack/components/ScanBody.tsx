@@ -1,3 +1,4 @@
+import type React from 'react'
 import { RefreshCwIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,20 +27,20 @@ function LoadingRows() {
   )
 }
 
-export function ScanBody({ state, onRetry }: { state: TechScanState; onRetry: () => void }) {
+export function ScanBody({
+  state,
+  onRetry,
+  headerNote,
+}: {
+  state: TechScanState
+  onRetry: () => void
+  headerNote?: React.ReactNode
+}) {
   const { t } = useTranslation()
   if (state.scan) {
-    if (state.scan.hits.length === 0) {
-      return (
-        <ScanSection>
-          <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
-            {t('web.techStack.empty')}
-          </p>
-        </ScanSection>
-      )
-    }
     return (
       <ScanSection>
+        {headerNote}
         <Tabs defaultValue="technologies">
           <TabsList variant="attached" fullWidth>
             <TabsTrigger value="technologies" count={state.scan.hits.length}>
@@ -48,7 +49,13 @@ export function ScanBody({ state, onRetry }: { state: TechScanState; onRetry: ()
             <TabsTrigger value="more">{t('techStack.tab.moreInfo')}</TabsTrigger>
           </TabsList>
           <TabsContent value="technologies" className="mt-0">
-            <TechnologiesTab hits={state.scan.hits} />
+            {state.scan.hits.length === 0 ? (
+              <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+                {t('web.techStack.empty')}
+              </p>
+            ) : (
+              <TechnologiesTab hits={state.scan.hits} />
+            )}
           </TabsContent>
           <TabsContent value="more" className="mt-0">
             <MoreInfoTab scan={state.scan} />

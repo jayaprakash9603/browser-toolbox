@@ -1,0 +1,581 @@
+{
+  "group": "monitoring",
+  "count": 50,
+  "rules": [
+    {
+      "name": "AiSpeed",
+      "category": "performance",
+      "website": "https://apps.shopify.com/aispeed",
+      "provenance": "synthesized",
+      "src": [
+        "aispeed\\.js"
+      ],
+      "js": {
+        "aispeed_init": ""
+      },
+      "requires": [
+        "Shopify"
+      ]
+    },
+    {
+      "name": "AppDynamics",
+      "category": "rum",
+      "website": "https://www.appdynamics.com",
+      "src": [
+        "cdn\\.appdynamics\\.com"
+      ],
+      "js": {
+        "ADRUM": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "BerqWP",
+      "category": "performance",
+      "website": "https://berqwp.com/",
+      "provenance": "synthesized",
+      "js": {
+        "BerqWPcacheResource": "",
+        "berqwp_add_assets_browser_cache": "",
+        "berqwp_readyState": ""
+      },
+      "requires": [
+        "WordPress"
+      ]
+    },
+    {
+      "name": "Blitz",
+      "category": "performance",
+      "website": "https://putyourlightson.com/plugins/blitz",
+      "provenance": "synthesized",
+      "headers": {
+        "X-Powered-By": "^Blitz$"
+      },
+      "js": {
+        "Blitz": "",
+        "blitzReplace": ""
+      },
+      "implies": [
+        "Craft CMS"
+      ]
+    },
+    {
+      "name": "Brotli",
+      "category": "performance",
+      "website": "https://github.com/google/brotli",
+      "headers": {
+        "content-encoding": "^br$"
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Bugsnag",
+      "category": "error-tracking",
+      "website": "https://www.bugsnag.com",
+      "src": [
+        "d2wy8f7a9ursnm\\.cloudfront\\.net",
+        "bugsnag(?:\\.min)?\\.js"
+      ],
+      "js": {
+        "Bugsnag": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Cloudflare Browser Insights",
+      "category": "rum",
+      "website": "https://www.cloudflare.com/web-analytics",
+      "src": [
+        "static\\.cloudflareinsights\\.com/beacon(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Cloudflare Rocket Loader",
+      "category": "performance",
+      "website": "https://developers.cloudflare.com/speed/optimization/content/rocket-loader/",
+      "provenance": "synthesized",
+      "js": {
+        "__cfQR.done": "",
+        "__cfRLUnblockHandlers": ""
+      }
+    },
+    {
+      "name": "Cloudflare Zaraz",
+      "category": "performance",
+      "website": "https://zaraz.com",
+      "src": [
+        "/cdn-cgi/zaraz/"
+      ],
+      "js": {
+        "zaraz": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Cronitor",
+      "category": "performance",
+      "website": "https://cronitor.io",
+      "provenance": "synthesized",
+      "js": {
+        "cronitor.q": ""
+      }
+    },
+    {
+      "name": "Datadog RUM",
+      "category": "rum",
+      "website": "https://www.datadoghq.com",
+      "src": [
+        "datadoghq-browser-agent\\.com"
+      ],
+      "js": {
+        "DD_RUM": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Dynatrace",
+      "category": "rum",
+      "website": "https://www.dynatrace.com",
+      "src": [
+        "js-cdn\\.dynatrace\\.com",
+        "ruxitagentjs"
+      ],
+      "js": {
+        "dT_": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Elastic APM",
+      "category": "rum",
+      "website": "https://www.elastic.co/apm",
+      "src": [
+        "elastic-apm"
+      ],
+      "js": {
+        "elasticApm": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Fasterize",
+      "category": "performance",
+      "website": "https://www.fasterize.com/",
+      "provenance": "synthesized",
+      "js": {
+        "fstrz": ""
+      }
+    },
+    {
+      "name": "Google Cloud Trace",
+      "category": "performance",
+      "website": "https://docs.cloud.google.com/trace/docs",
+      "provenance": "synthesized",
+      "headers": {
+        "x-cloud-trace-context": ""
+      },
+      "implies": [
+        "Google Cloud"
+      ]
+    },
+    {
+      "name": "Grafana Faro",
+      "category": "rum",
+      "website": "https://grafana.com/products/cloud/faro",
+      "src": [
+        "grafana\\.net/faro"
+      ],
+      "js": {
+        "faro": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Gumlet",
+      "category": "performance",
+      "website": "https://www.gumlet.com/",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.gumlet\\.com",
+        "^https?://cdn\\.gumlet\\.com/gumlet\\.js/(2\\.\\d+)/gumlet\\.min\\.js(?:[?#]|$)"
+      ],
+      "js": {
+        "gumlet": ""
+      }
+    },
+    {
+      "name": "Highlight.io",
+      "category": "error-tracking",
+      "website": "https://www.highlight.io",
+      "src": [
+        "highlight\\.io"
+      ],
+      "js": {
+        "H": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Hyperspeed",
+      "category": "performance",
+      "website": "https://www.hyperspeed.me",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.shopify\\.com/.+/assets/hs-(?:instantload|lazysizes)\\.min\\.js"
+      ],
+      "js": {
+        "hyperscripts": ""
+      },
+      "implies": [
+        "Instant.Page"
+      ],
+      "requires": [
+        "Shopify"
+      ]
+    },
+    {
+      "name": "Instant.page",
+      "category": "performance",
+      "website": "https://instant.page",
+      "src": [
+        "instant\\.page"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Intersection Observer",
+      "category": "performance",
+      "website": "https://www.w3.org/TR/intersection-observer",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.jsdelivr\\.net/npm/intersection-observer@([\\d\\.]+)",
+        "/assets/(?:.+)?intersection-observer\\.[\\d\\w\\.]+\\.js"
+      ]
+    },
+    {
+      "name": "Jumbo",
+      "category": "performance",
+      "website": "https://www.tryjumbo.com/",
+      "provenance": "synthesized",
+      "src": [
+        "mt\\.tryjumbo\\.com"
+      ],
+      "requires": [
+        "Shopify"
+      ]
+    },
+    {
+      "name": "Lazysizes",
+      "category": "performance",
+      "website": "https://github.com/aFarkas/lazysizes",
+      "js": {
+        "lazySizes": ""
+      },
+      "src": [
+        "lazysizes(?:\\.min)?\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "New Relic",
+      "category": "rum",
+      "website": "https://newrelic.com",
+      "src": [
+        "js-agent\\.newrelic\\.com",
+        "bam\\.nr-data\\.net"
+      ],
+      "js": {
+        "NREUM": "",
+        "newrelic": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "OneAPM",
+      "category": "performance",
+      "website": "https://www.oneapm.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "^\\s{0,16}/[\\x2a]!OneAPM-v(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s{0,4}[\\x2a]/\\s{0,16}!function\\s{0,4}\\(\\)\\s{0,4}\\{\\s{0,16}window\\.(?:NREUM|BWEUM)\\s{0,4}\\|\\|"
+      ],
+      "js": {
+        "BWEUM": ""
+      }
+    },
+    {
+      "name": "Partytown",
+      "category": "performance",
+      "website": "https://partytown.builder.io",
+      "src": [
+        "~partytown"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Piio",
+      "category": "performance",
+      "website": "https://piio.co",
+      "provenance": "synthesized",
+      "src": [
+        "\\.piiojs\\.com/"
+      ],
+      "dom": [
+        "link[href*='.piiojs.com']"
+      ]
+    },
+    {
+      "name": "Priority Hints",
+      "category": "performance",
+      "website": "https://web.dev/articles/fetch-priority",
+      "html": [
+        "fetchpriority=[\"'](?:high|low)[\"']"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Quadran",
+      "category": "performance",
+      "website": "https://www.quadran.eu",
+      "provenance": "synthesized",
+      "src": [
+        "tracker\\.quadran\\.eu"
+      ]
+    },
+    {
+      "name": "Queue-it",
+      "category": "performance",
+      "website": "https://queue-it.com",
+      "provenance": "synthesized",
+      "src": [
+        "\\.queue-it\\.net/"
+      ],
+      "js": {
+        "QueueIt.Javascript.Version": "([\\d\\.]+)",
+        "queueit_clientside_config": ""
+      }
+    },
+    {
+      "name": "QUIC.cloud",
+      "category": "performance",
+      "website": "https://www.quic.cloud",
+      "provenance": "synthesized",
+      "src": [
+        "quic\\.cloud"
+      ]
+    },
+    {
+      "name": "Quicksprout",
+      "category": "performance",
+      "website": "https://www.quicksprout.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "cdn\\.quicksprout\\.com"
+      ],
+      "js": {
+        "_QS.CDN": "cdn\\.quicksprout\\.com"
+      }
+    },
+    {
+      "name": "Quicq",
+      "category": "performance",
+      "website": "https://afosto.com/apps/quicq",
+      "provenance": "synthesized",
+      "dom": [
+        "img[src*='.qcqcdn.com/'], img[data-src*='.qcqcdn.com/'], img[src*='cdn.quicq.io/'], img[data-src*='cdn.quicq.io/']"
+      ]
+    },
+    {
+      "name": "Raygun",
+      "category": "error-tracking",
+      "website": "https://raygun.com",
+      "src": [
+        "cdn\\.raygun\\.io"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Render Better",
+      "category": "performance",
+      "website": "https://www.renderbetter.com",
+      "provenance": "synthesized",
+      "js": {
+        "renderbetter": ""
+      },
+      "requires": [
+        "Shopify"
+      ]
+    },
+    {
+      "name": "Request Metrics",
+      "category": "performance",
+      "website": "https://requestmetrics.com",
+      "provenance": "synthesized",
+      "src": [
+        "cdn\\.requestmetrics\\.com"
+      ],
+      "scriptBodies": [
+        "cdn\\.requestmetrics\\.com"
+      ]
+    },
+    {
+      "name": "Rollbar",
+      "category": "error-tracking",
+      "website": "https://rollbar.com",
+      "src": [
+        "cdn\\.rollbar\\.com"
+      ],
+      "js": {
+        "Rollbar": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Sections.design Shopify App Optimization",
+      "category": "performance",
+      "website": "https://github.com/mirceapiturca/Sections/tree/master/App%20Optimization",
+      "provenance": "synthesized",
+      "dom": [
+        "div#shopify-section-app-optimization"
+      ],
+      "requires": [
+        "Shopify"
+      ]
+    },
+    {
+      "name": "Sentry",
+      "category": "error-tracking",
+      "website": "https://sentry.io",
+      "src": [
+        "browser\\.sentry-cdn\\.com",
+        "js\\.sentry-cdn\\.com"
+      ],
+      "js": {
+        "Sentry": "",
+        "__SENTRY__": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Service Worker",
+      "category": "performance",
+      "website": "https://developer.mozilla.org/docs/Web/API/Service_Worker_API",
+      "js": {
+        "navigator.serviceWorker.controller": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Speed Kit",
+      "category": "performance",
+      "website": "https://www.speedkit.com",
+      "provenance": "synthesized",
+      "js": {
+        "speedKit": ""
+      }
+    },
+    {
+      "name": "SpeedCurve LUX",
+      "category": "rum",
+      "website": "https://www.speedcurve.com",
+      "src": [
+        "cdn\\.speedcurve\\.com"
+      ],
+      "js": {
+        "LUX": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "SpeedOf.Me",
+      "category": "performance",
+      "website": "https://speedof.me/api.html",
+      "provenance": "synthesized",
+      "src": [
+        "speedof\\.me/api/"
+      ],
+      "scriptBodies": [
+        "API v(\\d+\\.\\d+\\.\\d+) \\| \\(c\\) \\d{4}-\\d{4}\\s+Add speed tests to anything -> speedof\\.me/api"
+      ]
+    },
+    {
+      "name": "SpeedSize",
+      "category": "performance",
+      "website": "https://speedsize.com",
+      "provenance": "synthesized",
+      "src": [
+        "/speedsize(?:-sw)?\\.js",
+        "\\.speedsize\\.com/"
+      ],
+      "scriptBodies": [
+        "data-speedsize-(?:srcset|src|params)?"
+      ]
+    },
+    {
+      "name": "StatusCake",
+      "category": "performance",
+      "website": "https://www.statuscake.com",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "app\\.statuscake\\.com"
+      ]
+    },
+    {
+      "name": "TrackJS",
+      "category": "error-tracking",
+      "website": "https://trackjs.com",
+      "src": [
+        "cdn\\.trackjs\\.com"
+      ],
+      "js": {
+        "trackJs": ""
+      },
+      "provenance": "independent"
+    },
+    {
+      "name": "Turbolinks",
+      "category": "performance",
+      "website": "https://github.com/turbolinks/turbolinks",
+      "provenance": "synthesized",
+      "src": [
+        "turolinks\\.js"
+      ],
+      "scriptBodies": [
+        "Turbolinks (\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\s+Copyright © \\d{4} Basecamp, LLC\\s+[\\x2a]/\\s+\\(?function\\(\\)\\{"
+      ],
+      "js": {
+        "Turbolinks": ""
+      }
+    },
+    {
+      "name": "Vercel Speed Insights",
+      "category": "rum",
+      "website": "https://vercel.com/docs/speed-insights",
+      "src": [
+        "/_vercel/speed-insights/script\\.js"
+      ],
+      "provenance": "independent"
+    },
+    {
+      "name": "Website Speedy",
+      "category": "performance",
+      "website": "https://websitespeedy.com/",
+      "provenance": "synthesized",
+      "scriptBodies": [
+        "websitespeedy\\.com"
+      ]
+    },
+    {
+      "name": "Workbox",
+      "category": "performance",
+      "website": "https://developer.chrome.com/docs/workbox",
+      "src": [
+        "workbox"
+      ],
+      "js": {
+        "workbox": ""
+      },
+      "provenance": "independent"
+    }
+  ]
+}
