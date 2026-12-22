@@ -43,7 +43,9 @@ const G: Record<string, string> = {
   '8': '0001001',
   '9': '0010111',
 }
-const R = L
+const R: Record<string, string> = Object.fromEntries(
+  Object.entries(L).map(([digit, pattern]) => [digit, [...pattern].map((bit) => (bit === '1' ? '0' : '1')).join('')]),
+)
 
 const PARITY: Record<string, string> = {
   '0': 'LLLLLL',
@@ -141,15 +143,15 @@ export function normalizeEan13(input: string): string | null {
   return null
 }
 
+function upcCheckDigit(body: string): number {
+  return eanCheckDigit(`0${body}`)
+}
+
 export function normalizeUpc(input: string): string | null {
   const digits = input.replace(/\D/g, '')
-  if (digits.length === 11) {
-    const body = `0${digits}`
-    return `${body}${eanCheckDigit(body)}`
-  }
+  if (digits.length === 11) return `${digits}${upcCheckDigit(digits)}`
   if (digits.length === 12) {
-    const check = eanCheckDigit(digits.slice(0, 11))
-    if (check !== Number(digits[11])) return null
+    if (upcCheckDigit(digits.slice(0, 11)) !== Number(digits[11])) return null
     return digits
   }
   return null
