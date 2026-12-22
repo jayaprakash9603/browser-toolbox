@@ -97,6 +97,57 @@ export function isMixedContent(pageUrl: string, targetUrl: string): boolean {
 }
 
 /**
+ * Mount the website iframe in the host page (not inside link-preview.html) so HTTP CSS and cookies
+ * are not blocked by a chrome-extension:// ancestor or mixed-content rules.
+ */
+export function shouldUseHostFrame(pageUrl: string, targetUrl: string): boolean {
+  try {
+    const page = new URL(pageUrl)
+    const target = new URL(targetUrl)
+    if (!['http:', 'https:'].includes(page.protocol) || !['http:', 'https:'].includes(target.protocol)) {
+      return false
+    }
+    if (isMixedContent(pageUrl, targetUrl)) return false
+    if (page.origin === target.origin) return true
+    return page.protocol === 'http:' && target.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+/** Same registrable site as the host page; skips embed pre-checks like Link Previewer Pro. */
+export function isSameSitePreviewUrl(pageUrl: string, targetUrl: string): boolean {
+  try {
+    const page = new URL(pageUrl)
+    const target = new URL(targetUrl, page)
+    if (!['http:', 'https:'].includes(page.protocol) || !['http:', 'https:'].includes(target.protocol)) {
+      return false
+    }
+    if (page.origin === target.origin) return true
+    return page.protocol === target.protocol && getSiteKey(page.hostname) === getSiteKey(target.hostname)
+  } catch {
+    return false
+  }
+}
+
+function getSiteKey(hostname: string): string {
+  const host = String(hostname || '')
+    .toLowerCase()
+    .replace(/\.$/, '')
+  if (!host || host === 'localhost' || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+    return host
+  }
+  const parts = host.split('.').filter(Boolean)
+  if (parts.length <= 2) return host
+  const tld = parts.at(-1) ?? ''
+  const sld = parts.at(-2) ?? ''
+  if (tld.length === 2 && sld.length <= 3 && parts.length >= 3) {
+    return parts.slice(-3).join('.')
+  }
+  return parts.slice(-2).join('.')
+}
+
+/**
  * Factual notes only. None of these claims a link is safe; they describe what the URL says.
  */
 export function getLinkSafetyNotes(url: string, label = ''): LinkSafetyNote[] {

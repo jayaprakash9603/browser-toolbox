@@ -19,13 +19,20 @@ describe('link preview framing rules', () => {
     vi.mocked(chrome.cookies.getAll).mockClear()
   })
 
-  it('removes X-Frame-Options for extension-origin preview requests only', () => {
+  it('strips frame-blocking headers for extension-origin preview requests only', () => {
     expect(buildLinkPreviewFramingRules()).toEqual([
       expect.objectContaining({
         id: LINK_PREVIEW_FRAMING_RULE_ID,
         action: {
           type: 'modifyHeaders',
-          responseHeaders: [{ header: 'x-frame-options', operation: 'remove' }],
+          responseHeaders: [
+            { header: 'x-frame-options', operation: 'remove' },
+            { header: 'content-security-policy', operation: 'remove' },
+            { header: 'content-security-policy-report-only', operation: 'remove' },
+            { header: 'cross-origin-embedder-policy', operation: 'remove' },
+            { header: 'cross-origin-opener-policy', operation: 'remove' },
+            { header: 'cross-origin-resource-policy', operation: 'remove' },
+          ],
         },
         condition: {
           initiatorDomains: ['test-extension-id'],

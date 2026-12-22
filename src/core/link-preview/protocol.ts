@@ -14,6 +14,13 @@ export const DEVICE_SIZES: Record<Exclude<DeviceMode, 'fit'>, { width: number; h
   tablet: { width: 820, height: 1180 },
 }
 
+export interface HostFrameRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 /** Everything the card page needs to render one preview. Sent once after the card reports ready. */
 export interface CardInit {
   url: string
@@ -61,6 +68,18 @@ export type CardToHostMessage =
       url: string
       label: string
     }
+  | {
+      source: typeof LINK_PREVIEW_SOURCE
+      type: 'host-frame-sync'
+      url: string
+      reloadKey: number
+      visible: boolean
+      rect: HostFrameRect
+      device: DeviceMode
+      scale: number
+    }
+  | { source: typeof LINK_PREVIEW_SOURCE; type: 'host-frame-clear' }
+  | { source: typeof LINK_PREVIEW_SOURCE; type: 'framing-release'; clientId: string; url: string }
 
 /** Messages the host page sends to the card page. */
 export type HostToCardMessage =
@@ -69,6 +88,8 @@ export type HostToCardMessage =
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'action'; action: CardAction }
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'strip-state'; state: StripState }
   | { source: typeof LINK_PREVIEW_SOURCE; type: 'mode'; mode: CardMode }
+  | { source: typeof LINK_PREVIEW_SOURCE; type: 'host-frame-ready'; url: string; reloadKey: number }
+  | { source: typeof LINK_PREVIEW_SOURCE; type: 'host-frame-url'; url: string }
 
 /** Actions the side strip asks the card to perform (the card owns navigation and its own panels). */
 export type CardAction =

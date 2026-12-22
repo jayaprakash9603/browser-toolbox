@@ -34,7 +34,13 @@ import {
 
 import type { LinkPageFetchResult } from '@/core/link-preview/pageFetch'
 import { parseLinkMetadata } from '@/core/link-preview/metadata'
-import { getDomain, getLinkSafetyNotes, isMixedContent } from '@/core/link-preview/url'
+import {
+  getDomain,
+  getLinkSafetyNotes,
+  isMixedContent,
+  isSameSitePreviewUrl,
+  shouldUseHostFrame,
+} from '@/core/link-preview/url'
 import { sendMessage } from '@/core/messaging'
 import {
   DEVICE_SIZES,
@@ -57,10 +63,6 @@ import { MetadataView } from './MetadataView'
 
 /** A framed website that never reports ready is shown as blocked after this long (slow pages can take a while). */
 const READY_TIMEOUT_MS = 10000
-/** Sandbox for remote websites: logins work, but the page cannot navigate this tab or open modal dialogs. */
-const WEBSITE_SANDBOX =
-  'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
-
 const KIND_LABEL: Record<LinkPreviewKind, string> = {
   website: 'Website',
   image: 'Image',
@@ -144,6 +146,14 @@ export function LinkPreviewCard() {
   const current = stack[index]
   const shownUrl = frameUrl ?? current?.url ?? ''
   const key = current ? `${current.url}#${reloadKey}` : ''
+  const useHostFrame = Boolean(
+    current?.kind === 'website' &&
+      init?.pageUrl &&
+      shouldUseHostFrame(init.pageUrl, current.url),
+  )
+  const sameSitePreview = Boolean(
+    init?.pageUrl && current?.url && isSameSitePreviewUrl(init.pageUrl, current.url),
+  )
 
   // Static outcomes come straight from the inputs; loading/ready/blocked/error are keyed to this URL and reload.
   const derived: Status | null = (() => {
@@ -153,6 +163,8 @@ export function LinkPreviewCard() {
     if (init.kindEnabled[current.kind] === false) return 'disabled'
     // The browser would refuse this page in a frame: show its metadata instead of waiting for a timeout.
     if (
+      !useHostFrame &&
+      !sameSitePreview &&
       current.kind === 'website' &&
       pageCheck?.key === key &&
       pageCheck.result.ok &&
@@ -164,9 +176,9 @@ export function LinkPreviewCard() {
   })()
 
   // Ask the background once per website and reload: it reads the headers and HTML with site access.
-  const framingRequired = current?.kind === 'website'
+  const framingRequired = current?.kind === 'website' && !useHostFrame && !sameSitePreview
   const websiteUrl = current?.kind === 'website' ? current.url : ''
-  const framingReady = !framingRequired || framingKey === key
+  const framingReady = !framingRequired || framingKey === key || useHostFrame
   useEffect(() => {
     if (!framingRequired || !key) return
     let cancelled = false
@@ -189,7 +201,8 @@ export function LinkPreviewCard() {
     }
   }, [framingClientId, framingRequired, key, websiteUrl])
 
-  const websiteKey = framingReady && current?.kind === 'website' ? key : ''
+  const websiteKey =
+    framingReady && current?.kind === 'website' && !useHostFrame && !sameSitePreview ? key : ''
   useEffect(() => {
     if (!websiteKey) return
     let cancelled = false
@@ -224,6 +237,7 @@ export function LinkPreviewCard() {
     derived === null &&
     Boolean(current) &&
     framingReady &&
+    !useHostFrame &&
     (current?.kind === 'website' || current?.kind === 'local-html') &&
     readyKey !== key
 
@@ -276,8 +290,17 @@ export function LinkPreviewCard() {
   // which used to drop the ready message and show the page as "did not load".
   useEffect(() => {
     const onFrame = (event: MessageEvent) => {
-      const data = event.data as { source?: string; type?: string; url?: unknown } | undefined
+      const data = event.data as { source?: string; type?: string; url?: unknown; reloadKey?: number } | undefined
       if (data?.source !== LINK_PREVIEW_SOURCE) return
+      if (event.source === window.parent) {
+        if (data.type === 'host-frame-ready') {
+          setReadyKey(keyRef.current)
+        }
+        if (data.type === 'host-frame-url' && typeof data.url === 'string') {
+          setFrameUrl(data.url)
+        }
+        return
+      }
       if (event.source !== frameRef.current?.contentWindow) return
       if (data.type === FRAME_READY_TYPE) {
         setReadyKey(keyRef.current)
@@ -294,6 +317,23 @@ export function LinkPreviewCard() {
   useEffect(() => {
     setFrameUrl(null)
   }, [index, stack.length])
+
+  const framingClientIdRef = useRef(framingClientId)
+  const websiteUrlRef = useRef(websiteUrl)
+  useLayoutEffect(() => {
+    framingClientIdRef.current = framingClientId
+    websiteUrlRef.current = websiteUrl
+  })
+  useEffect(() => {
+    return () => {
+      post({ type: 'host-frame-clear' })
+      post({
+        type: 'framing-release',
+        clientId: framingClientIdRef.current,
+        url: websiteUrlRef.current,
+      })
+    }
+  }, [])
 
   // Measure the body so device frames scale to fit.
   useEffect(() => {
@@ -443,6 +483,53 @@ export function LinkPreviewCard() {
     (status === 'loading' ||
       status === 'ready' ||
       (status === 'blocked' && (current?.kind === 'website' || current?.kind === 'local-html')))
+
+  const hostFrameVisible =
+    useHostFrame &&
+    Boolean(current) &&
+    framingReady &&
+    mode !== 'minimized' &&
+    (status === 'loading' || status === 'ready' || (status === 'blocked' && forcedKey === key))
+
+  useLayoutEffect(() => {
+    if (!useHostFrame || !current) {
+      post({ type: 'host-frame-clear' })
+      return
+    }
+    const node = bodyRef.current
+    if (!node) return
+    const publish = () => {
+      const rect = node.getBoundingClientRect()
+      post({
+        type: 'host-frame-sync',
+        url: current.url,
+        reloadKey,
+        visible: hostFrameVisible,
+        rect: {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        },
+        device,
+        scale,
+      })
+    }
+    publish()
+    const observer = new ResizeObserver(() => publish())
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [
+    useHostFrame,
+    current?.url,
+    reloadKey,
+    hostFrameVisible,
+    device,
+    scale,
+    bodySize.width,
+    bodySize.height,
+    mode,
+  ])
 
   return (
     <div className="bg-card text-card-foreground border-border flex h-dvh w-full flex-col overflow-hidden overscroll-contain rounded-2xl border shadow-2xl">
@@ -621,6 +708,7 @@ export function LinkPreviewCard() {
                     frameSize={frameSize}
                     scale={scale}
                     frameRef={frameRef}
+                    useHostFrame={useHostFrame}
                     hidden={status === 'blocked'}
                     onLoad={() => {
                       // Framed pages report ready from their own script; a load event alone can be an error page.
@@ -759,6 +847,7 @@ function FrameBody({
   frameSize,
   scale,
   frameRef,
+  useHostFrame,
   hidden,
   onLoad,
   onError,
@@ -768,10 +857,10 @@ function FrameBody({
   frameSize: { width: number; height: number } | null
   scale: number
   frameRef: RefObject<HTMLIFrameElement | null>
+  useHostFrame: boolean
   hidden: boolean
   onLoad: () => void
   onError: () => void
-  /** A replacement source for an image, such as the background's copy of its bytes. */
   imageSrc?: string
 }) {
   const { kind, url } = entry
@@ -832,12 +921,14 @@ function FrameBody({
   if (kind === 'pdf') {
     return <iframe ref={frameRef} src={url} title="PDF preview" style={style} onLoad={onLoad} />
   }
+  if (kind === 'website' && useHostFrame) {
+    return <div aria-hidden="true" style={style} />
+  }
   return (
     <iframe
       ref={frameRef}
       src={url}
       title={`Preview of ${url}`}
-      sandbox={WEBSITE_SANDBOX}
       referrerPolicy="strict-origin-when-cross-origin"
       style={style}
       onLoad={onLoad}

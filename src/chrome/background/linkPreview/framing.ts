@@ -24,8 +24,13 @@ const LINK_PREVIEW_COOKIE_RULE_IDS = Array.from(
 )
 const OWNED_RULE_IDS = [LINK_PREVIEW_FRAMING_RULE_ID, ...LINK_PREVIEW_COOKIE_RULE_IDS]
 
-const REMOVE_X_FRAME_OPTIONS: chrome.declarativeNetRequest.ModifyHeaderInfo[] = [
+const STRIP_FRAME_BLOCKING_HEADERS: chrome.declarativeNetRequest.ModifyHeaderInfo[] = [
   { header: 'x-frame-options', operation: 'remove' },
+  { header: 'content-security-policy', operation: 'remove' },
+  { header: 'content-security-policy-report-only', operation: 'remove' },
+  { header: 'cross-origin-embedder-policy', operation: 'remove' },
+  { header: 'cross-origin-opener-policy', operation: 'remove' },
+  { header: 'cross-origin-resource-policy', operation: 'remove' },
 ]
 
 interface ActivePreview {
@@ -48,7 +53,7 @@ function buildRule(): chrome.declarativeNetRequest.Rule | null {
     priority: RULE_PRIORITY,
     action: {
       type: 'modifyHeaders',
-      responseHeaders: REMOVE_X_FRAME_OPTIONS,
+      responseHeaders: STRIP_FRAME_BLOCKING_HEADERS,
     },
     condition: {
       initiatorDomains: [extensionId],
@@ -107,7 +112,7 @@ export function buildLinkPreviewCookieRule(
 }
 
 /**
- * Removes X-Frame-Options only from responses requested by an extension-origin preview.
+ * Strips frame-blocking response headers for subframes and metadata fetches from extension pages.
  *
  * The XMLHttpRequest resource type keeps the background metadata fetch consistent with the
  * document that the card will frame. The sub-frame match is the part that actually lets a

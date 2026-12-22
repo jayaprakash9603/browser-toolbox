@@ -3,15 +3,19 @@ import { compactSizeFor } from '@/core/link-preview/sizing'
 import { isKindEnabled } from '@/core/link-preview/settings'
 import type { Placement } from '@/core/link-preview/placement'
 import {
+  DEVICE_SIZES,
   LINK_PREVIEW_SOURCE,
   isLinkPreviewMessage,
   type CardAction,
   type CardInit,
   type CardMode,
   type CardToHostMessage,
+  type DeviceMode,
   type DockMode,
+  type HostFrameRect,
   type StripState,
 } from '@/core/link-preview/protocol'
+import { sendMessage } from '@/core/messaging'
 import type { LinkPreviewKind, LinkPreviewSettings, LinkTarget } from '@/core/link-preview/types'
 
 /** Both parts are extension pages (the Web Notes pattern), so they share the simulator design system. */
@@ -28,6 +32,16 @@ const BAR_DOCK_HEIGHT = 340
 const STRIP_WIDTH = 40
 const STRIP_GAP = 6
 const VIEW_MARGIN = 8
+const HOST_FRAME_ATTR = 'data-lp-host-content'
+
+interface HostFrameSyncState {
+  url: string
+  reloadKey: number
+  visible: boolean
+  rect: HostFrameRect
+  device: DeviceMode
+  scale: number
+}
 
 export interface PreviewCardCallbacks {
   onClose(card: PreviewCard): void
@@ -107,6 +121,12 @@ export class PreviewCard {
   private chipPos: { left: number; top: number } | null = null
   private chipDragged = false
   private readonly chip: HTMLButtonElement
+  private hostRoot: HTMLElement | null = null
+  private hostContent: HTMLIFrameElement | null = null
+  private hostFrameSync: HostFrameSyncState | null = null
+  private hostFrameLoadedKey = ''
+  private framingClientId = ''
+  private framingWebsiteUrl = ''
 
   constructor(options: PreviewCardOptions) {
     this.options = options
@@ -146,6 +166,7 @@ export class PreviewCard {
 
   /** Attaches the card and its strip. Each part reports ready, then receives its state. */
   mount(root: HTMLElement): void {
+    this.hostRoot = root
     window.addEventListener('message', this.listener)
     for (const frame of [this.el, this.strip]) {
       frame.addEventListener('pointerenter', () => this.options.callbacks.onPointerEnter(this))
@@ -209,6 +230,7 @@ export class PreviewCard {
     }
     this.postCard({ type: 'mode', mode: next })
     this.postStrip()
+    this.syncHostContentFrame()
   }
 
   private showChip(): void {
@@ -293,6 +315,8 @@ export class PreviewCard {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
+    void this.releaseFramingRules()
+    this.clearHostContentFrame()
     window.removeEventListener('message', this.listener)
     this.chip.remove()
     for (const frame of [this.el, this.strip]) {
@@ -323,6 +347,7 @@ export class PreviewCard {
     this.el.style.top = `${top}px`
     this.el.style.width = `${width}px`
     this.el.style.height = `${height}px`
+    this.applyHostFrameGeometry()
   }
 
   /**
@@ -480,6 +505,8 @@ export class PreviewCard {
         this.options.callbacks.onPinToggle(this)
         return
       case 'close':
+        void this.releaseFramingRules()
+        this.clearHostContentFrame()
         this.options.callbacks.onClose(this)
         return
       case 'dock':
@@ -507,6 +534,8 @@ export class PreviewCard {
         this.options.callbacks.onPinToggle(this)
         return
       case 'close':
+        void this.releaseFramingRules()
+        this.clearHostContentFrame()
         this.options.callbacks.onClose(this)
         return
       case 'mode':
@@ -545,12 +574,155 @@ export class PreviewCard {
         this.options.callbacks.onMoved(this)
         return
       }
+      case 'host-frame-sync':
+        this.hostFrameSync = {
+          url: message.url,
+          reloadKey: message.reloadKey,
+          visible: message.visible,
+          rect: message.rect,
+          device: message.device,
+          scale: message.scale,
+        }
+        this.syncHostContentFrame()
+        return
+      case 'host-frame-clear':
+        this.hostFrameSync = null
+        this.clearHostContentFrame()
+        return
+      case 'framing-release':
+        this.framingClientId = message.clientId
+        this.framingWebsiteUrl = message.url
+        void this.releaseFramingRules()
+        return
       case 'open-here':
         window.location.href = message.url
         return
       default:
         return
     }
+  }
+
+  private async releaseFramingRules(): Promise<void> {
+    if (!this.framingClientId) return
+    const clientId = this.framingClientId
+    const url = this.framingWebsiteUrl
+    this.framingClientId = ''
+    this.framingWebsiteUrl = ''
+    await sendMessage<boolean>({
+      type: 'LINK_PREVIEW_FRAMING_SET',
+      allowed: false,
+      clientId,
+      url,
+    }).catch(() => undefined)
+  }
+
+  private ensureHostContentFrame(): HTMLIFrameElement | null {
+    if (!this.hostRoot) return null
+    if (!this.hostContent) {
+      const frame = document.createElement('iframe')
+      frame.setAttribute(HOST_FRAME_ATTR, '')
+      frame.title = 'Link preview content'
+      frame.referrerPolicy = 'strict-origin-when-cross-origin'
+      frame.style.cssText =
+        'position:fixed;border:0;margin:0;padding:0;display:block;pointer-events:auto;background:#fff;'
+      frame.addEventListener('load', () => this.onHostContentLoad())
+      frame.addEventListener('pointerenter', () => this.options.callbacks.onPointerEnter(this))
+      frame.addEventListener('pointerleave', () => this.options.callbacks.onPointerLeave(this))
+      this.hostRoot.append(frame)
+      this.hostContent = frame
+    }
+    return this.hostContent
+  }
+
+  private clearHostContentFrame(): void {
+    this.hostFrameSync = null
+    this.hostFrameLoadedKey = ''
+    this.hostContent?.remove()
+    this.hostContent = null
+  }
+
+  private syncHostContentFrame(): void {
+    const sync = this.hostFrameSync
+    if (!sync) {
+      this.clearHostContentFrame()
+      return
+    }
+    const frame = this.ensureHostContentFrame()
+    if (!frame) return
+    const loadKey = `${sync.url}#${sync.reloadKey}`
+    const visible = sync.visible && this.mode !== 'minimized'
+    frame.style.display = visible ? 'block' : 'none'
+    frame.style.visibility = visible ? 'visible' : 'hidden'
+    frame.style.pointerEvents = visible ? 'auto' : 'none'
+    this.applyHostFrameGeometry()
+    if (!visible) return
+    if (frame.dataset.loadKey !== loadKey) {
+      frame.dataset.loadKey = loadKey
+      this.hostFrameLoadedKey = ''
+      frame.removeAttribute('src')
+      frame.src = sync.url
+    }
+  }
+
+  private applyHostFrameGeometry(): void {
+    const sync = this.hostFrameSync
+    const frame = this.hostContent
+    if (!sync || !frame) return
+    const { rect, device, scale } = sync
+    const left = this.pos.left + rect.left
+    const top = this.pos.top + rect.top
+    const frameSize = device === 'fit' ? null : DEVICE_SIZES[device]
+    if (frameSize) {
+      frame.style.left = `${left + rect.width / 2}px`
+      frame.style.top = `${top + 12}px`
+      frame.style.width = `${frameSize.width}px`
+      frame.style.height = `${frameSize.height}px`
+      frame.style.transform = `translateX(-50%) scale(${scale})`
+      frame.style.transformOrigin = 'top center'
+      frame.style.borderRadius = '24px'
+      frame.style.border = '1px solid rgba(15,23,42,.12)'
+    } else {
+      frame.style.left = `${left}px`
+      frame.style.top = `${top}px`
+      frame.style.width = `${Math.max(0, rect.width)}px`
+      frame.style.height = `${Math.max(0, rect.height)}px`
+      frame.style.transform = 'none'
+      frame.style.transformOrigin = ''
+      frame.style.borderRadius = '0'
+      frame.style.border = '0'
+    }
+  }
+
+  private onHostContentLoad(): void {
+    const sync = this.hostFrameSync
+    const frame = this.hostContent
+    if (!sync || !frame) return
+    const loadKey = `${sync.url}#${sync.reloadKey}`
+    if (frame.dataset.loadKey !== loadKey) return
+    let href = sync.url
+    try {
+      const current = frame.contentWindow?.location.href
+      if (current && current !== 'about:blank' && !current.startsWith('chrome-error://')) {
+        href = current
+      }
+    } catch {
+      // Cross-origin pages keep the requested URL.
+    }
+    if (this.hostFrameLoadedKey === loadKey) return
+    this.hostFrameLoadedKey = loadKey
+    this.el.contentWindow?.postMessage(
+      {
+        source: LINK_PREVIEW_SOURCE,
+        type: 'host-frame-ready',
+        url: href,
+        reloadKey: sync.reloadKey,
+      },
+      '*',
+    )
+    this.el.contentWindow?.postMessage(
+      { source: LINK_PREVIEW_SOURCE, type: 'host-frame-url', url: href },
+      '*',
+    )
   }
 
   private initPayload(): CardInit {

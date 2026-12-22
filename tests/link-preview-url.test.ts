@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { classifyLinkTarget, getLinkSafetyNotes, isMixedContent } from '@/core/link-preview/url'
+import {
+  classifyLinkTarget,
+  getLinkSafetyNotes,
+  isMixedContent,
+  isSameSitePreviewUrl,
+  shouldUseHostFrame,
+} from '@/core/link-preview/url'
 
 const PAGE = 'https://example.com/articles/index.html'
 
@@ -75,6 +81,36 @@ describe('isMixedContent', () => {
     expect(isMixedContent('https://a.test/', 'http://b.test/')).toBe(true)
     expect(isMixedContent('http://a.test/', 'http://b.test/')).toBe(false)
     expect(isMixedContent('https://a.test/', 'https://b.test/')).toBe(false)
+  })
+})
+
+describe('shouldUseHostFrame', () => {
+  it('uses a host-mounted iframe for same-origin and HTTP-on-HTTP previews', () => {
+    expect(
+      shouldUseHostFrame(
+        'http://jenkins.test/job/1/overview.html',
+        'http://jenkins.test/job/1/report-feature_a.html',
+      ),
+    ).toBe(true)
+    expect(
+      shouldUseHostFrame('https://docs.test/a', 'https://docs.test/b'),
+    ).toBe(true)
+    expect(
+      shouldUseHostFrame('http://one.test/', 'http://two.test/'),
+    ).toBe(true)
+  })
+
+  it('does not use a host-mounted iframe for HTTPS-on-HTTP or non-http URLs', () => {
+    expect(shouldUseHostFrame('https://a.test/', 'http://b.test/')).toBe(false)
+    expect(shouldUseHostFrame('file:///x', 'file:///y')).toBe(false)
+  })
+})
+
+describe('isSameSitePreviewUrl', () => {
+  it('treats same origin and registrable siblings as same site', () => {
+    expect(isSameSitePreviewUrl('https://www.example.com/a', 'https://example.com/b')).toBe(true)
+    expect(isSameSitePreviewUrl('http://jenkins.test/a', 'http://jenkins.test/b')).toBe(true)
+    expect(isSameSitePreviewUrl('https://a.test/x', 'https://b.test/y')).toBe(false)
   })
 })
 
