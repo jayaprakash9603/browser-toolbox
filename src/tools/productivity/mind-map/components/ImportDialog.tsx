@@ -10,6 +10,8 @@ import {
   type MindMapIssue,
 } from '@/core/mindmap'
 import { Button } from '@/shared/components/ui/button'
+import { Label } from '@/shared/components/ui/label'
+import { MindMapSelect } from './MindMapSelect'
 import {
   Dialog,
   DialogContent,
@@ -138,27 +140,31 @@ export function ImportDialog({
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-2">
+          <Label className="flex items-center gap-2 text-sm font-normal">
             {t('mindmap.io.format')}
-            <select
-              className="h-8 rounded-md border bg-background px-2"
+            <MindMapSelect
+              ariaLabel={t('mindmap.io.format')}
               value={format}
-              onChange={(event) => setFormat(event.target.value as InputFormat)}
-            >
-              <option value="auto">{t('mindmap.io.formatAuto')}</option>
-              <option value="json">JSON</option>
-              <option value="yaml">YAML</option>
-            </select>
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1">
-            {t('mindmap.io.file')}
-            <input
-              type="file"
-              accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml"
-              className="sr-only"
-              onChange={(event) => void loadFile(event.target.files?.[0])}
+              options={[
+                { value: 'auto', label: t('mindmap.io.formatAuto') },
+                { value: 'json', label: 'JSON' },
+                { value: 'yaml', label: 'YAML' },
+              ]}
+              onValueChange={(value) => setFormat(value as InputFormat)}
+              triggerClassName="w-44"
             />
-          </label>
+          </Label>
+          <Button asChild variant="outline" size="sm">
+            <label className="cursor-pointer">
+              {t('mindmap.io.file')}
+              <input
+                type="file"
+                accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml"
+                className="sr-only"
+                onChange={(event) => void loadFile(event.target.files?.[0])}
+              />
+            </label>
+          </Button>
         </div>
 
         <Textarea

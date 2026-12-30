@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
 
 /** Find-in-map bar. The editor owns the matches; this component only reports input and steps. */
 export function FindBar({
@@ -37,12 +38,12 @@ export function FindBar({
 
   return (
     <div role="search" className="flex items-center gap-1 border-b bg-muted/40 px-2 py-1 text-sm">
-      <input
+      <Input
         ref={inputRef}
         type="search"
         aria-label={t('mindmap.find.label')}
         placeholder={t('mindmap.find.placeholder')}
-        className="h-7 min-w-0 flex-1 rounded-md border bg-background px-2"
+        className="h-7 min-w-0 flex-1 px-2 text-xs"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={(event) => {

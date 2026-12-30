@@ -8,9 +8,12 @@ import type { MindMapTaskStatus } from '@/core/mindmap/types'
 import type { TopicMeta } from '@/mindmap-host/adapter'
 import type { TopicPatch } from '@/mindmap-host/topicPatch'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { Label } from '@/shared/components/ui/label'
 import { Textarea } from '@/shared/components/ui/textarea'
 
 import { MarkdownPreview } from './MarkdownPreview'
+import { MindMapSelect } from './MindMapSelect'
 
 export interface TopicPanelModel {
   id: string
@@ -118,9 +121,7 @@ export function TopicPanel({
 
       <div className="space-y-1">
         <div className="flex items-center justify-between">
-          <label htmlFor="mindmap-notes" className="font-medium">
-            {t('mindmap.panel.notes')}
-          </label>
+          <Label htmlFor="mindmap-notes">{t('mindmap.panel.notes')}</Label>
           <Button
             type="button"
             variant="ghost"
@@ -149,27 +150,23 @@ export function TopicPanel({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-task" className="font-medium">
-          {t('mindmap.panel.task')}
-        </label>
+        <Label htmlFor="mindmap-task">{t('mindmap.panel.task')}</Label>
         <div className="flex gap-2">
-          <select
+          <MindMapSelect
             id="mindmap-task"
-            className="h-8 flex-1 rounded-md border bg-background px-2"
             value={status}
             disabled={disabled}
-            onChange={(event) => setStatus(event.target.value as MindMapTaskStatus | 'none')}
-          >
-            {STATUSES.map((item) => (
-              <option key={item} value={item}>
-                {t(`mindmap.panel.status.${item}`)}
-              </option>
-            ))}
-          </select>
-          <input
+            triggerClassName="flex-1 min-w-0"
+            options={STATUSES.map((item) => ({
+              value: item,
+              label: t(`mindmap.panel.status.${item}`),
+            }))}
+            onValueChange={(value) => setStatus(value as MindMapTaskStatus | 'none')}
+          />
+          <Input
             type="date"
             aria-label={t('mindmap.panel.due')}
-            className="h-8 rounded-md border bg-background px-2"
+            className="w-36"
             value={topic.meta.task?.due ?? ''}
             disabled={disabled || status === 'none'}
             onChange={(event) =>
@@ -215,12 +212,9 @@ export function TopicPanel({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-tags" className="font-medium">
-          {t('mindmap.panel.tags')}
-        </label>
-        <input
+        <Label htmlFor="mindmap-tags">{t('mindmap.panel.tags')}</Label>
+        <Input
           id="mindmap-tags"
-          className="h-8 w-full rounded-md border bg-background px-2"
           value={tagDraft}
           disabled={disabled}
           placeholder={t('mindmap.panel.tagsPlaceholder')}
@@ -234,13 +228,10 @@ export function TopicPanel({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-link" className="font-medium">
-          {t('mindmap.panel.link')}
-        </label>
-        <input
+        <Label htmlFor="mindmap-link">{t('mindmap.panel.link')}</Label>
+        <Input
           id="mindmap-link"
           type="url"
-          className="h-8 w-full rounded-md border bg-background px-2"
           value={linkDraft}
           disabled={disabled}
           placeholder="https://"
@@ -259,14 +250,12 @@ export function TopicPanel({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-fill" className="font-medium">
-          {t('mindmap.panel.fill')}
-        </label>
+        <Label htmlFor="mindmap-fill">{t('mindmap.panel.fill')}</Label>
         <div className="flex items-center gap-2">
-          <input
+          <Input
             id="mindmap-fill"
             type="color"
-            className="h-8 w-12 rounded border"
+            className="h-9 w-12 cursor-pointer p-1"
             value={topic.meta.style?.fill ?? '#ffffff'}
             disabled={disabled}
             onChange={(event) =>
@@ -297,16 +286,18 @@ export function TopicPanel({
           <img src={topic.imageUrl} alt="" className="max-h-32 rounded border object-contain" />
         ) : null}
         <div className="flex gap-2">
-          <label className="inline-flex cursor-pointer items-center rounded-md border px-3 py-1">
-            {t('mindmap.panel.chooseImage')}
-            <input
-              type="file"
-              accept={IMAGE_TYPES.join(',')}
-              className="sr-only"
-              disabled={disabled}
-              onChange={(event) => handleImageFile(event.target.files?.[0])}
-            />
-          </label>
+          <Button asChild variant="outline" size="sm" disabled={disabled}>
+            <label className="cursor-pointer">
+              {t('mindmap.panel.chooseImage')}
+              <input
+                type="file"
+                accept={IMAGE_TYPES.join(',')}
+                className="sr-only"
+                disabled={disabled}
+                onChange={(event) => handleImageFile(event.target.files?.[0])}
+              />
+            </label>
+          </Button>
           {topic.meta.image ? (
             <Button
               type="button"

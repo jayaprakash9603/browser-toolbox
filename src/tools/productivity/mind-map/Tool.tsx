@@ -1,3 +1,4 @@
+import './mindmap.css'
 import './i18n'
 
 import { ExternalLinkIcon, PlusIcon, Trash2Icon } from 'lucide-react'
@@ -56,7 +57,7 @@ export default function MindMapTool() {
 
   return (
     <ToolPage tool={tool}>
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+      <div className="mindmap-simulator mx-auto flex w-full max-w-md flex-col gap-4 p-1">
         <Button type="button" onClick={() => void handleNew()}>
           <PlusIcon className="size-4" aria-hidden="true" />
           {t('mindmap.gallery.new')}

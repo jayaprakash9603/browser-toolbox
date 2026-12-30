@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { MindMapLayout } from '@/core/mindmap'
 import { Button } from '@/shared/components/ui/button'
+import { MindMapSelect } from './MindMapSelect'
 
 export type ToolbarAction =
   | 'add-topic'
@@ -69,22 +70,15 @@ export function Toolbar({
       {iconButton(t('mindmap.toolbar.fit'), <Maximize2 className="size-4" />, 'fit')}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
       <Layers className="size-4 text-muted-foreground" aria-hidden="true" />
-      <label className="sr-only" htmlFor="mindmap-layout">
-        {t('mindmap.toolbar.layout')}
-      </label>
-      <select
+      <MindMapSelect
         id="mindmap-layout"
-        className="h-8 rounded-md border bg-background px-2 text-sm"
+        ariaLabel={t('mindmap.toolbar.layout')}
         value={layout}
         disabled={disabled}
-        onChange={(event) => onAction({ layout: event.target.value as MindMapLayout })}
-      >
-        {LAYOUTS.map((item) => (
-          <option key={item} value={item}>
-            {t(`mindmap.layout.${item}`)}
-          </option>
-        ))}
-      </select>
+        triggerClassName="w-28"
+        options={LAYOUTS.map((item) => ({ value: item, label: t(`mindmap.layout.${item}`) }))}
+        onValueChange={(value) => onAction({ layout: value as MindMapLayout })}
+      />
       {trailing ? <div className="ml-auto flex items-center gap-1">{trailing}</div> : null}
     </div>
   )

@@ -1,31 +1,223 @@
 /*
- * Canvas chrome for the mind map editor. The engine's own colors come from CSS variables
- * (--main-bgcolor, --root-bgcolor, ...), so a theme only sets those variables on the canvas.
+ * Mind map editor styling. Three layers:
+ *
+ * 1. The mobile simulator's design tokens (from its globals.css), scoped to the mind map. Every
+ *    shadcn-style control in the editor reads these variables, so buttons, menus, dialogs, inputs
+ *    and the status bar match the simulator without per-component changes.
+ * 2. Canvas chrome: background styles, node cards and selection states, all set from the canvas
+ *    theme variables below.
+ * 3. Motion: a short fade-in when a map opens. Off under the "No animation" setting and under the
+ *    OS reduced-motion preference.
  */
 
+/* ---- Simulator tokens: light ---- */
+.mindmap-simulator {
+  color-scheme: light;
+  --background: #fdfcf8;
+  --foreground: #1a1a1a;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #1a1a1a;
+  --popover: #ffffff;
+  --popover-foreground: #1a1a1a;
+  --primary: #7a50dc;
+  --primary-foreground: #ffffff;
+  --secondary: #f2ecfd;
+  --secondary-foreground: #673fc4;
+  --muted: #f4f4f5;
+  --muted-foreground: #4a4a4a;
+  --accent: #f2ecfd;
+  --accent-foreground: #673fc4;
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+  --success: oklch(0.56 0.128 158);
+  --warning: oklch(0.72 0.152 78);
+  --border: #e8e6e1;
+  --input: #e8e6e1;
+  --ring: #7a50dc;
+  --radius: 1rem;
+  --editor-gutter: #f4f4f5;
+  --editor-active-line: color-mix(in srgb, var(--primary) 6%, transparent);
+  --editor-selection: color-mix(in srgb, var(--primary) 18%, transparent);
+  --scroll-thumb: color-mix(in srgb, var(--foreground) 22%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--primary) 55%, transparent);
+  --scroll-track: transparent;
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent);
+  --shadow-card-hover: 0 4px 12px color-mix(in srgb, var(--primary) 12%, transparent);
+  --selection-background: color-mix(in srgb, var(--primary) 28%, white);
+  --selection-foreground: #1e1b4b;
+  font-family:
+    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* ---- Simulator tokens: dark (used when the map's theme is dark) ---- */
+.mindmap-simulator.dark {
+  color-scheme: dark;
+  --background: #141317;
+  --foreground: #f5f4f2;
+  --surface: #1c1b21;
+  --card: #1c1b21;
+  --card-foreground: #f5f4f2;
+  --popover: #1c1b21;
+  --popover-foreground: #f5f4f2;
+  --primary: #9a78e8;
+  --primary-foreground: #17111f;
+  --secondary: #282533;
+  --secondary-foreground: #d9cdf7;
+  --muted: #1c1b21;
+  --muted-foreground: #a8a5b0;
+  --accent: #282533;
+  --accent-foreground: #d9cdf7;
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: #ffffff;
+  --success: oklch(0.7 0.14 160);
+  --warning: oklch(0.79 0.145 80);
+  --border: #2c2a33;
+  --input: #2c2a33;
+  --ring: #9a78e8;
+  --editor-gutter: #1c1b21;
+  --scroll-thumb: color-mix(in srgb, var(--foreground) 22%, transparent);
+  --selection-background: color-mix(in srgb, var(--primary) 35%, black);
+  --selection-foreground: #f5f4f2;
+}
+
+/* ---- Canvas themes: background and engine colours ---- */
+.mindmap-theme-light {
+  --mm-canvas-bg: #fdfcf8;
+  --mm-grid: #d9d6cf;
+  --mm-grid-soft: rgb(26 26 26 / 0.05);
+  --mm-node-bg: #ffffff;
+  --mm-node-text: #1f2937;
+  --mm-root-bg: #7a50dc;
+  --mm-root-text: #ffffff;
+  --mm-selected: #7a50dc;
+  --mm-accent: #9d85d8;
+  --mm-text: #4b5563;
+}
+
+.mindmap-theme-dark {
+  --mm-canvas-bg: #141317;
+  --mm-grid: #2c2a33;
+  --mm-grid-soft: rgb(255 255 255 / 0.04);
+  --mm-node-bg: #1c1b21;
+  --mm-node-text: #f5f4f2;
+  --mm-root-bg: #9a78e8;
+  --mm-root-text: #17111f;
+  --mm-selected: #9a78e8;
+  --mm-accent: #b49cf0;
+  --mm-text: #d4d0db;
+}
+
+/* ---- Canvas background styles ---- */
 .mindmap-canvas {
   background-color: var(--mm-canvas-bg);
   background-image: radial-gradient(circle, var(--mm-grid) 1px, transparent 1px);
   background-size: 24px 24px;
+  transition: background-color 240ms ease;
+}
+
+.mindmap-canvas[data-canvas-bg='minimal'] {
+  background-image: none;
+}
+
+.mindmap-canvas[data-canvas-bg='grid'] {
+  background-image:
+    linear-gradient(var(--mm-grid-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mm-grid-soft) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/*
+ * The engine writes its colour variables inline on its map container, which would win over the
+ * canvas theme. These !important declarations beat that inline style, so the theme applies to
+ * every node and the selection ring.
+ */
+.mindmap-canvas .map-container {
+  --main-bgcolor: var(--mm-node-bg) !important;
+  --main-color: var(--mm-node-text) !important;
+  --root-bgcolor: var(--mm-root-bg) !important;
+  --root-color: var(--mm-root-text) !important;
+  --root-border-color: transparent !important;
+  --root-radius: 16px !important;
+  --main-radius: 12px !important;
+  --selected: var(--mm-selected) !important;
+  --accent-color: var(--mm-accent) !important;
+  --color: var(--mm-text) !important;
+  --bgcolor: transparent !important;
 }
 
 .mindmap-canvas .mind-elixir {
   background: transparent;
 }
 
-.mindmap-theme-light {
-  --mm-canvas-bg: #ffffff;
-  --mm-grid: #e2e8f0;
+/*
+ * The engine sets `position: relative` inline on its host element, which overrides the utility
+ * class that sizes it. This rule outranks that inline style, so the map keeps the viewport size and
+ * its root can be centred. Without it, a large map grows to its content height and opens blank.
+ */
+.mindmap-canvas > .mindmap-engine-host {
+  position: absolute !important;
+  inset: 0;
 }
 
-.mindmap-theme-dark {
-  --mm-canvas-bg: #0b1220;
-  --mm-grid: #1e293b;
-  --bgcolor: #0b1220;
-  --main-color: #cbd5e1;
-  --main-bgcolor: #1e293b;
-  --root-color: #f8fafc;
-  --root-bgcolor: #2563eb;
-  --root-border-color: #60a5fa;
-  --color: #e2e8f0;
+/* ---- Node cards: soft elevation and a clear selection ring ---- */
+.mindmap-canvas .me-tpc {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.mindmap-canvas .me-tpc:hover {
+  box-shadow: 0 6px 16px rgb(15 23 42 / 0.1);
+}
+
+.mindmap-canvas .me-tpc.selected {
+  box-shadow:
+    0 0 0 2px var(--mm-selected),
+    0 6px 18px rgb(15 23 42 / 0.12);
+}
+
+.mindmap-canvas svg path {
+  stroke-linecap: round;
+}
+
+/* ---- Motion ---- */
+@keyframes mm-canvas-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mindmap-canvas[data-motion='full'] .map-container {
+  animation: mm-canvas-fade 420ms ease-out both;
+}
+
+.mindmap-canvas[data-motion='minimal'] .map-container {
+  animation: mm-canvas-fade 160ms ease-out both;
+}
+
+.mindmap-canvas[data-motion='minimal'] .me-tpc {
+  transition: none;
+}
+
+.mindmap-canvas[data-motion='off'] .map-container,
+.mindmap-canvas[data-motion='off'] .me-tpc {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mindmap-canvas .map-container,
+  .mindmap-canvas .me-tpc,
+  .mindmap-canvas {
+    animation: none !important;
+    transition: none !important;
+  }
 }

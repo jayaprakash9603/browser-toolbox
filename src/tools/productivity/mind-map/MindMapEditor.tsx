@@ -47,7 +47,7 @@ import {
 import { useAutoSave, type SaveOutcome } from '@/shared/hooks/useAutoSave'
 import { Button } from '@/shared/components/ui/button'
 
-import { History, ListTree, Presentation, Search } from 'lucide-react'
+import { History, ListTree, Palette, Presentation, Search } from 'lucide-react'
 
 import { ExportMenu } from './components/ExportMenu'
 import { FindBar } from './components/FindBar'
@@ -59,6 +59,20 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { TourCard } from './components/TourCard'
 import { VersionsDialog } from './components/VersionsDialog'
 import './mindmap.css'
+import { MindMapSelect } from './components/MindMapSelect'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu'
+import {
+  CANVAS_BACKGROUNDS,
+  MOTION_MODES,
+  loadVisualSettings,
+  saveVisualSettings,
+  type VisualSettings,
+} from './visualSettings'
 import { cn } from '@/shared/utils/cn'
 import { RelationPanel, type RelationPanelModel } from './components/RelationPanel'
 import { TopicPanel, type TopicPanelModel } from './components/TopicPanel'
@@ -100,6 +114,14 @@ export function MindMapEditor({
   const [selection, setSelection] = useState<TopicPanelModel | null>(null)
   const [relation, setRelation] = useState<RelationPanelModel | null>(null)
   const [theme, setTheme] = useState<MindMapThemeId>('light')
+  const [visual, setVisual] = useState<VisualSettings>(() => loadVisualSettings())
+  const updateVisual = (patch: Partial<VisualSettings>) => {
+    setVisual((current) => {
+      const next = { ...current, ...patch }
+      saveVisualSettings(next)
+      return next
+    })
+  }
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [outline, setOutline] = useState<OutlineItem[]>([])
   const [outlineOpen, setOutlineOpen] = useState(false)
@@ -540,26 +562,61 @@ export function MindMapEditor({
   }
 
   return (
-    <div ref={shellRef} className="flex h-full min-h-0 flex-col bg-background">
+    <div
+      ref={shellRef}
+      className={cn(
+        'mindmap-simulator flex h-full min-h-0 flex-col bg-background',
+        theme === 'dark' && 'dark',
+      )}
+    >
       <Toolbar
         disabled={controlsDisabled}
         layout={layout}
         onAction={handleAction}
         trailing={
           <>
-            <label className="sr-only" htmlFor="mindmap-theme">
-              {t('mindmap.theme.label')}
-            </label>
-            <select
+            <MindMapSelect
               id="mindmap-theme"
-              className="h-8 rounded-md border bg-background px-2 text-sm"
+              ariaLabel={t('mindmap.theme.label')}
               value={theme}
               disabled={controlsDisabled}
-              onChange={(event) => handleThemeChange(event.target.value as MindMapThemeId)}
-            >
-              <option value="light">{t('mindmap.theme.light')}</option>
-              <option value="dark">{t('mindmap.theme.dark')}</option>
-            </select>
+              triggerClassName="w-24"
+              options={[
+                { value: 'light', label: t('mindmap.theme.light') },
+                { value: 'dark', label: t('mindmap.theme.dark') },
+              ]}
+              onValueChange={(value) => handleThemeChange(value as MindMapThemeId)}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('mindmap.visual.open')}
+                  title={t('mindmap.visual.open')}
+                >
+                  <Palette className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {CANVAS_BACKGROUNDS.map((option) => (
+                  <DropdownMenuItem
+                    key={option}
+                    onSelect={() => updateVisual({ background: option })}
+                  >
+                    {visual.background === option ? '✓ ' : '   '}
+                    {t(`mindmap.visual.bg.${option}`)}
+                  </DropdownMenuItem>
+                ))}
+                {MOTION_MODES.map((option) => (
+                  <DropdownMenuItem key={option} onSelect={() => updateVisual({ motion: option })}>
+                    {visual.motion === option ? '✓ ' : '   '}
+                    {t(`mindmap.visual.motion.${option}`)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               type="button"
               variant="ghost"
@@ -691,11 +748,13 @@ export function MindMapEditor({
             theme === 'dark' ? 'mindmap-theme-dark' : 'mindmap-theme-light',
           )}
           data-testid="mindmap-canvas"
+          data-canvas-bg={visual.background}
+          data-motion={visual.motion}
         >
           {load.phase === 'loading' ? (
             <p className="p-6 text-sm text-muted-foreground">{t('mindmap.loading')}</p>
           ) : null}
-          <div ref={containerRef} className="absolute inset-0" />
+          <div ref={containerRef} className="mindmap-engine-host absolute inset-0" />
           {load.phase === 'ready' ? <TourCard /> : null}
         </div>
         {relation || selection ? (

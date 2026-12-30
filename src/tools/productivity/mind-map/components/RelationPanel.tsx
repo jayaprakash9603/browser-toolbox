@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import type { MindMapDashStyle, MindMapRelation } from '@/core/mindmap'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { Label } from '@/shared/components/ui/label'
+import { MindMapSelect } from './MindMapSelect'
 
 export interface RelationPanelModel {
   id: string
@@ -39,12 +42,9 @@ export function RelationPanel({
       </p>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-relation-label" className="font-medium">
-          {t('mindmap.relation.label')}
-        </label>
-        <input
+        <Label htmlFor="mindmap-relation-label">{t('mindmap.relation.label')}</Label>
+        <Input
           id="mindmap-relation-label"
-          className="h-8 w-full rounded-md border bg-background px-2"
           value={label}
           maxLength={MAX_LABEL}
           disabled={disabled}
@@ -56,38 +56,33 @@ export function RelationPanel({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-relation-arrows" className="font-medium">
-          {t('mindmap.relation.direction')}
-        </label>
-        <select
+        <Label htmlFor="mindmap-relation-arrows">{t('mindmap.relation.direction')}</Label>
+        <MindMapSelect
           id="mindmap-relation-arrows"
-          className="h-8 w-full rounded-md border bg-background px-2"
           value={relation.arrows}
           disabled={disabled}
-          onChange={(event) => onPatch({ arrows: event.target.value as MindMapRelation['arrows'] })}
-        >
-          <option value="end">{t('mindmap.relation.arrowEnd')}</option>
-          <option value="both">{t('mindmap.relation.arrowBoth')}</option>
-        </select>
+          triggerClassName="w-full"
+          options={[
+            { value: 'end', label: t('mindmap.relation.arrowEnd') },
+            { value: 'both', label: t('mindmap.relation.arrowBoth') },
+          ]}
+          onValueChange={(value) => onPatch({ arrows: value as MindMapRelation['arrows'] })}
+        />
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="mindmap-relation-dash" className="font-medium">
-          {t('mindmap.relation.line')}
-        </label>
-        <select
+        <Label htmlFor="mindmap-relation-dash">{t('mindmap.relation.line')}</Label>
+        <MindMapSelect
           id="mindmap-relation-dash"
-          className="h-8 w-full rounded-md border bg-background px-2"
           value={relation.dash}
           disabled={disabled}
-          onChange={(event) => onPatch({ dash: event.target.value as MindMapDashStyle })}
-        >
-          {DASHES.map((dash) => (
-            <option key={dash} value={dash}>
-              {t(`mindmap.relation.dash.${dash}`)}
-            </option>
-          ))}
-        </select>
+          triggerClassName="w-full"
+          options={DASHES.map((dash) => ({
+            value: dash,
+            label: t(`mindmap.relation.dash.${dash}`),
+          }))}
+          onValueChange={(value) => onPatch({ dash: value as MindMapDashStyle })}
+        />
       </div>
 
       <Button type="button" variant="destructive" size="sm" disabled={disabled} onClick={onDelete}>

@@ -26,7 +26,7 @@ export function MindMapPage({ initialId }: { initialId: string | null }) {
   }, [initialId])
 
   return (
-    <div className="flex h-screen min-h-0 flex-col bg-background text-foreground">
+    <div className="mindmap-simulator flex h-screen min-h-0 flex-col bg-background text-foreground">
       <main className="min-h-0 flex-1">
         {mapId ? <MindMapEditor key={mapId} mapId={mapId} initialTopicId={initialTopicId} /> : null}
       </main>
