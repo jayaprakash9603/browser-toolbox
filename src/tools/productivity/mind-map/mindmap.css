@@ -274,8 +274,59 @@
   animation: mm-draw 200ms ease-out;
 }
 
+/*
+ * Fold toggles. The engine hides the toggle of every expanded node (opacity 0, shown on hover
+ * only), so only the hovered branch ever showed one. Keep them visible on every branch that has
+ * children; collapsed nodes already show a "+" at the same opacity.
+ */
+.mindmap-canvas .map-container .me-parent .me-epd.minus {
+  opacity: 0.6;
+}
+
+.mindmap-canvas .map-container .me-parent .me-epd.minus:hover,
+.mindmap-canvas .map-container .me-parent .me-epd:hover {
+  opacity: 1;
+}
+
+/* Opening a branch: its children slide out from the parent and cascade in, top to bottom. */
+@keyframes mm-branch-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mindmap-canvas[data-motion='full'] .me-children > .me-wrapper {
+  animation: mm-branch-open 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.mindmap-canvas[data-motion='full'] .me-children > .me-wrapper:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.mindmap-canvas[data-motion='full'] .me-children > .me-wrapper:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.mindmap-canvas[data-motion='full'] .me-children > .me-wrapper:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.mindmap-canvas[data-motion='full'] .me-children > .me-wrapper:nth-child(5) {
+  animation-delay: 160ms;
+}
+
+.mindmap-canvas[data-motion='full'] .me-children > .me-wrapper:nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
 .mindmap-canvas[data-motion='off'] .map-container,
 .mindmap-canvas[data-motion='off'] .me-tpc,
+.mindmap-canvas[data-motion='off'] .me-children > .me-wrapper,
 .mindmap-canvas[data-motion='off'] .lines path,
 .mindmap-canvas[data-motion='off'] .subLines path,
 .mindmap-canvas[data-motion='off'] .topiclinks path {
@@ -286,6 +337,7 @@
 @media (prefers-reduced-motion: reduce) {
   .mindmap-canvas .map-container,
   .mindmap-canvas .me-tpc,
+  .mindmap-canvas .me-children > .me-wrapper,
   .mindmap-canvas .lines path,
   .mindmap-canvas .subLines path,
   .mindmap-canvas .topiclinks path,
