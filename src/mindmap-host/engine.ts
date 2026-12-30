@@ -12,6 +12,7 @@ import { buildKeypressOverrides } from './keymap'
 import { MAX_UNDO_STEPS, trimUndoStack } from './history'
 import { findTopicElement } from './navigate'
 import { subBranchPath } from './subBranch'
+import { routeBlockedArrows, type RoutableArrow } from './arrowRouting'
 
 export interface EngineHandle {
   readonly instance: MindElixir
@@ -84,6 +85,24 @@ export function createEngine(
     const event = raw as ExpandEvent | undefined
     if (quietDepth > 0 || event?.name !== 'expandNode' || event.silent || !event.target) return
     foldDirectChildren(instance, event.target)
+  })
+
+  // Relation arrows are redrawn after every layout. When one crosses a topic it does not connect,
+  // its control points move sideways so the curve passes beside that topic instead.
+  const routed = instance as unknown as {
+    nodes: HTMLElement
+    arrows: RoutableArrow[]
+    renderArrow: () => void
+  }
+  instance.bus.addListener('linkDiv', () => {
+    const changed = routeBlockedArrows({
+      nodes: routed.nodes,
+      arrows: routed.arrows ?? [],
+      findTopic: (id) =>
+        (findTopicElement({ map: instance.map }, id) as HTMLElement | undefined) ?? null,
+      topics: () => [...instance.map.querySelectorAll<HTMLElement>('.me-tpc')],
+    })
+    if (changed) routed.renderArrow()
   })
 
   instance.bus.addListener('operation', () => trimUndoStack(instance.historyStack, MAX_UNDO_STEPS))
