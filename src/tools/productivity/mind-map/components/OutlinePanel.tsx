@@ -214,7 +214,7 @@ export function OutlinePanel({
                   }}
                   onDragEnd={endDrag}
                   className={cn(
-                    'flex h-7 items-center gap-0.5 rounded-md pr-0.5 transition-colors',
+                    'flex min-h-7 items-start gap-0.5 rounded-md py-0.5 pr-0.5 transition-colors',
                     selected ? 'bg-accent text-accent-foreground' : 'hover:bg-muted/70',
                     dragId === item.id && 'opacity-50',
                   )}
@@ -267,7 +267,7 @@ export function OutlinePanel({
                       aria-current={selected ? 'true' : undefined}
                       title={item.text}
                       className={cn(
-                        'min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left text-[13px] focus-visible:outline-2 focus-visible:outline-ring',
+                        'line-clamp-3 min-w-0 flex-1 break-words rounded px-1 py-0.5 text-left text-[13px] leading-snug focus-visible:outline-2 focus-visible:outline-ring',
                         selected ? 'font-medium' : 'font-normal',
                       )}
                       onClick={() => onSelect(item.id)}
@@ -278,7 +278,7 @@ export function OutlinePanel({
                     </button>
                   )}
 
-                  <div className="flex shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                  <div className="flex h-6 shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <Button
                       type="button"
                       variant="ghost"

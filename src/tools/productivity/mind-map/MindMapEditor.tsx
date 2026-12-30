@@ -60,6 +60,8 @@ import { RoadmapDialog, type RoadmapDialogState } from './roadmap/RoadmapDialog'
 import { FindBar } from './components/FindBar'
 import { ImportDialog } from './components/ImportDialog'
 import { OutlinePanel } from './components/OutlinePanel'
+import { OutlineResizeHandle } from './components/OutlineResizeHandle'
+import { readOutlineWidth, writeOutlineWidth } from './outlineWidth'
 import { StatusBar, type SaveState } from './components/StatusBar'
 import { Toolbar, type ToolbarAction } from './components/Toolbar'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -156,6 +158,11 @@ export function MindMapEditor({
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [outline, setOutline] = useState<OutlineItem[]>([])
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const [outlineWidth, setOutlineWidth] = useState<number>(() => readOutlineWidth())
+  const resizeOutline = (width: number) => {
+    setOutlineWidth(width)
+    writeOutlineWidth(width)
+  }
   const [roadmapDialog, setRoadmapDialog] = useState<RoadmapDialogState | null>(null)
   const roadmapFileRef = useRef<HTMLInputElement>(null)
   const openRoadmapSample = (view: RoadmapView) => {
@@ -935,7 +942,10 @@ export function MindMapEditor({
       ) : null}
       <div className="relative flex min-h-0 flex-1">
         {outlineOpen ? (
-          <aside className="absolute inset-y-0 left-0 z-10 flex w-64 max-w-[85%] flex-col overflow-hidden border-r bg-background md:static md:z-auto md:max-w-none md:shrink-0">
+          <aside
+            className="absolute inset-y-0 left-0 z-10 flex max-w-[85%] flex-col overflow-hidden border-r bg-background md:relative md:z-auto md:max-w-none md:shrink-0"
+            style={{ width: outlineWidth }}
+          >
             <OutlinePanel
               items={outline}
               collapsed={collapsed}
@@ -950,6 +960,7 @@ export function MindMapEditor({
               canDrop={canDropOutline}
               onClose={() => setOutlineOpen(false)}
             />
+            <OutlineResizeHandle width={outlineWidth} onChange={resizeOutline} />
           </aside>
         ) : null}
         <div

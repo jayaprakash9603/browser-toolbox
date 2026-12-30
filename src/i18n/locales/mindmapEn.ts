@@ -199,6 +199,8 @@ export const mindmapStrings = {
   'mindmap.versions.scope.map': 'Map',
   'mindmap.import.backupRestore': 'Restore backup as copies',
   'mindmap.import.backupDone': 'Restored {{count}} map(s) as new copies.',
+  'mindmap.outline.resize': 'Resize outline',
+  'mindmap.outline.resizeHint': 'Drag to resize. Double-click to reset the width.',
   'roadmap.menu.label': 'Roadmap types',
   'roadmap.menu.open': 'Open roadmap file…',
   'roadmap.view.label': 'Roadmap view',
