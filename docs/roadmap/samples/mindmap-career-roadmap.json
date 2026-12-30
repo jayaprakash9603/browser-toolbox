@@ -1,0 +1,204 @@
+{
+  "format": "browser-toolbox-roadmap",
+  "schemaVersion": 1,
+  "id": "sample-mindmap-career-2027",
+  "title": "2027 Career Roadmap",
+  "description": "Branch view: each lane is a branch and each item is a topic with its dates and progress.",
+  "view": "mindmap",
+  "start": "2027-01-01",
+  "end": "2027-12-31",
+  "lanes": [
+    { "id": "learning", "title": "Learning", "color": "indigo" },
+    { "id": "projects", "title": "Projects", "color": "violet" },
+    { "id": "portfolio", "title": "Portfolio", "color": "cyan" },
+    { "id": "interview", "title": "Interview Preparation", "color": "emerald" },
+    { "id": "applications", "title": "Job Applications", "color": "amber" },
+    { "id": "growth", "title": "Career Growth", "color": "rose" }
+  ],
+  "items": [
+    {
+      "id": "l1",
+      "lane": "learning",
+      "title": "Java fundamentals and OOP",
+      "start": "2027-01-04",
+      "end": "2027-02-14",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "l2",
+      "lane": "learning",
+      "title": "Data structures",
+      "start": "2027-02-15",
+      "end": "2027-03-14",
+      "progress": 75,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "l3",
+      "lane": "learning",
+      "title": "Algorithms",
+      "start": "2027-03-15",
+      "end": "2027-04-30",
+      "progress": 40,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "l4",
+      "lane": "learning",
+      "title": "Spring Boot",
+      "start": "2027-05-03",
+      "end": "2027-06-30",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "p1",
+      "lane": "projects",
+      "title": "Mini project",
+      "start": "2027-02-01",
+      "end": "2027-02-28",
+      "progress": 100,
+      "status": "done",
+      "priority": "medium"
+    },
+    {
+      "id": "p2",
+      "lane": "projects",
+      "title": "Backend application",
+      "start": "2027-03-01",
+      "end": "2027-05-15",
+      "progress": 70,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "p3",
+      "lane": "projects",
+      "title": "Full stack project",
+      "start": "2027-06-01",
+      "end": "2027-08-31",
+      "progress": 10,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "w1",
+      "lane": "portfolio",
+      "title": "GitHub profile and READMEs",
+      "start": "2027-03-01",
+      "end": "2027-03-31",
+      "progress": 60,
+      "status": "in-progress",
+      "priority": "medium"
+    },
+    {
+      "id": "w2",
+      "lane": "portfolio",
+      "title": "Portfolio website",
+      "start": "2027-06-01",
+      "end": "2027-06-30",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "w3",
+      "lane": "portfolio",
+      "title": "Resume and project showcase",
+      "start": "2027-07-01",
+      "end": "2027-07-31",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "i1",
+      "lane": "interview",
+      "title": "Coding practice",
+      "start": "2027-02-01",
+      "end": "2027-08-31",
+      "progress": 60,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "i2",
+      "lane": "interview",
+      "title": "System design",
+      "start": "2027-07-01",
+      "end": "2027-08-31",
+      "progress": 15,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "i3",
+      "lane": "interview",
+      "title": "Mock interviews",
+      "start": "2027-09-01",
+      "end": "2027-09-30",
+      "progress": 0,
+      "status": "blocked",
+      "priority": "medium",
+      "notes": "Needs two partners from the study group."
+    },
+    {
+      "id": "a1",
+      "lane": "applications",
+      "title": "Target companies list",
+      "start": "2027-08-01",
+      "end": "2027-08-15",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "a2",
+      "lane": "applications",
+      "title": "Applications and follow-ups",
+      "start": "2027-09-01",
+      "end": "2027-10-31",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "high"
+    },
+    {
+      "id": "g1",
+      "lane": "growth",
+      "title": "Networking and mentors",
+      "start": "2027-01-11",
+      "end": "2027-12-15",
+      "progress": 30,
+      "status": "in-progress",
+      "priority": "medium"
+    },
+    {
+      "id": "g2",
+      "lane": "growth",
+      "title": "Cloud certifications",
+      "start": "2027-10-04",
+      "end": "2027-11-12",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "low"
+    }
+  ],
+  "milestones": [
+    { "id": "mm1", "title": "Fundamentals completed", "date": "2027-02-14", "lane": "learning" },
+    { "id": "mm2", "title": "Portfolio live", "date": "2027-06-30", "lane": "portfolio" },
+    { "id": "mm3", "title": "Career transition", "date": "2027-10-31" }
+  ],
+  "dependencies": [
+    { "from": "l1", "to": "l2" },
+    { "from": "l2", "to": "l3" },
+    { "from": "p1", "to": "p2" },
+    { "from": "i1", "to": "i2" },
+    { "from": "i2", "to": "i3" },
+    { "from": "a1", "to": "a2" }
+  ]
+}

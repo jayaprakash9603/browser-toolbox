@@ -21,6 +21,24 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { Textarea } from '@/shared/components/ui/textarea'
+import { parseRoadmapText, type RoadmapParseResult } from '@/core/roadmap/parse'
+import { ROADMAP_FORMAT } from '@/core/roadmap/types'
+
+/**
+ * Roadmap JSON is recognised by its format marker and opens in the roadmap view instead of
+ * the mind map importer. Returns null for anything that is not a roadmap.
+ */
+function roadmapResult(text: string): RoadmapParseResult | null {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (typeof raw !== 'object' || raw === null) return null
+  if ((raw as { format?: unknown }).format !== ROADMAP_FORMAT) return null
+  return parseRoadmapText(text)
+}
 
 type Feedback =
   | { kind: 'none' }
@@ -39,6 +57,7 @@ export function ImportDialog({
   beforeApply,
   onReplaced,
   onCreated,
+  onRoadmap,
 }: {
   open: boolean
   mapId: string
@@ -47,6 +66,8 @@ export function ImportDialog({
   beforeApply: () => Promise<void>
   onReplaced: () => void
   onCreated: (newMapId: string) => void
+  /** Receives roadmap files; the dialog closes and the roadmap view opens instead. */
+  onRoadmap: (result: RoadmapParseResult) => void
 }) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -64,7 +85,17 @@ export function ImportDialog({
     onOpenChange(next)
   }
 
+  /** Opens a roadmap in the roadmap view. Returns true when the text was a roadmap. */
+  const routeRoadmap = (): boolean => {
+    const roadmap = roadmapResult(text)
+    if (!roadmap) return false
+    onRoadmap(roadmap)
+    handleOpenChange(false)
+    return true
+  }
+
   const check = () => {
+    if (routeRoadmap()) return
     const parsed = parseAny(text, format)
     setFeedback(
       parsed.ok
@@ -96,6 +127,7 @@ export function ImportDialog({
   }
 
   const apply = async (mode: ImportMode) => {
+    if (routeRoadmap()) return
     setBusy(true)
     try {
       if (mode === 'replace') await beforeApply()
@@ -122,7 +154,14 @@ export function ImportDialog({
 
   const loadFile = async (file: File | undefined) => {
     if (!file) return
-    setText(await file.text())
+    const content = await file.text()
+    const roadmap = roadmapResult(content)
+    if (roadmap) {
+      onRoadmap(roadmap)
+      handleOpenChange(false)
+      return
+    }
+    setText(content)
     setFeedback({ kind: 'none' })
   }
 

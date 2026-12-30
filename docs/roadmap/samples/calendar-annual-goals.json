@@ -1,0 +1,177 @@
+{
+  "format": "browser-toolbox-roadmap",
+  "schemaVersion": 1,
+  "id": "sample-calendar-goals-2027",
+  "title": "2027 Annual Roadmap",
+  "description": "Twelve-month calendar with goals, milestones and monthly completion.",
+  "view": "calendar",
+  "start": "2027-01-01",
+  "end": "2027-12-31",
+  "lanes": [
+    { "id": "learning", "title": "Learning", "color": "indigo" },
+    { "id": "projects", "title": "Projects", "color": "violet" },
+    { "id": "career", "title": "Career", "color": "emerald" }
+  ],
+  "items": [
+    {
+      "id": "j1",
+      "lane": "learning",
+      "title": "Java fundamentals",
+      "start": "2027-01-04",
+      "end": "2027-01-31",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "j2",
+      "lane": "learning",
+      "title": "OOP basics",
+      "start": "2027-01-18",
+      "end": "2027-02-14",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "j3",
+      "lane": "learning",
+      "title": "Data structures",
+      "start": "2027-02-01",
+      "end": "2027-02-28",
+      "progress": 75,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "j4",
+      "lane": "learning",
+      "title": "Algorithms",
+      "start": "2027-03-01",
+      "end": "2027-03-31",
+      "progress": 40,
+      "status": "in-progress",
+      "priority": "medium"
+    },
+    {
+      "id": "j5",
+      "lane": "learning",
+      "title": "Spring Boot",
+      "start": "2027-05-03",
+      "end": "2027-06-30",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "p1",
+      "lane": "projects",
+      "title": "First project: task API",
+      "start": "2027-01-25",
+      "end": "2027-02-19",
+      "progress": 100,
+      "status": "done",
+      "priority": "medium"
+    },
+    {
+      "id": "p2",
+      "lane": "projects",
+      "title": "Backend application",
+      "start": "2027-03-08",
+      "end": "2027-04-30",
+      "progress": 70,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "p3",
+      "lane": "projects",
+      "title": "Full stack project",
+      "start": "2027-05-03",
+      "end": "2027-07-30",
+      "progress": 20,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "p4",
+      "lane": "projects",
+      "title": "Portfolio website",
+      "start": "2027-06-01",
+      "end": "2027-06-30",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "c1",
+      "lane": "career",
+      "title": "Networking and mentors",
+      "start": "2027-01-11",
+      "end": "2027-12-15",
+      "progress": 30,
+      "status": "in-progress",
+      "priority": "medium"
+    },
+    {
+      "id": "c2",
+      "lane": "career",
+      "title": "Coding practice",
+      "start": "2027-02-01",
+      "end": "2027-05-31",
+      "progress": 60,
+      "status": "in-progress",
+      "priority": "high",
+      "notes": "Three problems per week."
+    },
+    {
+      "id": "c3",
+      "lane": "career",
+      "title": "System design and mock interviews",
+      "start": "2027-07-01",
+      "end": "2027-08-31",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "high"
+    },
+    {
+      "id": "c4",
+      "lane": "career",
+      "title": "Job applications",
+      "start": "2027-09-01",
+      "end": "2027-10-31",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "high"
+    },
+    {
+      "id": "c5",
+      "lane": "career",
+      "title": "Cloud certification",
+      "start": "2027-10-04",
+      "end": "2027-11-12",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "low"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "cm1",
+      "title": "Learning fundamentals completed",
+      "date": "2027-02-14",
+      "lane": "learning"
+    },
+    { "id": "cm2", "title": "Portfolio completed", "date": "2027-06-30", "lane": "projects" },
+    { "id": "cm3", "title": "Career transition", "date": "2027-10-31", "lane": "career" },
+    { "id": "cm4", "title": "Annual review", "date": "2027-12-15" }
+  ],
+  "dependencies": [
+    { "from": "j2", "to": "j3" },
+    { "from": "j3", "to": "j4" },
+    { "from": "p1", "to": "p2" },
+    { "from": "p2", "to": "p3" },
+    { "from": "c2", "to": "c3" },
+    { "from": "c3", "to": "c4" }
+  ]
+}

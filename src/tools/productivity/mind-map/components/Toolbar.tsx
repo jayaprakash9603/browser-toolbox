@@ -1,4 +1,4 @@
-import { Layers, Link2, Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { Link2, Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { MindMapLayout } from '@/core/mindmap'
@@ -25,12 +25,15 @@ export function Toolbar({
   layout,
   onAction,
   trailing,
+  roadmapMenu,
 }: {
   disabled: boolean
   layout: MindMapLayout
   onAction: (action: ToolbarAction) => void
   /** Extra controls (import/export) rendered at the end of the bar. */
   trailing?: React.ReactNode
+  /** Roadmap type menu, shown in place of the layout icon. */
+  roadmapMenu?: React.ReactNode
 }) {
   const { t } = useTranslation()
   const iconButton = (label: string, icon: React.ReactNode, action: ToolbarAction) => (
@@ -65,7 +68,7 @@ export function Toolbar({
       {iconButton(t('mindmap.toolbar.undo'), <Undo2 className="size-4" />, 'undo')}
       {iconButton(t('mindmap.toolbar.redo'), <Redo2 className="size-4" />, 'redo')}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-      <Layers className="size-4 text-muted-foreground" aria-hidden="true" />
+      {roadmapMenu}
       <MindMapSelect
         id="mindmap-layout"
         ariaLabel={t('mindmap.toolbar.layout')}

@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  adjacentMoveTarget,
+  collapsedTopicIds,
   findTopicById,
   countSubtree,
   findTopicMatches,
   flattenOutline,
+  isSameOrDescendant,
   subtreeHasContent,
   type MindMapRelation,
   getMap,
@@ -47,9 +50,13 @@ import {
 import { useAutoSave, type SaveOutcome } from '@/shared/hooks/useAutoSave'
 import { Button } from '@/shared/components/ui/button'
 
-import { History, ListTree, Palette, Presentation, Search } from 'lucide-react'
+import { History, Layers, ListTree, Palette, Presentation, Search } from 'lucide-react'
 
+import { parseRoadmapText, type RoadmapParseResult } from '@/core/roadmap/parse'
+import { sampleForView } from '@/core/roadmap/samples'
+import { ROADMAP_VIEWS, type RoadmapView } from '@/core/roadmap/types'
 import { ExportMenu } from './components/ExportMenu'
+import { RoadmapDialog, type RoadmapDialogState } from './roadmap/RoadmapDialog'
 import { FindBar } from './components/FindBar'
 import { ImportDialog } from './components/ImportDialog'
 import { OutlinePanel } from './components/OutlinePanel'
@@ -65,6 +72,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu'
 import {
@@ -147,6 +155,38 @@ export function MindMapEditor({
   }
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [outline, setOutline] = useState<OutlineItem[]>([])
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const [roadmapDialog, setRoadmapDialog] = useState<RoadmapDialogState | null>(null)
+  const roadmapFileRef = useRef<HTMLInputElement>(null)
+  const openRoadmapSample = (view: RoadmapView) => {
+    const sample = sampleForView(view)
+    setRoadmapDialog(
+      sample
+        ? { roadmap: sample, view, errors: null }
+        : { roadmap: null, view, errors: [{ path: '', message: t('roadmap.dialog.noSample') }] },
+    )
+  }
+  const openRoadmapFile = async (file: File) => {
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      setRoadmapDialog({
+        roadmap: null,
+        view: 'timeline',
+        errors: [{ path: '', message: t('roadmap.dialog.readError') }],
+      })
+      return
+    }
+    showRoadmapResult(parseRoadmapText(text))
+  }
+  const showRoadmapResult = (result: RoadmapParseResult) => {
+    setRoadmapDialog(
+      result.ok
+        ? { roadmap: result.document, view: result.document.view, errors: null }
+        : { roadmap: null, view: 'timeline', errors: result.errors },
+    )
+  }
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
   const [findQuery, setFindQuery] = useState('')
@@ -257,6 +297,7 @@ export function MindMapEditor({
       setTopicCount(countTopics(next.root))
       setLayout(next.layout ?? 'side')
       setOutline(flattenOutline(next.root))
+      setCollapsed(new Set(collapsedTopicIds(next.root)))
       handleChange(next)
       refreshSelection()
       refreshRelation()
@@ -308,6 +349,7 @@ export function MindMapEditor({
       setTopicCount(countTopics(parsed.document.root))
       setLayout(parsed.document.layout ?? 'side')
       setOutline(flattenOutline(parsed.document.root))
+      setCollapsed(new Set(collapsedTopicIds(parsed.document.root)))
       setTheme(parsed.document.theme)
       setLoad({ phase: 'ready' })
       // Deep link: ?topic=<id> selects and centers that topic once the map is on screen.
@@ -502,6 +544,82 @@ export function MindMapEditor({
     patchTopic(engine.instance as unknown as TopicPatchHost, el, patch)
   }
 
+  // ---- Outline: folding, renaming and moving go through the engine, so the canvas stays in step ----
+
+  const engineTopic = (id: string) => {
+    const instance = engineRef.current?.instance
+    if (!instance) return null
+    const el = findTopicElement(instance as unknown as { map: HTMLElement }, id)
+    return el ? { instance, el } : null
+  }
+
+  const currentRoot = (): MindMapTopic | null => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    return engine && base ? engine.read(base).root : null
+  }
+
+  const setFolded = (id: string, fold: boolean) => {
+    const found = engineTopic(id)
+    if (!found) return
+    found.instance.expandNode(found.el as never, !fold)
+    changeRef.current()
+  }
+
+  const expandEverything = () => {
+    const root = currentRoot()
+    const found = root ? engineTopic(root.id) : null
+    if (!found) return
+    found.instance.expandNodeAll(found.el as never, true)
+    changeRef.current()
+  }
+
+  const collapseEverything = () => {
+    const root = currentRoot()
+    if (!root) return
+    // Keep the first level visible and fold everything beneath it.
+    for (const child of root.children) {
+      const found = engineTopic(child.id)
+      if (found) found.instance.expandNodeAll(found.el as never, false)
+    }
+    changeRef.current()
+  }
+
+  const renameTopic = (id: string, text: string) => {
+    const found = engineTopic(id)
+    if (!found) return
+    void found.instance.reshapeNode(found.el as never, { topic: text })
+  }
+
+  const moveTopic = (id: string, target: { id: string; position: 'before' | 'after' | 'in' }) => {
+    const root = currentRoot()
+    const instance = engineRef.current?.instance
+    if (!root || !instance) return
+    // The root has no siblings, and a topic cannot move into its own subtree.
+    if (target.id === root.id && target.position !== 'in') return
+    if (isSameOrDescendant(root, id, target.id)) return
+    const from = engineTopic(id)
+    const to = engineTopic(target.id)
+    if (!from || !to) return
+    const fromList = [from.el as never]
+    const toEl = to.el as never
+    if (target.position === 'in') void instance.moveNodesIn(fromList, toEl)
+    else if (target.position === 'before') void instance.moveNodesBefore(fromList, toEl)
+    else void instance.moveNodesAfter(fromList, toEl)
+  }
+
+  const moveAdjacent = (id: string, direction: 'up' | 'down') => {
+    const root = currentRoot()
+    if (!root) return
+    const target = adjacentMoveTarget(root, id, direction)
+    if (target) moveTopic(id, target)
+  }
+
+  const canDropOutline = (dragId: string, targetId: string) => {
+    const root = currentRoot()
+    return root !== null && !isSameOrDescendant(root, dragId, targetId)
+  }
+
   const handleImage = async (file: File) => {
     try {
       const dataUri = await new Promise<string>((resolve, reject) => {
@@ -601,6 +719,33 @@ export function MindMapEditor({
         disabled={controlsDisabled}
         layout={layout}
         onAction={handleAction}
+        roadmapMenu={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t('roadmap.menu.label')}
+                title={t('roadmap.menu.label')}
+                disabled={controlsDisabled}
+              >
+                <Layers className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {ROADMAP_VIEWS.map((view) => (
+                <DropdownMenuItem key={view} onSelect={() => openRoadmapSample(view)}>
+                  {t(`roadmap.view.${view}`)}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => roadmapFileRef.current?.click()}>
+                {t('roadmap.menu.open')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
         trailing={
           <>
             <MindMapSelect
@@ -704,11 +849,35 @@ export function MindMapEditor({
           </>
         }
       />
+      <input
+        ref={roadmapFileRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void openRoadmapFile(file)
+        }}
+      />
+      <RoadmapDialog
+        state={roadmapDialog}
+        onViewChange={(view) =>
+          setRoadmapDialog((current) => (current ? { ...current, view } : current))
+        }
+        onOpenChange={(open) => {
+          if (!open) setRoadmapDialog(null)
+        }}
+        onOpenFile={() => roadmapFileRef.current?.click()}
+      />
       <ImportDialog
         open={importOpen}
         mapId={mapId}
         onOpenChange={setImportOpen}
         beforeApply={() => autosave.flush()}
+        onRoadmap={showRoadmapResult}
         onReplaced={() => {
           setLoad({ phase: 'loading' })
           setReloadNonce((value) => value + 1)
@@ -766,8 +935,21 @@ export function MindMapEditor({
       ) : null}
       <div className="relative flex min-h-0 flex-1">
         {outlineOpen ? (
-          <aside className="absolute inset-y-0 left-0 z-10 w-56 max-w-[85%] overflow-auto border-r bg-background md:static md:z-auto md:max-w-none md:shrink-0">
-            <OutlinePanel items={outline} selectedId={selection?.id ?? null} onSelect={focusById} />
+          <aside className="absolute inset-y-0 left-0 z-10 flex w-64 max-w-[85%] flex-col overflow-hidden border-r bg-background md:static md:z-auto md:max-w-none md:shrink-0">
+            <OutlinePanel
+              items={outline}
+              collapsed={collapsed}
+              selectedId={selection?.id ?? null}
+              onSelect={focusById}
+              onToggle={(id) => setFolded(id, !collapsed.has(id))}
+              onExpandAll={expandEverything}
+              onCollapseAll={collapseEverything}
+              onRename={renameTopic}
+              onMove={moveTopic}
+              onMoveAdjacent={moveAdjacent}
+              canDrop={canDropOutline}
+              onClose={() => setOutlineOpen(false)}
+            />
           </aside>
         ) : null}
         <div
@@ -787,25 +969,28 @@ export function MindMapEditor({
           {load.phase === 'ready' ? <TourCard /> : null}
         </div>
         {relation || selection ? (
-          <aside className="absolute inset-y-0 right-0 z-10 w-72 max-w-[85%] overflow-auto border-l bg-background md:static md:z-auto md:max-w-none md:shrink-0">
-            {relation ? (
-              <RelationPanel
-                key={relation.id}
-                relation={relation}
-                disabled={controlsDisabled}
-                onPatch={handleRelationPatch}
-                onDelete={() => setPendingDelete({ kind: 'relation' })}
-              />
-            ) : selection ? (
-              <TopicPanel
-                key={selection.id}
-                topic={{ ...selection, imageUrl }}
-                disabled={controlsDisabled}
-                onPatch={handlePatch}
-                onImage={(file) => void handleImage(file)}
-                onClearImage={() => handlePatch({ meta: { image: undefined } })}
-              />
-            ) : null}
+          <aside className="absolute inset-y-0 right-0 z-10 flex w-72 max-w-[85%] flex-col overflow-hidden border-l bg-background md:static md:z-auto md:max-w-none md:shrink-0">
+            {/* The only scroll area in the panel, so the app shows one scrollbar here. */}
+            <div className="mindmap-scroll min-h-0 flex-1 overflow-y-auto">
+              {relation ? (
+                <RelationPanel
+                  key={relation.id}
+                  relation={relation}
+                  disabled={controlsDisabled}
+                  onPatch={handleRelationPatch}
+                  onDelete={() => setPendingDelete({ kind: 'relation' })}
+                />
+              ) : selection ? (
+                <TopicPanel
+                  key={selection.id}
+                  topic={{ ...selection, imageUrl }}
+                  disabled={controlsDisabled}
+                  onPatch={handlePatch}
+                  onImage={(file) => void handleImage(file)}
+                  onClearImage={() => handlePatch({ meta: { image: undefined } })}
+                />
+              ) : null}
+            </div>
           </aside>
         ) : null}
       </div>

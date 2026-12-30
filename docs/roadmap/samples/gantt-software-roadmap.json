@@ -1,0 +1,182 @@
+{
+  "format": "browser-toolbox-roadmap",
+  "schemaVersion": 1,
+  "id": "sample-gantt-software-2027",
+  "title": "Software Development Roadmap",
+  "description": "Gantt plan with phases, finish-to-start dependencies, priorities and progress.",
+  "view": "gantt",
+  "start": "2027-01-04",
+  "end": "2027-06-30",
+  "lanes": [
+    { "id": "planning", "title": "Planning", "color": "indigo" },
+    { "id": "design", "title": "Design", "color": "violet" },
+    { "id": "development", "title": "Development", "color": "cyan" },
+    { "id": "testing", "title": "Testing", "color": "amber" },
+    { "id": "deployment", "title": "Deployment", "color": "emerald" }
+  ],
+  "items": [
+    {
+      "id": "req",
+      "lane": "planning",
+      "title": "Requirements analysis",
+      "start": "2027-01-04",
+      "end": "2027-01-15",
+      "progress": 100,
+      "status": "done",
+      "priority": "critical"
+    },
+    {
+      "id": "arch",
+      "lane": "planning",
+      "title": "Technical architecture",
+      "start": "2027-01-18",
+      "end": "2027-02-05",
+      "progress": 100,
+      "status": "done",
+      "priority": "critical"
+    },
+    {
+      "id": "approval",
+      "lane": "planning",
+      "title": "Project approval",
+      "start": "2027-02-08",
+      "end": "2027-02-10",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "wire",
+      "lane": "design",
+      "title": "Wireframes and user flows",
+      "start": "2027-02-11",
+      "end": "2027-02-19",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "ui",
+      "lane": "design",
+      "title": "UI design system",
+      "start": "2027-02-22",
+      "end": "2027-03-12",
+      "progress": 85,
+      "status": "in-progress",
+      "priority": "critical"
+    },
+    {
+      "id": "proto",
+      "lane": "design",
+      "title": "Clickable prototype",
+      "start": "2027-03-15",
+      "end": "2027-03-26",
+      "progress": 40,
+      "status": "in-progress",
+      "priority": "medium"
+    },
+    {
+      "id": "fe",
+      "lane": "development",
+      "title": "Frontend application",
+      "start": "2027-03-29",
+      "end": "2027-04-30",
+      "progress": 65,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "be",
+      "lane": "development",
+      "title": "Backend services",
+      "start": "2027-03-29",
+      "end": "2027-05-07",
+      "progress": 55,
+      "status": "in-progress",
+      "priority": "critical"
+    },
+    {
+      "id": "auth",
+      "lane": "development",
+      "title": "Authentication and authorization",
+      "start": "2027-04-12",
+      "end": "2027-05-14",
+      "progress": 30,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "integ",
+      "lane": "development",
+      "title": "Integration",
+      "start": "2027-05-10",
+      "end": "2027-05-28",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "high"
+    },
+    {
+      "id": "unit",
+      "lane": "testing",
+      "title": "Unit and integration tests",
+      "start": "2027-05-31",
+      "end": "2027-06-11",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "high"
+    },
+    {
+      "id": "perf",
+      "lane": "testing",
+      "title": "Performance and security tests",
+      "start": "2027-06-14",
+      "end": "2027-06-22",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "stage",
+      "lane": "deployment",
+      "title": "Staging rollout",
+      "start": "2027-06-23",
+      "end": "2027-06-25",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "prod",
+      "lane": "deployment",
+      "title": "Production launch",
+      "start": "2027-06-28",
+      "end": "2027-06-30",
+      "progress": 0,
+      "status": "blocked",
+      "priority": "critical",
+      "notes": "Blocked until the security review is signed off."
+    }
+  ],
+  "milestones": [
+    { "id": "gm1", "title": "Architecture approved", "date": "2027-02-10", "lane": "planning" },
+    { "id": "gm2", "title": "Design freeze", "date": "2027-03-26", "lane": "design" },
+    { "id": "gm3", "title": "Feature complete", "date": "2027-05-28", "lane": "development" },
+    { "id": "gm4", "title": "Release", "date": "2027-06-30", "lane": "deployment" }
+  ],
+  "dependencies": [
+    { "from": "req", "to": "arch" },
+    { "from": "arch", "to": "approval" },
+    { "from": "approval", "to": "wire" },
+    { "from": "wire", "to": "ui" },
+    { "from": "ui", "to": "proto" },
+    { "from": "proto", "to": "fe" },
+    { "from": "arch", "to": "be" },
+    { "from": "be", "to": "auth" },
+    { "from": "fe", "to": "integ" },
+    { "from": "auth", "to": "integ" },
+    { "from": "integ", "to": "unit" },
+    { "from": "unit", "to": "perf" },
+    { "from": "perf", "to": "stage" },
+    { "from": "stage", "to": "prod" }
+  ]
+}

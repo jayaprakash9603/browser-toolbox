@@ -1,0 +1,195 @@
+{
+  "format": "browser-toolbox-roadmap",
+  "schemaVersion": 1,
+  "id": "sample-timeline-product-2027",
+  "title": "2027 Product Development Roadmap",
+  "description": "Horizontal timeline with lanes, milestones and dependencies for a yearly product plan.",
+  "view": "timeline",
+  "start": "2027-01-01",
+  "end": "2027-12-31",
+  "lanes": [
+    { "id": "strategy", "title": "Product Strategy", "color": "indigo" },
+    { "id": "design", "title": "UI/UX Design", "color": "violet" },
+    { "id": "frontend", "title": "Frontend Development", "color": "cyan" },
+    { "id": "backend", "title": "Backend Development", "color": "emerald" },
+    { "id": "testing", "title": "Testing", "color": "amber" },
+    { "id": "launch", "title": "Launch and Marketing", "color": "rose" }
+  ],
+  "items": [
+    {
+      "id": "s1",
+      "lane": "strategy",
+      "title": "Market discovery and OKRs",
+      "start": "2027-01-04",
+      "end": "2027-02-12",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "s2",
+      "lane": "strategy",
+      "title": "Feature prioritization",
+      "start": "2027-02-15",
+      "end": "2027-03-31",
+      "progress": 80,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "d1",
+      "lane": "design",
+      "title": "Research and planning",
+      "start": "2027-01-11",
+      "end": "2027-02-05",
+      "progress": 100,
+      "status": "done",
+      "priority": "medium"
+    },
+    {
+      "id": "d2",
+      "lane": "design",
+      "title": "Wireframes",
+      "start": "2027-02-08",
+      "end": "2027-03-05",
+      "progress": 100,
+      "status": "done",
+      "priority": "medium"
+    },
+    {
+      "id": "d3",
+      "lane": "design",
+      "title": "Visual design",
+      "start": "2027-03-08",
+      "end": "2027-04-16",
+      "progress": 85,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "d4",
+      "lane": "design",
+      "title": "Prototype",
+      "start": "2027-04-19",
+      "end": "2027-05-14",
+      "progress": 50,
+      "status": "in-progress",
+      "priority": "medium"
+    },
+    {
+      "id": "f1",
+      "lane": "frontend",
+      "title": "Architecture",
+      "start": "2027-03-01",
+      "end": "2027-03-26",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "f2",
+      "lane": "frontend",
+      "title": "Component development",
+      "start": "2027-04-01",
+      "end": "2027-06-18",
+      "progress": 68,
+      "status": "in-progress",
+      "priority": "high"
+    },
+    {
+      "id": "f3",
+      "lane": "frontend",
+      "title": "Integration",
+      "start": "2027-06-21",
+      "end": "2027-07-30",
+      "progress": 25,
+      "status": "not-started",
+      "priority": "medium"
+    },
+    {
+      "id": "b1",
+      "lane": "backend",
+      "title": "API design",
+      "start": "2027-02-01",
+      "end": "2027-03-05",
+      "progress": 100,
+      "status": "done",
+      "priority": "high"
+    },
+    {
+      "id": "b2",
+      "lane": "backend",
+      "title": "Database schema",
+      "start": "2027-03-08",
+      "end": "2027-04-02",
+      "progress": 100,
+      "status": "done",
+      "priority": "medium"
+    },
+    {
+      "id": "b3",
+      "lane": "backend",
+      "title": "Authentication and OAuth",
+      "start": "2027-04-05",
+      "end": "2027-05-21",
+      "progress": 75,
+      "status": "in-progress",
+      "priority": "critical"
+    },
+    {
+      "id": "b4",
+      "lane": "backend",
+      "title": "Sync and integrations",
+      "start": "2027-06-01",
+      "end": "2027-07-23",
+      "progress": 15,
+      "status": "blocked",
+      "priority": "high",
+      "notes": "Waiting on the partner API sandbox."
+    },
+    {
+      "id": "t1",
+      "lane": "testing",
+      "title": "End-to-end and security QA",
+      "start": "2027-07-26",
+      "end": "2027-09-10",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "critical"
+    },
+    {
+      "id": "t2",
+      "lane": "testing",
+      "title": "Beta user testing",
+      "start": "2027-09-13",
+      "end": "2027-10-15",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "high"
+    },
+    {
+      "id": "l1",
+      "lane": "launch",
+      "title": "Launch campaign",
+      "start": "2027-10-18",
+      "end": "2027-12-10",
+      "progress": 0,
+      "status": "not-started",
+      "priority": "medium"
+    }
+  ],
+  "milestones": [
+    { "id": "m1", "title": "MVP completed", "date": "2027-03-31" },
+    { "id": "m2", "title": "Beta release", "date": "2027-07-30", "lane": "testing" },
+    { "id": "m3", "title": "Testing completed", "date": "2027-10-15" },
+    { "id": "m4", "title": "Product launch", "date": "2027-11-30", "lane": "launch" }
+  ],
+  "dependencies": [
+    { "from": "d2", "to": "d3" },
+    { "from": "b2", "to": "b3" },
+    { "from": "f2", "to": "f3" },
+    { "from": "f3", "to": "t1" },
+    { "from": "t1", "to": "t2" },
+    { "from": "t2", "to": "l1" }
+  ]
+}

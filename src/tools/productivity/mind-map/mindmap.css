@@ -185,6 +185,16 @@
   stroke-linecap: round;
 }
 
+/*
+ * Side panel scroll areas. Each panel has exactly one scroll container; the scrollbar is thin and
+ * the gutter is reserved so content does not shift when it appears.
+ */
+.mindmap-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+  scrollbar-gutter: stable;
+}
+
 /* ---- Motion ---- */
 @keyframes mm-canvas-fade {
   from {
@@ -207,8 +217,68 @@
   transition: none;
 }
 
+/* Node cards fade in whenever the engine builds them (on open, expand and collapse). */
+@keyframes mm-node-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Main connectors draw in from their root. The engine rebuilds `.lines` on every layout pass, so
+ * the draw-in plays whenever branches change. The dash values only exist during the animation, so
+ * the finished line is solid again.
+ */
+@keyframes mm-draw {
+  from {
+    stroke-dasharray: 2000;
+    stroke-dashoffset: 2000;
+  }
+  to {
+    stroke-dasharray: 2000;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Relations flow: their dash pattern (set by the engine) slides along the curve. */
+@keyframes mm-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.mindmap-canvas[data-motion='full'] .me-tpc {
+  animation: mm-node-in 360ms ease-out both;
+}
+
+.mindmap-canvas[data-motion='full'] .lines path,
+.mindmap-canvas[data-motion='full'] .subLines path {
+  animation: mm-draw 520ms ease-out;
+}
+
+.mindmap-canvas[data-motion='full']
+  .topiclinks
+  path[stroke-dasharray]:not([stroke-dasharray='none']) {
+  animation: mm-flow 1.2s linear infinite;
+}
+
+.mindmap-canvas[data-motion='minimal'] .me-tpc {
+  animation: mm-node-in 160ms ease-out both;
+}
+
+.mindmap-canvas[data-motion='minimal'] .lines path,
+.mindmap-canvas[data-motion='minimal'] .subLines path {
+  animation: mm-draw 200ms ease-out;
+}
+
 .mindmap-canvas[data-motion='off'] .map-container,
-.mindmap-canvas[data-motion='off'] .me-tpc {
+.mindmap-canvas[data-motion='off'] .me-tpc,
+.mindmap-canvas[data-motion='off'] .lines path,
+.mindmap-canvas[data-motion='off'] .subLines path,
+.mindmap-canvas[data-motion='off'] .topiclinks path {
   animation: none !important;
   transition: none !important;
 }
@@ -216,6 +286,9 @@
 @media (prefers-reduced-motion: reduce) {
   .mindmap-canvas .map-container,
   .mindmap-canvas .me-tpc,
+  .mindmap-canvas .lines path,
+  .mindmap-canvas .subLines path,
+  .mindmap-canvas .topiclinks path,
   .mindmap-canvas {
     animation: none !important;
     transition: none !important;

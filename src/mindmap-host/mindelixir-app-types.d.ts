@@ -31,6 +31,11 @@ export default class MindElixir {
   addChild(): void
   insertSibling(type: 'before' | 'after'): void
   removeNodes(nodes: unknown[]): Promise<void | undefined>
+  expandNode(tpc: unknown, isExpand?: boolean): void
+  expandNodeAll(tpc: unknown, isExpand?: boolean): void
+  moveNodesIn(from: unknown[], to: unknown): Promise<boolean | undefined>
+  moveNodesBefore(from: unknown[], to: unknown): Promise<boolean | undefined>
+  moveNodesAfter(from: unknown[], to: unknown): Promise<boolean | undefined>
   undo(): void
   redo(): void
   scale(value: number): void

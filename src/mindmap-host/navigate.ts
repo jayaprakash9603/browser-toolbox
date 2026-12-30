@@ -16,7 +16,8 @@ export interface PresentationHost {
 }
 
 export function findTopicElement(host: { map: HTMLElement }, id: string): TopicElement | undefined {
-  const candidates = host.map.querySelectorAll<TopicElement>('me-tpc')
+  // The engine renders each topic as a div with the `me-tpc` class, not as a custom element.
+  const candidates = host.map.querySelectorAll<TopicElement>('.me-tpc')
   for (const el of Array.from(candidates)) {
     if (el.nodeObj?.id === id) return el
   }
