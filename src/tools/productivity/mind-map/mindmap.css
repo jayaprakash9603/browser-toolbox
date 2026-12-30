@@ -279,6 +279,40 @@
  * only), so only the hovered branch ever showed one. Keep them visible on every branch that has
  * children; collapsed nodes already show a "+" at the same opacity.
  */
+/*
+ * Place the toggle the way the root's branches already are: centred on the topic's height, straddling
+ * its edge on the side the children grow toward. The engine puts deeper toggles at the topic's bottom
+ * edge, which lands them on the connector lines.
+ */
+.mindmap-canvas .map-container .me-nodes:not(.down) .me-parent > .me-epd {
+  top: calc(50% - 9px);
+}
+
+.mindmap-canvas .map-container .me-nodes:not(.down) .lhs .me-parent > .me-epd {
+  left: -9px;
+  right: auto;
+}
+
+.mindmap-canvas .map-container .me-nodes:not(.down) .rhs .me-parent > .me-epd {
+  right: -9px;
+  left: auto;
+}
+
+/*
+ * Deeper topics' parent boxes carry the node gap as horizontal padding on both sides (the root's
+ * branches do not), so their toggle is offset by that gap before the same 9px straddle.
+ * `.lhs` / `.rhs` are the root-level containers, which are ancestors of the deeper `.me-children`.
+ */
+.mindmap-canvas .map-container .me-nodes:not(.down) .lhs .me-children .me-parent > .me-epd {
+  left: calc(var(--node-gap-x, 0px) - 9px);
+  right: auto;
+}
+
+.mindmap-canvas .map-container .me-nodes:not(.down) .rhs .me-children .me-parent > .me-epd {
+  right: calc(var(--node-gap-x, 0px) - 9px);
+  left: auto;
+}
+
 .mindmap-canvas .map-container .me-parent .me-epd.minus {
   opacity: 0.6;
 }
