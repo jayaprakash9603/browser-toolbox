@@ -37,9 +37,7 @@
                 "id": "java-p1-s1-practice",
                 "text": "Practice: Verify with java -version",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Install the JDK and an IDE. Work through the subtopics below, then build one small program that uses them together.",
@@ -49,9 +47,9 @@
               "priority": 1
             },
             "style": {
-              "fill": "#DBEAFE",
-              "color": "#1E3A8A",
-              "fontWeight": 400,
+              "fill": "#2563EB",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -76,9 +74,7 @@
                 "id": "java-p1-s2-practice",
                 "text": "Practice: Compile a two-file program",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Hello World and compilation. Work through the subtopics below, then build one small program that uses them together.",
@@ -88,9 +84,9 @@
               "priority": 1
             },
             "style": {
-              "fill": "#DBEAFE",
-              "color": "#1E3A8A",
-              "fontWeight": 400,
+              "fill": "#2563EB",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -112,9 +108,7 @@
                 "id": "java-p1-s3-practice",
                 "text": "Practice: Print a formatted receipt",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Variables and primitive types. Work through the subtopics below, then build one small program that uses them together.",
@@ -124,9 +118,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#DBEAFE",
-              "color": "#1E3A8A",
-              "fontWeight": 400,
+              "fill": "#2563EB",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -152,17 +146,15 @@
               "priority": 2
             },
             "style": {
-              "fill": "#DBEAFE",
-              "color": "#1E3A8A",
-              "fontWeight": 400,
+              "fill": "#2563EB",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           }
         ],
         "collapsed": true,
-        "icons": [
-          "rocket"
-        ],
+        "icons": ["rocket"],
         "style": {
           "fill": "#DBEAFE",
           "color": "#1E3A8A",
@@ -193,9 +185,7 @@
                 "id": "java-p2-s1-practice",
                 "text": "Practice: Model a bank account class",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Classes and objects. Work through the subtopics below, then build one small program that uses them together.",
@@ -205,9 +195,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#DCFCE7",
-              "color": "#14532D",
-              "fontWeight": 400,
+              "fill": "#15803D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -232,9 +222,7 @@
                 "id": "java-p2-s2-practice",
                 "text": "Practice: Make a class immutable",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Constructors and encapsulation. Work through the subtopics below, then build one small program that uses them together.",
@@ -244,9 +232,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#DCFCE7",
-              "color": "#14532D",
-              "fontWeight": 400,
+              "fill": "#15803D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -268,9 +256,7 @@
                 "id": "java-p2-s3-practice",
                 "text": "Practice: Build a shape hierarchy",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Inheritance and polymorphism. Work through the subtopics below, then build one small program that uses them together.",
@@ -280,9 +266,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#DCFCE7",
-              "color": "#14532D",
-              "fontWeight": 400,
+              "fill": "#15803D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -308,17 +294,15 @@
               "priority": 2
             },
             "style": {
-              "fill": "#DCFCE7",
-              "color": "#14532D",
-              "fontWeight": 400,
+              "fill": "#15803D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           }
         ],
         "collapsed": true,
-        "icons": [
-          "gear"
-        ],
+        "icons": ["gear"],
         "style": {
           "fill": "#DCFCE7",
           "color": "#14532D",
@@ -349,9 +333,7 @@
                 "id": "java-p3-s1-practice",
                 "text": "Practice: Implement a generic Pair class",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "Generics basics. Work through the subtopics below, then build one small program that uses them together.",
@@ -361,9 +343,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FEF3C7",
-              "color": "#78350F",
-              "fontWeight": 400,
+              "fill": "#B45309",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -385,9 +367,7 @@
                 "id": "java-p3-s2-practice",
                 "text": "Practice: Count word frequency with a Map",
                 "children": [],
-                "icons": [
-                  "check"
-                ]
+                "icons": ["check"]
               }
             ],
             "notes": "List, Set and Map. Work through the subtopics below, then build one small program that uses them together.",
@@ -397,9 +377,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FEF3C7",
-              "color": "#78350F",
-              "fontWeight": 400,
+              "fill": "#B45309",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -428,9 +408,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FEF3C7",
-              "color": "#78350F",
-              "fontWeight": 400,
+              "fill": "#B45309",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -456,17 +436,15 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FEF3C7",
-              "color": "#78350F",
-              "fontWeight": 400,
+              "fill": "#B45309",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           }
         ],
         "collapsed": true,
-        "icons": [
-          "book"
-        ],
+        "icons": ["book"],
         "style": {
           "fill": "#FEF3C7",
           "color": "#78350F",
@@ -501,9 +479,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FCE7F3",
-              "color": "#831843",
-              "fontWeight": 400,
+              "fill": "#BE185D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -529,9 +507,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FCE7F3",
-              "color": "#831843",
-              "fontWeight": 400,
+              "fill": "#BE185D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -560,9 +538,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FCE7F3",
-              "color": "#831843",
-              "fontWeight": 400,
+              "fill": "#BE185D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -588,17 +566,15 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FCE7F3",
-              "color": "#831843",
-              "fontWeight": 400,
+              "fill": "#BE185D",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           }
         ],
         "collapsed": true,
-        "icons": [
-          "warning"
-        ],
+        "icons": ["warning"],
         "style": {
           "fill": "#FCE7F3",
           "color": "#831843",
@@ -633,9 +609,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#EDE9FE",
-              "color": "#4C1D95",
-              "fontWeight": 400,
+              "fill": "#6D28D9",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -661,9 +637,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#EDE9FE",
-              "color": "#4C1D95",
-              "fontWeight": 400,
+              "fill": "#6D28D9",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -689,9 +665,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#EDE9FE",
-              "color": "#4C1D95",
-              "fontWeight": 400,
+              "fill": "#6D28D9",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -717,9 +693,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#EDE9FE",
-              "color": "#4C1D95",
-              "fontWeight": 400,
+              "fill": "#6D28D9",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -728,9 +704,7 @@
           }
         ],
         "collapsed": true,
-        "icons": [
-          "fire"
-        ],
+        "icons": ["fire"],
         "style": {
           "fill": "#EDE9FE",
           "color": "#4C1D95",
@@ -765,9 +739,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#CFFAFE",
-              "color": "#164E63",
-              "fontWeight": 400,
+              "fill": "#0E7490",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -793,9 +767,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#CFFAFE",
-              "color": "#164E63",
-              "fontWeight": 400,
+              "fill": "#0E7490",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -824,9 +798,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#CFFAFE",
-              "color": "#164E63",
-              "fontWeight": 400,
+              "fill": "#0E7490",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -852,17 +826,15 @@
               "priority": 2
             },
             "style": {
-              "fill": "#CFFAFE",
-              "color": "#164E63",
-              "fontWeight": 400,
+              "fill": "#0E7490",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           }
         ],
         "collapsed": true,
-        "icons": [
-          "star"
-        ],
+        "icons": ["star"],
         "style": {
           "fill": "#CFFAFE",
           "color": "#164E63",
@@ -897,9 +869,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FFEDD5",
-              "color": "#7C2D12",
-              "fontWeight": 400,
+              "fill": "#C2410C",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -925,9 +897,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FFEDD5",
-              "color": "#7C2D12",
-              "fontWeight": 400,
+              "fill": "#C2410C",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             },
             "link": {
@@ -956,9 +928,9 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FFEDD5",
-              "color": "#7C2D12",
-              "fontWeight": 400,
+              "fill": "#C2410C",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           },
@@ -984,17 +956,15 @@
               "priority": 2
             },
             "style": {
-              "fill": "#FFEDD5",
-              "color": "#7C2D12",
-              "fontWeight": 400,
+              "fill": "#C2410C",
+              "color": "#FFFFFF",
+              "fontWeight": 700,
               "fontSize": 13
             }
           }
         ],
         "collapsed": true,
-        "icons": [
-          "trophy"
-        ],
+        "icons": ["trophy"],
         "style": {
           "fill": "#FFEDD5",
           "color": "#7C2D12",
