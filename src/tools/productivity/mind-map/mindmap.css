@@ -1,0 +1,31 @@
+/*
+ * Canvas chrome for the mind map editor. The engine's own colors come from CSS variables
+ * (--main-bgcolor, --root-bgcolor, ...), so a theme only sets those variables on the canvas.
+ */
+
+.mindmap-canvas {
+  background-color: var(--mm-canvas-bg);
+  background-image: radial-gradient(circle, var(--mm-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.mindmap-canvas .mind-elixir {
+  background: transparent;
+}
+
+.mindmap-theme-light {
+  --mm-canvas-bg: #ffffff;
+  --mm-grid: #e2e8f0;
+}
+
+.mindmap-theme-dark {
+  --mm-canvas-bg: #0b1220;
+  --mm-grid: #1e293b;
+  --bgcolor: #0b1220;
+  --main-color: #cbd5e1;
+  --main-bgcolor: #1e293b;
+  --root-color: #f8fafc;
+  --root-bgcolor: #2563eb;
+  --root-border-color: #60a5fa;
+  --color: #e2e8f0;
+}

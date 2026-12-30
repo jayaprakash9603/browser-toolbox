@@ -1,2 +1,4 @@
 vendor/letxpath/
 vendor/letxpath.lock.json
+vendor/mind-elixir/
+vendor/mind-elixir.lock.json

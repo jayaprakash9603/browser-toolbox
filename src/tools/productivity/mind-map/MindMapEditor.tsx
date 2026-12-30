@@ -1,0 +1,749 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import {
+  findTopicById,
+  countSubtree,
+  findTopicMatches,
+  flattenOutline,
+  subtreeHasContent,
+  type MindMapRelation,
+  getMap,
+  nextMatchIndex,
+  type OutlineItem,
+  MindMapStoreError,
+  parseMindMapText,
+  resolveAssetDataUri,
+  saveMap,
+  storeImageDataUri,
+  summarizeTasks,
+  type MindMapDocument,
+  type MindMapLayout,
+  type MindMapThemeId,
+  type MindMapTopic,
+} from '@/core/mindmap'
+import { mindMapPageUrl } from '@/core/mindmap/page'
+import {
+  arrowToRelation,
+  DASH_TO_SVG,
+  relationToArrow,
+  type EngineArrow,
+} from '@/mindmap-host/adapter'
+import { createEngine, type EngineHandle } from '@/mindmap-host/engine'
+import {
+  findTopicElement,
+  focusTopic,
+  startPresentation,
+  type PresentationHost,
+} from '@/mindmap-host/navigate'
+import {
+  patchTopic,
+  readTopicMeta,
+  selectedTopicElement,
+  type TopicElement,
+  type TopicPatch,
+  type TopicPatchHost,
+} from '@/mindmap-host/topicPatch'
+import { useAutoSave, type SaveOutcome } from '@/shared/hooks/useAutoSave'
+import { Button } from '@/shared/components/ui/button'
+
+import { History, ListTree, Presentation, Search } from 'lucide-react'
+
+import { ExportMenu } from './components/ExportMenu'
+import { FindBar } from './components/FindBar'
+import { ImportDialog } from './components/ImportDialog'
+import { OutlinePanel } from './components/OutlinePanel'
+import { StatusBar, type SaveState } from './components/StatusBar'
+import { Toolbar, type ToolbarAction } from './components/Toolbar'
+import { ConfirmDialog } from './components/ConfirmDialog'
+import { TourCard } from './components/TourCard'
+import { VersionsDialog } from './components/VersionsDialog'
+import './mindmap.css'
+import { cn } from '@/shared/utils/cn'
+import { RelationPanel, type RelationPanelModel } from './components/RelationPanel'
+import { TopicPanel, type TopicPanelModel } from './components/TopicPanel'
+
+function countTopics(topic: MindMapTopic): number {
+  return 1 + topic.children.reduce((total, child) => total + countTopics(child), 0)
+}
+
+type LoadState = { phase: 'loading' } | { phase: 'ready' } | { phase: 'error'; message: string }
+
+type PendingDelete = { kind: 'topic'; count: number } | { kind: 'relation' }
+
+/**
+ * Full-tab editor for one stored map. Every engine change flows through the autosave hook into
+ * `saveMap`, which checks the revision it read. A revision mismatch stops saving and asks the user
+ * to reload, so two windows never overwrite each other silently.
+ */
+export function MindMapEditor({
+  mapId,
+  initialTopicId = null,
+}: {
+  mapId: string
+  initialTopicId?: string | null
+}) {
+  const { t } = useTranslation()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const engineRef = useRef<EngineHandle | null>(null)
+  const baseRef = useRef<MindMapDocument | null>(null)
+  const revRef = useRef(0)
+  const selectedRef = useRef<TopicElement | null>(null)
+  const changeRef = useRef<() => void>(() => undefined)
+  const [load, setLoad] = useState<LoadState>({ phase: 'loading' })
+  const [conflict, setConflict] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [topicCount, setTopicCount] = useState(0)
+  const [layout, setLayout] = useState<MindMapLayout>('side')
+  const [importOpen, setImportOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
+  const [selection, setSelection] = useState<TopicPanelModel | null>(null)
+  const [relation, setRelation] = useState<RelationPanelModel | null>(null)
+  const [theme, setTheme] = useState<MindMapThemeId>('light')
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
+  const [outline, setOutline] = useState<OutlineItem[]>([])
+  const [outlineOpen, setOutlineOpen] = useState(false)
+  const [findOpen, setFindOpen] = useState(false)
+  const [findQuery, setFindQuery] = useState('')
+  const [matches, setMatches] = useState<string[]>([])
+  const [matchIndex, setMatchIndex] = useState(-1)
+  // Bumped after an import replaces the stored content, so the engine reloads from storage.
+  const [reloadNonce, setReloadNonce] = useState(0)
+  // Presentation (focus mode) renders one subtree, so saving and export must not read the engine then.
+  const [presenting, setPresenting] = useState(false)
+  const presentingRef = useRef(false)
+  const shellRef = useRef<HTMLDivElement>(null)
+
+  /** Leaves presentation by reloading from storage: unsaved presentation edits are discarded. */
+  const exitPresentation = useCallback(() => {
+    if (!presentingRef.current) return
+    presentingRef.current = false
+    setPresenting(false)
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+    setLoad({ phase: 'loading' })
+    setReloadNonce((value) => value + 1)
+  }, [])
+
+  const handleSave = useCallback(
+    async (document: MindMapDocument): Promise<SaveOutcome> => {
+      const record = await saveMap(mapId, document, revRef.current)
+      revRef.current = record.rev
+      baseRef.current = document
+      setSaveError(null)
+      return 'saved'
+    },
+    [mapId],
+  )
+
+  const handleSaveError = useCallback((error: unknown) => {
+    if (error instanceof MindMapStoreError && error.code === 'REV_CONFLICT') {
+      setConflict(true)
+      return
+    }
+    setSaveError(error instanceof Error ? error.message : String(error))
+  }, [])
+
+  const autosave = useAutoSave<MindMapDocument, MindMapDocument>({
+    toPayload: (document) => document,
+    getSignature: (document) => JSON.stringify(document),
+    onSave: handleSave,
+    onError: handleSaveError,
+    skipInitialChange: true,
+    paused: conflict || presenting || load.phase !== 'ready',
+  })
+
+  /** Rebuilds the side panel model from the selected engine node and the current document. */
+  /** Mirrors the selected relationship arrow (if any) into the side panel. */
+  const refreshRelation = useCallback(() => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    const arrow = engine?.instance.currentArrow?.arrowObj as EngineArrow | undefined
+    if (!engine || !base || !arrow) {
+      setRelation(null)
+      return
+    }
+    const document = engine.read(base)
+    const model = arrowToRelation(
+      arrow,
+      base.relations.find((item) => item.id === arrow.id),
+    )
+    setRelation({
+      id: model.id,
+      fromText: findTopicById(document.root, model.from)?.text ?? '',
+      toText: findTopicById(document.root, model.to)?.text ?? '',
+      label: model.label ?? '',
+      arrows: model.arrows,
+      dash: model.dash,
+    })
+  }, [])
+
+  const refreshSelection = useCallback(() => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    const el = engine ? selectedTopicElement(engine.instance) : undefined
+    selectedRef.current = el ?? null
+    if (!engine || !base || !el) {
+      setSelection(null)
+      return
+    }
+    const document = engine.read(base)
+    const inDocument = findTopicById(document.root, el.nodeObj.id)
+    const rollup = summarizeTasks(inDocument ?? { id: el.nodeObj.id, text: '', children: [] })
+    setSelection({
+      id: el.nodeObj.id,
+      text: el.nodeObj.topic,
+      note: el.nodeObj.note ?? '',
+      meta: readTopicMeta(el.nodeObj),
+      rollup,
+      imageUrl: null,
+    })
+  }, [])
+
+  // The engine listener is created once, so it calls the latest handler through this ref.
+  // The ref is written in an effect, never during render.
+  const handleChange = autosave.handleChange
+  useEffect(() => {
+    changeRef.current = () => {
+      const engine = engineRef.current
+      const base = baseRef.current
+      // While focus mode renders one subtree, engine changes are not map changes; ignore them.
+      if (!engine || !base || engine.instance.isFocusMode) return
+      const next = engine.read(base)
+      setTopicCount(countTopics(next.root))
+      setLayout(next.layout ?? 'side')
+      setOutline(flattenOutline(next.root))
+      handleChange(next)
+      refreshSelection()
+      refreshRelation()
+    }
+  }, [handleChange, refreshSelection, refreshRelation])
+
+  useEffect(() => {
+    let cancelled = false
+    let engine: EngineHandle | null = null
+    void (async () => {
+      const record = await getMap(mapId)
+      if (!record) {
+        if (!cancelled) setLoad({ phase: 'error', message: t('mindmap.notFound') })
+        return
+      }
+      const parsed = parseMindMapText(record.document, { format: 'json' })
+      if (!parsed.ok) {
+        if (!cancelled)
+          setLoad({
+            phase: 'error',
+            message: t('mindmap.invalid', { message: parsed.errors[0]?.message ?? '' }),
+          })
+        return
+      }
+      if (cancelled || !containerRef.current) return
+      revRef.current = record.rev
+      baseRef.current = parsed.document
+      engine = createEngine(containerRef.current, { onChange: () => changeRef.current() })
+      engineRef.current = engine
+      engine.instance.bus.addListener('selectNodes', () => refreshSelection())
+      engine.instance.bus.addListener('unselectNodes', () => refreshSelection())
+      engine.instance.bus.addListener('selectArrow', () => refreshRelation())
+      engine.instance.bus.addListener('unselectArrow', () => setRelation(null))
+      try {
+        await engine.load(parsed.document)
+      } catch (error) {
+        if (!cancelled)
+          setLoad({
+            phase: 'error',
+            message: error instanceof Error ? error.message : String(error),
+          })
+        return
+      }
+      if (cancelled) return
+      setTopicCount(countTopics(parsed.document.root))
+      setLayout(parsed.document.layout ?? 'side')
+      setOutline(flattenOutline(parsed.document.root))
+      setTheme(parsed.document.theme)
+      setLoad({ phase: 'ready' })
+      // Deep link: ?topic=<id> selects and centers that topic once the map is on screen.
+      if (initialTopicId) focusTopic(engine.instance, initialTopicId)
+    })()
+    return () => {
+      cancelled = true
+      engine?.destroy()
+      if (engineRef.current === engine) engineRef.current = null
+      selectedRef.current = null
+      setSelection(null)
+    }
+  }, [mapId, t, reloadNonce, refreshSelection, refreshRelation, initialTopicId])
+
+  // Ctrl+F / Cmd+F opens find instead of the browser's page search.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        setFindOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Leaving fullscreen (browser Esc or the Exit button) also leaves presentation.
+  useEffect(() => {
+    const onFullscreen = () => {
+      if (!document.fullscreenElement) exitPresentation()
+    }
+    document.addEventListener('fullscreenchange', onFullscreen)
+    return () => document.removeEventListener('fullscreenchange', onFullscreen)
+  }, [exitPresentation])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && presentingRef.current) exitPresentation()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [exitPresentation])
+
+  // Save what is pending when the tab closes; the browser may not run the debounce timer.
+  useEffect(() => {
+    const flushOnHide = () => void autosave.flush()
+    window.addEventListener('pagehide', flushOnHide)
+    return () => window.removeEventListener('pagehide', flushOnHide)
+    // flush is stable enough; the hook recreates it only when its own dependencies change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autosave.flush])
+
+  // Resolve the selected topic's image for preview. Asset references load from IndexedDB.
+  const imageSrc = selection?.meta.image?.src ?? null
+  const isAssetRef = imageSrc !== null && imageSrc.startsWith('asset:')
+  const [resolvedAsset, setResolvedAsset] = useState<{ src: string; url: string | null } | null>(
+    null,
+  )
+  useEffect(() => {
+    if (!imageSrc || !isAssetRef) return
+    let cancelled = false
+    void resolveAssetDataUri(mapId, imageSrc).then((url) => {
+      if (!cancelled) setResolvedAsset({ src: imageSrc, url: url ?? null })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [imageSrc, isAssetRef, mapId])
+  const imageUrl = !imageSrc
+    ? null
+    : isAssetRef
+      ? resolvedAsset?.src === imageSrc
+        ? resolvedAsset.url
+        : null
+      : imageSrc
+
+  /** Deletes the selected topics at once, or asks first when that would lose content. */
+  const requestTopicDelete = () => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    const instance = engine?.instance
+    if (!engine || !base || !instance || instance.currentNodes.length === 0) return
+    const ids = (instance.currentNodes as { nodeObj?: { id: string } }[])
+      .map((node) => node.nodeObj?.id)
+      .filter((id): id is string => Boolean(id))
+    const document = engine.read(base)
+    const topics = ids
+      .map((id) => findTopicById(document.root, id))
+      .filter((topic): topic is MindMapTopic => topic !== undefined)
+    const count = topics.reduce((total, topic) => total + countSubtree(topic), 0)
+    if (count > 1 || topics.some(subtreeHasContent)) {
+      setPendingDelete({ kind: 'topic', count })
+      return
+    }
+    void instance.removeNodes(instance.currentNodes)
+  }
+
+  const confirmDelete = () => {
+    const instance = engineRef.current?.instance
+    const pending = pendingDelete
+    setPendingDelete(null)
+    if (!instance || !pending) return
+    if (pending.kind === 'topic') {
+      if (instance.currentNodes.length > 0) void instance.removeNodes(instance.currentNodes)
+    } else {
+      instance.removeArrow()
+    }
+  }
+
+  const handleThemeChange = (next: MindMapThemeId) => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    if (!engine || !base) return
+    const document = { ...engine.read(base), theme: next }
+    baseRef.current = document
+    setTheme(next)
+    handleChange(document)
+  }
+
+  const handleRelationPatch = (
+    patch: Partial<Pick<MindMapRelation, 'label' | 'arrows' | 'dash'>>,
+  ) => {
+    const instance = engineRef.current?.instance
+    const arrow = instance?.currentArrow?.arrowObj as EngineArrow | undefined
+    if (!instance || !arrow) return
+    const next = relationToArrow({ ...arrowToRelation(arrow), ...patch })
+    instance.reshapeArrow(arrow, {
+      label: next.label,
+      bidirectional: next.bidirectional,
+      style: { ...arrow.style, strokeDasharray: next.style?.strokeDasharray },
+    })
+    refreshRelation()
+  }
+
+  const handleAction = (action: ToolbarAction) => {
+    const instance = engineRef.current?.instance
+    if (!instance) return
+    if (typeof action === 'object') {
+      if (action.layout === 'down') instance.initDown()
+      else if (action.layout === 'right') instance.initRight()
+      else if (action.layout === 'left') instance.initLeft()
+      else instance.initSide()
+      return
+    }
+    switch (action) {
+      case 'add-topic':
+        instance.addChild()
+        break
+      case 'add-sibling':
+        instance.insertSibling('after')
+        break
+      case 'relate': {
+        // Two selected topics (Ctrl+click) make one relationship. Any other count does nothing.
+        const nodes = instance.currentNodes as { nodeObj?: { id: string } }[]
+        if (nodes.length === 2 && nodes[0].nodeObj && nodes[1].nodeObj) {
+          instance.createArrow(nodes[0], nodes[1], {
+            label: '',
+            style: { strokeDasharray: DASH_TO_SVG.solid },
+          })
+        }
+        break
+      }
+      case 'delete':
+        requestTopicDelete()
+        break
+      case 'undo':
+        instance.undo()
+        break
+      case 'redo':
+        instance.redo()
+        break
+      case 'zoom-in':
+        instance.scale(instance.scaleVal + instance.scaleSensitivity)
+        break
+      case 'zoom-out':
+        instance.scale(instance.scaleVal - instance.scaleSensitivity)
+        break
+      case 'fit':
+        instance.scaleFit()
+        break
+      case 'reset-zoom':
+        instance.scale(1)
+        break
+    }
+  }
+
+  const handlePatch = (patch: TopicPatch) => {
+    const engine = engineRef.current
+    const el = selectedRef.current
+    if (!engine || !el) return
+    patchTopic(engine.instance as unknown as TopicPatchHost, el, patch)
+  }
+
+  const handleImage = async (file: File) => {
+    try {
+      const dataUri = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error ?? new Error('Could not read the image.'))
+        reader.readAsDataURL(file)
+      })
+      const ref = await storeImageDataUri(mapId, dataUri)
+      handlePatch({ meta: { image: { src: ref } } })
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  const saveState: SaveState = conflict
+    ? 'conflict'
+    : saveError
+      ? 'error'
+      : autosave.saving
+        ? 'saving'
+        : autosave.saved
+          ? 'saved'
+          : 'idle'
+
+  if (load.phase === 'error') {
+    return (
+      <div role="alert" className="p-6 text-sm text-destructive">
+        {load.message}
+      </div>
+    )
+  }
+
+  const controlsDisabled = load.phase !== 'ready' || conflict || presenting
+
+  const enterPresentation = async () => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    if (!engine || !base || presentingRef.current) return
+    // Save first: the engine reloads the map from storage when presentation ends.
+    await autosave.flush()
+    const el = selectedRef.current ?? findTopicElement(engine.instance, base.root.id)
+    if (!el) return
+    presentingRef.current = true
+    setPresenting(true)
+    startPresentation(engine.instance as unknown as PresentationHost, el)
+    void shellRef.current?.requestFullscreen?.().catch(() => undefined)
+  }
+
+  const getDocument = (): MindMapDocument | null => {
+    const engine = engineRef.current
+    const base = baseRef.current
+    return engine && base ? engine.read(base) : null
+  }
+
+  const openCreatedMap = (newMapId: string) => {
+    void chrome.tabs.create({ url: mindMapPageUrl(newMapId) })
+  }
+
+  const focusById = (id: string) => {
+    const instance = engineRef.current?.instance
+    if (instance) focusTopic(instance, id)
+  }
+
+  const runFind = (query: string) => {
+    setFindQuery(query)
+    const document = getDocument()
+    const found = document ? findTopicMatches(document.root, query) : []
+    setMatches(found)
+    setMatchIndex(found.length > 0 ? 0 : -1)
+    if (found[0]) focusById(found[0])
+  }
+
+  const stepFind = (delta: 1 | -1) => {
+    const next = nextMatchIndex(matchIndex, delta, matches.length)
+    if (next < 0) return
+    setMatchIndex(next)
+    focusById(matches[next])
+  }
+
+  const closeFind = () => {
+    setFindOpen(false)
+    setFindQuery('')
+    setMatches([])
+    setMatchIndex(-1)
+  }
+
+  return (
+    <div ref={shellRef} className="flex h-full min-h-0 flex-col bg-background">
+      <Toolbar
+        disabled={controlsDisabled}
+        layout={layout}
+        onAction={handleAction}
+        trailing={
+          <>
+            <label className="sr-only" htmlFor="mindmap-theme">
+              {t('mindmap.theme.label')}
+            </label>
+            <select
+              id="mindmap-theme"
+              className="h-8 rounded-md border bg-background px-2 text-sm"
+              value={theme}
+              disabled={controlsDisabled}
+              onChange={(event) => handleThemeChange(event.target.value as MindMapThemeId)}
+            >
+              <option value="light">{t('mindmap.theme.light')}</option>
+              <option value="dark">{t('mindmap.theme.dark')}</option>
+            </select>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('mindmap.present.start')}
+              title={t('mindmap.present.start')}
+              disabled={controlsDisabled}
+              onClick={() => void enterPresentation()}
+            >
+              <Presentation className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('mindmap.find.open')}
+              title={t('mindmap.find.open')}
+              aria-pressed={findOpen}
+              disabled={controlsDisabled}
+              onClick={() => setFindOpen((value) => !value)}
+            >
+              <Search className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('mindmap.outline.toggle')}
+              title={t('mindmap.outline.toggle')}
+              aria-pressed={outlineOpen}
+              disabled={controlsDisabled}
+              onClick={() => setOutlineOpen((value) => !value)}
+            >
+              <ListTree className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={controlsDisabled}
+              onClick={() => setImportOpen(true)}
+            >
+              {t('mindmap.io.import')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('mindmap.versions.open')}
+              title={t('mindmap.versions.open')}
+              disabled={controlsDisabled}
+              onClick={() => setVersionsOpen(true)}
+            >
+              <History className="size-4" />
+            </Button>
+            <ExportMenu disabled={controlsDisabled} getDocument={getDocument} />
+          </>
+        }
+      />
+      <ImportDialog
+        open={importOpen}
+        mapId={mapId}
+        onOpenChange={setImportOpen}
+        beforeApply={() => autosave.flush()}
+        onReplaced={() => {
+          setLoad({ phase: 'loading' })
+          setReloadNonce((value) => value + 1)
+        }}
+        onCreated={openCreatedMap}
+      />
+      <VersionsDialog
+        open={versionsOpen}
+        mapId={mapId}
+        onOpenChange={setVersionsOpen}
+        beforeApply={() => autosave.flush()}
+        onRestored={() => {
+          setLoad({ phase: 'loading' })
+          setReloadNonce((value) => value + 1)
+        }}
+      />
+      {conflict ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 border-b bg-destructive/10 px-3 py-2 text-sm"
+        >
+          <span>
+            <strong>{t('mindmap.conflict.title')}</strong> {t('mindmap.conflict.body')}
+          </span>
+          <Button type="button" size="sm" onClick={() => window.location.reload()}>
+            {t('mindmap.conflict.reload')}
+          </Button>
+        </div>
+      ) : null}
+      {saveError && !conflict ? (
+        <div role="alert" className="border-b bg-destructive/10 px-3 py-2 text-sm">
+          {t('mindmap.error.save', { message: saveError })}
+        </div>
+      ) : null}
+      {presenting ? (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 border-b bg-primary/10 px-3 py-2 text-sm"
+        >
+          <span>{t('mindmap.present.banner')}</span>
+          <Button type="button" size="sm" variant="outline" onClick={exitPresentation}>
+            {t('mindmap.present.exit')}
+          </Button>
+        </div>
+      ) : null}
+      {findOpen ? (
+        <FindBar
+          query={findQuery}
+          matchCount={matches.length}
+          activeIndex={matchIndex}
+          onQueryChange={runFind}
+          onStep={stepFind}
+          onClose={closeFind}
+        />
+      ) : null}
+      <div className="relative flex min-h-0 flex-1">
+        {outlineOpen ? (
+          <aside className="absolute inset-y-0 left-0 z-10 w-56 max-w-[85%] overflow-auto border-r bg-background md:static md:z-auto md:max-w-none md:shrink-0">
+            <OutlinePanel items={outline} selectedId={selection?.id ?? null} onSelect={focusById} />
+          </aside>
+        ) : null}
+        <div
+          className={cn(
+            'relative min-h-0 flex-1 overflow-hidden mindmap-canvas',
+            theme === 'dark' ? 'mindmap-theme-dark' : 'mindmap-theme-light',
+          )}
+          data-testid="mindmap-canvas"
+        >
+          {load.phase === 'loading' ? (
+            <p className="p-6 text-sm text-muted-foreground">{t('mindmap.loading')}</p>
+          ) : null}
+          <div ref={containerRef} className="absolute inset-0" />
+          {load.phase === 'ready' ? <TourCard /> : null}
+        </div>
+        {relation || selection ? (
+          <aside className="absolute inset-y-0 right-0 z-10 w-72 max-w-[85%] overflow-auto border-l bg-background md:static md:z-auto md:max-w-none md:shrink-0">
+            {relation ? (
+              <RelationPanel
+                key={relation.id}
+                relation={relation}
+                disabled={controlsDisabled}
+                onPatch={handleRelationPatch}
+                onDelete={() => setPendingDelete({ kind: 'relation' })}
+              />
+            ) : selection ? (
+              <TopicPanel
+                key={selection.id}
+                topic={{ ...selection, imageUrl }}
+                disabled={controlsDisabled}
+                onPatch={handlePatch}
+                onImage={(file) => void handleImage(file)}
+                onClearImage={() => handlePatch({ meta: { image: undefined } })}
+              />
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+        title={
+          pendingDelete?.kind === 'topic'
+            ? t('mindmap.topic.deleteTitle', { count: pendingDelete.count })
+            : t('mindmap.relation.deleteTitle')
+        }
+        description={
+          pendingDelete?.kind === 'topic'
+            ? t('mindmap.topic.deleteBody')
+            : t('mindmap.relation.deleteBody')
+        }
+        confirmLabel={
+          pendingDelete?.kind === 'topic'
+            ? t('mindmap.topic.deleteConfirm')
+            : t('mindmap.relation.deleteConfirm')
+        }
+        onConfirm={confirmDelete}
+      />
+      <StatusBar state={saveState} topicCount={topicCount} />
+    </div>
+  )
+}

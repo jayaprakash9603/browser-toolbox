@@ -62,6 +62,7 @@ export const STORAGE_KEYS = {
   dataScraperTemplates: 'dataScraperTemplates',
   dataScraperHistory: 'dataScraperHistory',
   dataScraperPrefs: 'dataScraperPrefs',
+  mindmapSettings: 'mindmapSettings',
 } as const
 
 import { getExtensionName } from '@/core/i18n/chromeMessages'

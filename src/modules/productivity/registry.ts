@@ -1,4 +1,4 @@
-import { ListTodoIcon, NotebookPenIcon, TimerIcon, LayoutGridIcon, TextCursorInputIcon, BracesIcon, BookmarkIcon, ArchiveIcon, MessageSquareQuoteIcon } from 'lucide-react'
+import { ListTodoIcon, NetworkIcon, NotebookPenIcon, TimerIcon, LayoutGridIcon, TextCursorInputIcon, BracesIcon, BookmarkIcon, ArchiveIcon, MessageSquareQuoteIcon } from 'lucide-react'
 
 import { defineTool } from '@/core/registry'
 
@@ -63,6 +63,20 @@ export const productivityTools = [
     capabilities: ['SIDE_PANEL', 'STORAGE', 'CONTENT_SCRIPT', 'PAGE_ACCESS', 'CONTEXT_MENU', 'COMMAND'],
     status: 'active',
     loader: () => import('@/tools/productivity/web-notes/Tool'),
+  }),
+  defineTool({
+    id: 'productivity.mind-map',
+    name: 'Mind Map',
+    description:
+      'Build and organize ideas as a mind map with notes, tasks, and safe Markdown. Maps are stored on this device and work offline.',
+    category: 'productivity',
+    icon: NetworkIcon,
+    keywords: ['mind map', 'mindmap', 'brainstorm', 'outline', 'diagram', 'ideas', 'topics', 'export', 'json', 'yaml'],
+    aliases: ['mind map', 'mind mapping', 'brainstorm map', 'idea map', 'concept map'],
+    route: '/tools/productivity/mind-map',
+    capabilities: ['SIDE_PANEL', 'STORAGE'],
+    status: 'active',
+    loader: () => import('@/tools/productivity/mind-map/Tool'),
   }),
   defineTool({
     id: 'productivity.timer',

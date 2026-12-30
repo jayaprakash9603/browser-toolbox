@@ -27,6 +27,7 @@ const WITHOUT_DEMO = [
   'security.cyber-center',
   'browser.history-manager',
   'productivity.web-notes',
+  'productivity.mind-map',
 ]
 
 const originalMatchMedia = window.matchMedia

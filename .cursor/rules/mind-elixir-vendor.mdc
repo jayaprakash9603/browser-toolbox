@@ -1,0 +1,31 @@
+---
+description: Keep vendor/mind-elixir frozen; Mind Map behavior belongs in src/mindmap-host and src/core/mindmap.
+alwaysApply: true
+---
+
+# Frozen Mind Elixir core
+
+Never write, patch, format, rename, or delete files in:
+
+- `vendor/mind-elixir/**` (trimmed upstream snapshot, including `LICENSE`, `package.json`, and `SOURCE.txt`)
+- `vendor/mind-elixir.lock.json`
+
+That tree is core. The Mind Map tool does not fork it, not even a one-line fix.
+
+## Where Mind Map behavior goes instead
+
+| Need | Put it here |
+| --- | --- |
+| Different behavior of an upstream module | `src/mindmap-host/overrides/<same-relative-path>` wrapping `@mindelixir-upstream/...` |
+| Engine glue, options, bundle shape, keymap, toolbar | `src/mindmap-host/` (`engine.ts`, `adapter.ts`, host modules) |
+| Document model, validation, storage, versions, import/export | `src/core/mindmap/` |
+| Editor UI, gallery, dialogs | `src/tools/productivity/mind-map/` and `src/mindmap-page/` |
+| Refresh the snapshot | `npm run mindelixir:sync -- --ref <ref>` only |
+
+Import as `@mindelixir/...` (overlay wins). Wrappers that call upstream use `@mindelixir-upstream/...` so they cannot recurse.
+
+Dev-only upstream files (`dev*`, `branchTests.ts`, `docs.ts`, `exampleData/`) are never vendored. They depend on katex and marked, which this extension does not ship.
+
+Do not pass raw HTML to the engine: no `dangerouslySetInnerHTML`, no `markdown` option, no `innerHTML` writes. The adapter drops those fields on the way in.
+
+`npm run mindelixir:frozen` (also hooked from build and typecheck) fails if vendor files diverge from `vendor/mind-elixir.lock.json`.

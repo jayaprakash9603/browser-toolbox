@@ -4,6 +4,7 @@
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.msim.json" },
     { "path": "./tsconfig.letxpath.json" },
+    { "path": "./tsconfig.mindelixir.json" },
     { "path": "./tsconfig.node.json" }
   ]
 }

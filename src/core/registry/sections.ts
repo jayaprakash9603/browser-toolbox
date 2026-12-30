@@ -92,6 +92,7 @@ export const SECTIONS: SectionDefinition[] = [
       'productivity.web-notes',
       'productivity.form-autofill',
       'productivity.snippets',
+      'productivity.mind-map',
       'clipboard.manager',
       'text.read-aloud',
       'sites.youtube',

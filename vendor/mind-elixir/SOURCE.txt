@@ -1,0 +1,10 @@
+FROZEN UPSTREAM SNAPSHOT. Do not edit anything in this directory.
+Map behavior lives in src/mindmap-host (overlay), never here or in the Mind Elixir git repo.
+Refresh only with: npm run mindelixir:sync -- --ref <git-ref>
+Trimmed: dev*.ts, dev*.css, branchTests.ts, docs.ts, exampleData/ (dev-only; see docs/mind-map/decisions.md).
+{
+  "repo": "https://github.com/SSShooter/mind-elixir-core.git",
+  "ref": "afdc78618b881646aaaa6cb254780db0dff4fc0e",
+  "commit": "afdc78618b881646aaaa6cb254780db0dff4fc0e",
+  "syncedAt": "2026-12-30T14:17:09.353Z"
+}

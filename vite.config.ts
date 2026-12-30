@@ -9,6 +9,7 @@ import { searchForWorkspaceRoot, type Plugin } from 'vite'
 import { configDefaults, defineConfig as defineVitestConfig } from 'vitest/config'
 import manifest from './manifest.config.ts'
 import { letxpathAliasPlugin } from './scripts/letxpath-alias.mjs'
+import { mindElixirAliasPlugin } from './scripts/mind-elixir-alias.mjs'
 import { msimAliasPlugin } from './scripts/msim-alias.mjs'
 import { resolveBuildTarget } from './src/platform/targets.ts'
 
@@ -80,6 +81,7 @@ export default defineVitestConfig({
   plugins: [
     msimAliasPlugin(),
     letxpathAliasPlugin(),
+    mindElixirAliasPlugin(),
     react(),
     tailwindcss(),
     crx({ manifest, browser: buildTarget === 'firefox' ? 'firefox' : 'chrome' }),
@@ -124,6 +126,7 @@ export default defineVitestConfig({
         'page-draw': 'page-draw.html',
         'web-notes': 'web-notes.html',
         'link-preview': 'link-preview.html',
+        mindmap: 'mindmap.html',
       },
       output: {
         manualChunks(id) {
@@ -158,6 +161,7 @@ export default defineVitestConfig({
       'vendor/mobile-simulator/**/*.spec.ts',
       'vendor/excaliself/**',
       'vendor/letxpath/**',
+      'vendor/mind-elixir/**',
     ],
     css: false,
     pool: 'threads',

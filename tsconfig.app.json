@@ -10,7 +10,8 @@
     "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@excaliself/*": ["./vendor/excaliself/src/*"]
+      "@excaliself/*": ["./vendor/excaliself/src/*"],
+      "@mindelixir": ["./src/mindmap-host/mindelixir-app-types.d.ts"]
     },
     // @msim modules used by src/chrome are declared in src/msim-modules.d.ts.
     // Overlay + vendor path fallback lives in tsconfig.msim.json so app `@/` stays src/.
@@ -27,5 +28,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src", "tests"],
-  "exclude": ["src/simulator-host", "src/letxpath-host", "vendor"]
+  "exclude": ["src/simulator-host", "src/letxpath-host", "src/mindmap-host", "vendor"]
 }
