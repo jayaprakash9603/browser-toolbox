@@ -60,6 +60,7 @@ import { TourCard } from './components/TourCard'
 import { VersionsDialog } from './components/VersionsDialog'
 import './mindmap.css'
 import { MindMapSelect } from './components/MindMapSelect'
+import { ZoomControls } from './components/ZoomControls'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -112,8 +113,30 @@ export function MindMapEditor({
   const [importOpen, setImportOpen] = useState(false)
   const [versionsOpen, setVersionsOpen] = useState(false)
   const [selection, setSelection] = useState<TopicPanelModel | null>(null)
+  const [scale, setScale] = useState(1)
+
+  // Radix portals (dialogs, menus, selects) mount on document.body, outside the editor's own
+  // element. Scoping the simulator tokens to the document root keeps those popups in the same
+  // style as the editor. The page's previous classes are restored when the editor unmounts.
+  useEffect(() => {
+    const root = document.documentElement
+    const previous = {
+      simulator: root.classList.contains('mindmap-simulator'),
+      dark: root.classList.contains('dark'),
+    }
+    root.classList.add('mindmap-simulator')
+    return () => {
+      root.classList.toggle('mindmap-simulator', previous.simulator)
+      root.classList.toggle('dark', previous.dark)
+    }
+  }, [])
+
   const [relation, setRelation] = useState<RelationPanelModel | null>(null)
   const [theme, setTheme] = useState<MindMapThemeId>('light')
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
   const [visual, setVisual] = useState<VisualSettings>(() => loadVisualSettings())
   const updateVisual = (patch: Partial<VisualSettings>) => {
     setVisual((current) => {
@@ -267,6 +290,10 @@ export function MindMapEditor({
       engine.instance.bus.addListener('unselectNodes', () => refreshSelection())
       engine.instance.bus.addListener('selectArrow', () => refreshRelation())
       engine.instance.bus.addListener('unselectArrow', () => setRelation(null))
+      engine.instance.bus.addListener('scale', () =>
+        setScale(engineRef.current?.instance.scaleVal ?? 1),
+      )
+      setScale(engine.instance.scaleVal)
       try {
         await engine.load(parsed.document)
       } catch (error) {
@@ -460,6 +487,7 @@ export function MindMapEditor({
         break
       case 'fit':
         instance.scaleFit()
+        setScale(instance.scaleVal)
         break
       case 'reset-zoom':
         instance.scale(1)
@@ -755,6 +783,7 @@ export function MindMapEditor({
             <p className="p-6 text-sm text-muted-foreground">{t('mindmap.loading')}</p>
           ) : null}
           <div ref={containerRef} className="mindmap-engine-host absolute inset-0" />
+          <ZoomControls scale={scale} disabled={controlsDisabled} onAction={handleAction} />
           {load.phase === 'ready' ? <TourCard /> : null}
         </div>
         {relation || selection ? (

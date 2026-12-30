@@ -1,4 +1,4 @@
-import { Layers, Link2, Maximize2, Plus, Redo2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Layers, Link2, Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { MindMapLayout } from '@/core/mindmap'
@@ -64,10 +64,6 @@ export function Toolbar({
       <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
       {iconButton(t('mindmap.toolbar.undo'), <Undo2 className="size-4" />, 'undo')}
       {iconButton(t('mindmap.toolbar.redo'), <Redo2 className="size-4" />, 'redo')}
-      <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-      {iconButton(t('mindmap.toolbar.zoomIn'), <ZoomIn className="size-4" />, 'zoom-in')}
-      {iconButton(t('mindmap.toolbar.zoomOut'), <ZoomOut className="size-4" />, 'zoom-out')}
-      {iconButton(t('mindmap.toolbar.fit'), <Maximize2 className="size-4" />, 'fit')}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
       <Layers className="size-4 text-muted-foreground" aria-hidden="true" />
       <MindMapSelect

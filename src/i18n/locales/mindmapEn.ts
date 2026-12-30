@@ -16,6 +16,8 @@ export const mindmapStrings = {
   'mindmap.toolbar.zoomIn': 'Zoom in',
   'mindmap.toolbar.zoomOut': 'Zoom out',
   'mindmap.toolbar.fit': 'Fit to screen',
+  'mindmap.zoom.label': 'Zoom controls',
+  'mindmap.zoom.reset': 'Current zoom {{percent}}%. Click to reset to 100%',
   'mindmap.toolbar.resetZoom': 'Reset zoom',
   'mindmap.toolbar.layout': 'Layout',
   'mindmap.layout.side': 'Both sides',

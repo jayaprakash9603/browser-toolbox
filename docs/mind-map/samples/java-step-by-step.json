@@ -1,0 +1,1106 @@
+{
+  "format": "browser-toolbox-mindmap",
+  "schemaVersion": 1,
+  "title": "Java Step-by-Step Learning Path",
+  "layout": "side",
+  "theme": "light",
+  "root": {
+    "id": "root",
+    "text": "Java: Step-by-Step Learning Path",
+    "notes": "Work through the phases in order. Open a phase to see its steps, then open a step to see the subtopics. Each step lists a task status and a priority. Dashed lines show concepts that depend on each other across phases.",
+    "style": {
+      "fill": "#1E293B",
+      "color": "#F8FAFC",
+      "fontWeight": 700,
+      "fontSize": 22
+    },
+    "children": [
+      {
+        "id": "java-p1",
+        "text": "Setup and Fundamentals",
+        "children": [
+          {
+            "id": "java-p1-s1",
+            "text": "Install the JDK and an IDE",
+            "children": [
+              {
+                "id": "java-p1-s1-sub1",
+                "text": "Install JDK 21 LTS",
+                "children": []
+              },
+              {
+                "id": "java-p1-s1-sub2",
+                "text": "Set up IntelliJ IDEA or VS Code",
+                "children": []
+              },
+              {
+                "id": "java-p1-s1-practice",
+                "text": "Practice: Verify with java -version",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Install the JDK and an IDE. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "done",
+              "progress": 100,
+              "priority": 1
+            },
+            "style": {
+              "fill": "#DBEAFE",
+              "color": "#1E3A8A",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://dev.java/learn/installation/"
+            }
+          },
+          {
+            "id": "java-p1-s2",
+            "text": "Hello World and compilation",
+            "children": [
+              {
+                "id": "java-p1-s2-sub1",
+                "text": "Write and run your first class",
+                "children": []
+              },
+              {
+                "id": "java-p1-s2-sub2",
+                "text": "Understand javac and java commands",
+                "children": []
+              },
+              {
+                "id": "java-p1-s2-practice",
+                "text": "Practice: Compile a two-file program",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Hello World and compilation. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "done",
+              "progress": 100,
+              "priority": 1
+            },
+            "style": {
+              "fill": "#DBEAFE",
+              "color": "#1E3A8A",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p1-s3",
+            "text": "Variables and primitive types",
+            "children": [
+              {
+                "id": "java-p1-s3-sub1",
+                "text": "int, long, double, boolean, char",
+                "children": []
+              },
+              {
+                "id": "java-p1-s3-sub2",
+                "text": "Strings and immutability",
+                "children": []
+              },
+              {
+                "id": "java-p1-s3-practice",
+                "text": "Practice: Print a formatted receipt",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Variables and primitive types. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "doing",
+              "progress": 40,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#DBEAFE",
+              "color": "#1E3A8A",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p1-s4",
+            "text": "Operators and control flow",
+            "children": [
+              {
+                "id": "java-p1-s4-sub1",
+                "text": "if, else and switch expressions",
+                "children": []
+              },
+              {
+                "id": "java-p1-s4-sub2",
+                "text": "for, while and enhanced for loops",
+                "children": []
+              }
+            ],
+            "notes": "Operators and control flow. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#DBEAFE",
+              "color": "#1E3A8A",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "rocket"
+        ],
+        "style": {
+          "fill": "#DBEAFE",
+          "color": "#1E3A8A",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 1 of 7: Setup and Fundamentals."
+      },
+      {
+        "id": "java-p2",
+        "text": "Object-Oriented Java",
+        "children": [
+          {
+            "id": "java-p2-s1",
+            "text": "Classes and objects",
+            "children": [
+              {
+                "id": "java-p2-s1-sub1",
+                "text": "Fields, methods and this",
+                "children": []
+              },
+              {
+                "id": "java-p2-s1-sub2",
+                "text": "Static members and utility classes",
+                "children": []
+              },
+              {
+                "id": "java-p2-s1-practice",
+                "text": "Practice: Model a bank account class",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Classes and objects. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#DCFCE7",
+              "color": "#14532D",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/index.html"
+            }
+          },
+          {
+            "id": "java-p2-s2",
+            "text": "Constructors and encapsulation",
+            "children": [
+              {
+                "id": "java-p2-s2-sub1",
+                "text": "Overloaded constructors",
+                "children": []
+              },
+              {
+                "id": "java-p2-s2-sub2",
+                "text": "Access modifiers and getters",
+                "children": []
+              },
+              {
+                "id": "java-p2-s2-practice",
+                "text": "Practice: Make a class immutable",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Constructors and encapsulation. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#DCFCE7",
+              "color": "#14532D",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p2-s3",
+            "text": "Inheritance and polymorphism",
+            "children": [
+              {
+                "id": "java-p2-s3-sub1",
+                "text": "extends and method overriding",
+                "children": []
+              },
+              {
+                "id": "java-p2-s3-sub2",
+                "text": "super calls and dynamic dispatch",
+                "children": []
+              },
+              {
+                "id": "java-p2-s3-practice",
+                "text": "Practice: Build a shape hierarchy",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Inheritance and polymorphism. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#DCFCE7",
+              "color": "#14532D",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p2-s4",
+            "text": "Interfaces and abstract classes",
+            "children": [
+              {
+                "id": "java-p2-s4-sub1",
+                "text": "Default and static interface methods",
+                "children": []
+              },
+              {
+                "id": "java-p2-s4-sub2",
+                "text": "When to use an abstract class",
+                "children": []
+              }
+            ],
+            "notes": "Interfaces and abstract classes. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#DCFCE7",
+              "color": "#14532D",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "gear"
+        ],
+        "style": {
+          "fill": "#DCFCE7",
+          "color": "#14532D",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 2 of 7: Object-Oriented Java."
+      },
+      {
+        "id": "java-p3",
+        "text": "Generics and Collections",
+        "children": [
+          {
+            "id": "java-p3-s1",
+            "text": "Generics basics",
+            "children": [
+              {
+                "id": "java-p3-s1-sub1",
+                "text": "Generic classes and methods",
+                "children": []
+              },
+              {
+                "id": "java-p3-s1-sub2",
+                "text": "Bounded type parameters",
+                "children": []
+              },
+              {
+                "id": "java-p3-s1-practice",
+                "text": "Practice: Implement a generic Pair class",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "Generics basics. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FEF3C7",
+              "color": "#78350F",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p3-s2",
+            "text": "List, Set and Map",
+            "children": [
+              {
+                "id": "java-p3-s2-sub1",
+                "text": "ArrayList, LinkedList and HashSet",
+                "children": []
+              },
+              {
+                "id": "java-p3-s2-sub2",
+                "text": "HashMap, TreeMap and LinkedHashMap",
+                "children": []
+              },
+              {
+                "id": "java-p3-s2-practice",
+                "text": "Practice: Count word frequency with a Map",
+                "children": [],
+                "icons": [
+                  "check"
+                ]
+              }
+            ],
+            "notes": "List, Set and Map. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FEF3C7",
+              "color": "#78350F",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://docs.oracle.com/javase/tutorial/collections/index.html"
+            }
+          },
+          {
+            "id": "java-p3-s3",
+            "text": "Comparable and Comparator",
+            "children": [
+              {
+                "id": "java-p3-s3-sub1",
+                "text": "Natural ordering",
+                "children": []
+              },
+              {
+                "id": "java-p3-s3-sub2",
+                "text": "Custom sort with Comparator.comparing",
+                "children": []
+              }
+            ],
+            "notes": "Comparable and Comparator. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FEF3C7",
+              "color": "#78350F",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p3-s4",
+            "text": "Iterators and the Collections API",
+            "children": [
+              {
+                "id": "java-p3-s4-sub1",
+                "text": "Iterator and ConcurrentModificationException",
+                "children": []
+              },
+              {
+                "id": "java-p3-s4-sub2",
+                "text": "Collections and Arrays utilities",
+                "children": []
+              }
+            ],
+            "notes": "Iterators and the Collections API. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FEF3C7",
+              "color": "#78350F",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "book"
+        ],
+        "style": {
+          "fill": "#FEF3C7",
+          "color": "#78350F",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 3 of 7: Generics and Collections."
+      },
+      {
+        "id": "java-p4",
+        "text": "Exceptions and I/O",
+        "children": [
+          {
+            "id": "java-p4-s1",
+            "text": "Checked and unchecked exceptions",
+            "children": [
+              {
+                "id": "java-p4-s1-sub1",
+                "text": "The Throwable hierarchy",
+                "children": []
+              },
+              {
+                "id": "java-p4-s1-sub2",
+                "text": "try, catch, finally and multi-catch",
+                "children": []
+              }
+            ],
+            "notes": "Checked and unchecked exceptions. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FCE7F3",
+              "color": "#831843",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p4-s2",
+            "text": "try-with-resources",
+            "children": [
+              {
+                "id": "java-p4-s2-sub1",
+                "text": "AutoCloseable resources",
+                "children": []
+              },
+              {
+                "id": "java-p4-s2-sub2",
+                "text": "Suppressed exceptions",
+                "children": []
+              }
+            ],
+            "notes": "try-with-resources. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FCE7F3",
+              "color": "#831843",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html"
+            }
+          },
+          {
+            "id": "java-p4-s3",
+            "text": "Files and streams with java.nio",
+            "children": [
+              {
+                "id": "java-p4-s3-sub1",
+                "text": "Path and Files",
+                "children": []
+              },
+              {
+                "id": "java-p4-s3-sub2",
+                "text": "Byte streams vs character readers",
+                "children": []
+              }
+            ],
+            "notes": "Files and streams with java.nio. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FCE7F3",
+              "color": "#831843",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p4-s4",
+            "text": "Serialization and JSON",
+            "children": [
+              {
+                "id": "java-p4-s4-sub1",
+                "text": "Java serialization risks",
+                "children": []
+              },
+              {
+                "id": "java-p4-s4-sub2",
+                "text": "Reading and writing JSON with a library",
+                "children": []
+              }
+            ],
+            "notes": "Serialization and JSON. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FCE7F3",
+              "color": "#831843",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "warning"
+        ],
+        "style": {
+          "fill": "#FCE7F3",
+          "color": "#831843",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 4 of 7: Exceptions and I/O."
+      },
+      {
+        "id": "java-p5",
+        "text": "Concurrency",
+        "children": [
+          {
+            "id": "java-p5-s1",
+            "text": "Threads and Runnable",
+            "children": [
+              {
+                "id": "java-p5-s1-sub1",
+                "text": "Creating and starting threads",
+                "children": []
+              },
+              {
+                "id": "java-p5-s1-sub2",
+                "text": "Thread lifecycle and join",
+                "children": []
+              }
+            ],
+            "notes": "Threads and Runnable. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#EDE9FE",
+              "color": "#4C1D95",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p5-s2",
+            "text": "ExecutorService",
+            "children": [
+              {
+                "id": "java-p5-s2-sub1",
+                "text": "Thread pools",
+                "children": []
+              },
+              {
+                "id": "java-p5-s2-sub2",
+                "text": "Futures and shutdown",
+                "children": []
+              }
+            ],
+            "notes": "ExecutorService. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#EDE9FE",
+              "color": "#4C1D95",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p5-s3",
+            "text": "synchronized and locks",
+            "children": [
+              {
+                "id": "java-p5-s3-sub1",
+                "text": "Race conditions and visibility",
+                "children": []
+              },
+              {
+                "id": "java-p5-s3-sub2",
+                "text": "ReentrantLock and atomic classes",
+                "children": []
+              }
+            ],
+            "notes": "synchronized and locks. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#EDE9FE",
+              "color": "#4C1D95",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p5-s4",
+            "text": "CompletableFuture and virtual threads",
+            "children": [
+              {
+                "id": "java-p5-s4-sub1",
+                "text": "Composing async steps",
+                "children": []
+              },
+              {
+                "id": "java-p5-s4-sub2",
+                "text": "Virtual threads in Java 21",
+                "children": []
+              }
+            ],
+            "notes": "CompletableFuture and virtual threads. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#EDE9FE",
+              "color": "#4C1D95",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html"
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "fire"
+        ],
+        "style": {
+          "fill": "#EDE9FE",
+          "color": "#4C1D95",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 5 of 7: Concurrency."
+      },
+      {
+        "id": "java-p6",
+        "text": "Modern Java",
+        "children": [
+          {
+            "id": "java-p6-s1",
+            "text": "Lambdas and functional interfaces",
+            "children": [
+              {
+                "id": "java-p6-s1-sub1",
+                "text": "Function, Predicate and Supplier",
+                "children": []
+              },
+              {
+                "id": "java-p6-s1-sub2",
+                "text": "Method references",
+                "children": []
+              }
+            ],
+            "notes": "Lambdas and functional interfaces. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#CFFAFE",
+              "color": "#164E63",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p6-s2",
+            "text": "Streams API",
+            "children": [
+              {
+                "id": "java-p6-s2-sub1",
+                "text": "map, filter and reduce",
+                "children": []
+              },
+              {
+                "id": "java-p6-s2-sub2",
+                "text": "Collectors and grouping",
+                "children": []
+              }
+            ],
+            "notes": "Streams API. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#CFFAFE",
+              "color": "#164E63",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://docs.oracle.com/javase/tutorial/collections/streams/index.html"
+            }
+          },
+          {
+            "id": "java-p6-s3",
+            "text": "Records and sealed classes",
+            "children": [
+              {
+                "id": "java-p6-s3-sub1",
+                "text": "Records as data carriers",
+                "children": []
+              },
+              {
+                "id": "java-p6-s3-sub2",
+                "text": "sealed and permits",
+                "children": []
+              }
+            ],
+            "notes": "Records and sealed classes. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#CFFAFE",
+              "color": "#164E63",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p6-s4",
+            "text": "Optional and pattern matching",
+            "children": [
+              {
+                "id": "java-p6-s4-sub1",
+                "text": "Optional without get()",
+                "children": []
+              },
+              {
+                "id": "java-p6-s4-sub2",
+                "text": "instanceof and switch patterns",
+                "children": []
+              }
+            ],
+            "notes": "Optional and pattern matching. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#CFFAFE",
+              "color": "#164E63",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "star"
+        ],
+        "style": {
+          "fill": "#CFFAFE",
+          "color": "#164E63",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 6 of 7: Modern Java."
+      },
+      {
+        "id": "java-p7",
+        "text": "Tools, Testing and Frameworks",
+        "children": [
+          {
+            "id": "java-p7-s1",
+            "text": "Maven or Gradle",
+            "children": [
+              {
+                "id": "java-p7-s1-sub1",
+                "text": "Dependencies and the build lifecycle",
+                "children": []
+              },
+              {
+                "id": "java-p7-s1-sub2",
+                "text": "Multi-module projects",
+                "children": []
+              }
+            ],
+            "notes": "Maven or Gradle. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FFEDD5",
+              "color": "#7C2D12",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p7-s2",
+            "text": "JUnit 5 testing",
+            "children": [
+              {
+                "id": "java-p7-s2-sub1",
+                "text": "Assertions and parameterized tests",
+                "children": []
+              },
+              {
+                "id": "java-p7-s2-sub2",
+                "text": "Mocking with Mockito",
+                "children": []
+              }
+            ],
+            "notes": "JUnit 5 testing. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FFEDD5",
+              "color": "#7C2D12",
+              "fontWeight": 400,
+              "fontSize": 13
+            },
+            "link": {
+              "url": "https://junit.org/junit5/docs/current/user-guide/"
+            }
+          },
+          {
+            "id": "java-p7-s3",
+            "text": "Logging and debugging",
+            "children": [
+              {
+                "id": "java-p7-s3-sub1",
+                "text": "SLF4J with Logback",
+                "children": []
+              },
+              {
+                "id": "java-p7-s3-sub2",
+                "text": "Breakpoints and thread dumps",
+                "children": []
+              }
+            ],
+            "notes": "Logging and debugging. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FFEDD5",
+              "color": "#7C2D12",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          },
+          {
+            "id": "java-p7-s4",
+            "text": "Spring Boot basics",
+            "children": [
+              {
+                "id": "java-p7-s4-sub1",
+                "text": "Dependency injection",
+                "children": []
+              },
+              {
+                "id": "java-p7-s4-sub2",
+                "text": "REST controllers and configuration",
+                "children": []
+              }
+            ],
+            "notes": "Spring Boot basics. Work through the subtopics below, then build one small program that uses them together.",
+            "task": {
+              "status": "todo",
+              "progress": 0,
+              "priority": 2
+            },
+            "style": {
+              "fill": "#FFEDD5",
+              "color": "#7C2D12",
+              "fontWeight": 400,
+              "fontSize": 13
+            }
+          }
+        ],
+        "collapsed": true,
+        "icons": [
+          "trophy"
+        ],
+        "style": {
+          "fill": "#FFEDD5",
+          "color": "#7C2D12",
+          "fontWeight": 700,
+          "fontSize": 16
+        },
+        "notes": "Phase 7 of 7: Tools, Testing and Frameworks."
+      }
+    ]
+  },
+  "relations": [
+    {
+      "id": "rel-0001",
+      "from": "java-p2-s4",
+      "to": "java-p3-s3",
+      "label": "Enables sorting",
+      "arrows": "end",
+      "dash": "solid"
+    },
+    {
+      "id": "rel-0002",
+      "from": "java-p3-s1",
+      "to": "java-p2-s4",
+      "label": "Uses interfaces",
+      "arrows": "end",
+      "dash": "dashed"
+    },
+    {
+      "id": "rel-0003",
+      "from": "java-p4-s1",
+      "to": "java-p2-s3",
+      "label": "Exception hierarchy",
+      "arrows": "end",
+      "dash": "solid"
+    },
+    {
+      "id": "rel-0004",
+      "from": "java-p5-s1",
+      "to": "java-p4-s1",
+      "label": "Handle uncaught",
+      "arrows": "end",
+      "dash": "dashed"
+    },
+    {
+      "id": "rel-0005",
+      "from": "java-p5-s4",
+      "to": "java-p6-s1",
+      "label": "Uses lambdas",
+      "arrows": "end",
+      "dash": "solid"
+    },
+    {
+      "id": "rel-0006",
+      "from": "java-p6-s2",
+      "to": "java-p3-s2",
+      "label": "Operates on",
+      "arrows": "end",
+      "dash": "solid"
+    },
+    {
+      "id": "rel-0007",
+      "from": "java-p6-s3",
+      "to": "java-p2-s1",
+      "label": "Compact data classes",
+      "arrows": "end",
+      "dash": "dashed"
+    },
+    {
+      "id": "rel-0008",
+      "from": "java-p7-s2",
+      "to": "java-p2-s2",
+      "label": "Tests constructors",
+      "arrows": "end",
+      "dash": "dotted"
+    },
+    {
+      "id": "rel-0009",
+      "from": "java-p7-s1",
+      "to": "java-p1-s2",
+      "label": "Builds the project",
+      "arrows": "end",
+      "dash": "solid"
+    },
+    {
+      "id": "rel-0010",
+      "from": "java-p7-s4",
+      "to": "java-p2-s4",
+      "label": "Injects interfaces",
+      "arrows": "end",
+      "dash": "dashed"
+    },
+    {
+      "id": "rel-0011",
+      "from": "java-p6-s4",
+      "to": "java-p4-s1",
+      "label": "Replaces null checks",
+      "arrows": "end",
+      "dash": "dotted"
+    },
+    {
+      "id": "rel-0012",
+      "from": "java-p5-s3",
+      "to": "java-p3-s4",
+      "label": "Concurrent modification",
+      "arrows": "end",
+      "dash": "dashed"
+    }
+  ]
+}
