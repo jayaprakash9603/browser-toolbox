@@ -11,7 +11,7 @@ import { documentToEngineData, engineDataToDocument, type EngineData } from './a
 import { buildKeypressOverrides } from './keymap'
 import { MAX_UNDO_STEPS, trimUndoStack } from './history'
 import { findTopicElement } from './navigate'
-import { subBranchPath } from './subBranch'
+import { redrawSubLines } from './subBranch'
 import { routeBlockedArrows, type RoutableArrow } from './arrowRouting'
 
 export interface EngineHandle {
@@ -64,19 +64,6 @@ export function createEngine(
     imageProxy: blockRemoteImages,
     allowUndo: true,
   })
-  // The engine resets `generateSubBranch` from the theme on every changeTheme (construction, refresh,
-  // compact toggle), so the host re-applies its connector geometry after each one.
-  const engine = instance as unknown as {
-    changeTheme: (theme: unknown, shouldRefresh?: boolean) => void
-    generateSubBranch: unknown
-  }
-  const engineChangeTheme = engine.changeTheme.bind(instance)
-  engine.changeTheme = (theme, shouldRefresh) => {
-    engineChangeTheme(theme, shouldRefresh)
-    engine.generateSubBranch = subBranchPath
-  }
-  engine.generateSubBranch = subBranchPath
-
   // Opening a branch shows its direct children only. Each child that has children of its own opens
   // when the user opens it, one level at a time. This runs before the change listeners below, so the
   // autosave that follows the parent's expand already sees the folded children.
@@ -95,6 +82,7 @@ export function createEngine(
     renderArrow: () => void
   }
   instance.bus.addListener('linkDiv', () => {
+    redrawSubLines({ container: instance.container, map: instance.map })
     const changed = routeBlockedArrows({
       nodes: routed.nodes,
       arrows: routed.arrows ?? [],

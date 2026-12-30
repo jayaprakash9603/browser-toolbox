@@ -11,6 +11,7 @@ export default class MindElixir {
   readonly bus: { addListener(name: string, fn: (event?: unknown) => void): void }
   reshapeNode(tpc: unknown, patch: object): unknown
   readonly map: HTMLElement
+  readonly container: HTMLElement
   readonly isFocusMode: boolean
   currentArrow: { arrowObj?: unknown } | null
   createArrow(from: unknown, to: unknown, options?: object): void
