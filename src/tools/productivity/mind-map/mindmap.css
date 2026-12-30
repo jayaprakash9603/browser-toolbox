@@ -280,6 +280,16 @@
  * children; collapsed nodes already show a "+" at the same opacity.
  */
 /*
+ * Topics that have children read as boxes at every depth, like the root's branches. Leaves stay plain
+ * text, so the end points of a branch stand apart from the topics that hold them.
+ */
+.mindmap-canvas .map-container .me-children .me-parent:has(> .me-epd) > .me-tpc {
+  border: 1.5px solid var(--main-color, currentColor);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+/*
  * Place the toggle the way the root's branches already are: centred on the topic's height, straddling
  * its edge on the side the children grow toward. The engine puts deeper toggles at the topic's bottom
  * edge, which lands them on the connector lines.

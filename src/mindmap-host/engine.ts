@@ -10,6 +10,7 @@ import { parseMindMapText, type MindMapDocument } from '@/core/mindmap'
 import { documentToEngineData, engineDataToDocument, type EngineData } from './adapter'
 import { buildKeypressOverrides } from './keymap'
 import { MAX_UNDO_STEPS, trimUndoStack } from './history'
+import { findTopicElement } from './navigate'
 
 export interface EngineHandle {
   readonly instance: MindElixir
@@ -18,6 +19,29 @@ export interface EngineHandle {
   /** Reads the current engine state back into a document, keeping fields the engine does not own from `base`. */
   read(base: MindMapDocument): MindMapDocument
   destroy(): void
+  /** Runs `fn` without the one-level-at-a-time fold, for Expand all, which must open every level. */
+  quietly(fn: () => void): void
+}
+
+interface ExpandEvent {
+  name?: string
+  target?: OperationNode
+  silent?: boolean
+}
+
+interface OperationNode {
+  id: string
+  expanded?: boolean
+  children?: OperationNode[]
+}
+
+/** Folds each direct child that has children of its own, so only one level opens per click. */
+function foldDirectChildren(instance: MindElixir, node: OperationNode): void {
+  for (const child of node.children ?? []) {
+    if (!child.children?.length || child.expanded === false) continue
+    const el = findTopicElement({ map: instance.map }, child.id)
+    if (el) instance.expandNode(el as never, false, { silent: true })
+  }
 }
 
 /** Only data: image URLs may render. Remote URLs would leak and break offline use. */
@@ -39,8 +63,16 @@ export function createEngine(
     allowUndo: true,
   })
 
-  // Listeners run after the engine's own history listener (registered in its constructor), so the
-  // journal already holds the newest entry when the cap is applied.
+  // Opening a branch shows its direct children only. Each child that has children of its own opens
+  // when the user opens it, one level at a time. This runs before the change listeners below, so the
+  // autosave that follows the parent's expand already sees the folded children.
+  let quietDepth = 0
+  instance.bus.addListener('operation', (raw?: unknown) => {
+    const event = raw as ExpandEvent | undefined
+    if (quietDepth > 0 || event?.name !== 'expandNode' || event.silent || !event.target) return
+    foldDirectChildren(instance, event.target)
+  })
+
   instance.bus.addListener('operation', () => trimUndoStack(instance.historyStack, MAX_UNDO_STEPS))
   if (options.onChange) {
     const onChange = options.onChange
@@ -50,6 +82,14 @@ export function createEngine(
 
   return {
     instance,
+    quietly(fn) {
+      quietDepth += 1
+      try {
+        fn()
+      } finally {
+        quietDepth -= 1
+      }
+    },
     async load(document) {
       // Round-trip through the validator so the engine never receives a document the parser would reject.
       const check = parseMindMapText(JSON.stringify(document), { format: 'json' })

@@ -577,7 +577,11 @@ export function MindMapEditor({
     const root = currentRoot()
     const found = root ? engineTopic(root.id) : null
     if (!found) return
-    found.instance.expandNodeAll(found.el as never, true)
+    // Expand all opens every level at once, so it skips the one-level-at-a-time fold.
+    const expandEvery = () => found.instance.expandNodeAll(found.el as never, true)
+    const handle = engineRef.current
+    if (handle) handle.quietly(expandEvery)
+    else expandEvery()
     changeRef.current()
   }
 
