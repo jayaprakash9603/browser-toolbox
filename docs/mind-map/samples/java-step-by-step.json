@@ -36,8 +36,7 @@
               {
                 "id": "java-p1-s1-practice",
                 "text": "Practice: Verify with java -version",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Install the JDK and an IDE. Work through the subtopics below, then build one small program that uses them together.",
@@ -73,8 +72,7 @@
               {
                 "id": "java-p1-s2-practice",
                 "text": "Practice: Compile a two-file program",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Hello World and compilation. Work through the subtopics below, then build one small program that uses them together.",
@@ -107,8 +105,7 @@
               {
                 "id": "java-p1-s3-practice",
                 "text": "Practice: Print a formatted receipt",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Variables and primitive types. Work through the subtopics below, then build one small program that uses them together.",
@@ -154,7 +151,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["rocket"],
         "style": {
           "fill": "#DBEAFE",
           "color": "#1E3A8A",
@@ -184,8 +180,7 @@
               {
                 "id": "java-p2-s1-practice",
                 "text": "Practice: Model a bank account class",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Classes and objects. Work through the subtopics below, then build one small program that uses them together.",
@@ -221,8 +216,7 @@
               {
                 "id": "java-p2-s2-practice",
                 "text": "Practice: Make a class immutable",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Constructors and encapsulation. Work through the subtopics below, then build one small program that uses them together.",
@@ -255,8 +249,7 @@
               {
                 "id": "java-p2-s3-practice",
                 "text": "Practice: Build a shape hierarchy",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Inheritance and polymorphism. Work through the subtopics below, then build one small program that uses them together.",
@@ -302,7 +295,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["gear"],
         "style": {
           "fill": "#DCFCE7",
           "color": "#14532D",
@@ -332,8 +324,7 @@
               {
                 "id": "java-p3-s1-practice",
                 "text": "Practice: Implement a generic Pair class",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "Generics basics. Work through the subtopics below, then build one small program that uses them together.",
@@ -366,8 +357,7 @@
               {
                 "id": "java-p3-s2-practice",
                 "text": "Practice: Count word frequency with a Map",
-                "children": [],
-                "icons": ["check"]
+                "children": []
               }
             ],
             "notes": "List, Set and Map. Work through the subtopics below, then build one small program that uses them together.",
@@ -444,7 +434,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["book"],
         "style": {
           "fill": "#FEF3C7",
           "color": "#78350F",
@@ -574,7 +563,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["warning"],
         "style": {
           "fill": "#FCE7F3",
           "color": "#831843",
@@ -704,7 +692,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["fire"],
         "style": {
           "fill": "#EDE9FE",
           "color": "#4C1D95",
@@ -834,7 +821,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["star"],
         "style": {
           "fill": "#CFFAFE",
           "color": "#164E63",
@@ -964,7 +950,6 @@
           }
         ],
         "collapsed": true,
-        "icons": ["trophy"],
         "style": {
           "fill": "#FFEDD5",
           "color": "#7C2D12",

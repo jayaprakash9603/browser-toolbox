@@ -22,7 +22,7 @@ describe('software ecosystem sample map', () => {
     expect(stats.notes).toBeGreaterThanOrEqual(200)
     expect(stats.tasks).toBeGreaterThanOrEqual(100)
     expect(stats.externalLinks).toBeGreaterThanOrEqual(100)
-    expect(stats.iconTopics).toBeGreaterThanOrEqual(50)
+    expect(stats.iconTopics).toBe(0)
     expect(stats.styledTopics).toBeGreaterThanOrEqual(50)
     expect(stats.maxChildren).toBeGreaterThanOrEqual(20)
     expect(stats.largestBranchDescendants).toBeGreaterThanOrEqual(100)

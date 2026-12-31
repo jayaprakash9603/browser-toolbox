@@ -626,7 +626,7 @@ interface Context {
   subjectText: string
 }
 
-/** Adds the random decorations shared by leaves: notes, tasks, links, icons, tags and styles. */
+/** Adds the random decorations shared by leaves: notes, tasks, links, tags and styles. */
 function decorate(topic: SampleTopic, ctx: Context, forceNote: boolean): SampleTopic {
   const { rand } = ctx
   if (forceNote || rand() < 0.85) {
@@ -648,8 +648,9 @@ function decorate(topic: SampleTopic, ctx: Context, forceNote: boolean): SampleT
   if (rand() < 0.2) topic.link = { url: pick(rand, URLS) }
   if (rand() < 0.02) topic.link = { topic: ctx.subjectId }
   if (rand() < 0.15) {
-    topic.icons =
-      rand() < 0.5 ? [pick(rand, ICON_IDS)] : [pick(rand, ICON_IDS), pick(rand, ICON_IDS)]
+    // Keep the sample's seeded data stable while leaving icon metadata out of the default map.
+    const count = rand() < 0.5 ? 1 : 2
+    for (let index = 0; index < count; index += 1) void pick(rand, ICON_IDS)
   }
   if (rand() < 0.1) topic.tags = [pick(rand, TAGS)]
   if (rand() < 0.12) {
@@ -761,7 +762,6 @@ function buildMajor(majorIndex: number): SampleTopic {
     children: [],
     notes: `${major.name} covers ${major.subs.length} sub-areas. Use it as the entry point, then open each sub-branch to work through the detail.`,
     style: { fill: major.color, color: '#111827', fontWeight: 700, fontSize: 20 },
-    icons: [ICON_IDS[majorIndex % ICON_IDS.length]],
   }
   for (let si = 0; si < major.subs.length; si += 1) {
     majorTopic.children.push(buildSubtree(majorIndex, si))
